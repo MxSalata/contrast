@@ -1,0 +1,105 @@
+// Stage instance: the image is the pinned one, the durable folder is writable, the image's expired default passwords
+// are replaced, and the client SSL configuration for outside addresses is made. Fed to `iris session IRIS` on
+// standard input, one statement per line, before any class of Contrast is loaded, so it uses the system's classes
+// alone. Each step starts from an error status and is checked on a line of its own, so a line that stops at an error
+// cannot end the script as a success; fail writes the detail line and ends the session with exit code 1. The password
+// is read inside IRIS and never written to the output.
+Set fail = "Set detail = $Extract($Translate($Piece($SYSTEM.Status.GetErrorText(sc), ""ERROR #5001: "", *), $Char(13, 10), ""  ""), 1, 2000) Write !, ""contrast-detail: "", detail, ! Do $SYSTEM.Process.Terminate($JOB, 1)"
+zn "%SYS"
+// The image: namespace SC and IRIS 2026.1 build 234U. With CONTRAST_IMAGE set the image was built from it; without, from
+// the pinned tag, so a build that pulls the tag again is what puts it right.
+Set sc = $SYSTEM.Status.Error(5001, "the image runs IRIS " _ $SYSTEM.Version.GetNumber() _ " build " _ $SYSTEM.Version.GetBuildNumber() _ $Select(##class(Config.Namespaces).Exists("SC"): "", 1: " without namespace SC") _ ", not Supply Chain Orchestrator 2026.1-1.7.3: " _ $Select($SYSTEM.Util.GetEnviron("CONTRAST_IMAGE") '= "": "remove CONTRAST_IMAGE from .env, then run docker compose build", 1: "run docker compose build --pull"))
+If ##class(Config.Namespaces).Exists("SC"), $ZVersion [ "2026.1 (Build 234U)" Set sc = 1
+If 'sc Xecute fail
+// The durable folder holds the instance's data, so the instance must be able to write it.
+Set sc = $SYSTEM.Status.Error(5001, "the volume's folder /durable/iris is not writable by the instance's owner: run docker compose down -v, which removes the data")
+Set probe = "/durable/iris/.contrast-write-check", file = ##class(%File).%New(probe), st = file.Open("WN") Do file.Close() Do ##class(%File).Delete(probe) Set:$SYSTEM.Status.IsOK(st) sc = 1 Kill file
+If 'sc Xecute fail
+// The password block. The administrators' password is CONTRAST_ADMIN_PASSWORD when it is set. Otherwise it is generated
+// once (24 letters and digits) and kept in /durable/contrast/admin-password.txt, readable by the instance's owner
+// alone, and a later run takes it from there. The file is read back before any user is given the password, so a
+// password nobody can read is never applied; a kept file that reads empty stops the stage, since the password it held
+// is lost.
+Set password = $SYSTEM.Util.GetEnviron("CONTRAST_ADMIN_PASSWORD"), from = $Select(password '= "": "set", 1: "generated"), keep = "/durable/contrast/admin-password.txt"
+// The value is checked before any user changes. SYS is refused: it is the image's public default password, which the
+// block after this one replaces on every user that accepts it, so as the admin password it would lock every
+// administrator out. A value the instance's password rule refuses is refused here too, so it is never given to some
+// users and not to others.
+Set sc = $SYSTEM.Status.Error(5001, "CONTRAST_ADMIN_PASSWORD=SYS is the image's public default password, which this stage replaces on every user: remove that line from .env, or set it to another password")
+If password '= "SYS" Set sc = 1
+If 'sc Xecute fail
+Set sc = $SYSTEM.Status.Error(5001, "CONTRAST_ADMIN_PASSWORD could not be checked against the instance's password rule: remove that line from .env, so that a password is generated")
+Set st = $Select(password = "": 1, 1: $SYSTEM.Security.ValidatePassword(password))
+If st Set sc = 1
+If 'st Set sc = $SYSTEM.Status.Error(5001, "CONTRAST_ADMIN_PASSWORD does not meet the instance's password rule (" _ $Piece($SYSTEM.Status.GetErrorText(st), ": ", 2, *) _ "): remove that line from .env, or set it to a password that does")
+If 'sc Xecute fail
+Set sc = $SYSTEM.Status.Error(5001, keep _ " is empty, so the admin password it kept is lost: run docker compose down -v, which removes the data")
+If password = "", ##class(%File).Exists(keep) Set stream = ##class(%Stream.FileCharacter).%New(), st = stream.LinkToFile(keep), password = $ZStrip(stream.ReadLine(), "<>W") Kill stream
+If (password '= "") || '##class(%File).Exists(keep) Set sc = 1
+If 'sc Xecute fail
+// The users whose password the image left expired, the gateway's own account aside. None left means an earlier start
+// already gave them the admin password and this run gives it to nobody, so it checks that SuperUser accepts the
+// password it would report, and generates none.
+Set sc = $SYSTEM.Status.Error(5001, "the instance's users with an expired password could not be listed: run docker compose down -v, which removes the data")
+Set gateway = "CSPSYSTEM", pending = 0, users = ##class(%SQL.Statement).%ExecDirect(, "SELECT Name FROM Security.Users WHERE Enabled = 1 AND ChangePassword = 1")
+While users.%Next() { Set:$ZConvert(users.%Get("Name"), "U")'=gateway pending = pending + 1 }
+If users.%SQLCODE = 100 Set sc = 1
+If 'sc Xecute fail
+Set sc = $SYSTEM.Status.Error(5001, "the admin password could not be checked against the user SuperUser: run docker compose down -v, which removes the data")
+Set accepts = (pending > 0) If 'accepts Set user = ##class(Security.Users).%OpenId("superuser"), accepts = (password '= "") && $IsObject(user) && ##class(Security.Users).CheckPassword(user, password) Kill user
+If accepts Set sc = 1
+If 'accepts Set sc = $SYSTEM.Status.Error(5001, $Select(password = "": "the admin password set at an earlier start is kept nowhere: set CONTRAST_ADMIN_PASSWORD to it in .env, or run docker compose down -v, which removes the data", (from = "set") && ##class(%File).Exists(keep): "CONTRAST_ADMIN_PASSWORD is not the password kept on the volume: remove that line from .env, or run docker compose down -v, which removes the data", from = "set": "CONTRAST_ADMIN_PASSWORD is not the admin password an earlier start set: set it in .env to that value again, or run docker compose down -v, which removes the data", 1: "the kept admin password is not SuperUser's: set CONTRAST_ADMIN_PASSWORD in .env to SuperUser's password, or run docker compose down -v, which removes the data"))
+If 'sc Xecute fail
+Set sc = $SYSTEM.Status.Error(5001, "the admin password could not be generated and kept in " _ keep _ ": run docker compose down -v, which removes the data")
+If password = "" Set letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789" For  Set byte = $Ascii($SYSTEM.Encryption.GenCryptRand(1)) Set:byte<248 password = password _ $Extract(letters, byte # 62 + 1) Quit:$Length(password)=24
+If from = "generated", '##class(%File).Exists(keep) Do ##class(%File).CreateDirectoryChain("/durable/contrast/") Do $ZF(-100, "", "chmod", "700", "/durable/contrast") Set stream = ##class(%Stream.FileCharacter).%New(), st = stream.LinkToFile(keep) Do stream.Write(password) Do stream.%Save() Kill stream Do $ZF(-100, "", "chmod", "600", keep)
+Set kept = "" If from = "generated", ##class(%File).Exists(keep) Set stream = ##class(%Stream.FileCharacter).%New(), st = stream.LinkToFile(keep), kept = $ZStrip(stream.ReadLine(), "<>W") Kill stream
+If password '= "", (from = "set") || (kept = password) Set sc = 1
+Kill kept
+If 'sc Xecute fail
+// Every enabled user whose password the image left expired gets the administrators' password, except the web
+// gateway's own account, which keeps its own sign-in. No role changes.
+Set sc = $SYSTEM.Status.Error(5001, "the admin password could not be set: run docker compose down -v, which removes the data")
+Set refused = "", why = "", users = ##class(%SQL.Statement).%ExecDirect(, "SELECT Name FROM Security.Users WHERE Enabled = 1 AND ChangePassword = 1")
+While users.%Next() { Set name = users.%Get("Name") Continue:$ZConvert(name, "U")=gateway  Kill change Set change("Password") = password, change("ChangePassword") = 0, st = ##class(Security.Users).Modify(name, .change) If 'st { Set refused = refused _ " " _ name Set:why="" why = $Piece($SYSTEM.Status.GetErrorText(st), ": ", 2, *) } }
+Kill password, change
+If users.%SQLCODE = 100, refused = "" Set sc = 1
+If 'sc Set sc = $SYSTEM.Status.Error(5001, "the admin password could not be given to" _ $Select(refused '= "": refused _ " (" _ why _ ")", 1: " the users, whose list ended with SQLCODE " _ users.%SQLCODE) _ ": run docker compose down -v, which removes the data")
+If 'sc Xecute fail
+// Any other enabled user that still accepts the public password SYS (the image ships UnknownUser so, without expiring
+// it) gets a generated password that is kept nowhere: nobody signs in as that user with a password, and access without
+// one, which is what UnknownUser serves, never reads it. The gateway's own account is the next block's.
+Set sc = $SYSTEM.Status.Error(5001, "the public password SYS could not be replaced: run docker compose down -v, which removes the data")
+Set refused = "", users = ##class(%SQL.Statement).%ExecDirect(, "SELECT ID, Name FROM Security.Users WHERE Enabled = 1")
+While users.%Next() { Set name = users.%Get("Name") Continue:$ZConvert(name, "U")=gateway  Set user = ##class(Security.Users).%OpenId(users.%Get("ID")) If '$IsObject(user) { Set refused = refused _ " " _ name Continue } Set accepts = ##class(Security.Users).CheckPassword(user, "SYS") Kill user Continue:'accepts  Set other = "", letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789" For { Set byte = $Ascii($SYSTEM.Encryption.GenCryptRand(1)) Set:byte<248 other = other _ $Extract(letters, byte # 62 + 1) Quit:$Length(other)=24 } Kill change Set change("Password") = other, st = ##class(Security.Users).Modify(name, .change) Kill other, change Set:'st refused = refused _ " " _ name }
+If users.%SQLCODE = 100, refused = "" Set sc = 1
+If 'sc Set sc = $SYSTEM.Status.Error(5001, "the public password SYS could not be replaced for" _ $Select(refused '= "": refused, 1: " the users, whose list ended with SQLCODE " _ users.%SQLCODE) _ ": run docker compose down -v, which removes the data")
+If 'sc Xecute fail
+// The gateway block. The web gateway signs in as CSPSystem, which the image ships with the public default password, and
+// with that password it opens the Management Portal's home page. So the account gets a password of its own, generated
+// once (24 letters and digits) and handed to the gateway through the shared volume at /gateway-secret, readable by the
+// instance's owner alone; the gateway waits for the file before it starts. Nothing else of the account changes.
+Set sc = $SYSTEM.Status.Error(5001, "the web gateway's password could not be written to /gateway-secret: run docker compose down -v, which removes the data")
+Set keep = "/gateway-secret/csp-password", password = "" If ##class(%File).Exists(keep) Set stream = ##class(%Stream.FileCharacter).%New(), st = stream.LinkToFile(keep), password = $ZStrip(stream.ReadLine(), "<>W") Kill stream
+// A file that reads empty is left by a start that stopped before it was written, and the gateway waits for a file that
+// is not empty, so it is written again with a new password, which the account is then given.
+Set made = 0 If password = "", ##class(%File).DirectoryExists("/gateway-secret/") Set made = 1, letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789" For  Set byte = $Ascii($SYSTEM.Encryption.GenCryptRand(1)) Set:byte<248 password = password _ $Extract(letters, byte # 62 + 1) Quit:$Length(password)=24
+If made Set stream = ##class(%Stream.FileCharacter).%New(), st = stream.LinkToFile(keep) Do stream.Write(password) Do stream.%Save() Kill stream Do $ZF(-100, "", "chmod", "600", keep)
+Set kept = "" If password '= "", ##class(%File).Exists(keep) Set stream = ##class(%Stream.FileCharacter).%New(), st = stream.LinkToFile(keep), kept = $ZStrip(stream.ReadLine(), "<>W") Kill stream
+If password '= "", kept = password Set sc = 1
+Kill kept
+If 'sc Xecute fail
+Set sc = $SYSTEM.Status.Error(5001, "the web gateway's account CSPSystem could not be given its password: run docker compose down -v, which removes the data")
+Kill change Set change("Password") = password, change("ChangePassword") = 0, st = ##class(Security.Users).Modify("CSPSystem", .change) Kill password, change Set:$SYSTEM.Status.IsOK(st) sc = 1
+If 'sc Xecute fail
+// The client SSL configuration that every request to an outside address uses. The configurations the image comes with
+// accept any certificate, so the stage makes one of its own that verifies the server's certificate against the
+// system's certificate bundle. One that exists is left as it is, so a second run changes nothing.
+Set sc = $SYSTEM.Status.Error(5001, "the client SSL configuration Contrast.Client.SSL could not be made in %SYS: run docker compose down -v, which removes the data")
+Kill props Set props("Type") = 0, props("Enabled") = 1, props("VerifyPeer") = 1, props("CAFile") = "/etc/ssl/certs/ca-certificates.crt", props("Description") = "Contrast: requests to outside addresses, the server's certificate verified"
+Set st = $Select(##class(Security.SSLConfigs).Exists("Contrast.Client.SSL"): 1, 1: ##class(Security.SSLConfigs).Create("Contrast.Client.SSL", .props)) Kill props
+If st Set sc = 1
+If 'st Set sc = $SYSTEM.Status.Error(5001, "the client SSL configuration Contrast.Client.SSL could not be made in %SYS (" _ $Piece($SYSTEM.Status.GetErrorText(st), ": ", 2, *) _ "): run docker compose down -v, which removes the data")
+If 'sc Xecute fail
+Write !, "contrast-detail: ", $Select(from = "set": "admin password set from CONTRAST_ADMIN_PASSWORD", 1: "admin password generated"), !
+Halt

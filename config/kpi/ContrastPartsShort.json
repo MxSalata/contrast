@@ -1,0 +1,3 @@
+{"name":"ContrastPartsShort","type":"DeepSee","baseObject":"Product","status":"Active","issueKpi":false,
+ "deepseeKpiSpec":{"namespace":"SC","cube":"ContrastShortage","kpiMeasure":"%COUNT","valueType":"raw",
+  "kpiConditions":["[workspace].[H1].[id].&[base]","[current].[H1].[value].&[1]","[isOpen].[H1].[value].&[1]"]}}

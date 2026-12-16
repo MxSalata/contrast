@@ -1,0 +1,22 @@
+# The build context holds only what the image copies; everything else of the repository stays out.
+*
+!module.xml
+!src/
+!preload/
+!late/
+!python/contrast_engine/
+!python/contrast_dataset/
+!web/dist/
+!data/
+!config/kpi/
+!docs/api/openapi.yaml
+!scripts/first-start.sh
+!scripts/stages/
+!vendor/ipm/
+!tests/core/
+# Only what names the commit and its tags, read by one build step and never copied into the image (see the Dockerfile).
+!.git/HEAD
+!.git/refs/
+!.git/packed-refs
+**/__pycache__
+**/*.pyc

@@ -1,0 +1,5 @@
+# The new visitors each route row makes on the staging host (F11), read by route.sh before the row runs there. A row of
+# F11 that is not listed here does not run there. Tab-separated: the row as the id table names it, the count, why.
+tests/route/staging-smoke.spec.ts "paths"	0	plain requests, none of them POST /workspace
+tests/route/staging-smoke.spec.ts "two visitors"	2	two browsers, each made a visitor of its own; desktop only
+tests/route/demo-exposure.spec.ts	1	"task messages" makes one visitor; the other tests are plain requests; desktop only

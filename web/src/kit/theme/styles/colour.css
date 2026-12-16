@@ -1,0 +1,183 @@
+/* Mantine's light "dimmed" is gray-6 (#868e96, 3.3:1 on white); gray-7 reads at 7:1 and still looks secondary. */
+:root[data-mantine-color-scheme='light'] {
+  --mantine-color-dimmed: var(--mantine-color-gray-7);
+}
+
+/*
+ * Light surfaces: the softness is in the large areas, not in the text. Panels, cards and windows are
+ * white on the cool grey page (#ffffff on #ebeef2, 1.16:1 in luminance), so each stands out from
+ * what is behind it, with an edge of the slate dark-2 (#8e99a8, 2.5:1 on the page and 2.9:1 on a
+ * panel) that is seen at a glance; the same white sits behind tables, inputs, menus, modals, the
+ * navbar and the sign-in page. Body text stays black; dimmed text (gray-7) reads at 8.2:1 on a panel
+ * and 7.0:1 on the page, links (brand-8) at 6.1:1 on the page, and the sort icons take a grey that
+ * keeps 3:1 on the page tone (gray-6 fell to 2.85:1). High contrast is an accessibility mode, not a
+ * style: it keeps its pure white body and black edges, so these rules leave it out.
+ */
+:root[data-mantine-color-scheme='light']:not([data-kit-contrast='high']) {
+  --mantine-color-body: #ffffff;
+  --kit-muted-soft: #7a828a;
+}
+:root[data-mantine-color-scheme='light']:not([data-kit-contrast='high']) .mantine-Paper-root {
+  --paper-border-color: var(--kit-panel-edge);
+}
+/* The page itself takes the page tone, a step apart from the panels on it in both schemes. */
+:root body {
+  background-color: var(--kit-page);
+}
+/* A modal window or a drawer has the panels' edge too, so it stands out from the faded page behind it. */
+:root:not([data-kit-contrast='high']) :is(.mantine-Modal-content, .mantine-Drawer-content) {
+  border: 1px solid var(--kit-panel-edge);
+}
+:root[data-mantine-color-scheme='light'] {
+  --kit-panel-edge: var(--mantine-color-dark-2);
+}
+:root[data-mantine-color-scheme='dark'] {
+  --kit-panel-edge: var(--mantine-color-default-border);
+}
+/* Stripes and hovered rows: gray-0 vanished on the off-white card, so each moves one step down. */
+:root[data-mantine-color-scheme='light']:not([data-kit-contrast='high']) .mantine-Table-table {
+  --table-striped-color: var(--mantine-color-gray-1);
+  --table-hover-color: var(--mantine-color-gray-2);
+}
+
+/*
+ * Colour tokens sized for WCAG 1.4.3 (4.5:1 for text). Mantine's defaults fall short in four places:
+ *  - filled (buttons, high-contrast badges): white on shade 6 (light) or 5 (dark), e.g. 3.3:1 on
+ *    red, 1.9:1 on yellow;
+ *  - text in the light scheme (`c="red"`, links, outline variant): shade 6 on white or on a
+ *    hovered row (gray-1);
+ *  - light-color in the light scheme (badges, light alerts): shade 6 on a 10-12 % tint of
+ *    itself, 1.75 to 4.3:1;
+ *  - text in the dark scheme: shade 4 of indigo, violet, grape and blue on dark-5 to dark-7.
+ * Each token takes the palette shade nearest Mantine's that reaches 4.5:1 against every surface
+ * it sits on (body, striped and hovered rows, and the tints over them); where even shade 9 is too
+ * light (teal, green, lime, yellow, orange), the value is shade 9 darkened in RGB until it
+ * passes, keeping the hue. The doubled :root outranks the variables Mantine injects at run time.
+ */
+:root:root[data-mantine-color-scheme='light'],
+:root:root[data-mantine-color-scheme='dark'] {
+  --mantine-color-brand-filled: var(--mantine-color-brand-7);
+  --mantine-color-brand-filled-hover: var(--mantine-color-brand-8);
+  --mantine-color-gray-filled: var(--mantine-color-gray-7);
+  --mantine-color-gray-filled-hover: var(--mantine-color-gray-8);
+  --mantine-color-red-filled: var(--mantine-color-red-9);
+  --mantine-color-red-filled-hover: #b52626;
+  --mantine-color-pink-filled: var(--mantine-color-pink-7);
+  --mantine-color-pink-filled-hover: var(--mantine-color-pink-8);
+  --mantine-color-grape-filled: var(--mantine-color-grape-7);
+  --mantine-color-grape-filled-hover: var(--mantine-color-grape-8);
+  --mantine-color-violet-filled: var(--mantine-color-violet-6);
+  --mantine-color-violet-filled-hover: var(--mantine-color-violet-7);
+  --mantine-color-indigo-filled: var(--mantine-color-indigo-7);
+  --mantine-color-indigo-filled-hover: var(--mantine-color-indigo-8);
+  --mantine-color-blue-filled: var(--mantine-color-blue-8);
+  --mantine-color-blue-filled-hover: var(--mantine-color-blue-9);
+  --mantine-color-cyan-filled: var(--mantine-color-cyan-9);
+  --mantine-color-cyan-filled-hover: #0a6778;
+  --mantine-color-teal-filled: var(--mantine-color-teal-9);
+  --mantine-color-teal-filled-hover: #077252;
+  --mantine-color-green-filled: #2a863c;
+  --mantine-color-green-filled-hover: #267936;
+  --mantine-color-lime-filled: #51820b;
+  --mantine-color-lime-filled-hover: #49750a;
+  --mantine-color-yellow-filled: #b65e00;
+  --mantine-color-yellow-filled-hover: #a45500;
+  --mantine-color-orange-filled: #d0450e;
+  --mantine-color-orange-filled-hover: #bb3e0d;
+}
+
+:root:root[data-mantine-color-scheme='light'] {
+  --mantine-color-anchor: var(--mantine-primary-color-8);
+  --mantine-color-brand-text: var(--mantine-color-brand-8);
+  --mantine-color-brand-outline: var(--mantine-color-brand-8);
+  --mantine-color-brand-light-color: var(--mantine-color-brand-9);
+  --mantine-color-gray-text: var(--mantine-color-gray-7);
+  --mantine-color-gray-outline: var(--mantine-color-gray-7);
+  --mantine-color-gray-light-color: var(--mantine-color-gray-7);
+  --mantine-color-red-text: var(--mantine-color-red-9);
+  --mantine-color-red-outline: var(--mantine-color-red-9);
+  --mantine-color-red-light-color: #c12828;
+  --mantine-color-pink-text: var(--mantine-color-pink-8);
+  --mantine-color-pink-outline: var(--mantine-color-pink-8);
+  --mantine-color-pink-light-color: var(--mantine-color-pink-9);
+  --mantine-color-grape-text: var(--mantine-color-grape-8);
+  --mantine-color-grape-outline: var(--mantine-color-grape-8);
+  --mantine-color-grape-light-color: var(--mantine-color-grape-9);
+  --mantine-color-violet-text: var(--mantine-color-violet-7);
+  --mantine-color-violet-outline: var(--mantine-color-violet-7);
+  --mantine-color-violet-light-color: var(--mantine-color-violet-8);
+  --mantine-color-indigo-text: var(--mantine-color-indigo-8);
+  --mantine-color-indigo-outline: var(--mantine-color-indigo-8);
+  --mantine-color-indigo-light-color: var(--mantine-color-indigo-9);
+  --mantine-color-blue-text: var(--mantine-color-blue-9);
+  --mantine-color-blue-outline: var(--mantine-color-blue-9);
+  --mantine-color-blue-light-color: var(--mantine-color-blue-9);
+  --mantine-color-cyan-text: var(--mantine-color-cyan-9);
+  --mantine-color-cyan-outline: var(--mantine-color-cyan-9);
+  --mantine-color-cyan-light-color: #0b7184;
+  --mantine-color-teal-text: #087e5a;
+  --mantine-color-teal-outline: #087e5a;
+  --mantine-color-teal-light-color: #077655;
+  --mantine-color-green-text: #277e38;
+  --mantine-color-green-outline: #277e38;
+  --mantine-color-green-light-color: #257735;
+  --mantine-color-lime-text: #4c7b0b;
+  --mantine-color-lime-outline: #4c7b0b;
+  --mantine-color-lime-light-color: #49750a;
+  --mantine-color-yellow-text: #aa5800;
+  --mantine-color-yellow-outline: #aa5800;
+  --mantine-color-yellow-light-color: #a35400;
+  --mantine-color-orange-text: #c3410d;
+  --mantine-color-orange-outline: #c3410d;
+  --mantine-color-orange-light-color: #b83d0d;
+}
+
+/*
+ * The page tone and the gray-2 hovered row of the soft Light are darker than the white and gray-1
+ * the tokens above were tuned for. At normal contrast, where those surfaces exist, the tokens that
+ * fell short of 4.5:1 on a 10 % tint over them take a value up to five percent darker in RGB, same
+ * hue, tuned to 4.6:1 so that the badge on a hovered row, which axe-core sees in every audit,
+ * keeps a margin. High contrast keeps the values above: its surfaces are white.
+ */
+:root:root[data-mantine-color-scheme='light']:not([data-kit-contrast='high']) {
+  --mantine-color-red-light-color: #bc2727;
+  --mantine-color-cyan-light-color: #0b6d7f;
+  --mantine-color-teal-text: #087856;
+  --mantine-color-teal-outline: #087856;
+  --mantine-color-teal-light-color: #077252;
+  --mantine-color-green-text: #257835;
+  --mantine-color-green-outline: #257835;
+  --mantine-color-green-light-color: #247333;
+  --mantine-color-lime-text: #49750b;
+  --mantine-color-lime-outline: #49750b;
+  --mantine-color-lime-light-color: #46710a;
+  --mantine-color-yellow-text: #a35400;
+  --mantine-color-yellow-outline: #a35400;
+  --mantine-color-yellow-light-color: #9e5100;
+  --mantine-color-orange-text: #bb3e0c;
+  --mantine-color-orange-outline: #bb3e0c;
+  --mantine-color-orange-light-color: #b23b0d;
+}
+
+/* Mantine's dark "dimmed" is dark-2; dark-1 of the slate scale reads at 7.9:1 on the dark-7 body. */
+:root:root[data-mantine-color-scheme='dark'] {
+  --mantine-color-dimmed: var(--mantine-color-dark-1);
+  --mantine-color-brand-text: var(--mantine-color-brand-3);
+  --mantine-color-brand-light-color: var(--mantine-color-brand-3);
+  --mantine-color-anchor: var(--mantine-primary-color-3);
+  --mantine-color-grape-text: var(--mantine-color-grape-3);
+  --mantine-color-violet-text: var(--mantine-color-violet-3);
+  --mantine-color-indigo-text: var(--mantine-color-indigo-3);
+  --mantine-color-blue-text: var(--mantine-color-blue-3);
+}
+
+/*
+ * Dark surfaces: panels, cards and windows are dark-7 on a page of dark-9 (1.19:1 in luminance), their edge dark-4
+ * (2.4:1 on the page), so each stands out from what is behind it; dark-8 was too close to the panels (1.10:1).
+ */
+:root[data-mantine-color-scheme='dark'] {
+  --kit-page: var(--mantine-color-dark-9);
+  --kit-muted: var(--mantine-color-dark-1);
+  /* Icons only (3:1 for graphics): dark-2 is 4.0:1, dark-3 was 2.8:1. */
+  --kit-muted-soft: var(--mantine-color-dark-2);
+}

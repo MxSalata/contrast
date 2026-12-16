@@ -1,0 +1,98 @@
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Tabular figures make numeric columns line up. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.mono {
+  font-family: var(--kit-mono);
+  font-size: 0.85em;
+}
+
+.clickable-row {
+  cursor: pointer;
+}
+
+/*
+ * A badge in a table cell keeps its whole label. Mantine ends a badge's label with an ellipsis,
+ * which lets an auto-sized column shrink below it ("RU...", "Sche...").
+ */
+.mantine-Table-td .mantine-Badge-root {
+  max-width: none;
+  flex-shrink: 0;
+  overflow: visible;
+}
+.mantine-Table-td .mantine-Badge-label {
+  overflow: visible;
+  text-overflow: clip;
+}
+
+/* Sticky table header inside scroll areas. */
+.sticky-thead thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--mantine-color-body);
+}
+
+/* Digests, keys and other machine values wrap anywhere rather than overflow their card. */
+.mono-wrap {
+  font-family: var(--mantine-font-family-monospace);
+  overflow-wrap: anywhere;
+}
+
+/* A list item that quotes a digest or an operation key wraps it rather than widening the page. */
+.mantine-List-itemWrapper,
+.mantine-List-itemLabel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Pre-formatted JSON keeps its shape and scrolls inside its box. */
+.json-block {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-xs);
+  white-space: pre;
+  overflow: auto;
+  max-height: 420px;
+  margin: 0;
+}
+
+/* Identity marks: an icon on a round or rounded surface in its hue (--mark-hue), or an 8 px dot; always beside words. */
+.identity-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: var(--mark-hue, currentColor);
+  background: var(--mantine-color-default-hover);
+}
+.identity-dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mark-hue, currentColor);
+}
+.identity-dot[data-hollow] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--mantine-color-text);
+}
+
+/* The category palette (theme.ts): a pill in a category's swatch, its tokens set per scheme and contrast. */
+.kit-category {
+  --badge-color: var(--kit-category-fg);
+  --badge-bg: var(--kit-category-bg);
+  --badge-bd: 1px solid var(--kit-category-bd);
+}

@@ -1,0 +1,1669 @@
+/* The shortage view: one column of blocks, each under its own heading. */
+.sh-panel {
+  max-width: var(--app-view-max);
+  margin-inline: auto;
+}
+:root:has(.sh-panel) {
+  --app-view-max: 1000px;
+}
+/* The tour's card before the whole view (its third step) starts where the view's own column starts. */
+.app-shortage-view > .kit-tour-host {
+  max-width: var(--app-view-max);
+  margin-inline: auto;
+}
+/*
+ * From a 1600 px window the view takes the page's width in two columns: on the left the whole choice (the advice, the
+ * tiles, the options with their decision, the product's steps and the packs control); on the right, beside them, the
+ * four closed headings of the evidence. The left column keeps a reading measure (at most 50rem, and 44% of the view);
+ * the right one takes the rest, which the shipments' table uses for its columns once opened. The block under the title
+ * lends its children to the grid, so the order of reading and of the keyboard stays the narrow view's. The right column
+ * spans the left one's rows, and its extra height goes to a last row of its own.
+ */
+@media (min-width: 100em) {
+  :root:has(.sh-panel) {
+    --app-view-max: none;
+  }
+  .sh-paper > .sh-body {
+    display: grid;
+    grid-template-columns: min(50rem, 44%) minmax(0, 1fr);
+    grid-template-rows: repeat(16, auto) 1fr auto;
+    column-gap: 32px;
+    align-items: start;
+  }
+  .sh-body > *,
+  .sh-body > .sh-head > * {
+    grid-column: 1;
+  }
+  .sh-body > .sh-head {
+    display: contents;
+  }
+  .sh-body > .sh-head > .sh-folds {
+    grid-column: 2;
+    grid-row: 1 / 18;
+    margin-top: 0;
+  }
+  .sh-body > .sh-foot {
+    grid-column: 1 / -1;
+    grid-row: 18;
+  }
+  /* Where the column is narrower than the table's one-line rows, a supplier's name and a shipment's effect may take
+     two lines, so the table fits the column without scrolling sideways; a status chip keeps its words on at most
+     three lines in every engine, the longest one included. */
+  .sh-folds .sh-table .sh-supplier,
+  .sh-folds .sh-table .sh-alone {
+    white-space: normal;
+  }
+  .sh-folds .sh-table .sh-status .mantine-Badge-root {
+    padding-inline: 5px;
+  }
+}
+/* On a window wider than 1280 px the view's sentences keep a reading measure of about 110 characters, as in the
+   Why not? window, the line under the shipments' table too, centred under it, and none leaves a word alone on its
+   last line; an option's card keeps the width of its column. */
+@media (min-width: 80.0625em) {
+  .sh-body :is(p, li):not(td *, th *, .sh-option-item) {
+    max-width: 84ch;
+    text-wrap: pretty;
+  }
+}
+/* Up to 1600 px, where the view is still one column, the question at the view's top, its aim, the line under each row
+   of tiles and the note beside Decide take the head's width, as at 1280 px, so the whole choice stays on the first
+   screen of a 1366 or 1536 px laptop. */
+@media (min-width: 80.0625em) and (max-width: 99.9375em) {
+  .sh-body :is(.sh-action p, p.sh-result-basis, p.sh-decide-note) {
+    max-width: none;
+  }
+}
+.sh-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+/* The line of jumps over the view: the way back at its left, then the jumps into the view, one row at every width
+   (on a phone it scrolls sideways rather than wrap). */
+.sh-jumps {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.sh-jumps-sep {
+  color: var(--mantine-color-dimmed);
+}
+.sh-back-end {
+  margin-top: 10px;
+}
+/* The small overline and the title on one row, the overline set before the title on its baseline. */
+.sh-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+}
+.sh-title-row > .sh-overline {
+  margin: 0;
+}
+.sh-paper {
+  padding: 18px 20px 20px;
+  background: var(--mantine-color-body);
+}
+.sh-overline {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mantine-color-dimmed);
+  margin: 0 0 4px;
+}
+.sh-title {
+  font-size: 1.35rem;
+  margin: 0;
+}
+.sh-head {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+.sh-state-line {
+  margin-top: 4px;
+}
+/* The block under the heading: both sides of the first late shipment's fix, the pick with the way to Decide, and the
+   product's three steps. */
+.sh-again {
+  margin-top: 6px;
+}
+/* The working sentence of the shipment the tiles open with, under the ranking's reasons. */
+.sh-fix {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+.sh-fix-effect {
+  line-height: 1.45;
+}
+.sh-fix-others {
+  margin-top: 8px;
+  line-height: 1.45;
+}
+.sh-gain {
+  color: var(--mantine-color-green-text);
+}
+.sh-cost {
+  color: var(--mantine-color-orange-text);
+}
+.sh-fix-row {
+  margin-top: 10px;
+}
+.sh-fix-option {
+  min-width: 0;
+}
+.sh-fix-decide {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.sh-steps {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+.sh-steps-title {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mantine-color-dimmed);
+}
+/* The product's three steps on one line: its name, the steps with a tick each, and "Show the product's record". */
+.sh-steps-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.sh-steps-record {
+  margin-left: auto;
+  font-size: var(--mantine-font-size-sm);
+}
+.sh-step-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sh-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: 0.875rem;
+}
+.sh-step-arrow {
+  color: var(--mantine-color-dimmed);
+}
+.sh-step-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  height: 18px;
+}
+.sh-step-done .sh-step-icon {
+  color: var(--mantine-color-green-text);
+}
+.sh-step-current .sh-step-icon {
+  color: var(--mantine-color-brand-text, var(--mantine-color-text));
+}
+.sh-steps[data-state='decided'] .sh-step-current .sh-step-icon {
+  color: var(--mantine-color-green-text);
+}
+.sh-steps[data-state='failed'] .sh-step-current .sh-step-icon {
+  color: var(--mantine-color-red-text, var(--mantine-color-red-filled));
+}
+.sh-step-waiting,
+.sh-step-not_reached {
+  color: var(--mantine-color-dimmed);
+}
+.sh-step-label {
+  font-weight: 600;
+  line-height: 1.35;
+}
+.sh-step-state {
+  color: var(--mantine-color-dimmed);
+}
+.sh-step-state::before {
+  content: '\00b7\00a0';
+}
+.sh-step-state:empty {
+  display: none;
+}
+.sh-step-current .sh-step-state {
+  color: var(--mantine-color-text);
+}
+/* In the product's record: where the product holds each step, with its own page. */
+.sh-places {
+  margin-top: 6px;
+}
+.sh-place-list {
+  margin: 2px 0 0;
+  padding-left: 18px;
+  font-size: var(--mantine-font-size-sm);
+}
+.sh-external {
+  margin-left: 3px;
+  vertical-align: -1px;
+}
+.sh-warn {
+  color: var(--mantine-color-red-filled);
+  flex: none;
+  margin-top: 2px;
+}
+.sh-h3 {
+  font-size: 1.02rem;
+  margin: 0;
+}
+.sh-block {
+  padding-top: 18px;
+}
+.sh-table th,
+.sh-table td {
+  font-size: 0.9rem;
+}
+.sh-num {
+  font-variant-numeric: tabular-nums;
+}
+/* The shipments table on a phone: a supplier's name keeps to two lines, and an effect may take two. */
+.sh-supplier {
+  min-width: 9.5rem;
+}
+.sh-alone {
+  min-width: 8rem;
+}
+.sh-nowrap {
+  white-space: nowrap;
+}
+/*
+ * The shipments table on a laptop's width and wider: the supplier's name and the effect keep to one line and the
+ * status chip, the widest cell, wraps inside itself instead, so most rows take one line. On a phone the table scrolls
+ * sideways as before and the effect breaks only after its comma.
+ */
+@media (min-width: 48em) {
+  .sh-table .sh-supplier,
+  .sh-table .sh-alone {
+    white-space: nowrap;
+  }
+  /* With the receipt's button at the end of each row, the chip keeps room for its words on at most three lines. */
+  .sh-table .sh-status {
+    min-width: 9rem;
+  }
+  .sh-status .mantine-Badge-root {
+    height: auto;
+    min-height: var(--badge-height);
+    max-width: 100%;
+    padding-block: 3px;
+  }
+  .sh-status .mantine-Badge-label {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.35;
+  }
+}
+.sh-total th,
+.sh-total td {
+  font-weight: 700;
+}
+.sh-chip-dashed {
+  border-style: dashed;
+}
+/* The conditional chip carries the qualifier of the effect's figures: on a narrow screen it wraps, never cut short. */
+.sh-effect .sh-chip-wrap {
+  height: auto;
+  min-height: var(--badge-height);
+  max-width: 100%;
+  padding-block: 3px;
+}
+.sh-effect .sh-chip-wrap-label {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.35;
+}
+.sh-options {
+  padding: 0;
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sh-option-item {
+  list-style: none;
+}
+.sh-option-greyed {
+  opacity: 0.72;
+}
+/* The option cards are the choice: a card that can be chosen is pressed anywhere; the chosen one is plainly marked. */
+.sh-option {
+  position: relative;
+}
+.sh-option-open {
+  cursor: pointer;
+}
+.sh-option-open:hover {
+  background: var(--mantine-color-default-hover);
+}
+.sh-option-radio {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.sh-option:has(.sh-option-radio:focus-visible) {
+  outline: 3px solid var(--mantine-color-anchor);
+  outline-offset: 2px;
+}
+.sh-option-mark {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 4px;
+  border: 2px solid var(--mantine-color-dimmed);
+  border-radius: 50%;
+}
+.sh-option.sh-option-chosen {
+  border-color: var(--mantine-primary-color-filled);
+  box-shadow: 0 0 0 2px var(--mantine-primary-color-filled);
+  background: var(--mantine-primary-color-light);
+}
+.sh-option-chosen .sh-option-mark {
+  border-color: var(--mantine-primary-color-filled);
+  background: radial-gradient(var(--mantine-primary-color-filled) 0 45%, transparent 50%);
+}
+/* What follows the cards in the decision area (the Decide button, the saving line, the decided line) stands clear of them. */
+.sh-decide > .sh-block + * {
+  margin-top: 8px;
+}
+.sh-decide-note {
+  flex: 1 1 260px;
+}
+.sh-letter {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  border: 1.5px solid currentColor;
+  border-radius: 6px;
+  font-weight: 700;
+  flex: none;
+}
+.sh-letter-small {
+  min-width: 20px;
+  height: 20px;
+  font-size: 0.75rem;
+  border-radius: 4px;
+}
+/* The sentences about what this version leaves out, at the foot of the view, small and muted */
+.sh-foot {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sh-icon {
+  flex: none;
+  margin-top: 2px;
+}
+.sh-decide {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+.sh-ok {
+  color: var(--mantine-color-green-filled);
+  flex: none;
+  margin-top: 2px;
+}
+@media (max-width: 36em) {
+  .sh-paper {
+    padding: 14px 12px 16px;
+  }
+}
+.sh-option-item,
+.sh-option-item > *,
+.sh-option-item .mantine-List-itemLabel {
+  display: block;
+  width: 100%;
+}
+.sh-title,
+.sh-h3 {
+  font-weight: 650;
+}
+
+/* "Try again" sits in the line it belongs to, after its sentence. */
+.sh-try-again {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+/* A receipt: the table's button, the received list, the confirmation and the dialog. */
+.sh-record {
+  white-space: nowrap;
+}
+.sh-received {
+  margin: 4px 0 0;
+  padding-left: 1.1em;
+}
+.sh-h4 {
+  font-size: 0.95rem;
+  margin: 0;
+}
+.sh-recorded {
+  margin-bottom: 12px;
+}
+.sh-recorded:focus-visible {
+  outline: 2px solid var(--mantine-color-blue-6);
+  outline-offset: 2px;
+}
+.rc-title {
+  font-weight: 700;
+  line-height: 1.3;
+}
+.rc-line {
+  border-top: 1px solid var(--mantine-color-default-border);
+  padding-top: 8px;
+}
+.rc-qty {
+  width: 7.5em;
+}
+.rc-date {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.rc-date-legend {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  padding: 0;
+  margin-bottom: 2px;
+}
+.rc-date-day {
+  width: 5.2em;
+}
+.rc-date-month {
+  width: 6.4em;
+}
+.rc-date-year {
+  width: 6.2em;
+}
+.rc-reads {
+  white-space: nowrap;
+}
+.rc-guide {
+  margin: 6px 0 0;
+  padding-left: 1.1em;
+}
+.rc-preview {
+  border-left: 3px solid var(--mantine-color-blue-5);
+  padding: 4px 0 4px 10px;
+}
+.rc-records {
+  margin: 2px 0 0;
+  padding-left: 1.2em;
+}
+.rc-preview:focus-visible {
+  outline: 2px solid var(--mantine-color-blue-6);
+  outline-offset: 2px;
+}
+.rc-list summary {
+  cursor: pointer;
+  font-size: var(--mantine-font-size-sm);
+}
+.rc-list ul {
+  margin: 4px 0;
+  padding-left: 1.4em;
+  font-size: var(--mantine-font-size-xs);
+}
+.rc-actions {
+  position: sticky;
+  /* Above the lists' own marks, which would otherwise show through the foot as the form scrolls under it. */
+  z-index: 2;
+  bottom: 0;
+  background: var(--mantine-color-body);
+  padding: 8px 0 4px;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+/*
+ * On a phone the dialog is a sheet over the whole screen (ReceiptDialog, Sheet): the title at the top, the form under
+ * it scrolling alone, and the foot with the buttons under the form, never lying over the expiry date or anything else.
+ */
+.rc-sheet {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+.rc-sheet > .mantine-Modal-header {
+  flex: none;
+}
+.rc-sheet > .rc-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+}
+.rc-sheet .rc-form-root {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.rc-sheet .rc-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Room for the focus rings at the edges of what scrolls. */
+  padding: 4px 6px;
+  margin: -4px -6px;
+}
+.rc-sheet .rc-actions {
+  position: static;
+  flex: none;
+}
+/* The tour's card in the sheet keeps at most half of it: the form keeps the rest. It takes the sheet's whole width, so
+   its buttons stay inside it at a phone's width. */
+.rc-sheet .rc-form-root > .kit-tour-dock {
+  max-height: 45dvh;
+  overflow-y: auto;
+  padding-inline: 0;
+}
+
+/* The lists of orders: the shortage's orders a shipment would cost, and a receipt's preview's two lists. */
+.sh-orders {
+  margin: 4px 0;
+  padding-left: 1.4em;
+  font-size: var(--mantine-font-size-sm);
+}
+.sh-orders-row {
+  margin: 2px 0;
+}
+.sh-orders-show {
+  margin-left: 6px;
+  vertical-align: baseline;
+}
+.sh-inline-button {
+  font-size: inherit;
+  line-height: inherit;
+  text-decoration: underline;
+  vertical-align: baseline;
+}
+.rc-list .sh-orders {
+  font-size: var(--mantine-font-size-xs);
+}
+
+/* The product's own record of the decision issue, under its three steps: read only. */
+.sh-prodrec {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+.sh-prodrec-rows {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 2px;
+  margin: 8px 0 0;
+  font-size: var(--mantine-font-size-sm);
+}
+.sh-prodrec-row {
+  display: contents;
+}
+.sh-prodrec-row dt {
+  color: var(--mantine-color-dimmed);
+}
+.sh-prodrec-row dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.sh-prodrec-note {
+  display: block;
+  word-break: break-all;
+}
+.sh-prodrec-stored {
+  margin-top: 8px;
+  font-size: var(--mantine-font-size-sm);
+}
+.sh-prodrec-stored summary {
+  cursor: pointer;
+}
+.sh-prodrec-quote {
+  margin: 6px 0 0;
+  padding: 2px 0 2px 10px;
+  border-left: 3px solid var(--mantine-color-default-border);
+}
+
+.sh-picture {
+  margin-bottom: 12px;
+  min-width: 0;
+  border: 1px solid var(--mantine-color-default-border);
+  padding: 6px 10px;
+}
+.sh-picture-heading h4 {
+  margin: 0;
+}
+.sh-shipment-chips {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  align-items: stretch;
+}
+@media (min-width: 900px) {
+  .sh-shipment-chips:has(> :nth-child(6):last-child) {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+  }
+}
+.sh-shipment-chips button {
+  padding: 3px 6px;
+  font-size: 11px;
+  line-height: 14px;
+}
+/* "+6 more" is never clipped by a pixel or two where an engine sets its words a little wider. */
+.sh-shipment-chips > button:last-child,
+.sh-shipment-chips > button:last-child > span,
+.sh-shipment-chips > button:last-child .mantine-Button-label {
+  overflow: visible;
+}
+.sh-balance-labels > :first-child {
+  text-align: right;
+}
+.sh-balance span {
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 20px;
+}
+.sh-balance-cost span {
+  text-align: right;
+}
+.sh-picture button {
+  height: auto;
+  min-height: 28px;
+}
+.sh-picture button span {
+  white-space: normal;
+}
+.sh-picture button:focus-visible {
+  outline: 2px solid var(--mantine-color-brand-6);
+  outline-offset: 3px;
+}
+.sh-stock-bar,
+.sh-balance {
+  display: flex;
+  height: 22px;
+  margin-block: 3px;
+}
+.sh-picture-ready {
+  background: var(--kit-state-ready-bg);
+  border: 1px solid var(--kit-state-ready-bd);
+}
+.sh-picture-short {
+  background: var(--kit-state-short-bg);
+  border: 1px solid var(--kit-state-short-bd);
+}
+.sh-balance > div {
+  width: 50%;
+  display: flex;
+}
+.sh-balance-cost {
+  justify-content: flex-end;
+  border-right: 1px solid var(--mantine-color-text);
+}
+.sh-balance span,
+.sh-figure-track > span {
+  display: block;
+  height: 100%;
+  box-sizing: border-box;
+}
+.sh-stock-bar > span {
+  box-sizing: border-box;
+}
+.sh-stock-bar span[style*='width: 0%'],
+.sh-balance span[style*='width: 0%'] {
+  border: 0;
+}
+.sh-balance-labels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+/* The net beside the gain goes to the next line whole, never split from its word. */
+.sh-balance-net {
+  white-space: nowrap;
+}
+.sh-picture-unknown {
+  border: 1px dashed var(--mantine-color-dimmed);
+  padding: 8px;
+}
+.sh-figure-cell {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.sh-figure-track {
+  width: 100px;
+  height: 12px;
+}
+.sh-stock-bar {
+  height: 12px;
+}
+.sh-balance-cost > .sh-picture-short {
+  position: relative;
+  container-type: inline-size;
+}
+.sh-balance .sh-cost-number {
+  position: absolute;
+  right: 4px;
+  width: max-content;
+}
+/* The gain's figure sits inside its bar where the bar has room for it, and just after the bar where it has not, so it
+   never spills across the bar's edge. */
+.sh-balance > div > .sh-picture-ready {
+  position: relative;
+  container-type: inline-size;
+}
+.sh-balance .sh-gain-number {
+  position: absolute;
+  left: 4px;
+  width: max-content;
+}
+@container (max-width: 24ch) {
+  .sh-balance .sh-gain-number {
+    left: calc(100% + 4px);
+  }
+}
+@container (max-width: 3ch) {
+  .sh-balance .sh-cost-number {
+    right: calc(100% + 4px);
+  }
+}
+@media (max-width: 899px) {
+  .sh-shipment-chips {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sh-balance,
+  .sh-balance-labels {
+    display: flex;
+    flex-direction: column;
+  }
+  .sh-balance {
+    height: 36px;
+    gap: 4px;
+  }
+  .sh-balance > div {
+    width: 100%;
+    height: 16px;
+    justify-content: flex-start;
+    border-right: 0;
+    border-left: 1px solid var(--mantine-color-text);
+  }
+  .sh-figure-cell {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+  @container (max-width: 3ch) {
+    .sh-balance .sh-cost-number {
+      right: auto;
+      left: calc(100% + 4px);
+    }
+  }
+}
+@media (max-width: 899px) {
+  .sh-stock-bar {
+    flex-direction: column;
+    height: 36px;
+    gap: 4px;
+  }
+  .sh-stock-bar > span {
+    height: 16px;
+  }
+}
+
+.sh-picture p {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* The four steps: a numbered circle and a name each, joined by a line; a tick on each step done, the current one
+   filled with the brand's colour and its name in bold. */
+.rc-steps {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0 0 12px;
+  list-style: none;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  font-size: var(--mantine-font-size-sm);
+}
+.rc-steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--mantine-color-dimmed);
+}
+.rc-steps li:not(:last-child) {
+  flex: 1 1 auto;
+}
+.rc-steps li:not(:last-child)::after {
+  content: '';
+  flex: 1 1 16px;
+  min-width: 16px;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+.rc-step-mark {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 50%;
+  font-size: 12px;
+  line-height: 1;
+}
+.rc-step-label {
+  white-space: nowrap;
+}
+.rc-steps li[data-done] {
+  color: var(--mantine-color-text);
+}
+.rc-steps li[data-done] .rc-step-mark {
+  border-color: var(--mantine-color-text);
+}
+.rc-steps [aria-current='step'] {
+  color: var(--mantine-color-text);
+  font-weight: 700;
+}
+.rc-steps [aria-current='step'] .rc-step-mark {
+  border-color: var(--mantine-primary-color-filled);
+  background: var(--mantine-primary-color-filled);
+  color: var(--mantine-primary-color-contrast);
+}
+/* On a narrow screen only the current step keeps its name beside the circles; the others stay readable to a screen
+   reader. */
+@media (max-width: 600px) {
+  .rc-steps li:not([aria-current='step']) .rc-step-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/* On a phone the lines between the circles give way and the current step's name may be cut short, so the four steps
+   keep inside the dialog's width. */
+@media (max-width: 400px) {
+  .rc-steps {
+    gap: 6px;
+  }
+  .rc-steps li:not(:last-child) {
+    flex: 0 1 auto;
+  }
+  .rc-steps li:not(:last-child)::after {
+    display: none;
+  }
+  .rc-steps [aria-current='step'] .rc-step-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+.rc-step-count {
+  margin-right: auto;
+}
+.rc-buttons {
+  margin-left: auto;
+}
+/* On a phone the buttons take the foot's whole width, so a button that goes onto a line of its own fills it. */
+@media (max-width: 36em) {
+  .rc-buttons {
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+  .rc-buttons > .mantine-Button-root {
+    flex: 1 1 auto;
+  }
+}
+/* The shipment's three facts side by side where the width allows, else one under another. */
+.rc-shipment-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+.rc-fact {
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  padding: 12px;
+}
+.rc-step-heading {
+  margin: 0;
+}
+.rc-ruler {
+  position: relative;
+  height: 64px;
+  margin: 12px 8px;
+}
+.rc-ruler::before {
+  content: '';
+  position: absolute;
+  top: 30px;
+  width: 100%;
+  border-top: 1px solid var(--mantine-color-dimmed);
+}
+.rc-stock-range {
+  position: absolute;
+  top: 25px;
+  height: 12px;
+  min-width: 2px;
+  background: var(--mantine-color-default-hover);
+  border: 1px solid var(--mantine-color-dimmed);
+}
+.rc-date-mark {
+  position: absolute;
+  top: 0;
+  height: 32px;
+  border-left: 2px solid currentColor;
+  padding-left: 3px;
+  font-size: 12px;
+}
+.rc-all-mark {
+  top: 30px;
+  padding-top: 12px;
+}
+.rc-entered-mark {
+  top: 14px;
+  height: 32px;
+  color: var(--mantine-color-text);
+}
+.rc-entered-mark[data-suits='true'],
+.rc-entered-date[data-suits='true'] {
+  color: var(--kit-state-ready-text);
+}
+.rc-rule {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 2px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-text);
+  cursor: pointer;
+}
+.rc-body :focus-visible {
+  outline: 2px solid var(--mantine-color-text);
+  outline-offset: 3px;
+}
+/* A delivery note read in: what it gave, beside the form, and below it on a narrow screen. */
+.rc-read-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 210px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 760px) {
+  .rc-read-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.rc-readout {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+}
+.rc-photo img {
+  display: block;
+  width: 100%;
+  border-radius: var(--mantine-radius-xs);
+}
+.rc-mark {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 0 6px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 999px;
+  color: var(--mantine-color-dimmed);
+}
+.rc-mark[data-read='true'] {
+  color: var(--mantine-color-text);
+}
+
+/* A shortage a receipt closed: good news, in the page's colour for done, never in the warning's. */
+.sh-panel .sh-title-row .sh-title.sh-title-closed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mantine-color-green-text);
+}
+/* The undelivered shipment a first-time reader should record, and the one a decision's next step points at. Its
+   line may take two lines under the supplier's name, so it never widens the table past its box. */
+.sh-suggested {
+  display: block;
+  color: var(--mantine-color-green-text);
+}
+.sh-table .sh-supplier .sh-suggested {
+  white-space: normal;
+}
+/* The line about the other shipments, under the table and outside its scroll box. */
+.sh-others {
+  margin-top: 6px;
+  color: var(--mantine-color-dimmed);
+}
+/* The one next step after a decision: its words wrap on a narrow screen instead of widening the page. */
+.sh-next-step {
+  height: auto;
+  min-height: var(--button-height);
+  max-width: 100%;
+  padding-block: 6px;
+}
+.sh-next-step .mantine-Button-label {
+  white-space: normal;
+  overflow: visible;
+  text-align: left;
+  line-height: 1.35;
+}
+/* The Decided line takes the focus after the reader's own decision: the page's focus ring, drawn round the sentence. */
+.sh-decided-line:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 3px;
+  border-radius: var(--mantine-radius-sm);
+}
+/* The row to use first is marked as the board marks its row: an orange edge and tint, its status as an orange pill,
+   and the table's one filled "Record receipt". */
+.sh-table tr[data-suggested] > td {
+  background: color-mix(in srgb, var(--mantine-color-brand-6) 10%, transparent);
+}
+.sh-table tr[data-suggested] > td:first-child {
+  box-shadow: inset 3px 0 0 var(--mantine-color-brand-6);
+}
+/* The marked row's status, filled in the brand's colour: its words in black, which keep 4.5:1 on it in both themes
+   (white on it is 2.6:1). */
+.sh-table tr[data-suggested] .sh-status .mantine-Badge-root {
+  background: var(--mantine-color-brand-6);
+  color: var(--mantine-color-black);
+}
+.sh-table tr[data-suggested] .sh-suggested {
+  color: var(--mantine-color-text);
+}
+/* A shipment's effect as signed figures in three columns, right-aligned and tabular, under their small headings. */
+/* Four narrow columns, so the table still fits its card on a laptop: "Become short" takes two lines in its heading. */
+.sh-signed {
+  display: grid;
+  grid-template-columns: 2.6rem 3.4rem 2.6rem 5.6rem;
+  column-gap: 6px;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sh-signed > :nth-child(-n + 3) {
+  text-align: right;
+}
+.sh-signed-head {
+  align-items: end;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: normal;
+  color: var(--mantine-color-dimmed);
+}
+.sh-signed-gain {
+  font-weight: 700;
+  color: var(--kit-state-ready-text);
+}
+.sh-signed-loss {
+  font-weight: 700;
+  color: var(--kit-state-short-text);
+}
+.sh-signed-net {
+  font-weight: 700;
+}
+.sh-signed-none,
+.sh-signed-today {
+  color: var(--mantine-color-dimmed);
+}
+.sh-signed-today:has(svg) {
+  color: var(--kit-state-ready-text);
+  font-weight: 600;
+}
+.sh-signed-today > svg {
+  vertical-align: -0.15em;
+  margin-inline-end: 3px;
+}
+/* On a phone each shipment is a card, so nothing of it is off to the side: the supplier and the quantity, the two
+   dates, the status, the effect with each figure named, and the receipt's button. */
+@media (max-width: 36em) {
+  .sh-inbound .mantine-TableScrollContainer-scrollContainerInner {
+    min-width: 0;
+  }
+  .sh-inbound .sh-table,
+  .sh-inbound .sh-table tbody {
+    display: block;
+    width: 100%;
+  }
+  .sh-inbound .sh-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .sh-inbound .sh-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 3px 10px;
+    padding: 8px 8px 10px;
+    border-bottom: 1px solid var(--mantine-color-default-border);
+  }
+  .sh-inbound .sh-table tbody td {
+    display: block;
+    padding: 0;
+    border: 0;
+    text-align: start !important;
+    white-space: normal;
+    min-width: 0;
+  }
+  .sh-inbound .sh-table tbody td[data-label]::before,
+  .sh-inbound .sh-signed > [data-label]::before {
+    content: attr(data-label) ' ';
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--mantine-color-dimmed);
+  }
+  .sh-inbound .sh-table .sh-supplier {
+    font-weight: 600;
+  }
+  .sh-inbound .sh-table .sh-supplier,
+  .sh-inbound .sh-table .sh-status,
+  .sh-inbound .sh-table .sh-alone,
+  .sh-inbound .sh-table .sh-record {
+    grid-column: 1 / -1;
+  }
+  .sh-inbound .sh-table .sh-alone[data-label]::before {
+    display: block;
+  }
+  .sh-inbound .sh-signed {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+  }
+  .sh-inbound .sh-table tr[data-suggested] > td {
+    background: none;
+  }
+  .sh-inbound .sh-table tbody tr[data-suggested] {
+    background: color-mix(in srgb, var(--mantine-color-brand-6) 10%, transparent);
+    box-shadow: inset 3px 0 0 var(--mantine-color-brand-6);
+  }
+  .sh-inbound .sh-table tr[data-suggested] > td:first-child {
+    box-shadow: none;
+  }
+}
+.sh-table tr[data-pointed] > td {
+  background: var(--mantine-color-default-hover);
+}
+/* The saving line beside the Decide button it answers. */
+.sh-decide-saving {
+  min-width: 0;
+}
+
+/* On a large screen the picture is read from further away: its sentences, chips and figures grow with the page. */
+@media (min-width: 100em) {
+  .sh-picture p {
+    font-size: 0.875rem;
+    line-height: 1.35rem;
+  }
+  .sh-shipment-chips button {
+    padding: 4px 8px;
+    font-size: 0.8125rem;
+    line-height: 1.1rem;
+  }
+  .sh-balance {
+    height: 30px;
+  }
+  .sh-balance span {
+    font-size: 0.875rem;
+    line-height: 28px;
+  }
+  .sh-stock-bar {
+    height: 16px;
+  }
+}
+
+/*
+ * The result of the chosen shipment, first under the heading: two tiles, each a small label over its figures set
+ * large, the orders due now before and after with an arrow between, then one line that names the shipment.
+ */
+.sh-result {
+  margin: 6px 0 6px;
+}
+.sh-result-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.sh-result-tile {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 4px 14px 5px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-body);
+}
+.sh-result-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--mantine-color-dimmed);
+}
+.sh-result-figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
+  font-size: 0.875rem;
+  line-height: 1.2;
+}
+.sh-result-num {
+  font-size: 1.75rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.sh-result-arrow {
+  align-self: center;
+  color: var(--mantine-color-dimmed);
+}
+/* The orders due now while the board is still read: the tile in its place, a dimmed mark where its figures will be. */
+.sh-result-wait {
+  color: var(--mantine-color-dimmed);
+}
+.sh-result-basis {
+  margin-top: 4px;
+  color: var(--mantine-color-dimmed);
+}
+/* The orders due now take the width of their two figures; gained, lost and net take the rest of the row, each figure
+   kept on one line with its words ("net +103" never broken), so the tile grows only where a whole part cannot fit. */
+.sh-result-tile-due {
+  flex: 0 1 auto;
+  min-width: 11rem;
+}
+.sh-result-part {
+  white-space: nowrap;
+}
+/* Two shipments: the one led with (the rules' pick, or the decision in force) first, marked at its side, then the one
+   picked in the picture; each under the line that names it. */
+.sh-result-row + .sh-result-row {
+  margin-top: 6px;
+}
+.sh-result-caption {
+  margin-bottom: 2px;
+}
+.sh-result-two .sh-result-row {
+  padding-left: 10px;
+  border-left: 3px solid transparent;
+}
+.sh-result-two .sh-result-lead {
+  border-left-color: var(--mantine-color-brand-6);
+}
+/* On a phone a shipment's two tiles share one row: smaller figures, and no least width for the orders due now. */
+@media (max-width: 36em) {
+  .sh-result-tile {
+    flex: 1 1 10rem;
+    padding: 4px 10px 6px;
+  }
+  .sh-result-tile-due {
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+  .sh-result-num {
+    font-size: 1.35rem;
+  }
+}
+/* What to do first: one sentence at the top of the view, its icon beside its first line. */
+.sh-action {
+  margin-top: 8px;
+}
+.sh-action-icon {
+  flex: none;
+  margin-top: 3px;
+  color: var(--mantine-color-brand-6);
+}
+/* The options and their Decide button stand directly under the tiles, inside the head: no rule above them, and only
+   a small gap under the line that ends the tiles, so Decide is on the first screen of a 1366 by 768 laptop. */
+.sh-head .sh-decide {
+  margin-top: 6px;
+  padding-top: 0;
+  border-top: 0;
+}
+/* "Recommended by the rules" is never cut short: in a narrow card it takes a second line. */
+.sh-option .mantine-Badge-root {
+  height: auto;
+  min-height: var(--badge-height);
+  max-width: 100%;
+  padding-block: 3px;
+}
+.sh-option .mantine-Badge-label {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.35;
+}
+/* The paragraph that says how the result comes about, opened by its own line. */
+.sh-worked > summary {
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 600;
+  width: fit-content;
+}
+.sh-worked > summary:focus-visible {
+  outline: 2px solid var(--mantine-color-brand-6);
+  outline-offset: 2px;
+}
+.sh-worked[open] > summary {
+  margin-bottom: 4px;
+}
+/* The stock bar is 14 px high, its two halves side by side, and its sentence stands on its own line under it at every
+   width, so that no word sits on a fill. */
+.sh-stock-bar {
+  position: relative;
+  height: 14px;
+}
+.sh-stock-bar > span[aria-hidden] {
+  position: absolute;
+  inset-block: 0;
+}
+.sh-stock-bar > .sh-picture-ready {
+  inset-inline-start: 0;
+}
+.sh-stock-bar > .sh-picture-short {
+  inset-inline-end: 0;
+}
+.sh-picture p.sh-stock-line {
+  margin: 0 0 2px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--mantine-color-text);
+}
+/* Narrower than 900 px the bar keeps its two halves one under the other, 36 px in all, with its sentence under them. */
+@media (max-width: 899px) {
+  .sh-stock-bar {
+    height: 36px;
+  }
+  .sh-stock-bar > span[aria-hidden] {
+    position: static;
+  }
+}
+
+/*
+ * The option cards stand three in one row where the view is wide enough. Each card is a grid of six rows: its mark, its
+ * letter and its eyebrow (the rules' pick, the reader's decision, or what holding does) on the first; its title the
+ * card's whole width under that; the shipment's dates on a quiet line; the two fixed lines, "Gains:" and "Costs:"; and
+ * a last row for an option not open. In a row of cards the six rows are shared (a subgrid), so the titles start level
+ * and every card's "Gains:" and "Costs:" stand at the same height, however long the titles; no card keeps an empty band.
+ */
+.sh-option-item > .sh-option {
+  display: grid;
+  grid-template-columns: 20px auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto auto auto auto;
+  column-gap: var(--mantine-spacing-sm);
+  row-gap: 2px;
+  align-items: start;
+}
+.sh-option > .sh-option-mark,
+.sh-option > .sh-letter,
+.sh-option > .sh-option-eyebrow {
+  grid-row: 1;
+}
+.sh-option > .sh-option-eyebrow {
+  grid-column: 3;
+  min-width: 0;
+  align-self: center;
+}
+.sh-option > .sh-option-head {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  min-width: 0;
+  margin-top: 4px;
+  line-height: 1.35;
+}
+.sh-option > .sh-option-dates {
+  grid-column: 1 / -1;
+  grid-row: 3;
+}
+.sh-option-dates:empty {
+  display: none;
+}
+/* Under the dates, the two lines take the card's whole width; a rule above them sets them apart from the title, at one
+   height on every card of the row. */
+.sh-option > .sh-option-effect {
+  grid-column: 1 / -1;
+  grid-row: 4 / span 2;
+  display: grid;
+  grid-template-rows: subgrid;
+  row-gap: 2px;
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+.sh-option > .sh-option-rest {
+  grid-column: 1 / -1;
+  grid-row: 6;
+}
+.sh-option-line {
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+.sh-option-label {
+  font-weight: 700;
+}
+@media (min-width: 62em) {
+  .sh-options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: auto;
+    row-gap: 0;
+    align-items: stretch;
+  }
+  .sh-options > .sh-option-item {
+    display: grid;
+    grid-row: span 6;
+    grid-template-rows: subgrid;
+  }
+  .sh-option-item > .sh-option {
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+    height: 100%;
+  }
+  /* In a row of cards the dates' row is kept on every card, empty or not, so the lines under it stay level. */
+  .sh-option-dates:empty {
+    display: block;
+  }
+}
+
+/* How many packs are enough: a block of its own under the proposal, with the control, its value beside it, its stops,
+   the three figures at that quantity and the orders it makes short. The bar of gains and losses is the picture's alone,
+   so one shipment never has two bars on one screen. */
+.sh-packs {
+  margin-top: 12px;
+  padding: 10px 14px 12px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+.sh-packs-heading {
+  margin: 0 0 4px;
+  font-size: var(--mantine-font-size-md);
+}
+.sh-packs-figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 4px 0;
+}
+.sh-packs-figure {
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  padding: 4px 8px;
+}
+.sh-packs-figure dt {
+  font-size: 0.75rem;
+  color: var(--mantine-color-dimmed);
+}
+.sh-packs-figure dd {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+}
+.sh-packs-num {
+  font-size: 1.25rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.sh-packs-figure[data-state='ready'] .sh-packs-num {
+  color: var(--kit-state-ready-text);
+}
+.sh-packs-figure[data-state='short'] .sh-packs-num {
+  color: var(--kit-state-short-text);
+}
+.sh-packs-baskets {
+  font-size: 0.75rem;
+  color: var(--mantine-color-dimmed);
+  font-variant-numeric: tabular-nums;
+}
+/* The stops: each button grows to two lines where its words do not fit the width, as on a phone. */
+.sh-packs-stops {
+  margin-block: 8px 4px;
+}
+.sh-packs-stops .mantine-Button-root {
+  height: auto;
+  min-height: var(--button-height);
+  padding-block: 3px;
+}
+.sh-packs-stops .mantine-Button-label {
+  white-space: normal;
+  text-align: left;
+  line-height: 1.3;
+}
+/* The count of ready orders a shipment makes short, when above none: the warning icon before it, in its own colour. */
+.sh-result-warn {
+  vertical-align: -1px;
+  margin-right: 2px;
+}
+/* "Show me one" under the figures of a tile whose shipment makes ready orders short. */
+.sh-show-one-open {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 2px;
+}
+.sh-show-one-chevron {
+  transition: transform 120ms ease;
+}
+/* The order "Show me one" opens, under the tiles: one block, its lines close together, marked at its side in the short
+   state's colour, as the order it shows is one made short. */
+.sh-show-one {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-left: 3px solid var(--kit-state-short-bd);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-body);
+}
+/* Under what to do first: why the rules recommend it, in the sentence's own colour, lighter. */
+.sh-action-aim {
+  margin-top: 2px;
+}
+
+/* The options' heading, with how they were ranked at its right. */
+.sh-options-heading {
+  row-gap: 2px;
+}
+
+/*
+ * The four closed headings under the choice: each summary reads as the view's own heading, with a chevron that turns
+ * as it opens; a rule between them, and the body set in a little under its heading.
+ */
+.sh-folds {
+  margin-top: 14px;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+.sh-fold {
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+.sh-fold-summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 0;
+  cursor: pointer;
+  list-style: none;
+  font-size: 1.02rem;
+  font-weight: 650;
+  width: 100%;
+}
+.sh-fold-summary::-webkit-details-marker {
+  display: none;
+}
+.sh-fold-summary:focus-visible {
+  outline: 2px solid var(--mantine-color-anchor);
+  outline-offset: 2px;
+}
+.sh-fold-chevron {
+  flex: none;
+  transition: transform 120ms ease;
+}
+.sh-fold[open] > .sh-fold-summary .sh-fold-chevron {
+  transform: rotate(90deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sh-fold-chevron {
+    transition: none;
+  }
+}
+.sh-fold-body {
+  padding: 0 0 14px;
+}
+
+/* After a receipt that leaves no order due now short, the title is in the page's ink, not the short state's colour. */
+.sh-panel .sh-title-row .sh-title.sh-title-ink {
+  color: var(--mantine-color-text);
+}
+
+/* The options' block sits close under the line above it, so the cards and the Decide row stay on the first screen. */
+.sh-block.sh-options-block {
+  padding-top: 10px;
+}
+/* The last heading's rule is the view's own rule under its body. */
+.sh-fold:last-child {
+  border-bottom: 0;
+}

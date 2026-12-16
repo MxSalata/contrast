@@ -1,0 +1,37 @@
+# F10: the public demo's edge in front of a demo start, with no tunnel. Laid over the fixture's own Compose files by
+# fixtures.sh. The gateway publishes no port and joins the edge's network; the edge runs config/edge/contrast.conf
+# inside the host's lines of edge-f10.conf, on the edge's network and on a client network; a reader on the client
+# network asks for readiness through the edge. Everything that reaches F10 does so from the client network, so each
+# client is seen under its own address. CONTRAST_CHECKS_EDGE_ROOT is the tree's root, set by fixtures.sh.
+services:
+  gateway:
+    ports: !reset []
+    networks:
+      - default
+      - edge
+
+  edge:
+    image: nginx:1.24.0@sha256:f6daac2445b0ce70e64d77442ccf62839f3f1b4c24bf6746a857eff014e798c8
+    # nginx looks the gateway's name up when it starts: started again until the name answers.
+    restart: on-failure
+    depends_on:
+      gateway:
+        condition: service_started
+    volumes:
+      - ${CONTRAST_CHECKS_EDGE_ROOT:?}/config/edge/contrast.conf:/etc/nginx/contrast.conf:ro
+      - ${CONTRAST_CHECKS_EDGE_ROOT:?}/scripts/checks/lib/edge-f10.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - edge
+      - client
+
+  # The readiness reader: a client like any other, which only waits to be asked.
+  reader:
+    image: nginx:1.24.0@sha256:f6daac2445b0ce70e64d77442ccf62839f3f1b4c24bf6746a857eff014e798c8
+    restart: "no"
+    entrypoint: ["sleep", "infinity"]
+    networks:
+      - client
+
+networks:
+  edge:
+  client:

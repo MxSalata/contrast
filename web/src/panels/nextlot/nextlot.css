@@ -1,0 +1,200 @@
+/* "Next lot to use": the answer's three lines first, then the form for another request, the lots passed over and the
+   API's address. The answer line is the largest text of the view. */
+.nl-header {
+  align-items: flex-start;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  padding-bottom: 10px;
+}
+.nl-source {
+  font-size: var(--mantine-font-size-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mantine-color-dimmed);
+  font-weight: 600;
+}
+.nl-header .nl-title {
+  font-size: 1.35rem;
+  line-height: 1.25;
+  font-weight: 650;
+}
+.nl-title:focus {
+  outline: none;
+}
+.nl-title:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+.nl-body {
+  padding-top: 14px;
+}
+.nl-answer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-left: 4px solid var(--mantine-color-green-7);
+  border-radius: var(--mantine-radius-md);
+}
+.nl-answer[data-result='not_enough'],
+.nl-answer[data-result='none_free'] {
+  border-left-color: var(--mantine-color-red-7);
+}
+.nl-request {
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+  font-weight: 600;
+}
+.nl-line {
+  font-size: 1.2rem;
+  line-height: 1.35;
+  font-weight: 650;
+}
+.nl-picks {
+  margin: 2px 0 0;
+  padding-left: 1.4rem;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.nl-why {
+  font-size: var(--mantine-font-size-sm);
+}
+/* How the answer's free units agree with the board, under the answer. */
+.nl-agree {
+  margin-top: 6px;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+/* The empty lots passed over: one folded line that counts them. */
+.nl-empty {
+  margin-top: 8px;
+  font-size: var(--mantine-font-size-sm);
+}
+.nl-empty-line {
+  cursor: pointer;
+}
+.nl-empty-list {
+  margin: 4px 0 0;
+  padding-left: 20px;
+}
+.nl-form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.nl-form-title {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 650;
+}
+.nl-ingredient {
+  flex: 1 1 16rem;
+  max-width: 22rem;
+}
+.nl-quantity {
+  width: 7rem;
+}
+.nl-date {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.nl-date-legend {
+  padding: 0;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  line-height: 1.55;
+}
+.nl-date-day {
+  width: 4.5rem;
+}
+.nl-date-month {
+  width: 5.5rem;
+}
+.nl-date-year {
+  width: 6rem;
+}
+.nl-h3 {
+  font-size: 0.95rem;
+  font-weight: 650;
+  margin: 0 0 4px;
+}
+.nl-dim {
+  color: var(--mantine-color-dimmed);
+  font-weight: 400;
+}
+.nl-nowrap {
+  white-space: nowrap;
+}
+.nl-id {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 0.8rem;
+  color: var(--mantine-color-dimmed);
+}
+.nl-num {
+  font-variant-numeric: tabular-nums;
+}
+.nl-api code {
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+.nl-api-icon {
+  margin-left: 3px;
+  vertical-align: -1px;
+}
+.nl-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.nl-header .nl-close {
+  flex-shrink: 0;
+  min-height: 44px;
+  min-width: 44px;
+}
+/* Both readings of the shelf life's last day, where they take other lots: under the rule, a row each. */
+.nl-readings {
+  margin-top: 8px;
+}
+.nl-readings .nl-table {
+  font-size: var(--mantine-font-size-sm);
+}
+.nl-lots {
+  font-variant-numeric: tabular-nums;
+}
+/* On a phone the three columns do not fit beside each other: each reading is a block, its name and mark on the first
+   line, then its lots with the lot's mark, then the expiry on a line of its own, so a mark that wraps never leaves the
+   expiry to start a line; the column names stay for a screen reader only. */
+@media (max-width: 36em) {
+  .nl-readings thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .nl-readings tbody tr {
+    display: block;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--mantine-color-default-border);
+  }
+  .nl-readings tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .nl-readings tbody :is(th, td) {
+    display: inline;
+    padding: 0;
+    border: 0;
+  }
+  .nl-readings tbody th {
+    display: block;
+    margin-bottom: 2px;
+  }
+  .nl-readings tbody td + td {
+    display: block;
+  }
+}

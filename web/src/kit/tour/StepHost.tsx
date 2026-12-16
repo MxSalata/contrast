@@ -1,0 +1,313 @@
+import { usePrefersReducedMotion } from '@/kit/theme';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useTourContext } from './context';
+import type { TourPosition } from './controller';
+import { tourCard, tourTarget, useTourDockElement, useTourDockWords } from './dock';
+import { useStepMotion } from './motion';
+import {
+  clearNotch,
+  focusFrom,
+  isShown,
+  keepAboveFoot,
+  landOn,
+  pinWhenAway,
+  showAcross,
+  showWithin,
+  unpin,
+  waitForTarget,
+} from './reveal';
+import { TourCard } from './TourCard';
+import { TourOverlay } from './TourOverlay';
+import { TryItPointer } from './TryItPointer';
+import { chapterOf, routeById, stepForRole, stepLineOf } from './types';
+
+/** A panel opening below its heading moves the page: give it a moment before scrolling. */
+const SETTLE_BEFORE_SCROLL_MS = 250;
+/** How long the page is given to show a step's section by itself before the tour presses the control that opens it. */
+export const OPEN_AFTER_MS = 1500;
+/** How long the section a card's words name (`near`) is waited for before the card stands by the step's own target. */
+const NEAR_WAIT_MS = 1500;
+/** How often the page is looked at for the control a card asks the reader to press. */
+const PRESS_LOOK_MS = 200;
+
+/**
+ * Opens the step's page (when it names one), waits for its section, and places the card just before it, so it never
+ * covers it and the reading and tab order are the card, then the section. A section that has not appeared within
+ * `targetWaitMs` is skipped: the tour goes on to the next step and says so. Focus moves to the card's title.
+ *
+ * A step that names the control that opens its section (`open`) has it pressed when the section does not show by
+ * itself. While the card's words name another section (`near`) the card stands above that one. The control the words
+ * ask the reader to press (`press`) carries the halo, and `pressed` says that it was pressed while this step was up.
+ * `bar` is the tour's own dock at the foot of a phone's screen: with no panel's dock, the card is drawn there as a bar.
+ */
+export function StepHost({
+  pos,
+  bar = null,
+  pressed = false,
+  onPressed,
+}: {
+  pos: TourPosition;
+  bar?: HTMLElement | null;
+  pressed?: boolean;
+  onPressed?: () => void;
+}) {
+  const { tour, store, role, options } = useTourContext();
+  // While the card is in a dock whose panel says what comes next there, its words and its press are the panel's.
+  const offered = useTourDockElement();
+  const dockWords = useTourDockWords();
+  const own = stepForRole(pos.step, role, options.location);
+  const step =
+    offered && dockWords ? { ...own, say: dockWords.say, press: dockWords.press ?? own.press } : own;
+  const reduced = usePrefersReducedMotion();
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  const [target, setTarget] = useState<HTMLElement | null>(null);
+  const titleRef = useRef<HTMLHeadingElement | null>(null);
+  // While a covering panel offers its dock (`offered`, above), the card moves into it; on a phone, else, into the
+  // tour's own bar
+  // Read by the landing on each of its ticks: whether the card is in the phone's bar, where the control it asks for
+  // must show above the bar
+  const inPhoneBar = useRef(false);
+  useEffect(() => {
+    inPhoneBar.current = !offered && !!bar;
+  }, [offered, bar]);
+  const { ring, trying } = useStepMotion(target, step.tryIt?.action, reduced);
+  // Read when the card is placed, not a reason to place it again
+  const reducedNow = useRef(reduced);
+  const tryNow = useRef(step.tryIt?.action);
+  useEffect(() => {
+    reducedNow.current = reduced;
+    tryNow.current = step.tryIt?.action;
+  }, [reduced, step.tryIt?.action]);
+
+  // A page the step also stands on is where the person went from its page: opened there, the step stays.
+  const standsHere = (location: string | undefined) =>
+    location === undefined || location === pos.step.page || !!pos.step.alsoOn?.includes(location);
+  const go = useEffectEvent((to: string) => {
+    if (!pos.step.alsoOn?.includes(options.location ?? '')) options.navigate?.(to);
+  });
+  useEffect(() => {
+    if (pos.step.page) go(pos.step.page);
+  }, [pos.step.page]);
+
+  // The page learns what the step points at before the step looks for it, so a folded section can open for it
+  useEffect(() => {
+    tourTarget.set(pos.step.target);
+    return () => tourTarget.set(null);
+  }, [pos.step.target]);
+
+  // Only once the page is the step's: until then the page before it, with its own sections, is still showing
+  const arrived = !pos.step.page || standsHere(options.location);
+  const waitMs = options.targetWaitMs;
+  // The section the card stands above: the one its words name while they hold, else the step's own.
+  const near = step.near;
+  const placed = useRef<string | null>(null);
+  // Counts the times the page took the card's place away with the section it stood before (a page drawn again once
+  // its data arrives): each is a reason to place the card again.
+  const [lost, setLost] = useState(0);
+  useEffect(() => {
+    const want = near ?? pos.step.target;
+    if (!arrived || placed.current === want) return;
+    placed.current = want;
+    let cancelled = false;
+    let made: HTMLElement | null = null;
+    let watch: MutationObserver | null = null;
+    void (async () => {
+      let section = near ? await waitForTarget(near, Math.min(NEAR_WAIT_MS, waitMs)) : null;
+      if (!section && pos.step.open) {
+        // The page usually shows the section itself; when it does not, the tour presses the control that opens it.
+        section = await waitForTarget(pos.step.target, Math.min(OPEN_AFTER_MS, waitMs));
+        if (!section && !cancelled) {
+          const opener = await waitForTarget(pos.step.open, waitMs);
+          if (cancelled) return;
+          opener?.click();
+        }
+      }
+      section ??= await waitForTarget(pos.step.target, waitMs);
+      // A step that invites a press sits just above its control, when the role still offers it
+      const beside =
+        section && tryNow.current && pos.step.nearTry
+          ? await waitForTarget(pos.step.nearTry, Math.min(2000, waitMs))
+          : null;
+      const el = beside ?? section;
+      if (cancelled) return;
+      if (!el) {
+        store.getState().skipMissing(pos.path);
+        return;
+      }
+      if (!reducedNow.current) await new Promise((r) => window.setTimeout(r, SETTLE_BEFORE_SCROLL_MS));
+      if (cancelled) return;
+      // The page drew the section again while it settled: the card waits for the section as it is now.
+      if (!el.isConnected) {
+        placed.current = null;
+        setLost((n) => n + 1);
+        return;
+      }
+      made = document.createElement('div');
+      made.className = 'kit-tour-host';
+      made.dataset.kitTourHost = 'true';
+      if (beside) made.dataset.kitTourNear = 'true';
+      el.insertAdjacentElement('beforebegin', made);
+      setHost(made);
+      setTarget(el);
+      // The page may draw the section again (its loading line replaced by what it loaded) and take the card's place
+      // with the old one: the card is then placed again before the section as it is now, while the step stands here.
+      const host = made;
+      watch = new MutationObserver(() => {
+        if (host.isConnected || cancelled) return;
+        watch?.disconnect();
+        placed.current = null;
+        setLost((n) => n + 1);
+      });
+      watch.observe(document.body, { childList: true, subtree: true });
+    })();
+    // Leaving the page ends the step's showing; coming back by hand does not show it again
+    return () => {
+      cancelled = true;
+      watch?.disconnect();
+      made?.remove();
+      if (!made) placed.current = null;
+      setHost(null);
+      setTarget(null);
+    };
+  }, [arrived, pos.path, pos.step.target, pos.step.nearTry, pos.step.open, near, waitMs, store, lost]);
+
+  // The page is brought to the card once the card is drawn in its host, so the landing measures the card too (and
+  // leaves the page alone when the card and its section already show).
+  useLayoutEffect(() => {
+    if (!host) return;
+    return landOn(host, reducedNow.current, () =>
+      inPhoneBar.current ? document.querySelector<HTMLElement>('[data-kit-tour-try]') : null,
+    );
+  }, [host]);
+
+  // The control the card asks the reader to press carries the halo while it is on the page; a press of it is told
+  const pressKey = step.press?.join('\n') ?? '';
+  const told = useEffectEvent(() => onPressed?.());
+  useEffect(() => {
+    if (!host || !pressKey) return;
+    const selectors = pressKey.split('\n');
+    let control: HTMLElement | null = null;
+    // Whether the control could not be pressed when last looked at (Decide before a card is chosen).
+    let off = false;
+    const onClick = () => told();
+    const leave = () => {
+      if (!control) return;
+      control.removeEventListener('click', onClick);
+      delete control.dataset.kitTourTry;
+      control = null;
+    };
+    const look = () => {
+      const found =
+        selectors.map((sel) => document.querySelector<HTMLElement>(sel)).find((el) => isShown(el)) ?? null;
+      if (found === control) {
+        // The moment it can be pressed (the reader's choice made it so), it is brought clear of the phone's bar or the
+        // screen's foot, so the card never covers what it asks for.
+        const nowOff = !!control?.matches(':disabled');
+        if (control && off && !nowOff) keepAboveFoot(control, reducedNow.current);
+        off = nowOff;
+        return;
+      }
+      leave();
+      control = found;
+      if (!control) return;
+      off = control.matches(':disabled');
+      control.dataset.kitTourTry = reducedNow.current ? 'rest' : 'true';
+      control.addEventListener('click', onClick);
+      showAcross(control);
+      // In a form that scrolls alone (a dialog's, on a phone), the control is brought into the form's view.
+      showWithin(control);
+    };
+    look();
+    const timer = window.setInterval(look, PRESS_LOOK_MS);
+    return () => {
+      window.clearInterval(timer);
+      leave();
+    };
+  }, [host, pressKey]);
+
+  const dock = offered ?? bar;
+  const docked = !!host && !!dock;
+  const form = offered ? (offered.dataset.form === 'card' ? 'card' : 'bar') : bar ? 'bar' : 'card';
+  const turn = step.turn === true || (step.turn === 'press' && !pressed);
+  useEffect(() => {
+    if (!host) return;
+    tourCard.set(true);
+    return () => tourCard.set(false);
+  }, [host]);
+
+  // The card stays in reach while the page scrolls: once its place has gone off the screen, above or below, the card is
+  // pinned to a corner of the screen (the one clear of the control it asks for) and its place keeps its room, so nothing
+  // under it moves; back at its place, it stands there again. The same element moves, so the focus stays in it.
+  useLayoutEffect(() => {
+    if (!host || docked) return;
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      pinWhenAway(host);
+    };
+    const soon = () => {
+      if (!frame) frame = window.requestAnimationFrame(check);
+    };
+    check();
+    window.addEventListener('scroll', soon, { passive: true });
+    window.addEventListener('resize', soon);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', soon);
+      window.removeEventListener('resize', soon);
+      unpin(host);
+    };
+  }, [host, docked]);
+
+  // The notch points at the section without reaching its ring: measured once the card is in its host, and again when
+  // the window's size changes the room the page leaves between them
+  useLayoutEffect(() => {
+    if (!host || docked) return;
+    const clear = () => clearNotch(host);
+    clear();
+    window.addEventListener('resize', clear);
+    return () => window.removeEventListener('resize', clear);
+  }, [host, docked]);
+
+  useEffect(() => {
+    if (!host) return;
+    const timer = window.setTimeout(() => {
+      if (titleRef.current) focusFrom(titleRef.current);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [host]);
+
+  if (!host) return null;
+  const s = store.getState();
+  const route = routeById(tour, s.progress.route);
+  const line = stepLineOf(route, pos.n, pos.m);
+  const card = (
+    <TourCard
+      pos={pos}
+      step={step}
+      overline={line ?? `${route?.overline ?? route?.label ?? 'Tour'}: ${pos.chapter.title}`}
+      counted={line !== null}
+      ring={ring}
+      docked={docked}
+      form={docked ? form : 'card'}
+      turn={turn}
+      chapters={new Set((tour.order[s.progress.route] ?? []).map(chapterOf)).size}
+      reduced={reduced}
+      titleRef={titleRef}
+      onNext={() => store.getState().next()}
+      onBack={() => store.getState().back()}
+      onExit={() => store.getState().exit()}
+      onRestart={() => store.getState().restart()}
+      onSkipChapter={() => store.getState().skipChapter()}
+      onChapters={() => store.getState().openChapters()}
+    />
+  );
+  return (
+    <>
+      {docked && dock ? createPortal(card, dock) : host.isConnected ? createPortal(card, host) : null}
+      {options.dim && !docked && target ? <TourOverlay host={host} target={target} /> : null}
+      {trying && !docked ? <TryItPointer control={trying.control} motion={trying.motion} /> : null}
+    </>
+  );
+}

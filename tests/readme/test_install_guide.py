@@ -1,0 +1,167 @@
+"""The install guide's package-manager route, in the order a reader runs it.
+
+A reader runs the commands in the order they are printed. The section opens with the short way for a fresh container
+of the product's image: every line in the order it is run, each with the copy's real path, the checksum run where the
+install reads the installer, and the check last. On a fresh instance the install needs the option that lets it download
+and load the contest's data, so the first install command of the steps carries it. The README prints that same line,
+after it says what the route gives first (IPM and a copy the instance's user can write to), and both documents name the
+same next step, the check.
+"""
+
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+GUIDE = (ROOT / "docs" / "INSTALL.md").read_text(encoding="utf-8")
+README = (ROOT / "README.md").read_text(encoding="utf-8")
+WHOLE = GUIDE[GUIDE.index("\n## With IPM, into an existing instance\n"):GUIDE.index("\n## If it does not start\n")]
+SHORT = "**A fresh container of the product's image, the short way.**"
+BOX = WHOLE[WHOLE.index(SHORT):WHOLE.index("Contrast calls the product's REST API")]
+ROUTE = WHOLE.replace(BOX, "")
+COPY = "/home/irisowner/contrast-main/"
+
+
+LINK = "docs/INSTALL.md#with-ipm-into-an-existing-instance"
+
+
+def loads(text):
+    return re.findall(r'^zpm "load [^"]*"$', text, re.M)
+
+
+def readme_section():
+    start = README.index("\n## Install with IPM\n")
+    return README[start:README.index("\n## ", start + 1)]
+
+
+def test_the_first_install_command_loads_the_data():
+    first = loads(ROUTE)[0]
+    assert first.endswith(' -Dload=1"'), first
+    assert loads(README) == [first], loads(README)
+    section = readme_section()
+    assert "```text\n" + first + "\n```" in section, section
+    assert section.index(LINK) < section.index(first)
+
+
+def test_no_line_to_paste_changes_the_package_registries():
+    """`zpm "enable -community"` deletes every package registry an instance lists, so it is in no block of lines to
+    paste, in the route or in the README; the route says how to tell that IPM is there, adds it from the repository's
+    own installer, and says what that command does before it names it."""
+    for text in (ROUTE, README):
+        assert not re.search(r'^\s*zpm "enable -community"\s*$', text, re.M)
+    assert re.search(r'^zpm "version"$', ROUTE, re.M)
+    assert re.search(r'^zpm "enable -map -globally"$', ROUTE, re.M)
+    assert ROUTE.index("repo -delete-all") < ROUTE.index("s version=")
+    assert re.findall(r'^zpm "[^"]*"$', README, re.M) == loads(ROUTE)[:1] and LINK in README
+
+
+def test_an_instance_with_ipm_in_sys_runs_the_mapping_line():
+    """With IPM in `%SYS` only, `zpm "version"` already lists `SC` (`Installed In: %SYS`), and the install in `SC`
+    stops with `User defined document 'contrast.ZPM' not supported` until `zpm "enable -map -globally"` has run. So
+    the route never sends a reader past step 1 because `SC` is listed: an answer for `%SYS` leads to the mapping
+    line."""
+    step = ROUTE[ROUTE.index("**1. Add IPM**"):ROUTE.index("The lines below load the installer")]
+    assert "skip this step" not in step
+    assert "If `SC` is among them" not in step
+    assert "If it answers for `%SYS`, IPM is there: run only the last line below, `zpm \"enable -map -globally\"`, in `%SYS`." in step
+    assert "`SC` is listed with `Installed In: %SYS` even before that line" in step
+
+
+def test_the_copy_comes_first_and_must_be_writable():
+    """With -Dload=1 the install downloads the data files into the copy, so the route says before its first command
+    that the instance's user must be able to write there, gives the copy line for the organisers' setup and for any
+    other container, and the line that hands a copy made another way to that user."""
+    copy = ROUTE.index("**First, put a copy of the repository where the instance's user can write.**")
+    first_command = ROUTE.index('zpm "version"')
+    assert copy < ROUTE.index("docker compose exec sco bash -c \"curl -sSL") < first_command
+    assert copy < ROUTE.index("docker exec <container> bash -c \"curl -sSL") < first_command
+    assert copy < ROUTE.index("docker cp contrast <container>:/home/irisowner/contrast-main\n") < first_command
+    assert copy < ROUTE.index("docker exec -u root <container> chown -R irisowner /home/irisowner/contrast-main\n") < first_command
+    assert "Keep the copy in place while Contrast is installed" in ROUTE[copy:first_command]
+
+
+def test_the_short_way_comes_first_with_every_line_in_the_order_it_is_run():
+    assert WHOLE.index(SHORT) < WHOLE.index("**What it changes in the product**") < WHOLE.index("**1. Add IPM**")
+    order = ["docker exec <container> bash -c \"curl -sSL", "docker cp contrast <container>:" + COPY.rstrip("/"),
+             "docker exec -u root <container> chown -R irisowner " + COPY.rstrip("/"),
+             "docker exec <container> bash -c \"cd " + COPY + "vendor/ipm && sha256sum -c zpm-0.10.10.xml.sha256\"",
+             "docker exec -it <container> iris session iris", 'zn "%SYS"',
+             'do $system.OBJ.Load("' + COPY + 'vendor/ipm/zpm-0.10.10.xml","c-d")', 'zpm "enable -map -globally"', 'zn "SC"',
+             'zpm "load ' + COPY + ' -Dload=1"', "do ##class(Contrast.Setup).Verify()", "Keep the copy in place"]
+    at = [BOX.index(line) for line in order]
+    assert at == sorted(at), order
+    assert "/path/to/" not in BOX
+
+
+def test_the_checksum_says_where_it_runs():
+    step = ROUTE[ROUTE.index("Check the installer first"):ROUTE.index("Then, in an IRIS terminal")]
+    assert "docker exec <container> bash -c \"cd " + COPY + "vendor/ipm && sha256sum -c zpm-0.10.10.xml.sha256\"" in step
+    assert "In a clone on your machine, from the repository's folder" in step
+
+
+def test_the_route_says_how_long_it_takes_and_where_readiness_is():
+    assert "**How long it takes.**" in ROUTE
+    assert "http://<host>:<port>/contrast/api/v1/health/ready" in ROUTE
+    passwords = ROUTE[ROUTE.index("**The passwords of this route.**"):ROUTE.index("**To remove it**")]
+    assert "On a fresh container of the product's image, `SuperUser` still has the image's public default password" in passwords
+    assert "choose a new password at the first sign-in" in passwords
+
+
+def test_the_check_is_the_next_step_in_both_documents():
+    install = ROUTE.index("**2. Install Contrast**")
+    check = ROUTE.index("do ##class(Contrast.Setup).Verify()")
+    wait = ROUTE.index("do ##class(Contrast.Setup).Wait()")
+    assert install < check < wait
+    assert "do ##class(Contrast.Setup).Verify()" in README
+    assert "Contrast.Setup).Wait()" not in README
+
+
+def test_the_route_says_where_its_passwords_are():
+    assert '$system.Util.ManagerDirectory()_"contrast/users.txt"' in ROUTE
+    source = (ROOT / "src" / "Contrast" / "Stage" / "Code.cls").read_text(encoding="utf-8")
+    assert 'NormalizeDirectory("contrast", $SYSTEM.Util.ManagerDirectory()) _ "users.txt"' in source
+
+
+def test_the_guide_and_the_readme_say_what_the_start_command_ends_on():
+    """`docker compose up -d --wait` ends on lines that read Healthy and prints no address; the address is in the
+    start's log and in the documents."""
+    docker = GUIDE[GUIDE.index("\n## With Docker\n"):GUIDE.index("\n### The six stages of the first start\n")]
+    assert "The start command itself prints no address: it ends with lines that read `Healthy`" in docker
+    assert "a line for each container that keeps running (`contrast-init`, which prepares the volumes and stops, reads `Exited`)" in docker
+    assert "the last line of the start names the address" not in GUIDE
+    opened = README.index("docker compose up -d --wait\n```\n\nOpen <http://localhost:8080/contrast/>\n\n")
+    ends = README.index("The command ends on lines that read `Healthy` and prints no address. ")
+    logs = README.index("The start's own lines, read with `docker compose logs --no-log-prefix contrast | grep \"^contrast \"` "
+                        "(in PowerShell, `findstr /B /C:\"contrast \"` in place of `grep \"^contrast \"`), "
+                        "end with the address and the four contest tasks' answers, within seconds of the command's end:\n\n```text\n"
+                        "contrast ready: open http://localhost:8080/contrast/\ncontrast task 1, ")
+    board = README.index("The board for Fri 11 Dec 2026 opens on \"Due now: 94 of 97 orders ready to pack, 3 short.\"")
+    assert opened < ends < logs < board
+
+
+def state_of(text, what):
+    """The second cell of the one table row whose first cell is `what`."""
+    rows = [line for line in text.splitlines() if line.startswith("| " + what + " |")]
+    assert len(rows) == 1, (what, rows)
+    return rows[0].split("|")[2].strip()
+
+
+def test_the_table_of_claims_names_the_package_only_once_an_install_by_name_has_run():
+    """The table of claims holds only what the tree it is pushed with has earned. The package's row asks for the
+    package published to the community registry and one install by its name, so it stands only once the install guide
+    and the judges' guide both record that install; until then the README gives the install from a copy of the
+    repository. When the row stands, it links the module file, the README's section and the route, and names the
+    install by name and what the check prints last, as the route does."""
+    judges = (ROOT / "docs" / "JUDGES.md").read_text(encoding="utf-8")
+    by_name = "install by name from the community package registry"
+    has_run = (not state_of(GUIDE, "An " + by_name).startswith("Not ")
+               and not state_of(judges, "The " + by_name).startswith("Not "))
+    rows = [line for line in README.splitlines() if line.startswith("| IPM Package Deployment |")]
+    assert len(rows) == (1 if has_run else 0), (has_run, [row[:60] for row in rows])
+    for row in rows:
+        for target in ("https://github.com/MxSalata/contrast/blob/main/module.xml",
+                       "https://github.com/MxSalata/contrast#install-with-ipm",
+                       "https://github.com/MxSalata/contrast/blob/main/" + LINK):
+            assert "](" + target + ")" in row, target
+        assert 'zpm "install contrast' in row
+        assert "`Contrast is installed and ready`" in row and "Contrast is installed and ready" in ROUTE
+    assert "\n## Install with IPM\n" in README and (ROOT / "module.xml").is_file()

@@ -1,0 +1,5 @@
+# The weather image's build context holds only the recording and this folder; BuildKit reads this file in place of
+# the repository's own .dockerignore when it builds config/weather/Dockerfile.
+*
+!data/weather/
+!config/weather/

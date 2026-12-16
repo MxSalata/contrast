@@ -1,0 +1,372 @@
+/* The packing list: on screen in the page's theme; printed on A4, light whatever the theme, with nothing cut off. */
+.packing-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: var(--app-view-max);
+  margin: 0 auto;
+}
+:root:has(.packing-list) {
+  --app-view-max: 1040px;
+}
+.packing-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  font-size: var(--mantine-font-size-sm);
+}
+.packing-sheet {
+  padding: 24px 28px;
+}
+/*
+ * On a screen from 1920 px wide the list is wider: the totals for the release take the left half, and the orders in
+ * queue order, below them, take the sheet's width in three columns. The heading, the figures, the rules and the foot
+ * keep the sheet's width. Printed, the list keeps its one column.
+ */
+@media screen and (min-width: 120em) {
+  :root:has(.packing-list) {
+    --app-view-max: 1900px;
+  }
+  .packing-sheet {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 40px;
+    align-items: start;
+  }
+  .packing-sheet > * {
+    grid-column: 1 / -1;
+  }
+  /* The totals take the left half; the orders below them take the sheet's width, in three columns. */
+  .packing-sheet > #packing-parts-heading,
+  .packing-sheet > .app-scroll:has(.packing-parts) {
+    grid-column: 1;
+  }
+  .packing-order-columns[data-columns='3'] {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 32px;
+    align-items: start;
+  }
+}
+.packing-print-only {
+  display: none;
+}
+.packing-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.packing-eyebrow.packing-eyebrow {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mantine-color-dimmed);
+  margin: 0;
+}
+.packing-title.packing-title {
+  font-size: 24px;
+  margin: 2px 0 0;
+}
+.packing-who {
+  text-align: right;
+  color: var(--mantine-color-dimmed);
+}
+/* On a phone the heading and the release's id stack: both start at the left edge. */
+@media screen and (max-width: 36em) {
+  .packing-who {
+    text-align: left;
+  }
+}
+.packing-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px 16px;
+  margin: 18px 0 6px;
+}
+.packing-totals dt {
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-sm);
+}
+.packing-totals dd {
+  margin: 0;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.packing-rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 0;
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+.packing-rules li + li::before {
+  /* A middle dot, written as its escape so the style sheet stays ASCII however it is served. */
+  content: '\B7';
+  padding: 0 8px;
+}
+.packing-h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 18px 0 6px;
+}
+.packing-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.packing-table th,
+.packing-table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  text-align: left;
+  vertical-align: top;
+}
+.packing-table thead th {
+  color: var(--mantine-color-dimmed);
+  font-weight: 600;
+}
+.packing-parts tbody th {
+  font-weight: 400;
+}
+.packing-table .packing-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.packing-gap {
+  border-left: 24px solid transparent;
+  background-clip: padding-box;
+}
+.packing-parts td:empty {
+  border-bottom-color: transparent;
+}
+.packing-table .packing-total {
+  font-weight: 700;
+}
+.packing-col-queue {
+  width: 4.5em;
+}
+.packing-col-lot {
+  width: 9em;
+}
+.packing-col-qty {
+  width: 4em;
+}
+.packing-col-picked {
+  width: 5em;
+}
+/* On screen the box is a drawn mark, not a control: it is there to be ticked with a pen once printed. */
+.packing-tick {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  border: 1.5px solid var(--mantine-color-dimmed);
+  border-radius: 2px;
+  vertical-align: middle;
+}
+.packing-order-head th {
+  background: var(--mantine-color-default-hover);
+  font-weight: 600;
+}
+.packing-order-head .packing-queue {
+  font-variant-numeric: tabular-nums;
+}
+.packing-order-id {
+  font-weight: 400;
+  color: var(--mantine-color-dimmed);
+  white-space: nowrap;
+}
+.packing-order-id code,
+.packing-lot {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 0.92em;
+  background: none;
+  padding: 0;
+}
+.packing-order-kind {
+  display: block;
+  font-weight: 500;
+}
+.packing-tick {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--mantine-primary-color-filled);
+}
+.packing-footer {
+  margin-top: 16px;
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-sm);
+}
+.packing-footer p {
+  margin: 0;
+}
+
+/* Printing: only the list, on A4, dark on white. The page's header, the controls and the tour are left out. */
+.packing-list {
+  page: packing;
+}
+@page packing {
+  size: A4;
+  margin: 14mm 12mm 16mm;
+  @bottom-right {
+    content: 'Page ' counter(page);
+    font-family: system-ui, sans-serif;
+    font-size: 9.5pt;
+    color: #4f5a68;
+  }
+}
+@media print {
+  body:has(.packing-list) {
+    background: #fff;
+    color: #141a21;
+  }
+  body:has(.packing-list) .app-header,
+  body:has(.packing-list) .kit-skip-link,
+  body:has(.packing-list) .kit-tour-card,
+  body:has(.packing-list) .kit-tour-overlay,
+  body:has(.packing-list) .kit-tour-dock,
+  .packing-noprint {
+    display: none !important;
+  }
+  body:has(.packing-list) .app-main {
+    padding: 0;
+    margin: 0;
+    max-width: none;
+  }
+  /* Only the sheet goes to paper. The page's root keeps no height of its own and clips nothing, the bars that stand
+     around the list on screen are left out, and the list is a plain block with nothing after its last line, so the
+     print ends on the page that holds the sheet's last line and no empty page follows it. */
+  html:has(.packing-list),
+  body:has(.packing-list),
+  body:has(.packing-list) > #root {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  /* What the page keeps in the document beside its root (the boxes its windows, menus and hints are drawn into) is
+     left out whole: with one of them in the print, an empty page followed the sheet's last one. */
+  body:has(.packing-list) > :not(#root) {
+    display: none !important;
+  }
+  body:has(.packing-list) :is(.app-limits, .app-footer, .app-reach, .selection-slot, .selection-bar),
+  body:has(.packing-list) :is(.kit-tour-host, .kit-tour-phone-bar) {
+    display: none !important;
+  }
+  .packing-list {
+    display: block;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    gap: 0;
+  }
+  .packing-list > :last-child,
+  .packing-sheet > :last-child {
+    margin-bottom: 0 !important;
+    padding-bottom: 0 !important;
+  }
+  .packing-print-only {
+    display: inline;
+  }
+  .packing-sheet,
+  .packing-sheet * {
+    color: #141a21 !important;
+    border-color: #c9d1db !important;
+    box-shadow: none !important;
+  }
+  .packing-sheet {
+    background: #fff !important;
+    border: 0 !important;
+    padding: 0 !important;
+  }
+  .packing-sheet .packing-eyebrow,
+  .packing-sheet .packing-who,
+  .packing-sheet .packing-totals dt,
+  .packing-sheet .packing-rules,
+  .packing-sheet .packing-table thead th,
+  .packing-sheet .packing-order-id,
+  .packing-sheet .packing-footer {
+    color: #4f5a68 !important;
+  }
+  .packing-table {
+    font-size: 10pt;
+  }
+  .packing-table th,
+  .packing-table td {
+    padding: 3px 8px;
+  }
+  .packing-sheet .packing-gap {
+    border-left-color: #fff !important;
+  }
+  .packing-totals dd {
+    font-size: 12pt;
+  }
+  .packing-title.packing-title {
+    font-size: 17pt;
+  }
+  .packing-rules,
+  .packing-footer,
+  .packing-totals dt,
+  .packing-who {
+    font-size: 9.5pt;
+  }
+  .packing-head,
+  .packing-totals,
+  .packing-parts {
+    break-inside: avoid;
+  }
+  .packing-h3 {
+    break-after: avoid;
+  }
+  .packing-table thead {
+    display: table-header-group;
+  }
+  .packing-order {
+    break-inside: avoid;
+  }
+  .packing-order-head th {
+    background: #eef1f5 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  /* An empty box to tick with a pen, whatever was ticked on screen. */
+  .packing-tick {
+    width: 13px;
+    height: 13px;
+    border: 1.5px solid #141a21 !important;
+    border-radius: 2px;
+    background: #fff;
+    vertical-align: middle;
+  }
+  .packing-footer {
+    break-inside: avoid;
+  }
+}
+
+/* On paper a table is never a sideways-scrolling box: it takes the sheet's width, and the line about scrolling is left
+   off. */
+@media print {
+  .packing-list .app-scroll,
+  .packing-list .app-scroll > div {
+    overflow: visible !important;
+    min-width: 0 !important;
+    border: 0 !important;
+  }
+  .packing-list .app-scroll-cue {
+    display: none !important;
+  }
+}
+
+/* The question "Mark packing started" asks once, in the button's place. */
+.pk-start-ask {
+  padding: 8px 10px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}

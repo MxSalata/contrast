@@ -1,0 +1,17 @@
+# Contrast: the SQL port for a report outside the instance, such as Power BI Desktop. Opt in by adding this file to
+# the start with a second -f; a start without it publishes only the gateway's port, as before:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.report.yml up -d --wait
+#
+# It publishes the instance's SQL port (the superserver, 1972 inside the container) on 127.0.0.1 unless
+# CONTRAST_SQL_BIND_ADDRESS gives another address, on the host port CONTRAST_SQL_PORT. It passes the instance
+# CONTRAST_REPORT_PASSWORD: while that holds a password, every start makes the read-only account contrast_report, which
+# may read the two report views and no other table or view; with no password there is no such account, and no default
+# password exists. docs/REPORT.md says how a report connects. The public demo never starts with this file, and in demo
+# mode the instance makes no report account whatever the password setting says.
+services:
+  contrast:
+    ports:
+      - "${CONTRAST_SQL_BIND_ADDRESS:-127.0.0.1}:${CONTRAST_SQL_PORT:-1972}:1972"
+    environment:
+      CONTRAST_REPORT_PASSWORD: ${CONTRAST_REPORT_PASSWORD:-}

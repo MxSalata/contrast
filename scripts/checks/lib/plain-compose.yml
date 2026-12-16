@@ -1,0 +1,53 @@
+# The plain pinned product image as an existing instance has it, for the harness's plain fixtures (plain.sh): nothing
+# of Contrast's is in either image. The instance keeps its data on a named volume owned by its user, and the web
+# gateway is the one of config/gateway/, which waits for its account's password on a second volume; the fixture gives
+# that account a generated password and writes the file. Only the gateway publishes a port, on the loopback address.
+# plain.sh lays a second file over this one that names every CONTRAST_* setting the harness exports, so each reaches
+# the instance as it would on our own stack. No image of this file is built but the gateway, which carries the
+# project's name and goes with the project.
+services:
+  # Gives both volumes to the instance's user before the instance starts on them.
+  contrast-init:
+    image: ${CONTRAST_CHECKS_IMAGE:-containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3}
+    user: "0"
+    entrypoint: ["sh", "-c"]
+    command: ["chown 51773:51773 /durable /gateway-secret && chmod 750 /durable && chmod 700 /gateway-secret"]
+    restart: "no"
+    volumes:
+      - durable:/durable
+      - gateway-secret:/gateway-secret
+
+  contrast:
+    image: ${CONTRAST_CHECKS_IMAGE:-containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3}
+    hostname: contrast
+    user: irisowner
+    restart: unless-stopped
+    stop_grace_period: 2m
+    depends_on:
+      contrast-init:
+        condition: service_completed_successfully
+    volumes:
+      - durable:/durable
+      - gateway-secret:/gateway-secret
+    environment:
+      ISC_DATA_DIRECTORY: /durable/iris
+      # On this stack the product's API is reached through the gateway's service name.
+      CONTRAST_PRODUCT_API_BASE: ${CONTRAST_PRODUCT_API_BASE:-http://gateway/api/SC}
+
+  gateway:
+    build:
+      context: ../../../config/gateway
+      args:
+        CONTRAST_GATEWAY_IMAGE: ${CONTRAST_GATEWAY_IMAGE:-containers.intersystems.com/intersystems/webgateway:2026.1}
+    restart: unless-stopped
+    depends_on:
+      contrast:
+        condition: service_started
+    volumes:
+      - gateway-secret:/gateway-secret:ro
+    ports:
+      - "127.0.0.1:${CONTRAST_WEB_PORT:-8080}:80"
+
+volumes:
+  durable:
+  gateway-secret:

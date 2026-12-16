@@ -1,0 +1,56 @@
+/* Written by scripts/brand.mjs from src/brand/brand.json: edit that file, then run npm run brand. */
+.boot {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  background: #ebeef2;
+  color: #495057;
+  font: 500 14px/1.4 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+.boot-mark {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #9c3609, #ffa94d);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
+  animation: boot-pulse 1.4s ease-in-out infinite;
+}
+.boot-mark::after {
+  content: '';
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 3.5px solid #fff;
+}
+html[data-mantine-color-scheme='dark'] .boot {
+  background: #181e26;
+  color: #b3bcc8;
+}
+html[data-kit-palette='pastel'][data-mantine-color-scheme='light']:not([data-kit-contrast='high']) .boot {
+  background: #f0ecf9;
+  color: #5a5577;
+}
+html[data-kit-contrast='high'] .boot {
+  background: #fff;
+  color: #000;
+}
+html[data-kit-contrast='high'][data-mantine-color-scheme='dark'] .boot {
+  background: #000;
+  color: #fff;
+}
+@keyframes boot-pulse {
+  50% {
+    transform: scale(0.92);
+    opacity: 0.85;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boot-mark {
+    animation: none;
+  }
+}

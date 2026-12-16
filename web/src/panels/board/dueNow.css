@@ -1,0 +1,10 @@
+/*
+ * The headline once nothing due now is blocked: what is left for later dates follows the count of today's orders in
+ * the sentence's own colour and a lighter weight, so it reads as information and not as a warning.
+ */
+.board-due-now-later {
+  font-weight: 500;
+}
+.board-due-now-later .headline-num {
+  font-weight: 650;
+}

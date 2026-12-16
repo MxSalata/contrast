@@ -1,0 +1,12 @@
+# Contrast on a host where Docker has more than 20 CPUs. The product image's Community Edition licence allows 20 cores
+# ("Licensed Cores=20" in its key), and ./scripts/preflight.sh names this file when Docker has more. It holds the
+# instance to the first 20 CPUs of the host, so the instance sees 20. Add it to the start with a second -f:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.cores.yml up -d --wait
+#
+# Give the same two files to every later start, or put COMPOSE_FILE=docker-compose.yml:docker-compose.cores.yml in .env
+# (docker-compose.yml;docker-compose.cores.yml on Windows) so that every docker compose command reads both. It is never
+# the default: a host with fewer than 20 CPUs has no CPUs 0 to 19 to give, and Docker refuses to start the instance there.
+services:
+  contrast:
+    cpuset: "0-19"

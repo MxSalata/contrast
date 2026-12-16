@@ -1,0 +1,36 @@
+name: reference
+
+# The answer sheet in the repository is the reviewed one, and data/dataset/ is the supplied dataset byte for byte, as the
+# fetcher downloads it from the organisers' repository. The reference calculation runs over data/dataset/ into a fresh
+# folder; every file it writes, and the committed
+# tests/reference/board.json and extras.json, must match their pinned MD5. The checks are in the job's script, which
+# runs the same way on any machine: bash scripts/checks/lib/jobs/reference.sh
+on: push
+
+permissions:
+  contents: read
+
+env:
+  # The name a timing is recorded under; the check table names this hardware for the limits measured in CI.
+  CONTRAST_CHECKS_HARDWARE: the CI runner
+
+jobs:
+  reference:
+    name: Reference calculation against the pinned MD5s
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      # .gitattributes keeps data/dataset/SHA256SUMS byte for byte on checkout.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The fetcher's own tests, against a local server with no network; the checkout has git, so the test that no
+      # data file is tracked runs here too.
+      - name: The fetcher's tests
+        run: python3 -I -m unittest discover -s python/contrast_dataset -p "test_*.py" -v
+      # The repository does not carry the contest's 17 data files: the fetcher downloads them, CRLF line endings
+      # included, and keeps each only when its SHA-256 matches data/dataset/SHA256SUMS.
+      - name: The contest's data files
+        run: python3 -I python/contrast_dataset/fetch.py data/dataset --route hand
+      - name: Reference calculation, then the MD5 compares
+        run: bash scripts/checks/lib/jobs/reference.sh

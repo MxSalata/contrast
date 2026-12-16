@@ -1,0 +1,36 @@
+/*
+ * Motion: it points and confirms, never decorates. One movement at a time, each ending at rest in its final state.
+ * The durations and easings are tokens (tokens.css). A movement is switched by an attribute a hook sets (motion.ts),
+ * so a component holds no animation timers of its own.
+ */
+
+/* A staged reveal: each step takes data-revealed from useStagedReveal, one at a time. */
+@keyframes kit-step-fill {
+  from {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* A step not yet revealed keeps its place but is not drawn: dimmed text would fall below 4.5:1 (axe finds it). */
+.kit-reveal-step[data-revealed='false'] {
+  visibility: hidden;
+}
+.kit-reveal-step[data-revealed='true'] {
+  animation: kit-step-fill var(--motion-base) var(--motion-ease) 1;
+}
+
+/* Motion is a preference, not a requirement. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,26 @@
+/*
+ * The skip link's styles: off screen until it has the focus, then a small card in the top corner.
+ */
+.kit-skip-link {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.kit-skip-link:focus {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 1000;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  padding: 8px 12px;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-text);
+  box-shadow: var(--mantine-shadow-md);
+  outline: 2px solid var(--kit-focus-ring, var(--mantine-primary-color-filled));
+}

@@ -1,0 +1,360 @@
+/* The "Why not?" panel beside the board: a heading, the store's facts, then one block per question. */
+.ev-panel {
+  min-width: 0;
+}
+.ev-paper {
+  padding: 16px 18px 18px;
+  background: var(--mantine-color-body);
+}
+/* A sentence takes its column's width up to a reading measure of about 110 characters a line, however wide the window
+   is made, so a sentence of a line and a word more stays on one line in a wide window; where it does wrap, its last
+   line is never one word alone. The rules between blocks keep the column's whole width. */
+.ev-paper :is(p, .ev-lines) {
+  max-width: 84ch;
+  text-wrap: pretty;
+}
+/* A table is only as wide as its content needs, so a figure stays beside its lot or its ingredient however wide the
+   window is made. */
+.ev-paper .ev-table {
+  width: auto;
+  max-width: 100%;
+}
+.ev-column {
+  min-width: 0;
+}
+/*
+ * The window's content is laid out by the window's own width, which the reader can change, not by the screen's. From
+ * 1400 px two columns of equal width side by side, with a rule between them: on the left the order (its first line,
+ * its facts, its baskets and each ingredient at its turn), on the right the shipments on the way and their
+ * suppliers' deliveries. The reading order and the keyboard's stay those of the one column below that width. An order
+ * with nothing on the way keeps one column.
+ */
+@container why-not (min-width: 1400px) {
+  .ev-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .ev-columns:has(> .ev-column:empty) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ev-column:empty {
+    display: none;
+  }
+  .ev-column + .ev-column {
+    margin-left: 28px;
+    padding-left: 28px;
+    border-left: 1px solid var(--mantine-color-default-border);
+  }
+  .ev-column + .ev-column > .ev-block:first-child {
+    padding-top: 0;
+  }
+}
+.ev-heading {
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin: 0 0 6px;
+}
+.ev-heading-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ev-title {
+  font-size: 1.2rem;
+  margin: 0;
+}
+.ev-id {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 0.85rem;
+  color: var(--mantine-color-dimmed);
+}
+.ev-head {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+.ev-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+.ev-facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px 12px;
+  margin: 10px 0 0;
+}
+.ev-fact dt {
+  font-size: 0.8rem;
+  color: var(--mantine-color-dimmed);
+}
+.ev-fact dd {
+  margin: 0;
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+}
+.ev-lines {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+.ev-lines li {
+  display: inline;
+}
+.ev-lines li + li::before {
+  /* A middle dot between spaces, written as escapes so the style sheet stays ASCII however it is served. */
+  content: '\20\B7\20';
+  font-weight: 400;
+}
+/* What stops the order, in its state's colour: the same as the pill above it (short, or stock expires too soon). */
+.ev-first {
+  margin: 10px 0 2px;
+  padding: 8px 10px;
+  border-left: 3px solid var(--kit-state-short-bd);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--kit-state-short-bg) 45%, transparent);
+}
+.ev-first[data-state='no_lasting_stock'] {
+  border-left-color: var(--kit-state-no_lasting_stock-bd);
+  background: color-mix(in srgb, var(--kit-state-no_lasting_stock-bg) 45%, transparent);
+}
+.ev-first-icon {
+  flex: none;
+  margin-top: 3px;
+}
+.ev-first-text {
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.ev-h3 {
+  font-size: 0.98rem;
+  margin: 0;
+}
+.ev-block {
+  padding-top: 14px;
+}
+.ev-table th,
+.ev-table td {
+  font-size: 0.86rem;
+}
+.ev-num {
+  font-variant-numeric: tabular-nums;
+}
+.ev-nowrap {
+  white-space: nowrap;
+}
+.ev-total th,
+.ev-total td {
+  font-weight: 700;
+}
+.ev-chip-dashed {
+  border-style: dashed;
+}
+.ev-ships {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.ev-ship {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+.ev-ship:last-child {
+  border-bottom: 0;
+}
+.ev-ships-folded .ev-ship-more {
+  display: none;
+}
+.ev-ships-fold {
+  padding: 6px 0 0;
+}
+/* Each ingredient on two lines: its name, then its figures under the column headings, one rule under the pair. */
+/* The ingredient table runs the window's width, one line for each ingredient; a blocking one is tinted in the short
+   state's colour, and the bar beside what is usable shows it against what the order needs. */
+.ev-paper .ev-parts {
+  width: 100%;
+}
+.ev-parts .ev-part-name {
+  font-weight: 600;
+  text-align: left;
+}
+.ev-parts .ev-part-figures {
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+.ev-parts .ev-part-blocking .ev-part-figures {
+  background: color-mix(in srgb, var(--kit-state-short-bg) 45%, transparent);
+}
+.ev-parts .ev-part-usable {
+  white-space: nowrap;
+}
+.ev-usable-figure {
+  display: inline-block;
+  min-width: 6ch;
+}
+.ev-bar {
+  display: inline-block;
+  width: 120px;
+  height: 8px;
+  margin-inline-end: 10px;
+  border: 1px solid var(--kit-state-ready-bd);
+  border-radius: 4px;
+  overflow: hidden;
+  vertical-align: middle;
+}
+.ev-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--kit-state-ready-bd);
+}
+.ev-part-blocking .ev-bar {
+  border-color: var(--kit-state-short-bd);
+}
+.ev-part-blocking .ev-bar > span {
+  background: var(--kit-state-short-bd);
+}
+/* The window's head: the answer as its title, the order's place in one grey line, the answer's figures as chips. */
+.ev-title-answer {
+  font-size: 1.35rem;
+  font-weight: 650;
+  line-height: 1.25;
+}
+.ev-scope {
+  font-size: 0.8125rem;
+  color: var(--mantine-color-dimmed);
+  font-variant-numeric: tabular-nums;
+}
+.ev-details {
+  margin-top: 8px;
+}
+.ev-details > summary {
+  cursor: pointer;
+  width: fit-content;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--mantine-color-dimmed);
+}
+.ev-details > summary:focus-visible {
+  outline: 2px solid var(--mantine-color-brand-6);
+  outline-offset: 2px;
+}
+.ev-gain {
+  font-weight: 600;
+}
+/* The shortage's bar, directly under the reason it explains. */
+.ev-head .ev-shortages {
+  margin-top: 8px;
+}
+.ev-shortage {
+  padding: 10px 12px;
+  border-color: var(--kit-state-short-bd);
+}
+.ev-foot {
+  padding-top: 14px;
+}
+@media (max-width: 480px) {
+  .ev-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.ev-lot-id {
+  display: block;
+  font-size: 0.75rem;
+}
+/* The lots table's cells of two lines: the lot, then its reason under it. */
+.ev-line {
+  display: block;
+}
+.ev-line-reason {
+  margin-top: 4px;
+}
+.ev-lots thead th {
+  vertical-align: bottom;
+}
+/* The reason's badge sits in the row's heading cell, and keeps its whole label there as it does in a cell. */
+.ev-lots th .mantine-Badge-root {
+  max-width: none;
+  flex-shrink: 0;
+  overflow: visible;
+}
+.ev-lots th .mantine-Badge-label {
+  overflow: visible;
+  text-overflow: clip;
+}
+/* What to do first, under the reason: the rules' question with its icon, then one sentence of what it frees. */
+.ev-action {
+  margin-top: 10px;
+}
+.ev-action-frees {
+  padding-left: 24px;
+}
+.ev-action-icon {
+  color: var(--mantine-color-brand-6);
+}
+/*
+ * In a narrow window (a phone's sheet) each ingredient is a small card, as the shipments' table is on a phone, so nothing
+ * of it is behind a sideways scroll: its name, then its result, then what the order needs and what is usable at its
+ * turn, each named. The bar is left out; the column headings stay for a screen reader.
+ */
+@container why-not (max-width: 34rem) {
+  /* "What if this order went first?" comes up under the reason, on the first sheet, before what to do first and the
+     shortage. */
+  .ev-head {
+    display: flex;
+    flex-direction: column;
+  }
+  .ev-head > .ev-action,
+  .ev-head > .ev-shortages,
+  .ev-head > .ev-details {
+    order: 1;
+  }
+  .ev-paper .ev-parts,
+  .ev-parts tbody {
+    display: block;
+    width: 100%;
+  }
+  .ev-parts thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .ev-parts .ev-part-figures {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 2px 10px;
+    padding: 6px 8px 8px;
+  }
+  .ev-parts .ev-part-figures > * {
+    display: block;
+    padding: 0;
+    border: 0;
+    text-align: start !important;
+  }
+  .ev-parts .ev-part-name,
+  .ev-parts .ev-part-result {
+    grid-column: 1 / -1;
+  }
+  .ev-parts .ev-part-name {
+    font-weight: 600;
+  }
+  .ev-parts .ev-part-result {
+    grid-row: 2;
+  }
+  .ev-parts td[data-label]::before {
+    content: attr(data-label) ' ';
+    font-size: 0.8rem;
+    color: var(--mantine-color-dimmed);
+  }
+  .ev-parts .ev-bar {
+    display: none;
+  }
+  .ev-parts .ev-usable-figure {
+    min-width: 0;
+  }
+}

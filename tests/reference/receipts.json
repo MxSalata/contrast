@@ -1,0 +1,6433 @@
+{
+ "afterReleaseOfDueNow": {
+  "after": {
+   "dueNow": {
+    "orders": 97,
+    "ready": 0,
+    "released": 94
+   },
+   "noLastingStock": {
+    "baskets": 380,
+    "orders": 192
+   },
+   "ready": {
+    "baskets": 115,
+    "orders": 79
+   },
+   "released": {
+    "baskets": 116,
+    "orders": 94
+   },
+   "short": {
+    "baskets": 305,
+    "orders": 139
+   }
+  },
+  "released": 94,
+  "shortAfter": [
+   {
+    "dueNowBlocked": 3,
+    "ordersBlocked": 249,
+    "partId": "PART001"
+   }
+  ]
+ },
+ "boundaries": {
+  "dueNow": "2027-01-01",
+  "earliest": "2027-01-01",
+  "latest": "2027-02-15"
+ },
+ "friday": {
+  "after": {
+   "dueNow": {
+    "orders": 97,
+    "ready": 94,
+    "released": 0
+   },
+   "noLastingStock": {
+    "baskets": 380,
+    "orders": 192
+   },
+   "ready": {
+    "baskets": 231,
+    "orders": 173
+   },
+   "released": {
+    "baskets": 0,
+    "orders": 0
+   },
+   "short": {
+    "baskets": 305,
+    "orders": 139
+   }
+  },
+  "shortAfter": [
+   {
+    "dueNowBlocked": 3,
+    "ordersBlocked": 249,
+    "partId": "PART001"
+   }
+  ]
+ },
+ "scans": {
+  "afterRelease": [
+   {
+    "basketsGained": 0,
+    "expiryDate": "2026-12-31",
+    "gainedDueNow": 0,
+    "ordersGained": 0,
+    "ordersLost": 0,
+    "otherStateChanges": 139,
+    "shortAfter": {},
+    "suitedDueNow": 0,
+    "suitedOrders": 0,
+    "unitsPicked": 0,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 4,
+    "expiryDate": "2027-01-02",
+    "gainedDueNow": 3,
+    "ordersGained": 3,
+    "ordersLost": 0,
+    "otherStateChanges": 136,
+    "shortAfter": {},
+    "suitedDueNow": 3,
+    "suitedOrders": 3,
+    "unitsPicked": 8,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 13,
+    "expiryDate": "2027-01-03",
+    "gainedDueNow": 3,
+    "ordersGained": 10,
+    "ordersLost": 0,
+    "otherStateChanges": 129,
+    "shortAfter": {},
+    "suitedDueNow": 3,
+    "suitedOrders": 10,
+    "unitsPicked": 20,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 26,
+    "expiryDate": "2027-01-04",
+    "gainedDueNow": 3,
+    "ordersGained": 16,
+    "ordersLost": 0,
+    "otherStateChanges": 123,
+    "shortAfter": {},
+    "suitedDueNow": 3,
+    "suitedOrders": 16,
+    "unitsPicked": 31,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 42,
+    "expiryDate": "2027-01-05",
+    "gainedDueNow": 3,
+    "ordersGained": 23,
+    "ordersLost": 0,
+    "otherStateChanges": 116,
+    "shortAfter": {},
+    "suitedDueNow": 3,
+    "suitedOrders": 23,
+    "unitsPicked": 50,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 54,
+    "expiryDate": "2027-01-06",
+    "gainedDueNow": 3,
+    "ordersGained": 28,
+    "ordersLost": 0,
+    "otherStateChanges": 111,
+    "shortAfter": {},
+    "suitedDueNow": 3,
+    "suitedOrders": 28,
+    "unitsPicked": 62,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 62,
+    "expiryDate": "2027-01-07",
+    "gainedDueNow": 3,
+    "ordersGained": 32,
+    "ordersLost": 0,
+    "otherStateChanges": 107,
+    "shortAfter": {},
+    "suitedDueNow": 3,
+    "suitedOrders": 32,
+    "unitsPicked": 67,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 90,
+    "expiryDate": "2027-01-08",
+    "gainedDueNow": 3,
+    "ordersGained": 45,
+    "ordersLost": 0,
+    "otherStateChanges": 94,
+    "shortAfter": {},
+    "suitedDueNow": 3,
+    "suitedOrders": 45,
+    "unitsPicked": 89,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 107,
+    "expiryDate": "2027-01-09",
+    "gainedDueNow": 3,
+    "ordersGained": 51,
+    "ordersLost": 0,
+    "otherStateChanges": 88,
+    "shortAfter": {},
+    "suitedDueNow": 3,
+    "suitedOrders": 51,
+    "unitsPicked": 104,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-01-10",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 78,
+    "shortAfter": {
+     "PART001": 5
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 61,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-01-11",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 69,
+    "shortAfter": {
+     "PART001": 14
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 70,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-01-12",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 64,
+    "shortAfter": {
+     "PART001": 19
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 75,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-01-13",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 58,
+    "shortAfter": {
+     "PART001": 25
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 81,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-01-14",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 50,
+    "shortAfter": {
+     "PART001": 33
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 89,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-01-15",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 44,
+    "shortAfter": {
+     "PART001": 39
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 95,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-01-16",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 37,
+    "shortAfter": {
+     "PART001": 46
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 102,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-01-17",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 25,
+    "shortAfter": {
+     "PART001": 58
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 114,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-01-18",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 13,
+    "shortAfter": {
+     "PART001": 70
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 126,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-01-19",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 4,
+    "shortAfter": {
+     "PART001": 80
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 136,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-01-20",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 4,
+    "shortAfter": {
+     "PART001": 84
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 140,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-01-21",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 3,
+    "shortAfter": {
+     "PART001": 90
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 146,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-01-22",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 3,
+    "shortAfter": {
+     "PART001": 94
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 150,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-01-23",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 2,
+    "shortAfter": {
+     "PART001": 100
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 156,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-01-24",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 1,
+    "shortAfter": {
+     "PART001": 108
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 164,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-01-25",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "shortAfter": {
+     "PART001": 110
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 166,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-01-26",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "shortAfter": {
+     "PART001": 116
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 172,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-01-27",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "shortAfter": {
+     "PART001": 121
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 177,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-01-28",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "shortAfter": {
+     "PART001": 128
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 184,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-01-29",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "shortAfter": {
+     "PART001": 131
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 187,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-01-30",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "shortAfter": {
+     "PART001": 133
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 189,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-01-31",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "shortAfter": {
+     "PART001": 141
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 197,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-02-01",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "shortAfter": {
+     "PART001": 148
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 204,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-02-02",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "shortAfter": {
+     "PART001": 153
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 209,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-02-03",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "shortAfter": {
+     "PART001": 158
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 214,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-02-04",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "shortAfter": {
+     "PART001": 163
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 219,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-02-05",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "shortAfter": {
+     "PART001": 169
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 225,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-02-06",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "shortAfter": {
+     "PART001": 171
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 227,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-02-07",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "shortAfter": {
+     "PART001": 171
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 227,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-02-08",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "shortAfter": {
+     "PART001": 175
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 231,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-02-09",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "shortAfter": {
+     "PART001": 176
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 232,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-02-10",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "shortAfter": {
+     "PART001": 180
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 236,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-02-11",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "shortAfter": {
+     "PART001": 180
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 236,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-02-12",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "shortAfter": {
+     "PART001": 182
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 238,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-02-13",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "shortAfter": {
+     "PART001": 186
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 242,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-02-14",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "shortAfter": {
+     "PART001": 187
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 243,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-02-15",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "shortAfter": {
+     "PART001": 190
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 246,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2027-02-16",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "shortAfter": {
+     "PART001": 193
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 249,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "basketsGained": 121,
+    "expiryDate": "2028-12-31",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "shortAfter": {
+     "PART001": 193
+    },
+    "suitedDueNow": 3,
+    "suitedOrders": 249,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   }
+  ],
+  "friday": [
+   {
+    "expiryDate": "2026-12-31",
+    "gainedDueNow": 0,
+    "ordersGained": 0,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 0,
+    "unitsPicked": 0,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-01-02",
+    "gainedDueNow": 3,
+    "ordersGained": 39,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 3,
+    "unitsPicked": 78,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-01-03",
+    "gainedDueNow": 3,
+    "ordersGained": 46,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 10,
+    "unitsPicked": 90,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-01-04",
+    "gainedDueNow": 3,
+    "ordersGained": 50,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 16,
+    "unitsPicked": 101,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-01-05",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 23,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-01-06",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 28,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-01-07",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 32,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-01-08",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 45,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-01-09",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 51,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-01-10",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 61,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-01-11",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 70,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-01-12",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 75,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-01-13",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 81,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-01-14",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 89,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-01-15",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 95,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-01-16",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 102,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-01-17",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 114,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-01-18",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 126,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-01-19",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 136,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-01-20",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 140,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-01-21",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 146,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-01-22",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 150,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-01-23",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 156,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-01-24",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 164,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-01-25",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 166,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-01-26",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 172,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-01-27",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 177,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-01-28",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 184,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-01-29",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 187,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-01-30",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 189,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-01-31",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 197,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-02-01",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 204,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-02-02",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 209,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-02-03",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 214,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-02-04",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 219,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-02-05",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 225,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-02-06",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 227,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-02-07",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 227,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-02-08",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 231,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-02-09",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 232,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-02-10",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 236,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-02-11",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 236,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-02-12",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 238,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-02-13",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 242,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-02-14",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 243,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-02-15",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 246,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2027-02-16",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 249,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   },
+   {
+    "expiryDate": "2028-12-31",
+    "gainedDueNow": 3,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "otherStateChanges": 0,
+    "suitedOrders": 249,
+    "unitsPicked": 117,
+    "waitingOrders": 249
+   }
+  ]
+ },
+ "scenarios": {
+  "a91_at_latest_boundary": {
+   "after": {
+    "dueNow": {
+     "orders": 97,
+     "ready": 97,
+     "released": 0
+    },
+    "noLastingStock": {
+     "baskets": 380,
+     "orders": 192
+    },
+    "ready": {
+     "baskets": 352,
+     "orders": 229
+    },
+    "released": {
+     "baskets": 0,
+     "orders": 0
+    },
+    "short": {
+     "baskets": 184,
+     "orders": 83
+    }
+   },
+   "change": {
+    "basketsGained": 121,
+    "basketsLost": 0,
+    "gained": [
+     {
+      "dueGroup": "today",
+      "orderId": "de9a5575-66ce-4c5f-ba9e-02d317e45ac9",
+      "position": 92,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "today",
+      "orderId": "ee05a91c-f442-4a86-847b-0d0cd7c277d9",
+      "position": 93,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "today",
+      "orderId": "f294c2d5-434b-457e-93dc-c4f3388fcf41",
+      "position": 95,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "0832d2ad-0f72-459f-932e-6c301bafbc00",
+      "position": 98,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "6f057e0e-386e-4098-9322-aa40ac7d57f0",
+      "position": 103,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "bd1a0741-94ec-4dab-9e35-ed32d92c0b1c",
+      "position": 104,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "c0b58b01-193e-4e86-894a-0b36ca0e55fd",
+      "position": 106,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d94f87ad-d93b-4a8e-a714-a592ad8e0e13",
+      "position": 107,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "e86685fc-ba88-4171-b2cc-ab5a1a9afe95",
+      "position": 109,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "7e794f03-e6cc-460f-9b90-50519840aaa2",
+      "position": 111,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d83a06f7-8eab-4355-ba7e-ecbe4485a123",
+      "position": 115,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "61e97b0c-d9ec-4b84-ae44-2a9c7c30595d",
+      "position": 116,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "104adb54-5e9e-41a6-8d17-b5cf3eb0d70b",
+      "position": 120,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "a3aed889-60f8-4030-a544-e0fe5f2f7d15",
+      "position": 122,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "e590e6e6-4d26-48fb-95ec-5f0a8d791333",
+      "position": 124,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "953db1af-53fc-4d23-820d-e4f49c054027",
+      "position": 125,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "03abd930-924e-4144-b624-42e1c76756e2",
+      "position": 128,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "abb9d586-9c99-4946-9fff-ab50e4bc1856",
+      "position": 130,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "3016a899-ae32-4590-ad3b-023e9b373ed0",
+      "position": 131,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "6e230885-15f6-4d7b-8383-2ae1b3ba2eb3",
+      "position": 132,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "071ff5a0-6ecb-4285-beaa-13667d974de6",
+      "position": 134,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "4ce0868a-2fac-4230-aae1-04b3a2ebb40d",
+      "position": 135,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "f0e7e27c-8973-4fff-b57b-600ba25c4d80",
+      "position": 137,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d45bc476-1775-475d-8f0a-b30c64f61e57",
+      "position": 142,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "76eb37dc-7b85-4a4d-bb91-d7236fa7b1fa",
+      "position": 145,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "7061253e-32ac-4e73-9f09-2ab8c7f8028d",
+      "position": 148,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "88baa875-2ade-4711-9efd-bee5a1b76973",
+      "position": 149,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "ba8bcb1f-d208-413c-b2c9-c3aab7b448b2",
+      "position": 151,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "91ed0913-fbf2-45cb-b0d9-dbda8a1371a3",
+      "position": 152,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "7520547d-a1b4-4980-b77a-93d724d07a6c",
+      "position": 155,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "f0e4c4df-ecd5-4942-8986-d16fb777353b",
+      "position": 157,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "0c6bed45-8d5f-4f9c-96b7-d6db35225ca3",
+      "position": 158,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d4e0ea82-aaff-41cf-b0e1-acda7487c258",
+      "position": 161,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "3f8e7f17-ebef-4fe1-aeea-9b0b48194d03",
+      "position": 162,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "60061e07-6ec0-4b56-b22d-9fd101907bf2",
+      "position": 163,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "9ad1f6cd-aa7f-429e-975b-d25ec1bc4408",
+      "position": 164,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "b27fa38f-be41-49e0-99cf-03bb66071a39",
+      "position": 165,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d26ab285-90de-4945-8aa3-aad6260cc666",
+      "position": 166,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "15e652b1-23b2-48c8-b05b-d64a0c9def4e",
+      "position": 167,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "2d98041d-b803-43e1-8d59-f73a29ee86b4",
+      "position": 168,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "29a9fb9f-34c5-4f75-a5d8-501c71c065be",
+      "position": 169,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "49c8cced-5143-4932-97ed-e6cb76a43b96",
+      "position": 170,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "4ffd0ee1-e22d-4116-8f83-a7521281b0ac",
+      "position": 171,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "5dd8951b-60b0-4d25-847c-741a3a5fadbe",
+      "position": 172,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d30c9632-bd3d-42a6-b8e3-a57b72c8b1c1",
+      "position": 173,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "f1a46627-0556-4be1-ba06-4779c8698409",
+      "position": 176,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "fc94b526-da28-40a7-94d3-beedbe5f10e9",
+      "position": 177,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "343face1-4ff3-4038-95c5-edbe80f63b0b",
+      "position": 178,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "928541d0-979c-4dda-ab01-ca9ee30bcfac",
+      "position": 179,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "b6e91426-7a31-403d-a68d-487e4df18dd3",
+      "position": 180,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "c27ab16b-8c5a-447e-8f4e-b114d982f448",
+      "position": 181,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "c0e8da11-e4a6-4144-8682-dd3f79a9f8f9",
+      "position": 182,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "f43b0052-bf32-4527-8fd3-e762343e0610",
+      "position": 184,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "8da4a9f0-3d65-4739-8743-bfa4e2585494",
+      "position": 189,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "f892a603-ed25-42f0-b2b4-d19d72673083",
+      "position": 190,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "86f35c97-4224-44f3-9ccd-baac7e462cc1",
+      "position": 191,
+      "remainingBaskets": 2
+     }
+    ],
+    "gainedByDueGroup": {
+     "later": 5,
+     "next_7_days": 48,
+     "overdue": 0,
+     "today": 3
+    },
+    "gainedDueNow": 3,
+    "lost": [],
+    "lostByPart": {},
+    "netBaskets": 121,
+    "netOrders": 56,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "other": [],
+    "otherStateChanges": 0
+   },
+   "lines": [
+    {
+     "earliestBoundary": "2027-01-01",
+     "everyOrderFrom": "2027-02-15",
+     "expiredOnArrival": false,
+     "expiryDate": "2027-02-16",
+     "gainedUsingLot": 23,
+     "partId": "PART001",
+     "suitedDueNow": 3,
+     "suitedOrders": 249,
+     "waitingDueNow": 3,
+     "waitingOrders": 249
+    }
+   ],
+   "preview": {
+    "lines": [
+     {
+      "expiryDate": "2027-02-16",
+      "partId": "PART001",
+      "quantity": 117
+     }
+    ],
+    "receiptId": "rc-1-1"
+   },
+   "recorded": [],
+   "released": false,
+   "shipment": "a91f55ee",
+   "shortAfter": [
+    {
+     "dueNowBlocked": 0,
+     "ordersBlocked": 193,
+     "partId": "PART001"
+    }
+   ],
+   "shortBefore": [
+    {
+     "dueNowBlocked": 3,
+     "ordersBlocked": 249,
+     "partId": "PART001"
+    }
+   ],
+   "unitsPicked": {
+    "rc-1-1.PART001": 117
+   }
+  },
+  "a91_due_now_only": {
+   "after": {
+    "dueNow": {
+     "orders": 97,
+     "ready": 97,
+     "released": 0
+    },
+    "noLastingStock": {
+     "baskets": 380,
+     "orders": 192
+    },
+    "ready": {
+     "baskets": 310,
+     "orders": 212
+    },
+    "released": {
+     "baskets": 0,
+     "orders": 0
+    },
+    "short": {
+     "baskets": 226,
+     "orders": 100
+    }
+   },
+   "change": {
+    "basketsGained": 79,
+    "basketsLost": 0,
+    "gained": [
+     {
+      "dueGroup": "today",
+      "orderId": "de9a5575-66ce-4c5f-ba9e-02d317e45ac9",
+      "position": 92,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "today",
+      "orderId": "ee05a91c-f442-4a86-847b-0d0cd7c277d9",
+      "position": 93,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "today",
+      "orderId": "f294c2d5-434b-457e-93dc-c4f3388fcf41",
+      "position": 95,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "0832d2ad-0f72-459f-932e-6c301bafbc00",
+      "position": 98,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "6f057e0e-386e-4098-9322-aa40ac7d57f0",
+      "position": 103,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "bd1a0741-94ec-4dab-9e35-ed32d92c0b1c",
+      "position": 104,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "c0b58b01-193e-4e86-894a-0b36ca0e55fd",
+      "position": 106,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d94f87ad-d93b-4a8e-a714-a592ad8e0e13",
+      "position": 107,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "e86685fc-ba88-4171-b2cc-ab5a1a9afe95",
+      "position": 109,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "7e794f03-e6cc-460f-9b90-50519840aaa2",
+      "position": 111,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d83a06f7-8eab-4355-ba7e-ecbe4485a123",
+      "position": 115,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "61e97b0c-d9ec-4b84-ae44-2a9c7c30595d",
+      "position": 116,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "104adb54-5e9e-41a6-8d17-b5cf3eb0d70b",
+      "position": 120,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "a3aed889-60f8-4030-a544-e0fe5f2f7d15",
+      "position": 122,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "e590e6e6-4d26-48fb-95ec-5f0a8d791333",
+      "position": 124,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "953db1af-53fc-4d23-820d-e4f49c054027",
+      "position": 125,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "03abd930-924e-4144-b624-42e1c76756e2",
+      "position": 128,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "abb9d586-9c99-4946-9fff-ab50e4bc1856",
+      "position": 130,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "3016a899-ae32-4590-ad3b-023e9b373ed0",
+      "position": 131,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "6e230885-15f6-4d7b-8383-2ae1b3ba2eb3",
+      "position": 132,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "071ff5a0-6ecb-4285-beaa-13667d974de6",
+      "position": 134,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "4ce0868a-2fac-4230-aae1-04b3a2ebb40d",
+      "position": 135,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "f0e7e27c-8973-4fff-b57b-600ba25c4d80",
+      "position": 137,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d45bc476-1775-475d-8f0a-b30c64f61e57",
+      "position": 142,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "76eb37dc-7b85-4a4d-bb91-d7236fa7b1fa",
+      "position": 145,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "7061253e-32ac-4e73-9f09-2ab8c7f8028d",
+      "position": 148,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "88baa875-2ade-4711-9efd-bee5a1b76973",
+      "position": 149,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "ba8bcb1f-d208-413c-b2c9-c3aab7b448b2",
+      "position": 151,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "91ed0913-fbf2-45cb-b0d9-dbda8a1371a3",
+      "position": 152,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "7520547d-a1b4-4980-b77a-93d724d07a6c",
+      "position": 155,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "f0e4c4df-ecd5-4942-8986-d16fb777353b",
+      "position": 157,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "0c6bed45-8d5f-4f9c-96b7-d6db35225ca3",
+      "position": 158,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d4e0ea82-aaff-41cf-b0e1-acda7487c258",
+      "position": 161,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "3f8e7f17-ebef-4fe1-aeea-9b0b48194d03",
+      "position": 162,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "60061e07-6ec0-4b56-b22d-9fd101907bf2",
+      "position": 163,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "9ad1f6cd-aa7f-429e-975b-d25ec1bc4408",
+      "position": 164,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "b27fa38f-be41-49e0-99cf-03bb66071a39",
+      "position": 165,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d26ab285-90de-4945-8aa3-aad6260cc666",
+      "position": 166,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "49c8cced-5143-4932-97ed-e6cb76a43b96",
+      "position": 170,
+      "remainingBaskets": 2
+     }
+    ],
+    "gainedByDueGroup": {
+     "later": 0,
+     "next_7_days": 36,
+     "overdue": 0,
+     "today": 3
+    },
+    "gainedDueNow": 3,
+    "lost": [],
+    "lostByPart": {},
+    "netBaskets": 79,
+    "netOrders": 39,
+    "ordersGained": 39,
+    "ordersLost": 0,
+    "other": [],
+    "otherStateChanges": 0
+   },
+   "lines": [
+    {
+     "earliestBoundary": "2027-01-01",
+     "everyOrderFrom": "2027-02-15",
+     "expiredOnArrival": false,
+     "expiryDate": "2027-01-02",
+     "gainedUsingLot": 3,
+     "partId": "PART001",
+     "suitedDueNow": 3,
+     "suitedOrders": 3,
+     "waitingDueNow": 3,
+     "waitingOrders": 249
+    }
+   ],
+   "preview": {
+    "lines": [
+     {
+      "expiryDate": "2027-01-02",
+      "partId": "PART001",
+      "quantity": 117
+     }
+    ],
+    "receiptId": "rc-1-1"
+   },
+   "recorded": [],
+   "released": false,
+   "shipment": "a91f55ee",
+   "shortAfter": [
+    {
+     "dueNowBlocked": 0,
+     "ordersBlocked": 210,
+     "partId": "PART001"
+    }
+   ],
+   "shortBefore": [
+    {
+     "dueNowBlocked": 3,
+     "ordersBlocked": 249,
+     "partId": "PART001"
+    }
+   ],
+   "unitsPicked": {
+    "rc-1-1.PART001": 78
+   }
+  },
+  "a91_partial_100": {
+   "after": {
+    "dueNow": {
+     "orders": 97,
+     "ready": 97,
+     "released": 0
+    },
+    "noLastingStock": {
+     "baskets": 380,
+     "orders": 192
+    },
+    "ready": {
+     "baskets": 335,
+     "orders": 223
+    },
+    "released": {
+     "baskets": 0,
+     "orders": 0
+    },
+    "short": {
+     "baskets": 201,
+     "orders": 89
+    }
+   },
+   "change": {
+    "basketsGained": 104,
+    "basketsLost": 0,
+    "gained": [
+     {
+      "dueGroup": "today",
+      "orderId": "de9a5575-66ce-4c5f-ba9e-02d317e45ac9",
+      "position": 92,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "today",
+      "orderId": "ee05a91c-f442-4a86-847b-0d0cd7c277d9",
+      "position": 93,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "today",
+      "orderId": "f294c2d5-434b-457e-93dc-c4f3388fcf41",
+      "position": 95,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "0832d2ad-0f72-459f-932e-6c301bafbc00",
+      "position": 98,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "6f057e0e-386e-4098-9322-aa40ac7d57f0",
+      "position": 103,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "bd1a0741-94ec-4dab-9e35-ed32d92c0b1c",
+      "position": 104,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "c0b58b01-193e-4e86-894a-0b36ca0e55fd",
+      "position": 106,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d94f87ad-d93b-4a8e-a714-a592ad8e0e13",
+      "position": 107,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "e86685fc-ba88-4171-b2cc-ab5a1a9afe95",
+      "position": 109,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "7e794f03-e6cc-460f-9b90-50519840aaa2",
+      "position": 111,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d83a06f7-8eab-4355-ba7e-ecbe4485a123",
+      "position": 115,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "61e97b0c-d9ec-4b84-ae44-2a9c7c30595d",
+      "position": 116,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "104adb54-5e9e-41a6-8d17-b5cf3eb0d70b",
+      "position": 120,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "a3aed889-60f8-4030-a544-e0fe5f2f7d15",
+      "position": 122,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "e590e6e6-4d26-48fb-95ec-5f0a8d791333",
+      "position": 124,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "953db1af-53fc-4d23-820d-e4f49c054027",
+      "position": 125,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "03abd930-924e-4144-b624-42e1c76756e2",
+      "position": 128,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "abb9d586-9c99-4946-9fff-ab50e4bc1856",
+      "position": 130,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "3016a899-ae32-4590-ad3b-023e9b373ed0",
+      "position": 131,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "6e230885-15f6-4d7b-8383-2ae1b3ba2eb3",
+      "position": 132,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "071ff5a0-6ecb-4285-beaa-13667d974de6",
+      "position": 134,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "4ce0868a-2fac-4230-aae1-04b3a2ebb40d",
+      "position": 135,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "f0e7e27c-8973-4fff-b57b-600ba25c4d80",
+      "position": 137,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d45bc476-1775-475d-8f0a-b30c64f61e57",
+      "position": 142,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "76eb37dc-7b85-4a4d-bb91-d7236fa7b1fa",
+      "position": 145,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "7061253e-32ac-4e73-9f09-2ab8c7f8028d",
+      "position": 148,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "88baa875-2ade-4711-9efd-bee5a1b76973",
+      "position": 149,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "ba8bcb1f-d208-413c-b2c9-c3aab7b448b2",
+      "position": 151,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "91ed0913-fbf2-45cb-b0d9-dbda8a1371a3",
+      "position": 152,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "7520547d-a1b4-4980-b77a-93d724d07a6c",
+      "position": 155,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "f0e4c4df-ecd5-4942-8986-d16fb777353b",
+      "position": 157,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "0c6bed45-8d5f-4f9c-96b7-d6db35225ca3",
+      "position": 158,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d4e0ea82-aaff-41cf-b0e1-acda7487c258",
+      "position": 161,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "3f8e7f17-ebef-4fe1-aeea-9b0b48194d03",
+      "position": 162,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "60061e07-6ec0-4b56-b22d-9fd101907bf2",
+      "position": 163,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "9ad1f6cd-aa7f-429e-975b-d25ec1bc4408",
+      "position": 164,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "b27fa38f-be41-49e0-99cf-03bb66071a39",
+      "position": 165,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d26ab285-90de-4945-8aa3-aad6260cc666",
+      "position": 166,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "15e652b1-23b2-48c8-b05b-d64a0c9def4e",
+      "position": 167,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "2d98041d-b803-43e1-8d59-f73a29ee86b4",
+      "position": 168,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "29a9fb9f-34c5-4f75-a5d8-501c71c065be",
+      "position": 169,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "49c8cced-5143-4932-97ed-e6cb76a43b96",
+      "position": 170,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "4ffd0ee1-e22d-4116-8f83-a7521281b0ac",
+      "position": 171,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "5dd8951b-60b0-4d25-847c-741a3a5fadbe",
+      "position": 172,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d30c9632-bd3d-42a6-b8e3-a57b72c8b1c1",
+      "position": 173,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "f1a46627-0556-4be1-ba06-4779c8698409",
+      "position": 176,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "fc94b526-da28-40a7-94d3-beedbe5f10e9",
+      "position": 177,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "343face1-4ff3-4038-95c5-edbe80f63b0b",
+      "position": 178,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "928541d0-979c-4dda-ab01-ca9ee30bcfac",
+      "position": 179,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "f892a603-ed25-42f0-b2b4-d19d72673083",
+      "position": 190,
+      "remainingBaskets": 3
+     }
+    ],
+    "gainedByDueGroup": {
+     "later": 1,
+     "next_7_days": 46,
+     "overdue": 0,
+     "today": 3
+    },
+    "gainedDueNow": 3,
+    "lost": [],
+    "lostByPart": {},
+    "netBaskets": 104,
+    "netOrders": 50,
+    "ordersGained": 50,
+    "ordersLost": 0,
+    "other": [],
+    "otherStateChanges": 0
+   },
+   "lines": [
+    {
+     "earliestBoundary": "2027-01-01",
+     "everyOrderFrom": "2027-02-15",
+     "expiredOnArrival": false,
+     "expiryDate": "2028-12-31",
+     "gainedUsingLot": 50,
+     "partId": "PART001",
+     "suitedDueNow": 3,
+     "suitedOrders": 249,
+     "waitingDueNow": 3,
+     "waitingOrders": 249
+    }
+   ],
+   "preview": {
+    "lines": [
+     {
+      "expiryDate": "2028-12-31",
+      "partId": "PART001",
+      "quantity": 100
+     }
+    ],
+    "receiptId": "rc-1-1"
+   },
+   "recorded": [],
+   "released": false,
+   "shipment": "a91f55ee",
+   "shortAfter": [
+    {
+     "dueNowBlocked": 0,
+     "ordersBlocked": 199,
+     "partId": "PART001"
+    }
+   ],
+   "shortBefore": [
+    {
+     "dueNowBlocked": 3,
+     "ordersBlocked": 249,
+     "partId": "PART001"
+    }
+   ],
+   "unitsPicked": {
+    "rc-1-1.PART001": 100
+   }
+  },
+  "a91_suits_every_order": {
+   "after": {
+    "dueNow": {
+     "orders": 97,
+     "ready": 97,
+     "released": 0
+    },
+    "noLastingStock": {
+     "baskets": 380,
+     "orders": 192
+    },
+    "ready": {
+     "baskets": 352,
+     "orders": 229
+    },
+    "released": {
+     "baskets": 0,
+     "orders": 0
+    },
+    "short": {
+     "baskets": 184,
+     "orders": 83
+    }
+   },
+   "change": {
+    "basketsGained": 121,
+    "basketsLost": 0,
+    "gained": [
+     {
+      "dueGroup": "today",
+      "orderId": "de9a5575-66ce-4c5f-ba9e-02d317e45ac9",
+      "position": 92,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "today",
+      "orderId": "ee05a91c-f442-4a86-847b-0d0cd7c277d9",
+      "position": 93,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "today",
+      "orderId": "f294c2d5-434b-457e-93dc-c4f3388fcf41",
+      "position": 95,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "0832d2ad-0f72-459f-932e-6c301bafbc00",
+      "position": 98,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "6f057e0e-386e-4098-9322-aa40ac7d57f0",
+      "position": 103,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "bd1a0741-94ec-4dab-9e35-ed32d92c0b1c",
+      "position": 104,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "c0b58b01-193e-4e86-894a-0b36ca0e55fd",
+      "position": 106,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d94f87ad-d93b-4a8e-a714-a592ad8e0e13",
+      "position": 107,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "e86685fc-ba88-4171-b2cc-ab5a1a9afe95",
+      "position": 109,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "7e794f03-e6cc-460f-9b90-50519840aaa2",
+      "position": 111,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d83a06f7-8eab-4355-ba7e-ecbe4485a123",
+      "position": 115,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "61e97b0c-d9ec-4b84-ae44-2a9c7c30595d",
+      "position": 116,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "104adb54-5e9e-41a6-8d17-b5cf3eb0d70b",
+      "position": 120,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "a3aed889-60f8-4030-a544-e0fe5f2f7d15",
+      "position": 122,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "e590e6e6-4d26-48fb-95ec-5f0a8d791333",
+      "position": 124,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "953db1af-53fc-4d23-820d-e4f49c054027",
+      "position": 125,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "03abd930-924e-4144-b624-42e1c76756e2",
+      "position": 128,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "abb9d586-9c99-4946-9fff-ab50e4bc1856",
+      "position": 130,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "3016a899-ae32-4590-ad3b-023e9b373ed0",
+      "position": 131,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "6e230885-15f6-4d7b-8383-2ae1b3ba2eb3",
+      "position": 132,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "071ff5a0-6ecb-4285-beaa-13667d974de6",
+      "position": 134,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "4ce0868a-2fac-4230-aae1-04b3a2ebb40d",
+      "position": 135,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "f0e7e27c-8973-4fff-b57b-600ba25c4d80",
+      "position": 137,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d45bc476-1775-475d-8f0a-b30c64f61e57",
+      "position": 142,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "76eb37dc-7b85-4a4d-bb91-d7236fa7b1fa",
+      "position": 145,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "7061253e-32ac-4e73-9f09-2ab8c7f8028d",
+      "position": 148,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "88baa875-2ade-4711-9efd-bee5a1b76973",
+      "position": 149,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "ba8bcb1f-d208-413c-b2c9-c3aab7b448b2",
+      "position": 151,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "91ed0913-fbf2-45cb-b0d9-dbda8a1371a3",
+      "position": 152,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "7520547d-a1b4-4980-b77a-93d724d07a6c",
+      "position": 155,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "f0e4c4df-ecd5-4942-8986-d16fb777353b",
+      "position": 157,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "0c6bed45-8d5f-4f9c-96b7-d6db35225ca3",
+      "position": 158,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d4e0ea82-aaff-41cf-b0e1-acda7487c258",
+      "position": 161,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "3f8e7f17-ebef-4fe1-aeea-9b0b48194d03",
+      "position": 162,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "60061e07-6ec0-4b56-b22d-9fd101907bf2",
+      "position": 163,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "9ad1f6cd-aa7f-429e-975b-d25ec1bc4408",
+      "position": 164,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "b27fa38f-be41-49e0-99cf-03bb66071a39",
+      "position": 165,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d26ab285-90de-4945-8aa3-aad6260cc666",
+      "position": 166,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "15e652b1-23b2-48c8-b05b-d64a0c9def4e",
+      "position": 167,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "2d98041d-b803-43e1-8d59-f73a29ee86b4",
+      "position": 168,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "29a9fb9f-34c5-4f75-a5d8-501c71c065be",
+      "position": 169,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "49c8cced-5143-4932-97ed-e6cb76a43b96",
+      "position": 170,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "4ffd0ee1-e22d-4116-8f83-a7521281b0ac",
+      "position": 171,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "5dd8951b-60b0-4d25-847c-741a3a5fadbe",
+      "position": 172,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d30c9632-bd3d-42a6-b8e3-a57b72c8b1c1",
+      "position": 173,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "f1a46627-0556-4be1-ba06-4779c8698409",
+      "position": 176,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "fc94b526-da28-40a7-94d3-beedbe5f10e9",
+      "position": 177,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "343face1-4ff3-4038-95c5-edbe80f63b0b",
+      "position": 178,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "928541d0-979c-4dda-ab01-ca9ee30bcfac",
+      "position": 179,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "b6e91426-7a31-403d-a68d-487e4df18dd3",
+      "position": 180,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "c27ab16b-8c5a-447e-8f4e-b114d982f448",
+      "position": 181,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "c0e8da11-e4a6-4144-8682-dd3f79a9f8f9",
+      "position": 182,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "f43b0052-bf32-4527-8fd3-e762343e0610",
+      "position": 184,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "8da4a9f0-3d65-4739-8743-bfa4e2585494",
+      "position": 189,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "f892a603-ed25-42f0-b2b4-d19d72673083",
+      "position": 190,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "86f35c97-4224-44f3-9ccd-baac7e462cc1",
+      "position": 191,
+      "remainingBaskets": 2
+     }
+    ],
+    "gainedByDueGroup": {
+     "later": 5,
+     "next_7_days": 48,
+     "overdue": 0,
+     "today": 3
+    },
+    "gainedDueNow": 3,
+    "lost": [],
+    "lostByPart": {},
+    "netBaskets": 121,
+    "netOrders": 56,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "other": [],
+    "otherStateChanges": 0
+   },
+   "lines": [
+    {
+     "earliestBoundary": "2027-01-01",
+     "everyOrderFrom": "2027-02-15",
+     "expiredOnArrival": false,
+     "expiryDate": "2028-12-31",
+     "gainedUsingLot": 56,
+     "partId": "PART001",
+     "suitedDueNow": 3,
+     "suitedOrders": 249,
+     "waitingDueNow": 3,
+     "waitingOrders": 249
+    }
+   ],
+   "preview": {
+    "lines": [
+     {
+      "expiryDate": "2028-12-31",
+      "partId": "PART001",
+      "quantity": 117
+     }
+    ],
+    "receiptId": "rc-1-1"
+   },
+   "recorded": [],
+   "released": false,
+   "shipment": "a91f55ee",
+   "shortAfter": [
+    {
+     "dueNowBlocked": 0,
+     "ordersBlocked": 193,
+     "partId": "PART001"
+    }
+   ],
+   "shortBefore": [
+    {
+     "dueNowBlocked": 3,
+     "ordersBlocked": 249,
+     "partId": "PART001"
+    }
+   ],
+   "unitsPicked": {
+    "rc-1-1.PART001": 117
+   }
+  },
+  "a91_too_short": {
+   "after": {
+    "dueNow": {
+     "orders": 97,
+     "ready": 94,
+     "released": 0
+    },
+    "noLastingStock": {
+     "baskets": 380,
+     "orders": 192
+    },
+    "ready": {
+     "baskets": 231,
+     "orders": 173
+    },
+    "released": {
+     "baskets": 0,
+     "orders": 0
+    },
+    "short": {
+     "baskets": 305,
+     "orders": 139
+    }
+   },
+   "change": {
+    "basketsGained": 0,
+    "basketsLost": 0,
+    "gained": [],
+    "gainedByDueGroup": {
+     "later": 0,
+     "next_7_days": 0,
+     "overdue": 0,
+     "today": 0
+    },
+    "gainedDueNow": 0,
+    "lost": [],
+    "lostByPart": {},
+    "netBaskets": 0,
+    "netOrders": 0,
+    "ordersGained": 0,
+    "ordersLost": 0,
+    "other": [],
+    "otherStateChanges": 0
+   },
+   "lines": [
+    {
+     "earliestBoundary": "2027-01-01",
+     "everyOrderFrom": "2027-02-15",
+     "expiredOnArrival": false,
+     "expiryDate": "2026-12-31",
+     "gainedUsingLot": 0,
+     "partId": "PART001",
+     "suitedDueNow": 0,
+     "suitedOrders": 0,
+     "waitingDueNow": 3,
+     "waitingOrders": 249
+    }
+   ],
+   "preview": {
+    "lines": [
+     {
+      "expiryDate": "2026-12-31",
+      "partId": "PART001",
+      "quantity": 117
+     }
+    ],
+    "receiptId": "rc-1-1"
+   },
+   "recorded": [],
+   "released": false,
+   "shipment": "a91f55ee",
+   "shortAfter": [
+    {
+     "dueNowBlocked": 3,
+     "ordersBlocked": 249,
+     "partId": "PART001"
+    }
+   ],
+   "shortBefore": [
+    {
+     "dueNowBlocked": 3,
+     "ordersBlocked": 249,
+     "partId": "PART001"
+    }
+   ],
+   "unitsPicked": {}
+  },
+  "after_release_a91": {
+   "after": {
+    "dueNow": {
+     "orders": 97,
+     "ready": 3,
+     "released": 94
+    },
+    "noLastingStock": {
+     "baskets": 380,
+     "orders": 192
+    },
+    "ready": {
+     "baskets": 236,
+     "orders": 135
+    },
+    "released": {
+     "baskets": 116,
+     "orders": 94
+    },
+    "short": {
+     "baskets": 184,
+     "orders": 83
+    }
+   },
+   "change": {
+    "basketsGained": 121,
+    "basketsLost": 0,
+    "gained": [
+     {
+      "dueGroup": "today",
+      "orderId": "de9a5575-66ce-4c5f-ba9e-02d317e45ac9",
+      "position": 92,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "today",
+      "orderId": "ee05a91c-f442-4a86-847b-0d0cd7c277d9",
+      "position": 93,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "today",
+      "orderId": "f294c2d5-434b-457e-93dc-c4f3388fcf41",
+      "position": 95,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "0832d2ad-0f72-459f-932e-6c301bafbc00",
+      "position": 98,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "6f057e0e-386e-4098-9322-aa40ac7d57f0",
+      "position": 103,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "bd1a0741-94ec-4dab-9e35-ed32d92c0b1c",
+      "position": 104,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "c0b58b01-193e-4e86-894a-0b36ca0e55fd",
+      "position": 106,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d94f87ad-d93b-4a8e-a714-a592ad8e0e13",
+      "position": 107,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "e86685fc-ba88-4171-b2cc-ab5a1a9afe95",
+      "position": 109,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "7e794f03-e6cc-460f-9b90-50519840aaa2",
+      "position": 111,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d83a06f7-8eab-4355-ba7e-ecbe4485a123",
+      "position": 115,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "61e97b0c-d9ec-4b84-ae44-2a9c7c30595d",
+      "position": 116,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "104adb54-5e9e-41a6-8d17-b5cf3eb0d70b",
+      "position": 120,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "a3aed889-60f8-4030-a544-e0fe5f2f7d15",
+      "position": 122,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "e590e6e6-4d26-48fb-95ec-5f0a8d791333",
+      "position": 124,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "953db1af-53fc-4d23-820d-e4f49c054027",
+      "position": 125,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "03abd930-924e-4144-b624-42e1c76756e2",
+      "position": 128,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "abb9d586-9c99-4946-9fff-ab50e4bc1856",
+      "position": 130,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "3016a899-ae32-4590-ad3b-023e9b373ed0",
+      "position": 131,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "6e230885-15f6-4d7b-8383-2ae1b3ba2eb3",
+      "position": 132,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "071ff5a0-6ecb-4285-beaa-13667d974de6",
+      "position": 134,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "4ce0868a-2fac-4230-aae1-04b3a2ebb40d",
+      "position": 135,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "f0e7e27c-8973-4fff-b57b-600ba25c4d80",
+      "position": 137,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d45bc476-1775-475d-8f0a-b30c64f61e57",
+      "position": 142,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "76eb37dc-7b85-4a4d-bb91-d7236fa7b1fa",
+      "position": 145,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "7061253e-32ac-4e73-9f09-2ab8c7f8028d",
+      "position": 148,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "88baa875-2ade-4711-9efd-bee5a1b76973",
+      "position": 149,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "ba8bcb1f-d208-413c-b2c9-c3aab7b448b2",
+      "position": 151,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "91ed0913-fbf2-45cb-b0d9-dbda8a1371a3",
+      "position": 152,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "7520547d-a1b4-4980-b77a-93d724d07a6c",
+      "position": 155,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "f0e4c4df-ecd5-4942-8986-d16fb777353b",
+      "position": 157,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "0c6bed45-8d5f-4f9c-96b7-d6db35225ca3",
+      "position": 158,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d4e0ea82-aaff-41cf-b0e1-acda7487c258",
+      "position": 161,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "3f8e7f17-ebef-4fe1-aeea-9b0b48194d03",
+      "position": 162,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "60061e07-6ec0-4b56-b22d-9fd101907bf2",
+      "position": 163,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "9ad1f6cd-aa7f-429e-975b-d25ec1bc4408",
+      "position": 164,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "b27fa38f-be41-49e0-99cf-03bb66071a39",
+      "position": 165,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d26ab285-90de-4945-8aa3-aad6260cc666",
+      "position": 166,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "15e652b1-23b2-48c8-b05b-d64a0c9def4e",
+      "position": 167,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "2d98041d-b803-43e1-8d59-f73a29ee86b4",
+      "position": 168,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "29a9fb9f-34c5-4f75-a5d8-501c71c065be",
+      "position": 169,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "49c8cced-5143-4932-97ed-e6cb76a43b96",
+      "position": 170,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "4ffd0ee1-e22d-4116-8f83-a7521281b0ac",
+      "position": 171,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "5dd8951b-60b0-4d25-847c-741a3a5fadbe",
+      "position": 172,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d30c9632-bd3d-42a6-b8e3-a57b72c8b1c1",
+      "position": 173,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "f1a46627-0556-4be1-ba06-4779c8698409",
+      "position": 176,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "fc94b526-da28-40a7-94d3-beedbe5f10e9",
+      "position": 177,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "343face1-4ff3-4038-95c5-edbe80f63b0b",
+      "position": 178,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "928541d0-979c-4dda-ab01-ca9ee30bcfac",
+      "position": 179,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "b6e91426-7a31-403d-a68d-487e4df18dd3",
+      "position": 180,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "c27ab16b-8c5a-447e-8f4e-b114d982f448",
+      "position": 181,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "c0e8da11-e4a6-4144-8682-dd3f79a9f8f9",
+      "position": 182,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "f43b0052-bf32-4527-8fd3-e762343e0610",
+      "position": 184,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "8da4a9f0-3d65-4739-8743-bfa4e2585494",
+      "position": 189,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "f892a603-ed25-42f0-b2b4-d19d72673083",
+      "position": 190,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "86f35c97-4224-44f3-9ccd-baac7e462cc1",
+      "position": 191,
+      "remainingBaskets": 2
+     }
+    ],
+    "gainedByDueGroup": {
+     "later": 5,
+     "next_7_days": 48,
+     "overdue": 0,
+     "today": 3
+    },
+    "gainedDueNow": 3,
+    "lost": [],
+    "lostByPart": {},
+    "netBaskets": 121,
+    "netOrders": 56,
+    "ordersGained": 56,
+    "ordersLost": 0,
+    "other": [],
+    "otherStateChanges": 0
+   },
+   "lines": [
+    {
+     "earliestBoundary": "2027-01-01",
+     "everyOrderFrom": "2027-02-15",
+     "expiredOnArrival": false,
+     "expiryDate": "2028-12-31",
+     "gainedUsingLot": 56,
+     "partId": "PART001",
+     "suitedDueNow": 3,
+     "suitedOrders": 249,
+     "waitingDueNow": 3,
+     "waitingOrders": 249
+    }
+   ],
+   "preview": {
+    "lines": [
+     {
+      "expiryDate": "2028-12-31",
+      "partId": "PART001",
+      "quantity": 117
+     }
+    ],
+    "receiptId": "rc-1-1"
+   },
+   "recorded": [],
+   "released": true,
+   "shipment": "a91f55ee",
+   "shortAfter": [
+    {
+     "dueNowBlocked": 0,
+     "ordersBlocked": 193,
+     "partId": "PART001"
+    }
+   ],
+   "shortBefore": [
+    {
+     "dueNowBlocked": 3,
+     "ordersBlocked": 249,
+     "partId": "PART001"
+    }
+   ],
+   "unitsPicked": {
+    "rc-1-1.PART001": 117
+   }
+  },
+  "after_release_a91_too_short": {
+   "after": {
+    "dueNow": {
+     "orders": 97,
+     "ready": 0,
+     "released": 94
+    },
+    "noLastingStock": {
+     "baskets": 685,
+     "orders": 331
+    },
+    "ready": {
+     "baskets": 115,
+     "orders": 79
+    },
+    "released": {
+     "baskets": 116,
+     "orders": 94
+    },
+    "short": {
+     "baskets": 0,
+     "orders": 0
+    }
+   },
+   "change": {
+    "basketsGained": 0,
+    "basketsLost": 0,
+    "gained": [],
+    "gainedByDueGroup": {
+     "later": 0,
+     "next_7_days": 0,
+     "overdue": 0,
+     "today": 0
+    },
+    "gainedDueNow": 0,
+    "lost": [],
+    "lostByPart": {},
+    "netBaskets": 0,
+    "netOrders": 0,
+    "ordersGained": 0,
+    "ordersLost": 0,
+    "other": [
+     {
+      "from": "short",
+      "orderId": "de9a5575-66ce-4c5f-ba9e-02d317e45ac9",
+      "position": 92,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "ee05a91c-f442-4a86-847b-0d0cd7c277d9",
+      "position": 93,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "f294c2d5-434b-457e-93dc-c4f3388fcf41",
+      "position": 95,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "0832d2ad-0f72-459f-932e-6c301bafbc00",
+      "position": 98,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "6f057e0e-386e-4098-9322-aa40ac7d57f0",
+      "position": 103,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "bd1a0741-94ec-4dab-9e35-ed32d92c0b1c",
+      "position": 104,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "c0b58b01-193e-4e86-894a-0b36ca0e55fd",
+      "position": 106,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "d94f87ad-d93b-4a8e-a714-a592ad8e0e13",
+      "position": 107,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "e86685fc-ba88-4171-b2cc-ab5a1a9afe95",
+      "position": 109,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "7e794f03-e6cc-460f-9b90-50519840aaa2",
+      "position": 111,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "d83a06f7-8eab-4355-ba7e-ecbe4485a123",
+      "position": 115,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "61e97b0c-d9ec-4b84-ae44-2a9c7c30595d",
+      "position": 116,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "104adb54-5e9e-41a6-8d17-b5cf3eb0d70b",
+      "position": 120,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "a3aed889-60f8-4030-a544-e0fe5f2f7d15",
+      "position": 122,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "e590e6e6-4d26-48fb-95ec-5f0a8d791333",
+      "position": 124,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "953db1af-53fc-4d23-820d-e4f49c054027",
+      "position": 125,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "03abd930-924e-4144-b624-42e1c76756e2",
+      "position": 128,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "abb9d586-9c99-4946-9fff-ab50e4bc1856",
+      "position": 130,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "3016a899-ae32-4590-ad3b-023e9b373ed0",
+      "position": 131,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "6e230885-15f6-4d7b-8383-2ae1b3ba2eb3",
+      "position": 132,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "071ff5a0-6ecb-4285-beaa-13667d974de6",
+      "position": 134,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "4ce0868a-2fac-4230-aae1-04b3a2ebb40d",
+      "position": 135,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "f0e7e27c-8973-4fff-b57b-600ba25c4d80",
+      "position": 137,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "d45bc476-1775-475d-8f0a-b30c64f61e57",
+      "position": 142,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "76eb37dc-7b85-4a4d-bb91-d7236fa7b1fa",
+      "position": 145,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "7061253e-32ac-4e73-9f09-2ab8c7f8028d",
+      "position": 148,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "88baa875-2ade-4711-9efd-bee5a1b76973",
+      "position": 149,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "ba8bcb1f-d208-413c-b2c9-c3aab7b448b2",
+      "position": 151,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "91ed0913-fbf2-45cb-b0d9-dbda8a1371a3",
+      "position": 152,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "7520547d-a1b4-4980-b77a-93d724d07a6c",
+      "position": 155,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "f0e4c4df-ecd5-4942-8986-d16fb777353b",
+      "position": 157,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "0c6bed45-8d5f-4f9c-96b7-d6db35225ca3",
+      "position": 158,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "d4e0ea82-aaff-41cf-b0e1-acda7487c258",
+      "position": 161,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "3f8e7f17-ebef-4fe1-aeea-9b0b48194d03",
+      "position": 162,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "60061e07-6ec0-4b56-b22d-9fd101907bf2",
+      "position": 163,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "9ad1f6cd-aa7f-429e-975b-d25ec1bc4408",
+      "position": 164,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "b27fa38f-be41-49e0-99cf-03bb66071a39",
+      "position": 165,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "d26ab285-90de-4945-8aa3-aad6260cc666",
+      "position": 166,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "15e652b1-23b2-48c8-b05b-d64a0c9def4e",
+      "position": 167,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "2d98041d-b803-43e1-8d59-f73a29ee86b4",
+      "position": 168,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "29a9fb9f-34c5-4f75-a5d8-501c71c065be",
+      "position": 169,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "49c8cced-5143-4932-97ed-e6cb76a43b96",
+      "position": 170,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "4ffd0ee1-e22d-4116-8f83-a7521281b0ac",
+      "position": 171,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "5dd8951b-60b0-4d25-847c-741a3a5fadbe",
+      "position": 172,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "d30c9632-bd3d-42a6-b8e3-a57b72c8b1c1",
+      "position": 173,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "f1a46627-0556-4be1-ba06-4779c8698409",
+      "position": 176,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "fc94b526-da28-40a7-94d3-beedbe5f10e9",
+      "position": 177,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "343face1-4ff3-4038-95c5-edbe80f63b0b",
+      "position": 178,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "928541d0-979c-4dda-ab01-ca9ee30bcfac",
+      "position": 179,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "b6e91426-7a31-403d-a68d-487e4df18dd3",
+      "position": 180,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "c27ab16b-8c5a-447e-8f4e-b114d982f448",
+      "position": 181,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "c0e8da11-e4a6-4144-8682-dd3f79a9f8f9",
+      "position": 182,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "f43b0052-bf32-4527-8fd3-e762343e0610",
+      "position": 184,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "8da4a9f0-3d65-4739-8743-bfa4e2585494",
+      "position": 189,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "f892a603-ed25-42f0-b2b4-d19d72673083",
+      "position": 190,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "86f35c97-4224-44f3-9ccd-baac7e462cc1",
+      "position": 191,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "b1a0589f-420d-4392-82d5-b8f90e1a63e5",
+      "position": 192,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "cc6722d3-70c5-45fe-aac7-5bd3e5056790",
+      "position": 193,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "846732b0-95a5-4b89-ad8b-8547934c195b",
+      "position": 194,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "92082282-7185-46bf-9dea-4be668e45b66",
+      "position": 195,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "9f10c0fd-1c93-4d32-a08f-7c16f7b844fa",
+      "position": 196,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "57d6d227-1734-4af6-9353-1dff4cad071e",
+      "position": 197,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "e0bd01df-9f27-43bd-940b-2bed2b83e026",
+      "position": 198,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "3865e46e-7cdd-48ec-a91c-442ef2a08940",
+      "position": 199,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "b17aafb7-9e3a-4445-aafe-b573a0879b5c",
+      "position": 200,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "0543916a-fb4a-47d9-94e7-6843d479ce31",
+      "position": 201,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "7a4bf09b-3e39-484f-bb95-18690118fb8a",
+      "position": 203,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "ed886607-4d04-42a2-9acd-e4cfc6964f7e",
+      "position": 205,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "12c0df08-1931-48e7-bf4f-469805196c27",
+      "position": 206,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "c9929157-74a2-4a07-85c2-b34524b5a281",
+      "position": 207,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "2eb6feb2-c1bb-47a3-97e8-2a7217ab1996",
+      "position": 208,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "8583112f-5ba8-4c90-80e5-d881a899da93",
+      "position": 209,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "e2b16fbc-ce27-463c-b165-892e4b0be589",
+      "position": 211,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "6518aa73-30eb-4f5f-a211-53f1dc80c205",
+      "position": 212,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "6edd1874-c8d1-4c6e-99b8-2f896c4fcb81",
+      "position": 216,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "50e1fd5c-cc22-4c90-be89-cb95d2ae6820",
+      "position": 218,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "a80e4df7-e136-4fb6-b45e-6b9cfb238e6f",
+      "position": 220,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "8b00bb2b-b65f-4c81-adcf-8410bd254b98",
+      "position": 221,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "2bd26664-35ec-440a-9db9-e65e31628121",
+      "position": 222,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "cf31c678-4376-4eb4-9e9d-4eb05a2600e9",
+      "position": 226,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "cb2a2da5-dd76-4f44-be17-b4e8debfbabc",
+      "position": 227,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "58348685-6eb1-4bef-aed7-34168052eb3c",
+      "position": 228,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "3c10f0ed-2a7b-41de-a3af-2e4f62ab99a5",
+      "position": 229,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "5a970d93-abc3-430e-a896-656bf9e70ae9",
+      "position": 230,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "2fdbe2bf-9b77-4f78-91ea-6f19e58e704c",
+      "position": 231,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "243dede0-f66f-44f2-ba51-222011a31d7b",
+      "position": 238,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "609c449b-e57e-419d-a534-5d4a45ead745",
+      "position": 239,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "8dedce81-e5bb-4b02-9da2-10eff9b03fae",
+      "position": 240,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "9693747f-3d1f-42d4-bb2c-aa49cb83e51c",
+      "position": 241,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "4f6f16b8-bad6-4ec8-8a8a-4faddaabd23d",
+      "position": 243,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "87dc1ecf-ffaf-4243-94dd-2093740aaa5e",
+      "position": 244,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "24818e24-6185-45f0-ac06-6d0176d77105",
+      "position": 245,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "57039c28-6d74-4357-a750-492ad340d23f",
+      "position": 246,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "75fdec50-87ee-4cff-9d7b-d7efd3f06b49",
+      "position": 248,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "8159452c-ac95-4b8f-ae7c-aa5050aba29b",
+      "position": 249,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "437429d5-ba81-4cc7-979d-ec4759e2d089",
+      "position": 252,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "90590def-d2ad-469c-9a54-713205c8d12c",
+      "position": 253,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "25ec8622-4855-4b61-8d25-63c88ce0a534",
+      "position": 256,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "b1ba6ed9-2897-48ed-8114-da645cf56134",
+      "position": 259,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "b9843cd5-fa43-4c56-882c-311d19798314",
+      "position": 260,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "25ae7fb4-dcfb-4aae-8f58-7d41a5b4c3b3",
+      "position": 262,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "8011cc65-2e34-42cc-a15c-fb9c184f0857",
+      "position": 263,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "a7a1f46d-a0a1-40a7-b9fd-e9c2d9fec152",
+      "position": 266,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "f06409ef-d934-46e6-a15e-bb37bb027f06",
+      "position": 267,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "10f25ea4-92f4-4765-bc40-a6769fe6871b",
+      "position": 268,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "3572bac5-ea14-4d55-b6d2-d08b9b8148bd",
+      "position": 269,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "577511b0-2dce-4db3-ba59-584f2430777d",
+      "position": 270,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "7e7171e5-af4e-440c-8cf8-3a629b23b915",
+      "position": 271,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "e41347e1-9dea-4d06-91a0-860ce256dc0d",
+      "position": 272,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "f4f616bc-88dd-4bae-9fe0-33866de45308",
+      "position": 274,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "92bca46b-1d2b-468f-8371-f8ca9910db37",
+      "position": 275,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "5437a7fa-a113-406e-a4fe-5e289a402562",
+      "position": 276,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "6f8bc733-a475-4656-80e3-7b6f2e7db3a9",
+      "position": 277,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "81eaeee3-fbe0-45e3-8185-be4e4dc3eba4",
+      "position": 278,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "5ae9c67c-1c1d-46a4-af6c-416c4d670b86",
+      "position": 279,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "79a258bb-da4d-495e-b628-65b1379440a6",
+      "position": 280,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "45b88039-404a-4bd0-8a24-ff501538e88b",
+      "position": 282,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "5575a133-3da2-4822-90f4-8a4243429d87",
+      "position": 283,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "759cbaa3-6f29-4cad-8b92-8af961483d89",
+      "position": 284,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "e7767fb9-4bd2-4542-98bb-b00da4b97ac4",
+      "position": 285,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "eab5e799-afd4-4a1f-9291-01fac826f56d",
+      "position": 286,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "172a12a3-7ef7-4c11-9364-dcb0b75afd82",
+      "position": 288,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "75c23d52-c0df-42fe-a2bb-62714e84db6b",
+      "position": 289,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "2d33a93e-1d43-422c-86f9-bee98265fcac",
+      "position": 290,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "02a33955-8781-483d-83d5-e79a3517c07c",
+      "position": 291,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "cd1d5804-7c92-4868-8a9c-97349bef330f",
+      "position": 292,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "76255adb-020f-4a9c-83dd-879e6a714a0b",
+      "position": 293,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "871f6c07-2077-4dbd-b3e1-f13a18df692b",
+      "position": 294,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "d58e0781-befe-4929-871a-75f2dffe445b",
+      "position": 295,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "dbf57751-1624-4460-aee5-e60224e26f93",
+      "position": 296,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "fc4c3b97-87a8-4956-ae0f-fd45d35fc7b0",
+      "position": 297,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "072b5655-20f9-45fa-b85c-ab1a5995c99f",
+      "position": 298,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "926120cf-6c90-4e67-8525-614d2e4ac863",
+      "position": 299,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "94d2f945-4361-47dd-9a91-f9965081b118",
+      "position": 300,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "5ad2052f-7d03-47e8-b068-d892b1a55665",
+      "position": 303,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "6c16f3dc-b337-4c57-b18b-4146a586a448",
+      "position": 317,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "f2d4b03f-c7d9-4095-8f51-73663a9ef2dc",
+      "position": 342,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "9510dcd1-ea01-4bee-8d71-23d21a9ea110",
+      "position": 354,
+      "to": "no_lasting_stock"
+     },
+     {
+      "from": "short",
+      "orderId": "81e74160-ad85-4bfe-9bcd-81252975a0f3",
+      "position": 359,
+      "to": "no_lasting_stock"
+     }
+    ],
+    "otherStateChanges": 139
+   },
+   "lines": [
+    {
+     "earliestBoundary": "2027-01-01",
+     "everyOrderFrom": "2027-02-15",
+     "expiredOnArrival": false,
+     "expiryDate": "2026-12-31",
+     "gainedUsingLot": 0,
+     "partId": "PART001",
+     "suitedDueNow": 0,
+     "suitedOrders": 0,
+     "waitingDueNow": 3,
+     "waitingOrders": 249
+    }
+   ],
+   "preview": {
+    "lines": [
+     {
+      "expiryDate": "2026-12-31",
+      "partId": "PART001",
+      "quantity": 117
+     }
+    ],
+    "receiptId": "rc-1-1"
+   },
+   "recorded": [],
+   "released": true,
+   "shipment": "a91f55ee",
+   "shortAfter": [],
+   "shortBefore": [
+    {
+     "dueNowBlocked": 3,
+     "ordersBlocked": 249,
+     "partId": "PART001"
+    }
+   ],
+   "unitsPicked": {}
+  },
+  "after_release_d988": {
+   "after": {
+    "dueNow": {
+     "orders": 97,
+     "ready": 3,
+     "released": 94
+    },
+    "noLastingStock": {
+     "baskets": 380,
+     "orders": 192
+    },
+    "ready": {
+     "baskets": 325,
+     "orders": 174
+    },
+    "released": {
+     "baskets": 116,
+     "orders": 94
+    },
+    "short": {
+     "baskets": 95,
+     "orders": 44
+    }
+   },
+   "change": {
+    "basketsGained": 225,
+    "basketsLost": 15,
+    "gained": [
+     {
+      "dueGroup": "today",
+      "orderId": "de9a5575-66ce-4c5f-ba9e-02d317e45ac9",
+      "position": 92,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "today",
+      "orderId": "ee05a91c-f442-4a86-847b-0d0cd7c277d9",
+      "position": 93,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "today",
+      "orderId": "f294c2d5-434b-457e-93dc-c4f3388fcf41",
+      "position": 95,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "0832d2ad-0f72-459f-932e-6c301bafbc00",
+      "position": 98,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "6f057e0e-386e-4098-9322-aa40ac7d57f0",
+      "position": 103,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "bd1a0741-94ec-4dab-9e35-ed32d92c0b1c",
+      "position": 104,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "c0b58b01-193e-4e86-894a-0b36ca0e55fd",
+      "position": 106,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d94f87ad-d93b-4a8e-a714-a592ad8e0e13",
+      "position": 107,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "e86685fc-ba88-4171-b2cc-ab5a1a9afe95",
+      "position": 109,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "7e794f03-e6cc-460f-9b90-50519840aaa2",
+      "position": 111,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d83a06f7-8eab-4355-ba7e-ecbe4485a123",
+      "position": 115,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "61e97b0c-d9ec-4b84-ae44-2a9c7c30595d",
+      "position": 116,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "104adb54-5e9e-41a6-8d17-b5cf3eb0d70b",
+      "position": 120,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "a3aed889-60f8-4030-a544-e0fe5f2f7d15",
+      "position": 122,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "e590e6e6-4d26-48fb-95ec-5f0a8d791333",
+      "position": 124,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "953db1af-53fc-4d23-820d-e4f49c054027",
+      "position": 125,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "03abd930-924e-4144-b624-42e1c76756e2",
+      "position": 128,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "abb9d586-9c99-4946-9fff-ab50e4bc1856",
+      "position": 130,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "3016a899-ae32-4590-ad3b-023e9b373ed0",
+      "position": 131,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "6e230885-15f6-4d7b-8383-2ae1b3ba2eb3",
+      "position": 132,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "071ff5a0-6ecb-4285-beaa-13667d974de6",
+      "position": 134,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "4ce0868a-2fac-4230-aae1-04b3a2ebb40d",
+      "position": 135,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "f0e7e27c-8973-4fff-b57b-600ba25c4d80",
+      "position": 137,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d45bc476-1775-475d-8f0a-b30c64f61e57",
+      "position": 142,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "76eb37dc-7b85-4a4d-bb91-d7236fa7b1fa",
+      "position": 145,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "7061253e-32ac-4e73-9f09-2ab8c7f8028d",
+      "position": 148,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "88baa875-2ade-4711-9efd-bee5a1b76973",
+      "position": 149,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "ba8bcb1f-d208-413c-b2c9-c3aab7b448b2",
+      "position": 151,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "91ed0913-fbf2-45cb-b0d9-dbda8a1371a3",
+      "position": 152,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "7520547d-a1b4-4980-b77a-93d724d07a6c",
+      "position": 155,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "f0e4c4df-ecd5-4942-8986-d16fb777353b",
+      "position": 157,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "0c6bed45-8d5f-4f9c-96b7-d6db35225ca3",
+      "position": 158,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d4e0ea82-aaff-41cf-b0e1-acda7487c258",
+      "position": 161,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "3f8e7f17-ebef-4fe1-aeea-9b0b48194d03",
+      "position": 162,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "60061e07-6ec0-4b56-b22d-9fd101907bf2",
+      "position": 163,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "9ad1f6cd-aa7f-429e-975b-d25ec1bc4408",
+      "position": 164,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "b27fa38f-be41-49e0-99cf-03bb66071a39",
+      "position": 165,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d26ab285-90de-4945-8aa3-aad6260cc666",
+      "position": 166,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "15e652b1-23b2-48c8-b05b-d64a0c9def4e",
+      "position": 167,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "2d98041d-b803-43e1-8d59-f73a29ee86b4",
+      "position": 168,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "29a9fb9f-34c5-4f75-a5d8-501c71c065be",
+      "position": 169,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "49c8cced-5143-4932-97ed-e6cb76a43b96",
+      "position": 170,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "4ffd0ee1-e22d-4116-8f83-a7521281b0ac",
+      "position": 171,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "5dd8951b-60b0-4d25-847c-741a3a5fadbe",
+      "position": 172,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d30c9632-bd3d-42a6-b8e3-a57b72c8b1c1",
+      "position": 173,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "f1a46627-0556-4be1-ba06-4779c8698409",
+      "position": 176,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "fc94b526-da28-40a7-94d3-beedbe5f10e9",
+      "position": 177,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "343face1-4ff3-4038-95c5-edbe80f63b0b",
+      "position": 178,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "928541d0-979c-4dda-ab01-ca9ee30bcfac",
+      "position": 179,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "b6e91426-7a31-403d-a68d-487e4df18dd3",
+      "position": 180,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "c27ab16b-8c5a-447e-8f4e-b114d982f448",
+      "position": 181,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "c0e8da11-e4a6-4144-8682-dd3f79a9f8f9",
+      "position": 182,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "f43b0052-bf32-4527-8fd3-e762343e0610",
+      "position": 184,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "8da4a9f0-3d65-4739-8743-bfa4e2585494",
+      "position": 189,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "f892a603-ed25-42f0-b2b4-d19d72673083",
+      "position": 190,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "86f35c97-4224-44f3-9ccd-baac7e462cc1",
+      "position": 191,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "b1a0589f-420d-4392-82d5-b8f90e1a63e5",
+      "position": 192,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "cc6722d3-70c5-45fe-aac7-5bd3e5056790",
+      "position": 193,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "846732b0-95a5-4b89-ad8b-8547934c195b",
+      "position": 194,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "92082282-7185-46bf-9dea-4be668e45b66",
+      "position": 195,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "9f10c0fd-1c93-4d32-a08f-7c16f7b844fa",
+      "position": 196,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "57d6d227-1734-4af6-9353-1dff4cad071e",
+      "position": 197,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "e0bd01df-9f27-43bd-940b-2bed2b83e026",
+      "position": 198,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "3865e46e-7cdd-48ec-a91c-442ef2a08940",
+      "position": 199,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "b17aafb7-9e3a-4445-aafe-b573a0879b5c",
+      "position": 200,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "0543916a-fb4a-47d9-94e7-6843d479ce31",
+      "position": 201,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "7a4bf09b-3e39-484f-bb95-18690118fb8a",
+      "position": 203,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "ed886607-4d04-42a2-9acd-e4cfc6964f7e",
+      "position": 205,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "12c0df08-1931-48e7-bf4f-469805196c27",
+      "position": 206,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "c9929157-74a2-4a07-85c2-b34524b5a281",
+      "position": 207,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "2eb6feb2-c1bb-47a3-97e8-2a7217ab1996",
+      "position": 208,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "8583112f-5ba8-4c90-80e5-d881a899da93",
+      "position": 209,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "e2b16fbc-ce27-463c-b165-892e4b0be589",
+      "position": 211,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "6518aa73-30eb-4f5f-a211-53f1dc80c205",
+      "position": 212,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "6edd1874-c8d1-4c6e-99b8-2f896c4fcb81",
+      "position": 216,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "50e1fd5c-cc22-4c90-be89-cb95d2ae6820",
+      "position": 218,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "a80e4df7-e136-4fb6-b45e-6b9cfb238e6f",
+      "position": 220,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "8b00bb2b-b65f-4c81-adcf-8410bd254b98",
+      "position": 221,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "2bd26664-35ec-440a-9db9-e65e31628121",
+      "position": 222,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "cf31c678-4376-4eb4-9e9d-4eb05a2600e9",
+      "position": 226,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "cb2a2da5-dd76-4f44-be17-b4e8debfbabc",
+      "position": 227,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "58348685-6eb1-4bef-aed7-34168052eb3c",
+      "position": 228,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "3c10f0ed-2a7b-41de-a3af-2e4f62ab99a5",
+      "position": 229,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "5a970d93-abc3-430e-a896-656bf9e70ae9",
+      "position": 230,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "2fdbe2bf-9b77-4f78-91ea-6f19e58e704c",
+      "position": 231,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "243dede0-f66f-44f2-ba51-222011a31d7b",
+      "position": 238,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "609c449b-e57e-419d-a534-5d4a45ead745",
+      "position": 239,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "8dedce81-e5bb-4b02-9da2-10eff9b03fae",
+      "position": 240,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "9693747f-3d1f-42d4-bb2c-aa49cb83e51c",
+      "position": 241,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "4f6f16b8-bad6-4ec8-8a8a-4faddaabd23d",
+      "position": 243,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "437429d5-ba81-4cc7-979d-ec4759e2d089",
+      "position": 252,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "90590def-d2ad-469c-9a54-713205c8d12c",
+      "position": 253,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "b1ba6ed9-2897-48ed-8114-da645cf56134",
+      "position": 259,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "b9843cd5-fa43-4c56-882c-311d19798314",
+      "position": 260,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "7e7171e5-af4e-440c-8cf8-3a629b23b915",
+      "position": 271,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "e41347e1-9dea-4d06-91a0-860ce256dc0d",
+      "position": 272,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "92bca46b-1d2b-468f-8371-f8ca9910db37",
+      "position": 275,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "75c23d52-c0df-42fe-a2bb-62714e84db6b",
+      "position": 289,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "d58e0781-befe-4929-871a-75f2dffe445b",
+      "position": 295,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "5ad2052f-7d03-47e8-b068-d892b1a55665",
+      "position": 303,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "6c16f3dc-b337-4c57-b18b-4146a586a448",
+      "position": 317,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "f2d4b03f-c7d9-4095-8f51-73663a9ef2dc",
+      "position": 342,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "9510dcd1-ea01-4bee-8d71-23d21a9ea110",
+      "position": 354,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "81e74160-ad85-4bfe-9bcd-81252975a0f3",
+      "position": 359,
+      "remainingBaskets": 1
+     }
+    ],
+    "gainedByDueGroup": {
+     "later": 53,
+     "next_7_days": 48,
+     "overdue": 0,
+     "today": 3
+    },
+    "gainedDueNow": 3,
+    "lost": [
+     {
+      "blockingParts": [
+       "PART004"
+      ],
+      "dueGroup": "later",
+      "orderId": "acae8c74-591d-42b8-9944-dbdf97470e04",
+      "position": 250,
+      "remainingBaskets": 3,
+      "state": "short"
+     },
+     {
+      "blockingParts": [
+       "PART004"
+      ],
+      "dueGroup": "later",
+      "orderId": "72578952-4f23-415e-bcbc-4cef7f837de8",
+      "position": 251,
+      "remainingBaskets": 3,
+      "state": "short"
+     },
+     {
+      "blockingParts": [
+       "PART004"
+      ],
+      "dueGroup": "later",
+      "orderId": "15de9d9c-1819-41fc-b581-713bf4e67bf8",
+      "position": 254,
+      "remainingBaskets": 2,
+      "state": "short"
+     },
+     {
+      "blockingParts": [
+       "PART004"
+      ],
+      "dueGroup": "later",
+      "orderId": "1cda14d6-378b-4bcb-b798-6db10e03a302",
+      "position": 255,
+      "remainingBaskets": 1,
+      "state": "short"
+     },
+     {
+      "blockingParts": [
+       "PART004"
+      ],
+      "dueGroup": "later",
+      "orderId": "53d7fca0-931f-4dcc-a48e-1daf6bafc25d",
+      "position": 257,
+      "remainingBaskets": 1,
+      "state": "short"
+     },
+     {
+      "blockingParts": [
+       "PART004"
+      ],
+      "dueGroup": "later",
+      "orderId": "303deaa9-d47c-4c7c-8d10-b728d6e7ca4a",
+      "position": 261,
+      "remainingBaskets": 1,
+      "state": "short"
+     },
+     {
+      "blockingParts": [
+       "PART004"
+      ],
+      "dueGroup": "later",
+      "orderId": "e832aa68-75e7-4d08-bd57-d95d3165bfe6",
+      "position": 273,
+      "remainingBaskets": 1,
+      "state": "short"
+     },
+     {
+      "blockingParts": [
+       "PART004"
+      ],
+      "dueGroup": "later",
+      "orderId": "9b68eb0d-76a4-4415-98f7-c99cc63ff0d1",
+      "position": 281,
+      "remainingBaskets": 2,
+      "state": "short"
+     },
+     {
+      "blockingParts": [
+       "PART004"
+      ],
+      "dueGroup": "later",
+      "orderId": "f24cc5c8-8484-40ce-9a83-07fe78b20833",
+      "position": 287,
+      "remainingBaskets": 1,
+      "state": "short"
+     }
+    ],
+    "lostByPart": {
+     "PART004": 9
+    },
+    "netBaskets": 210,
+    "netOrders": 95,
+    "ordersGained": 104,
+    "ordersLost": 9,
+    "other": [],
+    "otherStateChanges": 0
+   },
+   "lines": [
+    {
+     "earliestBoundary": "2027-01-01",
+     "everyOrderFrom": "2027-02-15",
+     "expiredOnArrival": false,
+     "expiryDate": "2028-12-31",
+     "gainedUsingLot": 104,
+     "partId": "PART001",
+     "suitedDueNow": 3,
+     "suitedOrders": 249,
+     "waitingDueNow": 3,
+     "waitingOrders": 249
+    },
+    {
+     "earliestBoundary": "2027-01-27",
+     "everyOrderFrom": "2027-02-15",
+     "expiredOnArrival": false,
+     "expiryDate": "2027-03-31",
+     "gainedUsingLot": 0,
+     "partId": "PART002",
+     "suitedDueNow": 0,
+     "suitedOrders": 62,
+     "waitingDueNow": 0,
+     "waitingOrders": 62
+    },
+    {
+     "earliestBoundary": "2027-01-30",
+     "everyOrderFrom": "2027-02-15",
+     "expiredOnArrival": false,
+     "expiryDate": "2027-03-31",
+     "gainedUsingLot": 0,
+     "partId": "PART015",
+     "suitedDueNow": 0,
+     "suitedOrders": 61,
+     "waitingDueNow": 0,
+     "waitingOrders": 61
+    }
+   ],
+   "preview": {
+    "lines": [
+     {
+      "expiryDate": "2028-12-31",
+      "partId": "PART001",
+      "quantity": 440
+     },
+     {
+      "expiryDate": "2027-03-31",
+      "partId": "PART002",
+      "quantity": 370
+     },
+     {
+      "expiryDate": "2027-03-31",
+      "partId": "PART015",
+      "quantity": 60
+     }
+    ],
+    "receiptId": "rc-1-1"
+   },
+   "recorded": [],
+   "released": true,
+   "shipment": "d9882c88",
+   "shortAfter": [
+    {
+     "dueNowBlocked": 0,
+     "ordersBlocked": 95,
+     "partId": "PART004"
+    }
+   ],
+   "shortBefore": [
+    {
+     "dueNowBlocked": 3,
+     "ordersBlocked": 249,
+     "partId": "PART001"
+    }
+   ],
+   "unitsPicked": {
+    "rc-1-1.PART001": 229
+   }
+  },
+  "d988_three_lines": {
+   "after": {
+    "dueNow": {
+     "orders": 97,
+     "ready": 97,
+     "released": 0
+    },
+    "noLastingStock": {
+     "baskets": 380,
+     "orders": 192
+    },
+    "ready": {
+     "baskets": 441,
+     "orders": 268
+    },
+    "released": {
+     "baskets": 0,
+     "orders": 0
+    },
+    "short": {
+     "baskets": 95,
+     "orders": 44
+    }
+   },
+   "change": {
+    "basketsGained": 225,
+    "basketsLost": 15,
+    "gained": [
+     {
+      "dueGroup": "today",
+      "orderId": "de9a5575-66ce-4c5f-ba9e-02d317e45ac9",
+      "position": 92,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "today",
+      "orderId": "ee05a91c-f442-4a86-847b-0d0cd7c277d9",
+      "position": 93,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "today",
+      "orderId": "f294c2d5-434b-457e-93dc-c4f3388fcf41",
+      "position": 95,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "0832d2ad-0f72-459f-932e-6c301bafbc00",
+      "position": 98,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "6f057e0e-386e-4098-9322-aa40ac7d57f0",
+      "position": 103,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "bd1a0741-94ec-4dab-9e35-ed32d92c0b1c",
+      "position": 104,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "c0b58b01-193e-4e86-894a-0b36ca0e55fd",
+      "position": 106,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d94f87ad-d93b-4a8e-a714-a592ad8e0e13",
+      "position": 107,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "e86685fc-ba88-4171-b2cc-ab5a1a9afe95",
+      "position": 109,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "7e794f03-e6cc-460f-9b90-50519840aaa2",
+      "position": 111,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d83a06f7-8eab-4355-ba7e-ecbe4485a123",
+      "position": 115,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "61e97b0c-d9ec-4b84-ae44-2a9c7c30595d",
+      "position": 116,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "104adb54-5e9e-41a6-8d17-b5cf3eb0d70b",
+      "position": 120,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "a3aed889-60f8-4030-a544-e0fe5f2f7d15",
+      "position": 122,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "e590e6e6-4d26-48fb-95ec-5f0a8d791333",
+      "position": 124,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "953db1af-53fc-4d23-820d-e4f49c054027",
+      "position": 125,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "03abd930-924e-4144-b624-42e1c76756e2",
+      "position": 128,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "abb9d586-9c99-4946-9fff-ab50e4bc1856",
+      "position": 130,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "3016a899-ae32-4590-ad3b-023e9b373ed0",
+      "position": 131,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "6e230885-15f6-4d7b-8383-2ae1b3ba2eb3",
+      "position": 132,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "071ff5a0-6ecb-4285-beaa-13667d974de6",
+      "position": 134,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "4ce0868a-2fac-4230-aae1-04b3a2ebb40d",
+      "position": 135,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "f0e7e27c-8973-4fff-b57b-600ba25c4d80",
+      "position": 137,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d45bc476-1775-475d-8f0a-b30c64f61e57",
+      "position": 142,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "76eb37dc-7b85-4a4d-bb91-d7236fa7b1fa",
+      "position": 145,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "7061253e-32ac-4e73-9f09-2ab8c7f8028d",
+      "position": 148,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "88baa875-2ade-4711-9efd-bee5a1b76973",
+      "position": 149,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "ba8bcb1f-d208-413c-b2c9-c3aab7b448b2",
+      "position": 151,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "91ed0913-fbf2-45cb-b0d9-dbda8a1371a3",
+      "position": 152,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "7520547d-a1b4-4980-b77a-93d724d07a6c",
+      "position": 155,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "f0e4c4df-ecd5-4942-8986-d16fb777353b",
+      "position": 157,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "0c6bed45-8d5f-4f9c-96b7-d6db35225ca3",
+      "position": 158,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d4e0ea82-aaff-41cf-b0e1-acda7487c258",
+      "position": 161,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "3f8e7f17-ebef-4fe1-aeea-9b0b48194d03",
+      "position": 162,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "60061e07-6ec0-4b56-b22d-9fd101907bf2",
+      "position": 163,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "9ad1f6cd-aa7f-429e-975b-d25ec1bc4408",
+      "position": 164,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "b27fa38f-be41-49e0-99cf-03bb66071a39",
+      "position": 165,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d26ab285-90de-4945-8aa3-aad6260cc666",
+      "position": 166,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "15e652b1-23b2-48c8-b05b-d64a0c9def4e",
+      "position": 167,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "2d98041d-b803-43e1-8d59-f73a29ee86b4",
+      "position": 168,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "29a9fb9f-34c5-4f75-a5d8-501c71c065be",
+      "position": 169,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "49c8cced-5143-4932-97ed-e6cb76a43b96",
+      "position": 170,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "4ffd0ee1-e22d-4116-8f83-a7521281b0ac",
+      "position": 171,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "5dd8951b-60b0-4d25-847c-741a3a5fadbe",
+      "position": 172,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "d30c9632-bd3d-42a6-b8e3-a57b72c8b1c1",
+      "position": 173,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "f1a46627-0556-4be1-ba06-4779c8698409",
+      "position": 176,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "fc94b526-da28-40a7-94d3-beedbe5f10e9",
+      "position": 177,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "343face1-4ff3-4038-95c5-edbe80f63b0b",
+      "position": 178,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "928541d0-979c-4dda-ab01-ca9ee30bcfac",
+      "position": 179,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "b6e91426-7a31-403d-a68d-487e4df18dd3",
+      "position": 180,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "next_7_days",
+      "orderId": "c27ab16b-8c5a-447e-8f4e-b114d982f448",
+      "position": 181,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "c0e8da11-e4a6-4144-8682-dd3f79a9f8f9",
+      "position": 182,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "f43b0052-bf32-4527-8fd3-e762343e0610",
+      "position": 184,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "8da4a9f0-3d65-4739-8743-bfa4e2585494",
+      "position": 189,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "f892a603-ed25-42f0-b2b4-d19d72673083",
+      "position": 190,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "86f35c97-4224-44f3-9ccd-baac7e462cc1",
+      "position": 191,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "b1a0589f-420d-4392-82d5-b8f90e1a63e5",
+      "position": 192,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "cc6722d3-70c5-45fe-aac7-5bd3e5056790",
+      "position": 193,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "846732b0-95a5-4b89-ad8b-8547934c195b",
+      "position": 194,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "92082282-7185-46bf-9dea-4be668e45b66",
+      "position": 195,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "9f10c0fd-1c93-4d32-a08f-7c16f7b844fa",
+      "position": 196,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "57d6d227-1734-4af6-9353-1dff4cad071e",
+      "position": 197,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "e0bd01df-9f27-43bd-940b-2bed2b83e026",
+      "position": 198,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "3865e46e-7cdd-48ec-a91c-442ef2a08940",
+      "position": 199,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "b17aafb7-9e3a-4445-aafe-b573a0879b5c",
+      "position": 200,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "0543916a-fb4a-47d9-94e7-6843d479ce31",
+      "position": 201,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "7a4bf09b-3e39-484f-bb95-18690118fb8a",
+      "position": 203,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "ed886607-4d04-42a2-9acd-e4cfc6964f7e",
+      "position": 205,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "12c0df08-1931-48e7-bf4f-469805196c27",
+      "position": 206,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "c9929157-74a2-4a07-85c2-b34524b5a281",
+      "position": 207,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "2eb6feb2-c1bb-47a3-97e8-2a7217ab1996",
+      "position": 208,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "8583112f-5ba8-4c90-80e5-d881a899da93",
+      "position": 209,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "e2b16fbc-ce27-463c-b165-892e4b0be589",
+      "position": 211,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "6518aa73-30eb-4f5f-a211-53f1dc80c205",
+      "position": 212,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "6edd1874-c8d1-4c6e-99b8-2f896c4fcb81",
+      "position": 216,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "50e1fd5c-cc22-4c90-be89-cb95d2ae6820",
+      "position": 218,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "a80e4df7-e136-4fb6-b45e-6b9cfb238e6f",
+      "position": 220,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "8b00bb2b-b65f-4c81-adcf-8410bd254b98",
+      "position": 221,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "2bd26664-35ec-440a-9db9-e65e31628121",
+      "position": 222,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "cf31c678-4376-4eb4-9e9d-4eb05a2600e9",
+      "position": 226,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "cb2a2da5-dd76-4f44-be17-b4e8debfbabc",
+      "position": 227,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "58348685-6eb1-4bef-aed7-34168052eb3c",
+      "position": 228,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "3c10f0ed-2a7b-41de-a3af-2e4f62ab99a5",
+      "position": 229,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "5a970d93-abc3-430e-a896-656bf9e70ae9",
+      "position": 230,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "2fdbe2bf-9b77-4f78-91ea-6f19e58e704c",
+      "position": 231,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "243dede0-f66f-44f2-ba51-222011a31d7b",
+      "position": 238,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "609c449b-e57e-419d-a534-5d4a45ead745",
+      "position": 239,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "8dedce81-e5bb-4b02-9da2-10eff9b03fae",
+      "position": 240,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "9693747f-3d1f-42d4-bb2c-aa49cb83e51c",
+      "position": 241,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "4f6f16b8-bad6-4ec8-8a8a-4faddaabd23d",
+      "position": 243,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "437429d5-ba81-4cc7-979d-ec4759e2d089",
+      "position": 252,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "90590def-d2ad-469c-9a54-713205c8d12c",
+      "position": 253,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "b1ba6ed9-2897-48ed-8114-da645cf56134",
+      "position": 259,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "b9843cd5-fa43-4c56-882c-311d19798314",
+      "position": 260,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "7e7171e5-af4e-440c-8cf8-3a629b23b915",
+      "position": 271,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "e41347e1-9dea-4d06-91a0-860ce256dc0d",
+      "position": 272,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "92bca46b-1d2b-468f-8371-f8ca9910db37",
+      "position": 275,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "75c23d52-c0df-42fe-a2bb-62714e84db6b",
+      "position": 289,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "d58e0781-befe-4929-871a-75f2dffe445b",
+      "position": 295,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "5ad2052f-7d03-47e8-b068-d892b1a55665",
+      "position": 303,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "6c16f3dc-b337-4c57-b18b-4146a586a448",
+      "position": 317,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "f2d4b03f-c7d9-4095-8f51-73663a9ef2dc",
+      "position": 342,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "9510dcd1-ea01-4bee-8d71-23d21a9ea110",
+      "position": 354,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "81e74160-ad85-4bfe-9bcd-81252975a0f3",
+      "position": 359,
+      "remainingBaskets": 1
+     }
+    ],
+    "gainedByDueGroup": {
+     "later": 53,
+     "next_7_days": 48,
+     "overdue": 0,
+     "today": 3
+    },
+    "gainedDueNow": 3,
+    "lost": [
+     {
+      "blockingParts": [
+       "PART004"
+      ],
+      "dueGroup": "later",
+      "orderId": "acae8c74-591d-42b8-9944-dbdf97470e04",
+      "position": 250,
+      "remainingBaskets": 3,
+      "state": "short"
+     },
+     {
+      "blockingParts": [
+       "PART004"
+      ],
+      "dueGroup": "later",
+      "orderId": "72578952-4f23-415e-bcbc-4cef7f837de8",
+      "position": 251,
+      "remainingBaskets": 3,
+      "state": "short"
+     },
+     {
+      "blockingParts": [
+       "PART004"
+      ],
+      "dueGroup": "later",
+      "orderId": "15de9d9c-1819-41fc-b581-713bf4e67bf8",
+      "position": 254,
+      "remainingBaskets": 2,
+      "state": "short"
+     },
+     {
+      "blockingParts": [
+       "PART004"
+      ],
+      "dueGroup": "later",
+      "orderId": "1cda14d6-378b-4bcb-b798-6db10e03a302",
+      "position": 255,
+      "remainingBaskets": 1,
+      "state": "short"
+     },
+     {
+      "blockingParts": [
+       "PART004"
+      ],
+      "dueGroup": "later",
+      "orderId": "53d7fca0-931f-4dcc-a48e-1daf6bafc25d",
+      "position": 257,
+      "remainingBaskets": 1,
+      "state": "short"
+     },
+     {
+      "blockingParts": [
+       "PART004"
+      ],
+      "dueGroup": "later",
+      "orderId": "303deaa9-d47c-4c7c-8d10-b728d6e7ca4a",
+      "position": 261,
+      "remainingBaskets": 1,
+      "state": "short"
+     },
+     {
+      "blockingParts": [
+       "PART004"
+      ],
+      "dueGroup": "later",
+      "orderId": "e832aa68-75e7-4d08-bd57-d95d3165bfe6",
+      "position": 273,
+      "remainingBaskets": 1,
+      "state": "short"
+     },
+     {
+      "blockingParts": [
+       "PART004"
+      ],
+      "dueGroup": "later",
+      "orderId": "9b68eb0d-76a4-4415-98f7-c99cc63ff0d1",
+      "position": 281,
+      "remainingBaskets": 2,
+      "state": "short"
+     },
+     {
+      "blockingParts": [
+       "PART004"
+      ],
+      "dueGroup": "later",
+      "orderId": "f24cc5c8-8484-40ce-9a83-07fe78b20833",
+      "position": 287,
+      "remainingBaskets": 1,
+      "state": "short"
+     }
+    ],
+    "lostByPart": {
+     "PART004": 9
+    },
+    "netBaskets": 210,
+    "netOrders": 95,
+    "ordersGained": 104,
+    "ordersLost": 9,
+    "other": [],
+    "otherStateChanges": 0
+   },
+   "lines": [
+    {
+     "earliestBoundary": "2027-01-01",
+     "everyOrderFrom": "2027-02-15",
+     "expiredOnArrival": false,
+     "expiryDate": "2028-12-31",
+     "gainedUsingLot": 104,
+     "partId": "PART001",
+     "suitedDueNow": 3,
+     "suitedOrders": 249,
+     "waitingDueNow": 3,
+     "waitingOrders": 249
+    },
+    {
+     "earliestBoundary": "2027-01-27",
+     "everyOrderFrom": "2027-02-15",
+     "expiredOnArrival": false,
+     "expiryDate": "2027-03-31",
+     "gainedUsingLot": 0,
+     "partId": "PART002",
+     "suitedDueNow": 0,
+     "suitedOrders": 62,
+     "waitingDueNow": 0,
+     "waitingOrders": 62
+    },
+    {
+     "earliestBoundary": "2027-01-30",
+     "everyOrderFrom": "2027-02-15",
+     "expiredOnArrival": false,
+     "expiryDate": "2027-03-31",
+     "gainedUsingLot": 0,
+     "partId": "PART015",
+     "suitedDueNow": 0,
+     "suitedOrders": 61,
+     "waitingDueNow": 0,
+     "waitingOrders": 61
+    }
+   ],
+   "preview": {
+    "lines": [
+     {
+      "expiryDate": "2028-12-31",
+      "partId": "PART001",
+      "quantity": 440
+     },
+     {
+      "expiryDate": "2027-03-31",
+      "partId": "PART002",
+      "quantity": 370
+     },
+     {
+      "expiryDate": "2027-03-31",
+      "partId": "PART015",
+      "quantity": 60
+     }
+    ],
+    "receiptId": "rc-1-1"
+   },
+   "recorded": [],
+   "released": false,
+   "shipment": "d9882c88",
+   "shortAfter": [
+    {
+     "dueNowBlocked": 0,
+     "ordersBlocked": 95,
+     "partId": "PART004"
+    }
+   ],
+   "shortBefore": [
+    {
+     "dueNowBlocked": 3,
+     "ordersBlocked": 249,
+     "partId": "PART001"
+    }
+   ],
+   "unitsPicked": {
+    "rc-1-1.PART001": 229
+   }
+  },
+  "second_after_first": {
+   "after": {
+    "dueNow": {
+     "orders": 97,
+     "ready": 97,
+     "released": 0
+    },
+    "noLastingStock": {
+     "baskets": 380,
+     "orders": 192
+    },
+    "ready": {
+     "baskets": 441,
+     "orders": 268
+    },
+    "released": {
+     "baskets": 0,
+     "orders": 0
+    },
+    "short": {
+     "baskets": 95,
+     "orders": 44
+    }
+   },
+   "change": {
+    "basketsGained": 104,
+    "basketsLost": 15,
+    "gained": [
+     {
+      "dueGroup": "later",
+      "orderId": "b1a0589f-420d-4392-82d5-b8f90e1a63e5",
+      "position": 192,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "cc6722d3-70c5-45fe-aac7-5bd3e5056790",
+      "position": 193,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "846732b0-95a5-4b89-ad8b-8547934c195b",
+      "position": 194,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "92082282-7185-46bf-9dea-4be668e45b66",
+      "position": 195,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "9f10c0fd-1c93-4d32-a08f-7c16f7b844fa",
+      "position": 196,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "57d6d227-1734-4af6-9353-1dff4cad071e",
+      "position": 197,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "e0bd01df-9f27-43bd-940b-2bed2b83e026",
+      "position": 198,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "3865e46e-7cdd-48ec-a91c-442ef2a08940",
+      "position": 199,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "b17aafb7-9e3a-4445-aafe-b573a0879b5c",
+      "position": 200,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "0543916a-fb4a-47d9-94e7-6843d479ce31",
+      "position": 201,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "7a4bf09b-3e39-484f-bb95-18690118fb8a",
+      "position": 203,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "ed886607-4d04-42a2-9acd-e4cfc6964f7e",
+      "position": 205,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "12c0df08-1931-48e7-bf4f-469805196c27",
+      "position": 206,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "c9929157-74a2-4a07-85c2-b34524b5a281",
+      "position": 207,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "2eb6feb2-c1bb-47a3-97e8-2a7217ab1996",
+      "position": 208,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "8583112f-5ba8-4c90-80e5-d881a899da93",
+      "position": 209,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "e2b16fbc-ce27-463c-b165-892e4b0be589",
+      "position": 211,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "6518aa73-30eb-4f5f-a211-53f1dc80c205",
+      "position": 212,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "6edd1874-c8d1-4c6e-99b8-2f896c4fcb81",
+      "position": 216,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "50e1fd5c-cc22-4c90-be89-cb95d2ae6820",
+      "position": 218,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "a80e4df7-e136-4fb6-b45e-6b9cfb238e6f",
+      "position": 220,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "8b00bb2b-b65f-4c81-adcf-8410bd254b98",
+      "position": 221,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "2bd26664-35ec-440a-9db9-e65e31628121",
+      "position": 222,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "cf31c678-4376-4eb4-9e9d-4eb05a2600e9",
+      "position": 226,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "cb2a2da5-dd76-4f44-be17-b4e8debfbabc",
+      "position": 227,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "58348685-6eb1-4bef-aed7-34168052eb3c",
+      "position": 228,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "3c10f0ed-2a7b-41de-a3af-2e4f62ab99a5",
+      "position": 229,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "5a970d93-abc3-430e-a896-656bf9e70ae9",
+      "position": 230,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "2fdbe2bf-9b77-4f78-91ea-6f19e58e704c",
+      "position": 231,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "243dede0-f66f-44f2-ba51-222011a31d7b",
+      "position": 238,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "609c449b-e57e-419d-a534-5d4a45ead745",
+      "position": 239,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "8dedce81-e5bb-4b02-9da2-10eff9b03fae",
+      "position": 240,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "9693747f-3d1f-42d4-bb2c-aa49cb83e51c",
+      "position": 241,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "4f6f16b8-bad6-4ec8-8a8a-4faddaabd23d",
+      "position": 243,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "437429d5-ba81-4cc7-979d-ec4759e2d089",
+      "position": 252,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "90590def-d2ad-469c-9a54-713205c8d12c",
+      "position": 253,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "b1ba6ed9-2897-48ed-8114-da645cf56134",
+      "position": 259,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "b9843cd5-fa43-4c56-882c-311d19798314",
+      "position": 260,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "7e7171e5-af4e-440c-8cf8-3a629b23b915",
+      "position": 271,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "e41347e1-9dea-4d06-91a0-860ce256dc0d",
+      "position": 272,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "92bca46b-1d2b-468f-8371-f8ca9910db37",
+      "position": 275,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "75c23d52-c0df-42fe-a2bb-62714e84db6b",
+      "position": 289,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "d58e0781-befe-4929-871a-75f2dffe445b",
+      "position": 295,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "5ad2052f-7d03-47e8-b068-d892b1a55665",
+      "position": 303,
+      "remainingBaskets": 2
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "6c16f3dc-b337-4c57-b18b-4146a586a448",
+      "position": 317,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "f2d4b03f-c7d9-4095-8f51-73663a9ef2dc",
+      "position": 342,
+      "remainingBaskets": 1
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "9510dcd1-ea01-4bee-8d71-23d21a9ea110",
+      "position": 354,
+      "remainingBaskets": 3
+     },
+     {
+      "dueGroup": "later",
+      "orderId": "81e74160-ad85-4bfe-9bcd-81252975a0f3",
+      "position": 359,
+      "remainingBaskets": 1
+     }
+    ],
+    "gainedByDueGroup": {
+     "later": 48,
+     "next_7_days": 0,
+     "overdue": 0,
+     "today": 0
+    },
+    "gainedDueNow": 0,
+    "lost": [
+     {
+      "blockingParts": [
+       "PART004"
+      ],
+      "dueGroup": "later",
+      "orderId": "acae8c74-591d-42b8-9944-dbdf97470e04",
+      "position": 250,
+      "remainingBaskets": 3,
+      "state": "short"
+     },
+     {
+      "blockingParts": [
+       "PART004"
+      ],
+      "dueGroup": "later",
+      "orderId": "72578952-4f23-415e-bcbc-4cef7f837de8",
+      "position": 251,
+      "remainingBaskets": 3,
+      "state": "short"
+     },
+     {
+      "blockingParts": [
+       "PART004"
+      ],
+      "dueGroup": "later",
+      "orderId": "15de9d9c-1819-41fc-b581-713bf4e67bf8",
+      "position": 254,
+      "remainingBaskets": 2,
+      "state": "short"
+     },
+     {
+      "blockingParts": [
+       "PART004"
+      ],
+      "dueGroup": "later",
+      "orderId": "1cda14d6-378b-4bcb-b798-6db10e03a302",
+      "position": 255,
+      "remainingBaskets": 1,
+      "state": "short"
+     },
+     {
+      "blockingParts": [
+       "PART004"
+      ],
+      "dueGroup": "later",
+      "orderId": "53d7fca0-931f-4dcc-a48e-1daf6bafc25d",
+      "position": 257,
+      "remainingBaskets": 1,
+      "state": "short"
+     },
+     {
+      "blockingParts": [
+       "PART004"
+      ],
+      "dueGroup": "later",
+      "orderId": "303deaa9-d47c-4c7c-8d10-b728d6e7ca4a",
+      "position": 261,
+      "remainingBaskets": 1,
+      "state": "short"
+     },
+     {
+      "blockingParts": [
+       "PART004"
+      ],
+      "dueGroup": "later",
+      "orderId": "e832aa68-75e7-4d08-bd57-d95d3165bfe6",
+      "position": 273,
+      "remainingBaskets": 1,
+      "state": "short"
+     },
+     {
+      "blockingParts": [
+       "PART004"
+      ],
+      "dueGroup": "later",
+      "orderId": "9b68eb0d-76a4-4415-98f7-c99cc63ff0d1",
+      "position": 281,
+      "remainingBaskets": 2,
+      "state": "short"
+     },
+     {
+      "blockingParts": [
+       "PART004"
+      ],
+      "dueGroup": "later",
+      "orderId": "f24cc5c8-8484-40ce-9a83-07fe78b20833",
+      "position": 287,
+      "remainingBaskets": 1,
+      "state": "short"
+     }
+    ],
+    "lostByPart": {
+     "PART004": 9
+    },
+    "netBaskets": 89,
+    "netOrders": 39,
+    "ordersGained": 48,
+    "ordersLost": 9,
+    "other": [],
+    "otherStateChanges": 0
+   },
+   "lines": null,
+   "preview": {
+    "lines": [
+     {
+      "expiryDate": "2028-12-31",
+      "partId": "PART001",
+      "quantity": 440
+     },
+     {
+      "expiryDate": "2027-03-31",
+      "partId": "PART002",
+      "quantity": 370
+     },
+     {
+      "expiryDate": "2027-03-31",
+      "partId": "PART015",
+      "quantity": 60
+     }
+    ],
+    "receiptId": "rc-1-2"
+   },
+   "recorded": [
+    {
+     "lines": [
+      {
+       "expiryDate": "2028-12-31",
+       "partId": "PART001",
+       "quantity": 117
+      }
+     ],
+     "receiptId": "rc-1-1",
+     "shipment": "a91f55ee"
+    }
+   ],
+   "released": false,
+   "shipment": "d9882c88",
+   "shortAfter": [
+    {
+     "dueNowBlocked": 0,
+     "ordersBlocked": 95,
+     "partId": "PART004"
+    }
+   ],
+   "shortBefore": [
+    {
+     "dueNowBlocked": 0,
+     "ordersBlocked": 193,
+     "partId": "PART001"
+    }
+   ],
+   "unitsPicked": null
+  }
+ },
+ "shipments": {
+  "a91f55ee": {
+   "id": "a91f55ee-528e-43a5-9dfc-97b445ea05e6",
+   "lines": {
+    "PART001": 117
+   }
+  },
+  "d9882c88": {
+   "id": "d9882c88-e199-4d8b-a7c6-42243814230c",
+   "lines": {
+    "PART001": 440,
+    "PART002": 370,
+    "PART015": 60
+   }
+  }
+ }
+}

@@ -1,0 +1,20 @@
+/* "Details" under a sentence: a small, quiet line that opens to the identifiers behind it. */
+.id-details {
+  margin-top: 4px;
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+}
+.id-details > summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.id-details > summary:focus-visible {
+  outline: 2px solid var(--mantine-color-brand-6);
+  outline-offset: 2px;
+}
+.id-details-list {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+  font-family: var(--mantine-font-family-monospace);
+}

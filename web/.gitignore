@@ -1,0 +1,5 @@
+# Not committed: installed packages, the mock build and test output. web/dist/ is committed.
+node_modules/
+dist-mock/
+coverage/
+*.tsbuildinfo

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="%KIT_APP_NAME%: %KIT_APP_TAGLINE%" />
+    <title>Contrast</title>
+    <!-- Applies the stored colour scheme before the first paint (src/kit/theme/early.ts). -->
+    <script src="%BASE_URL%color-scheme.js"></script>
+    <!-- The boot screen's colours, written from the brand by scripts/brand.mjs. -->
+    <link rel="stylesheet" href="%BASE_URL%boot.css" />
+  </head>
+  <body>
+    <div id="root">
+      <div class="boot" role="status" aria-live="polite">
+        <div class="boot-mark"></div>
+        <div>Loading the plan</div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

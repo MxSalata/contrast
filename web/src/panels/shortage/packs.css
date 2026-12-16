@@ -1,0 +1,161 @@
+/* How many packs are enough: the slider drawn the same in every browser (its track, the part filled up to the quantity
+   chosen, its thumb and its focus ring, in the theme's own colours), and the number box with a pack fewer and a pack
+   more beside it. On a narrow screen the box goes under the slider. */
+.pk-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-block: 8px 4px;
+}
+.pk-range {
+  --pk-track: var(--mantine-color-default-border);
+  --pk-mark: var(--mantine-primary-color-filled);
+  flex: 1 1 240px;
+  min-width: 0;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+.pk-range::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(
+    to right,
+    var(--pk-mark) 0 var(--pk-fill, 0%),
+    var(--pk-track) var(--pk-fill, 0%) 100%
+  );
+}
+.pk-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -6px;
+  border: 2px solid var(--mantine-color-body);
+  border-radius: 50%;
+  background: var(--pk-mark);
+  box-shadow: 0 0 0 1px var(--pk-mark);
+}
+.pk-range::-moz-range-track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--pk-track);
+}
+.pk-range::-moz-range-progress {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--pk-mark);
+}
+.pk-range::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--mantine-color-body);
+  border-radius: 50%;
+  background: var(--pk-mark);
+  box-shadow: 0 0 0 1px var(--pk-mark);
+}
+.pk-range:focus {
+  outline: none;
+}
+.pk-range:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.pk-box {
+  flex: none;
+}
+.pk-box-input {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.pk-of {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+/* While the control is moved by keys, its figures are brought into view with a little room around them. */
+.pk-figures {
+  scroll-margin-block: 12px;
+}
+/* The orders a quantity makes short: one row each, of one shape (the store, its place in the queue, the day it is due,
+   the tag "Becomes short", what it lacks and its baskets, then "Why?"), the reason most of them share said once above.
+   The cells wrap as whole cells on a narrow screen. */
+.pk-reason {
+  margin-block: 2px 4px;
+}
+.pk-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pk-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  padding-block: 4px;
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.4;
+}
+.pk-row + .pk-row {
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+.pk-row-store {
+  font-weight: 650;
+}
+.pk-row-queue,
+.pk-row-baskets {
+  font-variant-numeric: tabular-nums;
+}
+.pk-row-due,
+.pk-row-baskets,
+.pk-row-own {
+  color: var(--mantine-color-dimmed);
+}
+/* The tag: words with an icon in the short state's own colours, never the colour alone. */
+.pk-tag.mantine-Badge-root {
+  align-self: center;
+  background: var(--kit-state-short-bg);
+  color: var(--kit-state-short-fg);
+  border: 1px solid var(--kit-state-short-bd);
+}
+.pk-row-why-text {
+  flex-basis: 100%;
+}
+/* The link under the tiles to the control, one line; the control's heading, brought under the page's header. */
+/* It takes the room of one short line: close under the tiles' basis line, and the options' own space above them taken
+   in part by its bottom margin, so the options stay at most 80 px under the tiles. */
+.pk-link-line {
+  margin: -6px 0 -14px;
+  min-height: calc(var(--mantine-font-size-sm) * 1.75);
+}
+/* On a phone the boundary takes three lines: the box keeps them while the plain words stand, so nothing moves. */
+@media (max-width: 36em) {
+  .pk-link-line {
+    min-height: calc(var(--mantine-font-size-sm) * 1.35 * 3);
+  }
+}
+.pk-link.mantine-Anchor-root {
+  text-align: left;
+  line-height: 1.35;
+}
+.pk-link-icon {
+  margin-left: 4px;
+  vertical-align: -2px;
+}
+/* The control's heading, where "Compare 119 and 120 packs" and the link's plain words bring it: under the page's header,
+   with room for anything that stands over the view's top (the offset the view may set). */
+.pk-heading {
+  scroll-margin-top: calc(var(--app-header-height) + var(--pk-scroll-offset, 12px));
+}
+/* The boundary under the tiles: one line in ink, its figures in weight 600, ending with the link to 119 and 120. It is a
+   block of its own, not a paragraph, so it keeps its one line past 1280 px as the line it took the place of did. */
+.pk-boundary {
+  line-height: 1.35;
+}

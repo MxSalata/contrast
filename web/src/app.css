@@ -1,0 +1,912 @@
+/* The page's shell: the header with the limits line, then the regions. */
+/* The root grows with the page, so the sticky header, whose box it is, stays on screen however long the page is. */
+body > #root {
+  height: auto;
+  min-height: 100%;
+}
+/*
+ * Whatever takes the focus, by the keyboard or from the page, is scrolled into view below the sticky header, never under
+ * it: the header measures its own height into this property as the window's width changes it (Header.tsx).
+ */
+html {
+  scroll-padding-top: calc(var(--app-header-now, 86px) + 8px);
+}
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--mantine-color-body);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+/* While the page is scrolled, the header's lower edge fades into the page, so a heading passing under it is seen to go
+   under it rather than cut through its letters. At the top of the page nothing lies under the edge and it is not drawn. */
+.app-header::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  height: 12px;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(var(--mantine-color-body), transparent);
+}
+.app-header[data-scrolled]::after {
+  opacity: 1;
+}
+@media print {
+  .app-header::after {
+    display: none;
+  }
+}
+.app-header-row {
+  padding: 8px 20px;
+}
+.app-h1 {
+  font-size: 1.3rem;
+  line-height: 1.15;
+  margin: 0;
+}
+.app-limits {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 5px 20px;
+  border-top: 1px solid var(--mantine-color-default-border);
+  background: var(--mantine-color-default-hover);
+}
+.app-limits-icon {
+  flex: none;
+  margin-top: 3px;
+}
+.app-limits-text {
+  margin: 0;
+}
+/*
+ * Text grows with a large screen. From a 1600 px window the page's base size steps up, so that body text (15/16 of
+ * it) is 16 px at 1920 and 17 px at 2560, and every size and space given in rem grows with it; the widths given in px
+ * (the columns' shares, the rails, the largest widths) stay, so the large-screen layout keeps its proportions. The
+ * header's chips and the small muted lines are never under 13 px there. At 1280 by 800 and below nothing changes.
+ */
+@media (min-width: 100em) {
+  html {
+    font-size: calc(16px + (100vw - 1600px) * 0.003334);
+  }
+  /* Twice the root, so this wins over the theme's own variables, which are written later. */
+  :root:root {
+    --mantine-font-size-xs: max(0.75rem, 13px);
+  }
+  .header-rules > .header-rule,
+  .header-humidity .hum-chip,
+  .header-demo {
+    font-size: max(0.75rem, 13px);
+  }
+}
+@media (min-width: 120em) {
+  html {
+    font-size: min(calc(17.067px + (100vw - 1920px) * 0.001667), 18.134px);
+  }
+}
+/*
+ * The page grows with the window up to 2400 px, so a large screen is used: each view puts its blocks side by side
+ * there rather than stretching its sentences. The side gutters are 20 px up to a 1440 px window and grow a little
+ * wider than that, to 48 px.
+ */
+:root {
+  --app-max: 2400px;
+  --app-gutter: clamp(20px, calc(20px + (100vw - 1440px) * 0.03), 48px);
+}
+.app-main {
+  padding: 14px var(--app-gutter) 40px;
+  max-width: var(--app-max);
+  margin-inline: auto;
+  outline: none;
+}
+/* The line under the header while Contrast cannot be reached: the page's own text colour, no colour of a state, and no
+   room taken while it is empty. */
+.app-reach {
+  max-width: var(--app-max);
+  margin-inline: auto;
+  padding-inline: var(--app-gutter);
+  font-size: var(--mantine-font-size-sm);
+}
+.app-reach:not(:empty) {
+  padding-block: 8px 0;
+}
+/* The foot of the page, after the regions: the link to the instance's own API page. Never printed. */
+.app-footer {
+  max-width: var(--app-max);
+  margin-inline: auto;
+  padding: 0 var(--app-gutter) 24px;
+  font-size: var(--mantine-font-size-sm);
+}
+.app-footer a {
+  color: var(--mantine-color-anchor);
+}
+/* The link starts where the view's own column starts: each view gives its column's width as --app-view-max (the board
+   below, the others in their own style sheets). */
+.app-footer-row {
+  max-width: var(--app-view-max, none);
+  margin-inline: auto;
+}
+:root:has(.app-home) {
+  --app-view-max: 2080px;
+}
+@media print {
+  .app-footer,
+  .app-reach {
+    display: none;
+  }
+}
+/*
+ * A heading that takes the focus when a view opens (a dialog's title, a panel's heading) is where a screen reader
+ * starts reading, not a control: it shows no outline, however the view was opened. Only a heading made focusable for
+ * that (tabindex -1) is meant; every control reached by the keyboard keeps its ring. The tour card's title is not one
+ * of them: kit/tour/tour.css gives it its ring when the keyboard brought the focus there.
+ */
+:is(h1, h2, h3, h4, h5, h6)[tabindex='-1']:focus,
+:is(h1, h2, h3, h4, h5, h6)[tabindex='-1']:focus-visible {
+  outline: none;
+}
+/*
+ * Where the page itself puts the focus back on the board ("Back to the board"), the element shows the page's focus
+ * mark, the controls' own ring, whether it is a control or the board's heading and however the press before came.
+ */
+:root [data-focus-mark]:focus {
+  outline: 2px solid var(--kit-focus-ring, var(--mantine-primary-color-filled));
+  outline-offset: 2px;
+}
+/*
+ * The page's one focus ring. Every control the keyboard reaches shows the same ring: the theme's colour, which keeps
+ * 3:1 or more against what lies around it in both schemes, at the theme's width (kit/theme/theme.ts, FOCUS_RING). It
+ * is drawn here over the rings the panels set for their own controls, whose colour and width it replaces; their place
+ * (inside or outside the edge) stays theirs, and where a rule hides the ring (a heading focused from script, above),
+ * nothing is drawn. A card that holds a hidden radio button draws the ring for it.
+ */
+:where(:focus-visible) {
+  outline-style: solid;
+  outline-offset: 2px;
+}
+:focus-visible,
+label:has(> input:is([type='radio'], [type='checkbox']):focus-visible) {
+  outline-color: var(--kit-focus-ring) !important;
+  outline-width: var(--kit-focus-ring-width) !important;
+}
+/*
+ * The text boxes, number boxes and lists of the library (the Store box, the state filter, the packs number box) take
+ * away the outline when focused and show only their border, which in the dark scheme stands too close to the box and
+ * the panel around it. They draw the same ring as every other control, just outside their edge: this rule comes after
+ * the library's and is more specific than it.
+ */
+:root .mantine-Input-input:focus-visible {
+  outline-style: solid;
+}
+/*
+ * A link inside a sentence is told from the words around it by more than its colour: it is underlined. (A link that
+ * stands alone, as a button or a store's name in a table, is not inside a sentence and keeps its own look.)
+ */
+.mantine-Anchor-root[data-inherit] {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.app-home {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+  /* On a narrow screen the orders, with the row the tour starts at, come right after Shortages and Release; the
+     contest's tasks, with the dashboard's sign-in, are at the foot. */
+  grid-template-areas: 'shortages' 'release' 'orders' 'strip' 'tasks';
+}
+/* The figures under the board, the width of the board's column. */
+.app-strip {
+  grid-area: strip;
+}
+.app-shortages {
+  grid-area: shortages;
+}
+.app-orders {
+  grid-area: orders;
+}
+.app-release {
+  grid-area: release;
+}
+/* The contest's four tasks: in the right-hand column under Release, at the foot of the page on a phone. Each row is one
+   link: the task's name, then its figure under it in the small muted style. */
+.app-tasks-cell {
+  grid-area: tasks;
+}
+.app-tasks {
+  padding: 8px 12px 6px;
+}
+.app-tasks-title {
+  font-weight: 650;
+  font-size: 0.95rem;
+  margin: 0 0 2px;
+}
+.app-tasks-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.app-task-row + .app-task-row {
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+.app-task {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 2px;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--mantine-radius-sm);
+}
+.app-task:hover {
+  background: var(--mantine-color-default-hover);
+}
+.app-task:hover .app-task-name {
+  text-decoration: underline;
+}
+.app-task:focus-visible {
+  outline-offset: 1px;
+}
+.app-task-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.app-task-name {
+  font-weight: 650;
+  font-size: 0.875rem;
+  line-height: 1.3;
+  color: var(--mantine-color-anchor);
+}
+.app-task-figure {
+  font-size: 0.78rem;
+  line-height: 1.3;
+  color: var(--mantine-color-dimmed);
+}
+/* A figure that holds a number: at the row's right end, the number at the body's size over its words, so the
+   headline holds the only large number on the first screen. */
+.app-task-text {
+  flex: 1 1 auto;
+}
+.app-task-value {
+  flex: none;
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: end;
+  justify-items: end;
+  column-gap: 0.3em;
+  max-width: 9.5rem;
+  text-align: right;
+}
+.app-task-num {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  font-size: var(--mantine-font-size-md);
+  font-weight: 750;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--mantine-color-text);
+}
+.app-task-unit {
+  grid-row: 2;
+  font-size: 0.75rem;
+  line-height: 1.3;
+}
+.app-task-unit-all {
+  grid-column: 1 / -1;
+}
+.app-task-waiting .app-task-name {
+  color: var(--mantine-color-text);
+}
+/* A row with nothing to open is plain text, so it never takes a link's hover. */
+.app-task.app-task-waiting:hover {
+  background: none;
+}
+.app-task.app-task-waiting:hover .app-task-name {
+  text-decoration: none;
+}
+.app-task-icon {
+  flex: none;
+  opacity: 0.75;
+}
+/* The line under a link to one of the product's own pages: the account its sign-in page asks for. */
+.app-sign-in {
+  line-height: 1.35;
+  margin-top: 2px;
+}
+.app-task-row .app-sign-in {
+  padding: 0 2px 4px;
+}
+.app-sign-in-password {
+  margin-top: 2px;
+}
+.app-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+/* The evidence panel's cell: below the board on a narrow screen, beside it on a wide one. */
+.app-evidence {
+  grid-area: evidence;
+}
+/* "Why not?" pressed for the order the panel already shows: the panel is marked for a moment with an outline that
+   fades. Where less motion is asked for, the outline is shown without fading and then taken away. */
+.app-evidence-answer .ev-paper {
+  animation: app-answer-mark 1.6s ease-out;
+}
+@keyframes app-answer-mark {
+  from {
+    outline: 3px solid var(--mantine-primary-color-filled);
+    outline-offset: 2px;
+  }
+  to {
+    outline: 3px solid transparent;
+    outline-offset: 2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-evidence-answer .ev-paper {
+    animation: none;
+    outline: 3px solid var(--mantine-primary-color-filled);
+    outline-offset: 2px;
+  }
+}
+.app-home:has(> .app-evidence) {
+  grid-template-areas: 'shortages' 'release' 'orders' 'strip' 'evidence' 'tasks';
+}
+@media (min-width: 68em) {
+  /* The right rail is 360 px up to a 1600 px window and grows a little on a larger one, to 440 px; the board's
+     column takes the rest of the width. */
+  .app-home {
+    grid-template-columns: minmax(0, 1fr) clamp(360px, calc(360px + (100vw - 1600px) * 0.1), 440px);
+    grid-template-areas: 'shortages release' 'orders tasks' 'strip strip';
+    align-items: start;
+    /* Wider than 2080 px the board keeps that width, centred: a wider table opens gaps between its columns that make
+       a row hard to follow. */
+    max-width: var(--app-view-max);
+    margin-inline: auto;
+  }
+  /* With the evidence panel the release column runs on under Release, so the board starts right under the shortages
+     however tall the release controls are. */
+  .app-home:has(> .app-evidence) {
+    grid-template-areas: 'shortages release' 'orders release' 'orders tasks' 'orders evidence' 'strip evidence';
+    grid-template-rows: auto min-content min-content 1fr auto;
+    gap: 6px 8px;
+  }
+  /* The space above the board is kept small, so the highlighted short order's row is whole on the first screen of a
+     1280 by 800 window and of the laptops' 1366 by 768 and 1536 by 864. */
+  .app-main:has(.app-home > .app-evidence) {
+    padding-top: 6px;
+  }
+  .app-home:has(> .app-evidence) .board-tabs .mantine-Tabs-tab {
+    padding-block: 4px;
+  }
+  /* Beside the evidence panel the board is about 850 px wide at 1280. Its columns then fit that width with no sideways
+     scroll: the headers, the store and the blocking ingredient wrap to a second line where they must, but the
+     committed ship date's heading keeps to one line at 1280, so the header row stays one line high. The cards and
+     the regions are a little tighter, so the first short order, its reason and the shortage line all fit the first
+     screen at 1280 by 800. */
+  .app-home:has(> .app-evidence) > .app-shortages .app-region,
+  .app-home:has(> .app-evidence) > .app-orders .app-region {
+    padding: 8px 14px;
+  }
+  .app-home:has(> .app-evidence) .app-scroll > .mantine-TableScrollContainer-scrollContainerInner {
+    min-width: 0;
+  }
+  .app-home:has(> .app-evidence) .app-board {
+    --board-pad: 3px;
+    --board-queue-word: 2.26rem;
+  }
+  /* The headings are a size smaller than the rows here, in a line of the same height: the Queue column is then as
+     wide as its heading, and the columns under Baskets and Committed ship date give it the width. */
+  .app-home:has(> .app-evidence) .app-board th {
+    padding-inline: var(--board-pad);
+    font-size: 0.8rem;
+  }
+  .app-home:has(> .app-evidence) .app-board th {
+    white-space: normal;
+    vertical-align: bottom;
+    line-height: 1.35;
+  }
+  .app-home:has(> .app-evidence) .app-board th.board-col-date {
+    white-space: nowrap;
+  }
+  .app-home:has(> .app-evidence) .app-board .board-blocking {
+    white-space: normal;
+    min-width: 10.6em;
+  }
+  .app-home:has(> .app-evidence) .app-board td:has(> .board-store) {
+    white-space: normal;
+  }
+  /* A released row's next action names its packing task: it wraps rather than pushing the table past its box. */
+  .app-home:has(> .app-evidence) .app-board .board-next {
+    white-space: normal;
+    min-width: 8.6em;
+  }
+  .app-home:has(> .app-evidence) .board-store {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  /*
+   * An order no stock lasts for holds the longest words of the table: its state's pill with "Why not?", its blocking
+   * ingredient and its next action need three lines beside the panel at any width (the board is no wider at 1600 px
+   * than at 1440), so its row takes exactly two of the table's rows (72 px) and stays on the table's grid rather than
+   * widening the table past its box. Up to about 1400 px wide even the pill has no room on one line: it wraps, with
+   * "Why not?" under it. Wider, the pill and "Why not?" keep one line in their own type.
+   */
+  .app-home:has(> .app-evidence) .app-board tbody tr[data-state='no_lasting_stock'] {
+    height: 72px;
+  }
+  @media (max-width: 87.49em) {
+    .app-home:has(> .app-evidence) .board-state:has(> .state-badge[data-state='no_lasting_stock']) {
+      flex-wrap: wrap;
+      row-gap: 3px;
+    }
+    .app-home:has(> .app-evidence) .app-board .state-badge[data-state='no_lasting_stock'] {
+      height: auto;
+      max-width: 100%;
+      padding-block: 1px;
+    }
+    .app-home:has(> .app-evidence)
+      .app-board
+      .state-badge[data-state='no_lasting_stock']
+      .mantine-Badge-label {
+      white-space: normal;
+      overflow: visible;
+      line-height: 1.15;
+    }
+  }
+  /* From 1280 px the pill is wide enough for its words on two lines, never three; the table still fits its box. */
+  @media (min-width: 80em) and (max-width: 87.49em) {
+    .app-home:has(> .app-evidence) .app-board .state-badge[data-state='no_lasting_stock'] {
+      min-width: 6.4rem;
+    }
+  }
+  .app-home:has(> .app-evidence) .board-store-name {
+    white-space: nowrap;
+  }
+  /* The third box holds the most state lines: its share lets its first two lines stand side by side from 1280 px,
+     with room to spare for a wider system font, so no box grows a third line of them. */
+  .app-home:has(> .app-evidence) .board-cards {
+    gap: 8px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .app-home:has(> .app-evidence) .board-card {
+    padding: 3px 10px 5px;
+  }
+  .app-home:has(> .app-evidence) .board-definitions {
+    font-size: 0.8rem;
+  }
+}
+.app-region {
+  padding: 14px 18px;
+}
+.app-region-head {
+  margin-bottom: var(--mantine-spacing-sm);
+}
+/* A table's box scrolls sideways on its own: what is placed inside it (a heading only a screen reader reads) stays in
+   the box, so the page itself never scrolls sideways. */
+.app-scroll {
+  position: relative;
+}
+/* The line above a table that is wider than its box, and the box's edge, which shows that more lies to the side. */
+.app-scroll-cue {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.app-scroll[data-wider] {
+  border-inline-end: 3px solid var(--mantine-color-default-border);
+}
+.app-h2 {
+  font-weight: 650;
+  font-size: 1.1rem;
+  margin: 0;
+}
+.app-h3 {
+  font-size: 1rem;
+  margin: 0;
+}
+/*
+ * The first card opens on the page's headline: today's orders in one sentence, the largest text on the page, in the
+ * page's own colour with its figures tabular and heavier; only the short orders keep their state's colour and icon.
+ * The card's name is read by a screen reader only, so the headline is the first thing drawn in it, and each shortage
+ * is one line under it with its button at the end.
+ */
+.app-headline .board-due-now {
+  font-size: 1.375rem;
+  font-weight: 650;
+  line-height: 1.2;
+  color: var(--mantine-color-text);
+  font-variant-numeric: tabular-nums;
+  margin: 0 0 2px;
+  text-wrap: balance;
+}
+@media (min-width: 48em) {
+  .app-headline .board-due-now {
+    font-size: 1.75rem;
+  }
+}
+.headline-num {
+  font-weight: 750;
+}
+.headline-short {
+  white-space: nowrap;
+}
+.headline-short > svg {
+  vertical-align: -0.1em;
+  margin-inline-end: 0.2em;
+}
+.app-shortage-line {
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+/*
+ * A shortage's two lines, with the act that opens the first and the cost in the second in weight 700. Weight is only
+ * seen where the face drawn has a bold cut: the page's stack starts with the system's generic face, which on Windows
+ * is Segoe UI and on a Mac San Francisco, but on a Linux machine whose default face has a regular cut alone (as in the
+ * browsers' Linux images, where it is WenQuanYi Zen Hei) a heavier weight is drawn as 400, or as the regular cut
+ * thickened where the engine makes a bold of its own, which is no wider and hard to see at body size. These lines name
+ * the system faces themselves first, the same faces as the page's on Windows and a Mac, then faces with a bold cut
+ * that Linux machines carry, so the weight is drawn there too; the whole of both lines takes the face, so each line
+ * keeps one face and one baseline.
+ */
+.app-shortage-lines,
+.app-act {
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans',
+    var(--mantine-font-family);
+}
+.app-act {
+  font-weight: 700;
+}
+.app-shortage-lines {
+  min-width: 0;
+}
+/* The trade under a shortage's line: its one line of room is kept while the shortage's answer is on its way, so the
+   board under it does not move when the figures arrive. Its grey is a third of the way from the page's dimmed text to its
+   ink, in either scheme: still secondary to the line above, and further from the card than the dimmed text (which
+   reads at 7:1 or more on the card in both). */
+.app-shortage-trade {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  min-height: calc(0.8125rem * 1.45);
+  color: color-mix(in srgb, var(--mantine-color-dimmed) 70%, var(--mantine-color-text));
+}
+/* An open shortage's mark: the short state's colour, for an order short is what needs attention. */
+.app-warn {
+  color: var(--kit-state-short-text);
+  flex: none;
+}
+.app-dim {
+  color: var(--mantine-color-dimmed);
+  flex: none;
+}
+.app-ok {
+  color: var(--mantine-color-green-filled);
+}
+.app-board th,
+.app-board td {
+  font-size: 0.9rem;
+}
+.app-num {
+  font-variant-numeric: tabular-nums;
+}
+.app-nowrap {
+  white-space: nowrap;
+}
+.app-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.app-review {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--mantine-color-brand-6);
+  border-radius: var(--mantine-radius-md);
+  outline: none;
+}
+/*
+ * The shortage view while its shortage is open (a decision needed, or an action outstanding): its heading, its first
+ * line and the edge of its fix in the short state's colour, as the board draws a short order and an open shortage.
+ * The wrapper adds no box of its own. Once the shortage is resolved they keep the page's own colours.
+ */
+.app-shortage-view {
+  display: contents;
+}
+.app-shortage-view:is([data-shortage-state='decision_required'], [data-shortage-state='action_outstanding'])
+  :is(.sh-title, [data-testid='shortage-state-line']) {
+  color: var(--kit-state-short-text);
+}
+.app-shortage-view:is([data-shortage-state='decision_required'], [data-shortage-state='action_outstanding'])
+  .sh-fix {
+  border-left-color: var(--kit-state-short-bd);
+}
+.app-shortage-view[data-shortage-state='resolved'] .sh-fix {
+  border-left-color: var(--mantine-color-default-border);
+}
+.app-release-line {
+  padding: 8px 10px;
+  border-left: 3px solid var(--kit-state-released-bd);
+  background: var(--mantine-color-default-hover);
+  border-radius: 4px;
+}
+@media (max-width: 36em) {
+  .app-header-row,
+  .app-limits {
+    padding-inline: 12px;
+  }
+  .app-main {
+    padding: 12px 12px 32px;
+  }
+  .app-reach {
+    padding-inline: 12px;
+  }
+  .app-region {
+    padding: 12px;
+  }
+}
+
+/*
+ * The question's mark, "?" in a disc of the question's colour: on "Why not?" itself (board.css draws it in reverse on
+ * the button) and before the sentence that tells the reader to press it, so the eye goes from the one to the other.
+ */
+.app-question-mark,
+[data-testid='evidence-none'] > .mantine-Text-root::before {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.2em;
+  height: 1.2em;
+  border-radius: 50%;
+  background: var(--kit-state-question-bg);
+  color: var(--kit-state-question-fg);
+  font-size: 0.8em;
+  font-weight: 800;
+  line-height: 1;
+}
+.app-question-mark::before,
+[data-testid='evidence-none'] > .mantine-Text-root::before {
+  content: '?';
+}
+/* The words "Why not?" in that sentence: the question's colour too. */
+.question-word {
+  color: var(--kit-state-question-text);
+  font-weight: 650;
+}
+[data-testid='evidence-none'] > .mantine-Text-root::before {
+  margin-inline-end: 6px;
+  font-size: 0.9em;
+  vertical-align: -0.15em;
+}
+
+/*
+ * Beside the board, the evidence panel stays in view as the board scrolls and scrolls on its own, so a long answer
+ * never stretches the board or the page below it. Its cell takes the height the board and the strip give it and adds
+ * none of its own (size containment: the grid sizes it as if it were empty), and the panel is no taller than that
+ * cell or the window. Its facts take two columns in the 360 px cell, so they do not wrap a word to a line.
+ */
+@media (min-width: 68em) {
+  .app-home:has(> .app-evidence) > .app-evidence {
+    align-self: stretch;
+    contain: size;
+    min-height: 18rem;
+  }
+  .app-home:has(> .app-evidence) > .app-evidence .ev-panel {
+    position: sticky;
+    top: calc(var(--app-header-height) + 8px);
+    display: flex;
+    flex-direction: column;
+    max-height: 100%;
+  }
+  .app-home:has(> .app-evidence) > .app-evidence .ev-paper {
+    max-height: calc(100vh - var(--app-header-height) - 16px);
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .app-home:has(> .app-evidence) > .app-evidence .ev-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/*
+ * Below the board, on a screen that is wide but not wide enough for the panel beside it, a long answer scrolls inside
+ * the panel too, which keeps to the window under the header; on a phone the page itself scrolls.
+ */
+@media (min-width: 48em) and (max-width: 67.99em) {
+  .app-home:has(> .app-evidence) > .app-evidence .ev-paper {
+    max-height: calc(100vh - 12rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+/* The header's height as drawn (Header.tsx measures it as the width changes it), so what stays in view under it clears
+   it at every width rather than at one width's height. */
+:root {
+  --app-header-height: var(--app-header-now, 86px);
+}
+
+/* The header's tour button and, on a first visit, the dot that marks it and the button that hides the mark. */
+.tour-offer {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.tour-offer-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* The page once the workspace has expired: the notice alone, near the top. */
+.app-expired {
+  padding-block: 48px;
+}
+
+/*
+ * A finger's size on a touch screen: where the main pointer is a finger, everything pressed is at least 44 px high,
+ * and 44 px wide where it is a lone icon or box. A control drawn smaller than that (a chip, a small link) keeps its
+ * look and takes the size as room around it. With a mouse nothing changes.
+ */
+@media (pointer: coarse) {
+  :root .mantine-Button-root,
+  :root .mantine-Tabs-tab,
+  :root .mantine-Input-input,
+  .header-limits-control,
+  .tasks-entry,
+  .header-home,
+  .hum-chip,
+  .app-task {
+    min-height: 44px;
+  }
+  :root .mantine-ActionIcon-root,
+  :root .mantine-CloseButton-root {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  /* A link or a button that is a few words in a line: as high as a finger, its words where they were. */
+  .header-how,
+  .header-api,
+  .board-store-name,
+  .board-link,
+  .release-show-all,
+  .app-footer a,
+  .strip-link,
+  .strip-bi > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .header-home {
+    align-items: center;
+  }
+  /* A rule's chip is pressed for its explanation: it keeps its size, and the room a finger needs lies around it. */
+  .header-rules {
+    row-gap: 14px;
+    padding-block: 7px;
+  }
+  /* The shortage picture's shipment chips are at least 36 px high, so a chip alone on its row never reaches into the
+   * one above, and a chip lower than 44 px takes what it lacks as room for a finger above and below it. */
+  :root .sh-shipment-chips .mantine-Button-root {
+    position: relative;
+    min-height: 36px;
+    overflow: visible;
+  }
+  .sh-shipment-chips {
+    row-gap: 8px;
+  }
+  .sh-shipment-chips .mantine-Button-root::after {
+    content: '';
+    position: absolute;
+    inset: calc(min(0px, (100% - 44px) / 2)) 0;
+  }
+  .header-rule[tabindex],
+  .board-plan [tabindex],
+  .board-start[tabindex] {
+    position: relative;
+  }
+  .header-rule[tabindex]::after {
+    content: '';
+    position: absolute;
+    inset: -13px 0;
+  }
+  .board-plan [tabindex]::after,
+  .board-start[tabindex]::after {
+    content: '';
+    position: absolute;
+    inset: -15px 0;
+  }
+  .board-tick {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: -4px 0 -4px -8px;
+  }
+}
+
+/*
+ * A large screen, from a 1920 px window: the headline and the due boxes' figures grow so the answer stays the largest
+ * thing, and the board's view is at most 1,800 px wide and centred. The figures' tiles stay under the board, where
+ * the dashboard's link and its sign-in sentence have the width for one line.
+ */
+@media (min-width: 120em) {
+  :root:has(.app-home) {
+    --app-view-max: 1800px;
+  }
+  .app-headline .board-due-now {
+    font-size: 2.25rem;
+  }
+  .board-card-num {
+    font-size: 2.25rem;
+  }
+}
+
+/*
+ * While the board is read for the first time: the shortage list's place keeps the room of one shortage's two lines,
+ * the headline's place says what is being read in the headline's own size and a quieter colour, and the room of the
+ * line of all dates and of the due boxes is kept unseen, so nothing under them moves when the answers come.
+ */
+.app-shortage-wait {
+  display: flex;
+  align-items: center;
+  min-height: calc(0.9375rem * 1.35 + 0.8125rem * 1.45);
+}
+.app-headline .board-reading {
+  font-weight: 500;
+  color: var(--mantine-color-dimmed);
+}
+.board-reading-mark {
+  display: inline-block;
+  vertical-align: middle;
+  margin-inline-end: 0.4em;
+}
+.board-wait {
+  visibility: hidden;
+}
+
+/* A shortage's two lines take the row's whole width beside the mark, so the page measures a sentence against the room
+   it has, not against the sentence shown before it. */
+.app-shortage-lines {
+  flex: 1 1 auto;
+}
+
+/* "Start here" is a button that opens its order's window: drawn as the pointer it was, with the pointer's hand, the
+   page's one focus ring a little apart from it and its words underlined under the pointer. */
+button.board-start {
+  margin: 0;
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+button.board-start:hover {
+  text-decoration: underline;
+}
+button.board-start:focus-visible {
+  outline-offset: 2px;
+}
+/* The control under the dashboard's row that shows its read-only sign-in, its chevron turned while the sign-in shows. */
+.app-task-row .app-sign-in-toggle {
+  margin: 0 0 4px;
+}
+.app-sign-in-toggle[aria-expanded='true'] .app-sign-in-chevron {
+  transform: rotate(180deg);
+}
+/* On a phone the line under a shortage takes two lines once its figures are in (one is too narrow for both deliveries):
+   that room is kept from the first paint, as one line is at a desk, so the board under it does not move when they come. */
+@media (max-width: 36em) {
+  .app-shortage-trade {
+    min-height: calc(0.8125rem * 1.45 * 2);
+  }
+}

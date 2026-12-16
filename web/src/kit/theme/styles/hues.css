@@ -1,0 +1,51 @@
+/*
+ * Identity hues: which thing it is (a navigation section, a team member, a category), never how it stands;
+ * the five status tones keep that. They colour graphics only (icons, avatars, dots, edges, bars), always beside words
+ * in the text colour, so each needs 3:1 against its surface. Mantine's -text steps failed a categorical palette check,
+ * so identity takes its own tokens, per scheme.
+ *
+ * The check, re-run with grape as a reserved neighbour: separation is the OKLab distance x 100
+ * for normal vision, then the worst of protanopia and deuteranopia, then tritanopia (Machado 2009, full severity).
+ *   Light (on #f9fafb, white and the Pastel fills): cyan-7 3.1:1 at the lowest, teal-8 3.6:1, indigo-8, pink-8 and
+ *   violet-7 5.0:1 or more. The navigation's neighbours: cyan and indigo 19 / 17 / 11, indigo and pink 30 / 24 / 21,
+ *   pink and violet 27 / 23 / 23, violet and teal 31 / 24 / 11, teal and indigo 26 / 23 / 8, violet and cyan
+ *   24 / 17 / 14. Beside grape: cyan 27 / 11, indigo 17 / 7, pink 16 / 13, violet 12 / 9, teal 32 / 16 (normal / worst).
+ *   Dark (on dark-7, dark-8 and black): every hue 3.9:1 or more. Neighbours: cyan and indigo 16 / 14 / 4, indigo and
+ *   pink 28 / 19 / 19, pink and violet 23 / 19 / 19, violet and teal 29 / 21 / 11, teal and indigo 26 / 23 / 6, violet
+ *   and cyan 20 / 12 / 10. Beside grape: cyan 27 / 12, indigo 22 / 13, pink 20 / 18, violet 16 / 13, teal 34 / 21.
+ *   On the Pastel navbar (#e3edf8) cyan-7 gives only 2.9:1, so cyan takes cyan-8 there (3.7:1).
+ * Three pairs fail and are never neighbours: indigo and violet (8 / 2 light, 8 / 0 dark), pink and teal (31 / 4,
+ * 32 / 7) and cyan and teal (10 / 5). Grape is closest to indigo and violet for protan and deutan vision (7 to 9 in
+ * light), so nothing is told apart from those two by grape alone. Under high contrast every hue is the text colour.
+ *
+ * Grape is the hue of a control set among identity-coloured items, never assigned to a thing by assignHues. Light
+ * grape-8 reads 5.8:1 on white and 5.2:1 on gray-1; dark grape-4 reads 4.9:1 on dark-6.
+ */
+:root {
+  --kit-hue-cyan: #1098ad;
+  --kit-hue-indigo: #3b5bdb;
+  --kit-hue-pink: #c2255c;
+  --kit-hue-violet: #7048e8;
+  --kit-hue-teal: #099268;
+  --kit-hue-gray: var(--kit-muted-soft);
+  --kit-hue-grape: #9c36b5;
+}
+:root[data-mantine-color-scheme='dark'] {
+  --kit-hue-grape: #da77f2;
+  --kit-hue-indigo: #5c7cfa;
+  --kit-hue-pink: #e64980;
+  --kit-hue-violet: #9775fa;
+}
+:root[data-kit-palette='pastel'][data-mantine-color-scheme='light']:not([data-kit-contrast='high'])
+  .mantine-AppShell-navbar {
+  --kit-hue-cyan: #0c8599;
+}
+:root[data-kit-contrast='high'] {
+  --kit-hue-cyan: currentColor;
+  --kit-hue-indigo: currentColor;
+  --kit-hue-pink: currentColor;
+  --kit-hue-violet: currentColor;
+  --kit-hue-teal: currentColor;
+  --kit-hue-gray: currentColor;
+  --kit-hue-grape: currentColor;
+}

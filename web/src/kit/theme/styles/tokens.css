@@ -1,0 +1,30 @@
+/* Core tokens: fonts, surfaces, secondary text, header height, motion. The page tone itself comes from the brand (src/brand/brand.css). */
+:root {
+  --kit-mono: ui-monospace, Menlo, Consolas, 'Liberation Mono', monospace;
+  /* The page behind the cards (--kit-page) is the brand's: src/brand/brand.css sets it for light mode, colour.css
+     takes it two steps darker than the cards in dark (dark-9) and gives it to the page's body. */
+  /* Secondary text tokens: no inline opacity anywhere, so a contrast layer can raise them. */
+  --kit-muted: var(--mantine-color-gray-7);
+  --kit-muted-soft: var(--mantine-color-gray-6);
+  /* The navbar and the header: the card colour, except where a theme gives them tones of their
+     own (Pastel). */
+  --kit-navbar: var(--mantine-color-body);
+  --kit-header: var(--mantine-color-body);
+  /* The header's height, which sticky parts and scrolled-to sections clear: 56 px; a feature that adds
+     a band to the header raises it. */
+  --kit-header-h: 3.5rem;
+  /* Motion: used only to point and to confirm. The reduced-motion rule (motion.css) collapses all of it. */
+  --motion-fast: 150ms;
+  --motion-base: 220ms;
+  --motion-slow: 1200ms;
+  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+  --motion-ease-inout: cubic-bezier(0.45, 0, 0.55, 1);
+}
+
+.muted {
+  color: var(--kit-muted);
+}
+
+.muted-soft {
+  color: var(--kit-muted-soft);
+}

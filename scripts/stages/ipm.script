@@ -1,0 +1,31 @@
+// Stage ipm: the package manager, from the installer in the image. Fed to `iris session IRIS` on standard input, one
+// statement per line, before any class of Contrast is loaded. The installer is loaded only when its SHA-256 equals the
+// value pinned in vendor/ipm/zpm-0.10.10.xml.sha256, the one place that value is kept; any other file loads nothing.
+// Each step starts from an error status and is checked on a line of its own; fail writes the detail line and ends the
+// session with exit code 1.
+Set fail = "Set detail = $Extract($Translate($Piece($SYSTEM.Status.GetErrorText(sc), ""ERROR #5001: "", *), $Char(13, 10), ""  ""), 1, 2000) Write !, ""contrast-detail: "", detail, ! Do $SYSTEM.Process.Terminate($JOB, 1)"
+zn "%SYS"
+// An instance that already has IPM keeps it, and the line says which version, in the words of the IPM route's line.
+If ##class(%Dictionary.CompiledClass).%ExistsId("%IPM.Main") Set m = ##class(%IPM.Storage.Module).NameOpen("zpm") Write !, "contrast-detail: package manager ", $Select($IsObject(m): m.VersionString _ " ", 1: ""), "already installed", ! Halt
+// The pinned value: the first 64 characters of the checksum file's first line, in sha256sum form.
+Set installer = "/opt/contrast/app/vendor/ipm/zpm-0.10.10.xml", pinned = installer _ ".sha256"
+Set sc = $SYSTEM.Status.Error(5001, "vendor/ipm/zpm-0.10.10.xml.sha256 holds no SHA-256: put it back as the repository has it, then run docker compose build")
+Set stream = ##class(%Stream.FileCharacter).%New(), st = stream.LinkToFile(pinned), pin = $ZConvert($Extract($ZStrip(stream.ReadLine(), "<W"), 1, 64), "L") Kill stream Set:pin?64(1N,1"a",1"b",1"c",1"d",1"e",1"f") sc = 1
+If 'sc Xecute fail
+Set sc = $SYSTEM.Status.Error(5001, "the package manager's installer vendor/ipm/zpm-0.10.10.xml is missing: put it back as the repository has it, then run docker compose build")
+Set digest = "" If ##class(%File).Exists(installer) Set stream = ##class(%Stream.FileBinary).%New(), sc = stream.LinkToFile(installer) Set:sc digest = $ZConvert(##class(%xsd.hexBinary).LogicalToXSD($SYSTEM.Encryption.SHAHashStream(256, stream, .sc)), "L") Kill stream
+If 'sc Xecute fail
+Set sc = $Select(digest = pin: 1, 1: $SYSTEM.Status.Error(5001, "vendor/ipm/zpm-0.10.10.xml has SHA-256 " _ digest _ ", not the one pinned in vendor/ipm/zpm-0.10.10.xml.sha256, so nothing was loaded: put both back as the repository has them, then run docker compose build"))
+If 'sc Xecute fail
+Set sc = $SYSTEM.Status.Error(5001, "the package manager's installer vendor/ipm/zpm-0.10.10.xml did not load: run docker compose down -v, which removes the data")
+Set sc = $system.OBJ.Load("/opt/contrast/app/vendor/ipm/zpm-0.10.10.xml","c-d")
+If 'sc Xecute fail
+// Without the enable line, IPM in SC answers "Table '%IPM_REPO.DEFINITION' not found"; with it, SC lists the product.
+// With CONTRAST_IMAGE set the image may not be the product's; on the pinned image the instance's data lacks it.
+Set sc = $SYSTEM.Status.Error(5001, "the package manager does not list the product isc-supply-chain in namespace SC: " _ $Select($SYSTEM.Util.GetEnviron("CONTRAST_IMAGE") '= "": "remove CONTRAST_IMAGE from .env, then run docker compose build", 1: "run docker compose down -v, which removes the data"))
+zpm "enable -map -globally"
+zn "SC"
+If ##class(%Dictionary.CompiledClass).%ExistsId("%IPM.Main"), ##class(%IPM.Storage.Module).NameExists("isc-supply-chain") Set sc = 1
+If 'sc Xecute fail
+Write !, "contrast-detail: package manager 0.10.10 installed from vendor/ipm", !
+Halt

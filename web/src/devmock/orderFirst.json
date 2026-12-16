@@ -1,0 +1,502 @@
+{
+  "looks": [
+    {
+      "basketsGained": 2,
+      "basketsLost": 3,
+      "gained": {
+        "more": 0,
+        "orders": [
+          {
+            "committedShipDate": "2026-12-11",
+            "customerName": "Lakeview Supermarket",
+            "dueGroup": "today",
+            "orderId": "ee05a91c-f442-4a86-847b-0d0cd7c277d9",
+            "position": 93,
+            "remainingBaskets": 2,
+            "shortOf": []
+          }
+        ],
+        "total": 1
+      },
+      "gainedDueNow": 1,
+      "lost": {
+        "more": 0,
+        "orders": [
+          {
+            "committedShipDate": "2026-12-11",
+            "customerName": "Giftly Online",
+            "dueGroup": "today",
+            "orderId": "4a431035-2a40-4896-b4db-51237915f9fc",
+            "position": 87,
+            "remainingBaskets": 3,
+            "shortOf": [
+              {
+                "partId": "PART001",
+                "partName": "Candy Canes (12 ct)"
+              }
+            ]
+          }
+        ],
+        "total": 1
+      },
+      "lostDueNow": 1,
+      "netBaskets": -1,
+      "netOrders": 0,
+      "order": {
+        "boundary": "2027-01-01",
+        "committedShipDate": "2026-12-11",
+        "customerName": "Lakeview Supermarket",
+        "dueGroup": "today",
+        "helps": true,
+        "keepsShipDate": false,
+        "orderId": "ee05a91c-f442-4a86-847b-0d0cd7c277d9",
+        "position": 93,
+        "positionFirst": 1,
+        "remainingBaskets": 2,
+        "shipDateForPlanning": "2026-12-11",
+        "shortOf": [],
+        "state": "short",
+        "stateFirst": "ready"
+      },
+      "ordersGained": 1,
+      "ordersLost": 1,
+      "otherChanged": 0,
+      "readyAfter": {
+        "baskets": 230,
+        "dueNow": 97,
+        "dueNowReady": 94,
+        "orders": 173
+      },
+      "readyBefore": {
+        "baskets": 231,
+        "dueNow": 97,
+        "dueNowReady": 94,
+        "orders": 173
+      },
+      "recorded": false,
+      "rulesInForce": {
+        "planningDate": "2026-12-11",
+        "priorityRule": "committed_placed_id",
+        "shelfLifeDays": 21,
+        "shelfLifeLastDay": "too_soon"
+      }
+    },
+    {
+      "basketsGained": 1,
+      "basketsLost": 1,
+      "gained": {
+        "more": 0,
+        "orders": [
+          {
+            "committedShipDate": "2026-12-11",
+            "customerName": "Main Street Market",
+            "dueGroup": "today",
+            "orderId": "de9a5575-66ce-4c5f-ba9e-02d317e45ac9",
+            "position": 92,
+            "remainingBaskets": 1,
+            "shortOf": []
+          }
+        ],
+        "total": 1
+      },
+      "gainedDueNow": 1,
+      "lost": {
+        "more": 0,
+        "orders": [
+          {
+            "committedShipDate": "2026-12-11",
+            "customerName": "Giftly Online",
+            "dueGroup": "today",
+            "orderId": "0db2efbc-2249-4397-9585-94271ecce50c",
+            "position": 89,
+            "remainingBaskets": 1,
+            "shortOf": [
+              {
+                "partId": "PART001",
+                "partName": "Candy Canes (12 ct)"
+              }
+            ]
+          }
+        ],
+        "total": 1
+      },
+      "lostDueNow": 1,
+      "netBaskets": 0,
+      "netOrders": 0,
+      "order": {
+        "boundary": "2027-01-01",
+        "committedShipDate": "2026-12-11",
+        "customerName": "Main Street Market",
+        "dueGroup": "today",
+        "helps": true,
+        "keepsShipDate": false,
+        "orderId": "de9a5575-66ce-4c5f-ba9e-02d317e45ac9",
+        "position": 92,
+        "positionFirst": 1,
+        "remainingBaskets": 1,
+        "shipDateForPlanning": "2026-12-11",
+        "shortOf": [],
+        "state": "short",
+        "stateFirst": "ready"
+      },
+      "ordersGained": 1,
+      "ordersLost": 1,
+      "otherChanged": 0,
+      "readyAfter": {
+        "baskets": 231,
+        "dueNow": 97,
+        "dueNowReady": 94,
+        "orders": 173
+      },
+      "readyBefore": {
+        "baskets": 231,
+        "dueNow": 97,
+        "dueNowReady": 94,
+        "orders": 173
+      },
+      "recorded": false,
+      "rulesInForce": {
+        "planningDate": "2026-12-11",
+        "priorityRule": "committed_placed_id",
+        "shelfLifeDays": 21,
+        "shelfLifeLastDay": "too_soon"
+      }
+    },
+    {
+      "basketsGained": 1,
+      "basketsLost": 1,
+      "gained": {
+        "more": 0,
+        "orders": [
+          {
+            "committedShipDate": "2026-12-11",
+            "customerName": "Riverbend Pharmacy",
+            "dueGroup": "today",
+            "orderId": "f294c2d5-434b-457e-93dc-c4f3388fcf41",
+            "position": 95,
+            "remainingBaskets": 1,
+            "shortOf": []
+          }
+        ],
+        "total": 1
+      },
+      "gainedDueNow": 1,
+      "lost": {
+        "more": 0,
+        "orders": [
+          {
+            "committedShipDate": "2026-12-11",
+            "customerName": "Giftly Online",
+            "dueGroup": "today",
+            "orderId": "0db2efbc-2249-4397-9585-94271ecce50c",
+            "position": 89,
+            "remainingBaskets": 1,
+            "shortOf": [
+              {
+                "partId": "PART001",
+                "partName": "Candy Canes (12 ct)"
+              }
+            ]
+          }
+        ],
+        "total": 1
+      },
+      "lostDueNow": 1,
+      "netBaskets": 0,
+      "netOrders": 0,
+      "order": {
+        "boundary": "2027-01-01",
+        "committedShipDate": "2026-12-11",
+        "customerName": "Riverbend Pharmacy",
+        "dueGroup": "today",
+        "helps": true,
+        "keepsShipDate": false,
+        "orderId": "f294c2d5-434b-457e-93dc-c4f3388fcf41",
+        "position": 95,
+        "positionFirst": 1,
+        "remainingBaskets": 1,
+        "shipDateForPlanning": "2026-12-11",
+        "shortOf": [],
+        "state": "short",
+        "stateFirst": "ready"
+      },
+      "ordersGained": 1,
+      "ordersLost": 1,
+      "otherChanged": 0,
+      "readyAfter": {
+        "baskets": 231,
+        "dueNow": 97,
+        "dueNowReady": 94,
+        "orders": 173
+      },
+      "readyBefore": {
+        "baskets": 231,
+        "dueNow": 97,
+        "dueNowReady": 94,
+        "orders": 173
+      },
+      "recorded": false,
+      "rulesInForce": {
+        "planningDate": "2026-12-11",
+        "priorityRule": "committed_placed_id",
+        "shelfLifeDays": 21,
+        "shelfLifeLastDay": "too_soon"
+      }
+    },
+    {
+      "basketsGained": 3,
+      "basketsLost": 1,
+      "gained": {
+        "more": 0,
+        "orders": [
+          {
+            "committedShipDate": "2026-12-12",
+            "customerName": "Snowcap Outfitters",
+            "dueGroup": "next_7_days",
+            "orderId": "0832d2ad-0f72-459f-932e-6c301bafbc00",
+            "position": 98,
+            "remainingBaskets": 1,
+            "shortOf": []
+          },
+          {
+            "committedShipDate": "2026-12-12",
+            "customerName": "Hilltop General Store",
+            "dueGroup": "next_7_days",
+            "orderId": "d94f87ad-d93b-4a8e-a714-a592ad8e0e13",
+            "position": 107,
+            "remainingBaskets": 2,
+            "shortOf": []
+          }
+        ],
+        "total": 2
+      },
+      "gainedDueNow": 0,
+      "lost": {
+        "more": 0,
+        "orders": [
+          {
+            "committedShipDate": "2026-12-11",
+            "customerName": "Giftly Online",
+            "dueGroup": "today",
+            "orderId": "0db2efbc-2249-4397-9585-94271ecce50c",
+            "position": 89,
+            "remainingBaskets": 1,
+            "shortOf": [
+              {
+                "partId": "PART001",
+                "partName": "Candy Canes (12 ct)"
+              }
+            ]
+          }
+        ],
+        "total": 1
+      },
+      "lostDueNow": 1,
+      "netBaskets": 2,
+      "netOrders": 1,
+      "order": {
+        "boundary": "2027-01-02",
+        "committedShipDate": "2026-12-12",
+        "customerName": "Snowcap Outfitters",
+        "dueGroup": "next_7_days",
+        "helps": true,
+        "keepsShipDate": true,
+        "orderId": "0832d2ad-0f72-459f-932e-6c301bafbc00",
+        "position": 98,
+        "positionFirst": 1,
+        "remainingBaskets": 1,
+        "shipDateForPlanning": "2026-12-12",
+        "shortOf": [],
+        "state": "short",
+        "stateFirst": "ready"
+      },
+      "ordersGained": 2,
+      "ordersLost": 1,
+      "otherChanged": 0,
+      "readyAfter": {
+        "baskets": 233,
+        "dueNow": 97,
+        "dueNowReady": 93,
+        "orders": 174
+      },
+      "readyBefore": {
+        "baskets": 231,
+        "dueNow": 97,
+        "dueNowReady": 94,
+        "orders": 173
+      },
+      "recorded": false,
+      "rulesInForce": {
+        "planningDate": "2026-12-11",
+        "priorityRule": "committed_placed_id",
+        "shelfLifeDays": 21,
+        "shelfLifeLastDay": "too_soon"
+      }
+    },
+    {
+      "basketsGained": 4,
+      "basketsLost": 4,
+      "gained": {
+        "more": 0,
+        "orders": [
+          {
+            "committedShipDate": "2026-12-12",
+            "customerName": "Snowcap Outfitters",
+            "dueGroup": "next_7_days",
+            "orderId": "0832d2ad-0f72-459f-932e-6c301bafbc00",
+            "position": 98,
+            "remainingBaskets": 1,
+            "shortOf": []
+          },
+          {
+            "committedShipDate": "2026-12-19",
+            "customerName": "Riverbend Pharmacy",
+            "dueGroup": "later",
+            "orderId": "c0e8da11-e4a6-4144-8682-dd3f79a9f8f9",
+            "position": 182,
+            "remainingBaskets": 3,
+            "shortOf": []
+          }
+        ],
+        "total": 2
+      },
+      "gainedDueNow": 0,
+      "lost": {
+        "more": 0,
+        "orders": [
+          {
+            "committedShipDate": "2026-12-11",
+            "customerName": "Giftly Online",
+            "dueGroup": "today",
+            "orderId": "4a431035-2a40-4896-b4db-51237915f9fc",
+            "position": 87,
+            "remainingBaskets": 3,
+            "shortOf": [
+              {
+                "partId": "PART001",
+                "partName": "Candy Canes (12 ct)"
+              }
+            ]
+          },
+          {
+            "committedShipDate": "2026-12-11",
+            "customerName": "Giftly Online",
+            "dueGroup": "today",
+            "orderId": "0db2efbc-2249-4397-9585-94271ecce50c",
+            "position": 89,
+            "remainingBaskets": 1,
+            "shortOf": [
+              {
+                "partId": "PART001",
+                "partName": "Candy Canes (12 ct)"
+              }
+            ]
+          }
+        ],
+        "total": 2
+      },
+      "lostDueNow": 2,
+      "netBaskets": 0,
+      "netOrders": 0,
+      "order": {
+        "boundary": "2027-01-09",
+        "committedShipDate": "2026-12-19",
+        "customerName": "Riverbend Pharmacy",
+        "dueGroup": "later",
+        "helps": true,
+        "keepsShipDate": true,
+        "orderId": "c0e8da11-e4a6-4144-8682-dd3f79a9f8f9",
+        "position": 182,
+        "positionFirst": 1,
+        "remainingBaskets": 3,
+        "shipDateForPlanning": "2026-12-19",
+        "shortOf": [],
+        "state": "short",
+        "stateFirst": "ready"
+      },
+      "ordersGained": 2,
+      "ordersLost": 2,
+      "otherChanged": 0,
+      "readyAfter": {
+        "baskets": 231,
+        "dueNow": 97,
+        "dueNowReady": 92,
+        "orders": 173
+      },
+      "readyBefore": {
+        "baskets": 231,
+        "dueNow": 97,
+        "dueNowReady": 94,
+        "orders": 173
+      },
+      "recorded": false,
+      "rulesInForce": {
+        "planningDate": "2026-12-11",
+        "priorityRule": "committed_placed_id",
+        "shelfLifeDays": 21,
+        "shelfLifeLastDay": "too_soon"
+      }
+    },
+    {
+      "basketsGained": 0,
+      "basketsLost": 0,
+      "gained": {
+        "more": 0,
+        "orders": [],
+        "total": 0
+      },
+      "gainedDueNow": 0,
+      "lost": {
+        "more": 0,
+        "orders": [],
+        "total": 0
+      },
+      "lostDueNow": 0,
+      "netBaskets": 0,
+      "netOrders": 0,
+      "order": {
+        "boundary": "2027-01-19",
+        "committedShipDate": "2026-12-29",
+        "customerName": "Hilltop General Store",
+        "dueGroup": "later",
+        "helps": false,
+        "keepsShipDate": true,
+        "orderId": "3f33fc5b-b8ea-40ab-a868-42bc5e026fba",
+        "position": 308,
+        "positionFirst": 1,
+        "remainingBaskets": 2,
+        "shipDateForPlanning": "2026-12-29",
+        "shortOf": [
+          {
+            "partId": "PART011",
+            "partName": "Honey Roasted Cashews (8 oz)"
+          }
+        ],
+        "state": "no_lasting_stock",
+        "stateFirst": "no_lasting_stock"
+      },
+      "ordersGained": 0,
+      "ordersLost": 0,
+      "otherChanged": 0,
+      "readyAfter": {
+        "baskets": 231,
+        "dueNow": 97,
+        "dueNowReady": 94,
+        "orders": 173
+      },
+      "readyBefore": {
+        "baskets": 231,
+        "dueNow": 97,
+        "dueNowReady": 94,
+        "orders": 173
+      },
+      "recorded": false,
+      "rulesInForce": {
+        "planningDate": "2026-12-11",
+        "priorityRule": "committed_placed_id",
+        "shelfLifeDays": 21,
+        "shelfLifeLastDay": "too_soon"
+      }
+    }
+  ]
+}

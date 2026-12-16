@@ -1,0 +1,10 @@
+node_modules
+coverage
+package-lock.json
+dist
+dist-mock
+src/api/schema.ts
+# Written by scripts/brand.mjs
+src/brand/brand.css
+public/boot.css
+public/*.svg

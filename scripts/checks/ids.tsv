@@ -1,0 +1,1377 @@
+# Contrast: the id table of ./scripts/checks/run.sh
+# Every id of the acceptance checks, one row each. Change it only together with the list of acceptance checks.
+# Tab-separated. Row kinds:
+#   id     ID  tier  date|parts
+#   part   ID.n  tier  date
+#   test   OWNER  fixture  kind  name  wait  (run in this order; kinds: pytest instance route step ci manifest file unnamed
+#                                            keep; wait only on kinds instance and route, the rows that start a fixture)
+# A step row, "test ID FIXTURE step Class:Method", runs between two titles of one spec, on the fixture of the row before
+# it: ##class(Class).Method(hand) with the hand-over object the titles share, the method in a class of src/,
+# tests/instance/cls/ or the harness's own lib/steps/ (lib/README.md). Written "alongside" in the
+# wait's place, it runs while the next row runs. A keep row names in the wait's place the file the run must leave in
+# the id's evidence folder (a name or a pattern of names); the id passes only when it is there, and a keep row with no
+# file means no row takes that evidence yet, so the id is not built.
+# When a route row's spec saves NAME-correlation-id.txt, the run writes NAME-log-line.txt beside it: the instance's log
+# lines that carry that id, as a keep row may name.
+#   stands ID  ID ID ...                     (a gate line, or S-3, and what it stands on)
+#   time   T-ACn  tier  date  hardware
+#   limit  T-ACn  name  seconds
+#   again  ID  date                          (a slice line run again on that date)
+# A fixture written F0~2026-12-07~F1 is F0 before that date and F1 from it.
+# A fixture may carry modifiers, each after a +: F1+test starts F1 with CONTRAST_TEST_MODE=1, as every check that calls a
+# test hook runs; F1+fresh gives the row an F1 of its own, never shared with the row before it, as every case that changes
+# state starts on a fresh fixture. F1+slice starts F1 with the switches of profile thin-slice, as a check built for the
+# thin slice's routes runs until the defaults carry it: AC-35 runs so on Tue 8 Dec, and from Thu 10 Dec on F1 under the
+# defaults, where the product's own KPI raises the issue (its fixture is written F1+slice~2026-12-10~F1).
+# F1+class gives the consecutive rows of one test class an F1 that only they share: a test class written to run its
+# methods in any order on one instance of its own (the packing process's, the release routes', the worker's, the
+# decision cancel's, the analysis's, the KPI definitions', the weather service's, the rules' proposal lines') has them
+# after the id's other rows, written +class, so they start on none of the instances before them, and two such classes in
+# a row get one instance each; a method that needs an instance to itself is written +fresh. F1+share gives the
+# consecutive rows written with it one F1 that only they share, whatever their class: test classes that each need an
+# instance of their own and can have the same one, as the log's and the operations' tests under AC-64 and the humidity
+# loop's and routes' tests under AC-70 do. F1+debug starts F1 with CONTRAST_LOG_LEVEL=debug, so every request the
+# instance answers writes a log line with its correlation id: AC-37's supersede spec runs so, two titles on one F1 in test
+# mode with the step that moves the planning date between them, which waits for the page's read of the shortage in the
+# log (the three rows are written alike and follow rows written +fresh, so they start on an F1 of their own).
+# A wait says when the fixture of an instance or route row is ready for its test, and never changes with later merges:
+#   stage:NAME  stage NAME is done and no earlier stage failed
+#   ready       readiness passes
+#   released    F2's only: readiness passes but for the check production, which reports the hand-off worker F2 holds
+#   stopped     the first-start runner has ended, whatever its result (the tests that judge the start's own records)
+# Every wait gives up after CONTRAST_CHECKS_START_TIMEOUT seconds, and a failed start passes only the wait stopped. A
+# wait written A~DATE~B is A before DATE and B from it, as a fixture is. Rows of the other kinds carry no wait.
+# Dates are the day each check is due in the list of acceptance checks; a range ("15 to 17 Dec") is its last day. The
+# parts of AC-16, AC-25, AC-32, AC-44, AC-53, AC-72 and S-4 carry their own dates; AC-32.2 is due with the KPI dashboard, on
+# 10 Dec, and AC-53.2 with the README, on 11 Dec. AC-16.1 is the header without its humidity status and AC-16.2 that status
+# (the chip, on 10 Dec, with the weather service); AC-44's three parts are its three starts (AC-44.1 on F1, AC-44.2 on
+# F1-key, AC-44.3 on F9-rules); AC-72.1 is (a), (c) and the shortage half of (b), and AC-72.2 the humidity half of (b) and
+# (d), on 11 Dec.
+# Every test method of every class this table names has a row (lib/skeleton/run-sh.sh checks it); a row may name a
+# method its class does not have yet, and its id then reads not built. A method that proves no line of the list on its
+# own runs under the id its class serves, on the fixture its class comment asks for, after that id's own rows. G-31 and
+# G-32 are gates of the harness's own, not in the list of acceptance checks, for what no line of the list covers: G-31
+# the plan refresh that publishes, on a fresh F1; G-32 our tables are as compiled, on F1. G-36 to G-38 are three more,
+# the browser checks of the page that no line of the list names: G-36 the workflow view (its list on F1, a decision
+# pressed on a fresh F1, the list on F2, then packing started there once the harness's own step has let the hand-off
+# worker F2 holds go again, two visitors on F5), G-37 the shortage's open picture on F1, and G-38 the page's layout at
+# the widths it is made for, on F1. G-35 is the list's own line for the README's table of what the entry claims, checked
+# by hand as G-29 and G-30 are: a reader verifies each claim from its links alone, and its record is in the manifest.
+# Three fixtures stand for a state a class comment asks for: F1-nofigure is F1 with the base workspace's stored humidity
+# figure taken away (a plan that stored fewer than its four figures); F7-badload is a first start that stage data stops
+# (its load mode is none), so no base workspace is made; and F0-bare is F1 whose base workspace was then taken away
+# with everything written for it, so its stages up to data are done and it holds no base workspace.
+# F10 is a demo start behind the public demo's edge with no tunnel, reached only from a client network, its route rows
+# run by two client containers at once; F11 is the staging host, at the address CONTRAST_CHECKS_STAGING_URL gives, where
+# a route row runs only when lib/staging-visitors.tsv counts its new visitors and they fit under ten in the hour
+# with those every tree on this machine made, kept in one ledger (lib/route.sh names it). With that address unset, a row
+# on F11 is skipped before anything starts and counts as not built, as the staging host cannot be reached without it,
+# and its id's Why in evidence/STATUS.md says so.
+# F9 is F1 in test mode with the live branch on the model's stub; F9-rules and F9-budget0 the same in Rules mode and
+# with a daily budget of 0 dollars; F1-key is F1 with a placeholder key and a model, the mode at its default.
+# F1-lastday is F1 started with CONTRAST_SHELF_LIFE_LAST_DAY=counts, the other reading of the last day.
+# A test class of tests/instance/cls with no row at all is listed here with why, one line each written "no row yet:
+# CLASS: why" after the comment's mark, and run-sh.sh checks the list. One is listed:
+# no row yet: Contrast.Test.Report: the report's two views and its read-only account have no line in the list of acceptance checks yet; its methods run on F1 (the figures' tests skip themselves on a later state) and on an F1 started with docker-compose.report.yml and a report password, and skeleton/report-port.sh checks the port and the sign-in through it
+# Contrast.Test.Integrity:TestReferences has no row: it is the integrity test a dated run runs after the last
+# test on each fixture. A method named like a test that needs no row of its own (a helper, or a test whose row now
+# names the class it moved to) is listed here, one line each written "method with no row: CLASS:METHOD: why" after the
+# comment's mark; run-sh.sh asks no row of it, and fails when its class no longer holds it, so the line goes with the
+# method. Two are listed:
+# method with no row: Contrast.Test.AI:TestTlsRefused: needs a TLS stand-in server that no fixture makes yet
+# method with no row: Contrast.Test.AI:TestStandInFailures: needs a TLS stand-in server that no fixture makes yet
+# Every test of every spec of tests/route has a row that runs it (a route row naming the spec alone runs all its tests,
+# one naming a title those whose title holds it), or is listed here with why, one line each written "route test with no
+# row: SPEC "TITLE": why" after the comment's mark; run-sh.sh checks the list, and fails when a listed test is gone from
+# its spec or has a row, so the line goes with it. One is listed:
+# route test with no row: tests/route/humidity.spec.ts "panel": no row runs it yet, so AC-42's keep row for the panel's screenshot names no file
+id	S-1	slice	2026-12-08
+again	S-1	2026-12-10
+test	S-1	F1	route	tests/route/thin-slice.spec.ts	ready
+id	S-2	slice	2026-12-08
+again	S-2	2026-12-10
+test	S-2	F7-readme	instance	Contrast.Test.Slice:TestDockerStart	ready
+test	S-2	F7-readme	route	tests/route/first-screen.spec.ts	ready
+test	S-2	F7-readme	route	tests/route/thin-slice.spec.ts	ready
+id	S-3	slice	2026-12-08
+again	S-3	2026-12-10
+stands	S-3	AC-55.1
+id	S-4	slice	parts
+part	S-4.1	slice	2026-12-09
+test	S-4.1	F11	route	tests/route/staging-smoke.spec.ts "paths"	ready
+test	S-4.1	F10	route	tests/route/staging-smoke.spec.ts "paths"	ready
+part	S-4.2	slice	2026-12-10
+test	S-4.2	F1	instance	Contrast.Test.ClientAddress:TestLocalIgnoresHeader	ready
+test	S-4.2	F1	instance	Contrast.Test.ClientAddress:TestDemoOneAddress	ready
+test	S-4.2	F1	instance	Contrast.Test.ClientAddress:TestDemoMissingHeader	ready
+test	S-4.2	F1	instance	Contrast.Test.ClientAddress:TestDemoNotAnAddress	ready
+test	S-4.2	F1	instance	Contrast.Test.ClientAddress:TestDemoTwoAddresses	ready
+test	S-4.2	F1	instance	Contrast.Test.ClientAddress:TestIPv6ByItsFirst64Bits	ready
+test	S-4.2	F1	instance	Contrast.Test.ClientAddress:TestDemoLoopback	ready
+test	S-4.2	F1	instance	Contrast.Test.ClientAddress:TestCanonical	ready
+test	S-4.2	F1	instance	Contrast.Test.ClientAddress:TestAddressOfRunningStart	ready
+test	S-4.2	F1	instance	Contrast.Test.ClientAddress:TestAddressInEachMode	ready
+test	S-4.2	F11	route	tests/route/staging-smoke.spec.ts "two visitors"	ready
+test	S-4.2	F10	instance	Contrast.Test.ClientAddress:TestAddressOfRunningStart	ready
+test	S-4.2	F10	route	tests/route/staging-smoke.spec.ts "client address"	ready
+id	G-1	gate	2026-12-09
+stands	G-1	AC-1	AC-4
+id	G-2	gate	2026-12-06
+stands	G-2	AC-5
+id	G-3	gate	2026-12-07
+stands	G-3	AC-6	AC-7	AC-8	AC-9	AC-10	AC-11
+id	G-4	gate	2026-12-07
+stands	G-4	AC-12
+id	G-5	gate	2026-12-09
+stands	G-5	AC-15	T-AC15
+id	G-6	gate	2026-12-09
+stands	G-6	AC-16.1	AC-17
+id	G-7	gate	2026-12-09
+stands	G-7	AC-18	AC-19	AC-20
+id	G-8	gate	2026-12-09
+stands	G-8	AC-23	AC-24	AC-69
+id	G-9	gate	2026-12-09
+stands	G-9	AC-26	AC-27
+id	G-10	gate	2026-12-09
+stands	G-10	AC-30
+id	G-11	gate	2026-12-11
+stands	G-11	AC-31
+id	G-12	gate	2026-12-08
+stands	G-12	AC-32	AC-33
+id	G-13	gate	2026-12-10
+stands	G-13	AC-34
+id	G-14	gate	2026-12-09
+stands	G-14	AC-36
+id	G-15	gate	2026-12-10
+stands	G-15	AC-40	AC-73
+id	G-16	gate	2026-12-09
+stands	G-16	AC-41
+id	G-17	gate	2026-12-10
+stands	G-17	AC-42	AC-70
+id	G-18	gate	2026-12-10
+stands	G-18	AC-43
+id	G-19	gate	2026-12-10
+stands	G-19	AC-44	AC-45
+id	G-20	gate	2026-12-10
+stands	G-20	AC-47	AC-48
+id	G-21	gate	2026-12-11
+stands	G-21	AC-52	AC-54	AC-68
+id	G-22	gate	2026-12-11
+stands	G-22	AC-55
+id	G-23	gate	2026-12-11
+stands	G-23	AC-56.1
+id	G-24	gate	2026-12-11
+stands	G-24	AC-57	AC-58
+id	G-25	gate	2026-12-11
+stands	G-25	AC-61	AC-62	AC-74
+id	G-26	gate	2026-12-11
+stands	G-26	AC-63
+id	G-27	gate	2026-12-11
+stands	G-27	AC-66
+id	G-28	gate	2026-12-11
+stands	G-28	J-1	J-2	J-3
+id	G-29	gate	2026-12-13
+stands	G-29	J-5	J-4	J-7
+id	G-30	gate	2026-12-14
+stands	G-30	J-6
+id	G-31	gate	2026-12-10
+test	G-31	F1+fresh	instance	Contrast.Test.Workspace:TestRefreshPublished	ready
+id	G-32	gate	2026-12-10
+test	G-32	F1	instance	Contrast.Test.Integrity:TestColumns	ready
+id	G-33	gate	2026-12-11
+stands	G-33	AC-75	AC-76	AC-80	AC-81	AC-83	AC-85
+id	G-34	gate	2026-12-11
+stands	G-34	AC-86	AC-87	AC-88
+id	G-35	gate	2026-12-19
+test	G-35	manifest	manifest	G-35
+id	G-36	gate	2026-12-11
+test	G-36	F1	route	tests/route/tasks.spec.ts "view"	ready
+test	G-36	F1+fresh	route	tests/route/tasks.spec.ts "decide"	ready
+test	G-36	F2	route	tests/route/tasks.spec.ts "view"	released
+test	G-36	F2	step	Contrast.Checks.Steps:LetHandoffWorkerGo
+test	G-36	F2	route	tests/route/tasks.spec.ts "packing"	released
+test	G-36	F5	route	tests/route/tasks.spec.ts "visitors"	ready
+test	G-36	F1+fresh	route	tests/route/inspection.spec.ts "inspected"	ready
+id	G-37	gate	2026-12-11
+test	G-37	F1	route	tests/route/situation.spec.ts	ready
+id	G-38	gate	2026-12-11
+test	G-38	F1	route	tests/route/layout.spec.ts	ready
+id	AC-1	gate	parts
+part	AC-1.1	gate	2026-12-06
+test	AC-1.1	F0~2026-12-07~F1	instance	Contrast.Test.Import:TestRowCounts	stage:data~2026-12-07~stage:workspace
+test	AC-1.1	F0~2026-12-07~F1	instance	Contrast.Test.ImportMap:TestMap	stage:data~2026-12-07~stage:workspace
+test	AC-1.1	F0~2026-12-07~F1	instance	Contrast.Test.Import:TestBomRefusals	stage:data~2026-12-07~stage:workspace
+test	AC-1.1	F0~2026-12-07~F1	instance	Contrast.Test.Import:TestDatasetFetch	stage:data~2026-12-07~stage:workspace
+part	AC-1.2	gate	2026-12-07
+test	AC-1.2	F1	instance	Contrast.Test.Import:TestImportAudit	stage:workspace
+id	AC-2	regression	2026-12-06
+test	AC-2	F3	pytest	python/contrast_dataset/test_fetch.py
+test	AC-2	F0~2026-12-07~F1	instance	Contrast.Test.Import:TestChecksums	stage:data~2026-12-07~stage:workspace
+test	AC-2	F0-changed~2026-12-07~F1-changed	instance	Contrast.Test.Import:TestChecksums	stopped
+id	AC-3	regression	parts
+part	AC-3.1	regression	2026-12-06
+test	AC-3.1	F0~2026-12-07~F1	instance	Contrast.Test.Import:TestCheckReport	stage:data~2026-12-07~stage:workspace
+part	AC-3.2	regression	2026-12-07
+test	AC-3.2	F1	instance	Contrast.Test.Import:TestCheckReportRoute	stage:workspace
+id	AC-4	gate	2026-12-09
+test	AC-4	F1-restart	instance	Contrast.Test.Import:TestNoSecondLoad	ready
+test	AC-4	F8-install	instance	Contrast.Test.Import:TestRefuseNonEmpty	stopped
+test	AC-4	F1	instance	Contrast.Test.Import:TestVerifyFails	ready
+test	AC-4	F1+test+fresh	instance	Contrast.Test.Import:TestSecondLoad	ready
+id	AC-5	gate	2026-12-06
+test	AC-5	F3	pytest	python/tests/test_quantities.py::test_fraction_is_data_error
+id	AC-6	gate	2026-12-07
+test	AC-6	F3	pytest	python/tests/test_reference.py::test_reference[orders]
+id	AC-7	gate	2026-12-07
+test	AC-7	F3	pytest	python/tests/test_reference.py::test_reference[headline]
+id	AC-8	gate	2026-12-07
+test	AC-8	F3	pytest	python/tests/test_reference.py::test_reference[due_groups]
+id	AC-9	gate	2026-12-07
+test	AC-9	F3	pytest	python/tests/test_reference.py::test_reference[boundary]
+test	AC-9	F1-lastday	instance	Contrast.Test.LastDay:TestTheBoardFollowsTheSetting	ready
+test	AC-9	F1-lastday	instance	Contrast.Test.LastDay:TestMisspeltAfterTheFirstStart	ready
+test	AC-9	F3	pytest	python/tests/test_last_day_both.py
+test	AC-9	F1	instance	Contrast.Test.LastDayBoth:TestTheNextLotCarriesTheOtherReading	ready
+test	AC-9	F1	instance	Contrast.Test.LastDayBoth:TestBothReadingsChangeNothing	ready
+test	AC-9	F1-lastday	instance	Contrast.Test.LastDayBoth:TestTheNextLotCarriesTheOtherReading	ready
+test	AC-9	F1-lastday	instance	Contrast.Test.LastDayBoth:TestBothReadingsChangeNothing	ready
+test	AC-9	F1	route	tests/route/last-day.spec.ts	ready
+test	AC-9	F1-lastday	route	tests/route/last-day.spec.ts	ready
+id	AC-10	gate	2026-12-07
+test	AC-10	F3	pytest	python/tests/test_reference.py::test_reference[demonstration]
+id	AC-11	gate	2026-12-07
+test	AC-11	F3	pytest	python/tests/test_reference.py::test_reference[stock]
+id	AC-12	gate	2026-12-07
+test	AC-12	F3	pytest	python/tests/test_determinism.py::test_no_clock
+id	AC-13	regression	2026-12-07
+test	AC-13	F4	pytest	python/tests/test_reference.py::test_monday_no_events
+id	AC-14	regression	2026-12-10
+test	AC-14	F3	pytest	python/tests/test_effects.py::test_every_inbound
+test	AC-14	F1+test	instance	Contrast.Test.Engine:TestThreeEffects	ready
+test	AC-14	F3	pytest	python/tests/test_packs.py
+test	AC-14	F1+class	instance	Contrast.Test.Packs:TestExampleOnFriday	ready
+test	AC-14	F1+class	instance	Contrast.Test.Packs:TestLateShipment	ready
+test	AC-14	F1+class	instance	Contrast.Test.Packs:TestTodaysShipment	ready
+test	AC-14	F1+class	instance	Contrast.Test.Packs:TestOneQuantityNamesWhoTakesTheIngredient	ready
+test	AC-14	F1+class	instance	Contrast.Test.Packs:TestKeptUnderThePlan	ready
+test	AC-14	F1+class	instance	Contrast.Test.Packs:TestRefusals	ready
+test	AC-14	F1+class	instance	Contrast.Test.Packs:TestAheadOfTheFirstRead	ready
+test	AC-14	F1+test	route	tests/route/packs.spec.ts	ready
+# What if this order went first: the look, held to the reference calculation.
+test	AC-14	F3	pytest	python/tests/test_order_first.py
+test	AC-14	F1+class	instance	Contrast.Test.OrderFirst:TestExampleOnFriday	ready
+test	AC-14	F1+class	instance	Contrast.Test.OrderFirst:TestMarkedOrder	ready
+test	AC-14	F1+class	instance	Contrast.Test.OrderFirst:TestNothingRecorded	ready
+test	AC-14	F1+class	instance	Contrast.Test.OrderFirst:TestNotHelped	ready
+test	AC-14	F1+class	instance	Contrast.Test.OrderFirst:TestKeepsShipDate	ready
+test	AC-14	F1+class	instance	Contrast.Test.OrderFirst:TestRefusals	ready
+test	AC-14	F1+test	route	tests/route/order-first.spec.ts	ready
+# How many packs are enough: a plan that moves while the packs are worked out, and one sweep at a time for a workspace.
+test	AC-14	F1+test+class	instance	Contrast.Test.Packs:TestPlanMovedWhileWorkedOut	ready
+test	AC-14	F1+test+class	instance	Contrast.Test.Packs:TestOneSweepAtATime	ready
+# The work ahead of the first read is asked for once the publication has committed.
+test	AC-14	F1+class	instance	Contrast.Test.PacksAhead:TestAskedOnceCommitted	ready
+test	AC-14	F1+class	instance	Contrast.Test.PacksAhead:TestRolledBackLeavesNoMark	ready
+# In demo mode the work ahead holds a few plans at most.
+test	AC-14	F1+class	instance	Contrast.Test.PacksAhead:TestBound	ready
+test	AC-14	F5+class	instance	Contrast.Test.PacksAhead:TestBound	ready
+id	AC-15	gate	2026-12-09
+test	AC-15	F1	instance	Contrast.Test.Engine:TestMatchesPytest	ready
+test	AC-15	F1	instance	Contrast.Test.Engine:TestTiming	ready
+test	AC-15	F1+class	instance	Contrast.Test.Engine:TestReadyPassesWithTheSelfTest	ready
+test	AC-15	F1+class	instance	Contrast.Test.Engine:TestReadyFailsOnAChangedEngineVersion	ready
+test	AC-15	F1+class	instance	Contrast.Test.Engine:TestReadyFailsOnAChangedStoredDigest	ready
+test	AC-15	F1+class	instance	Contrast.Test.Engine:TestReadyFailsWhenTheSelfTestIsTooSlow	ready
+test	AC-15	F1+class	instance	Contrast.Test.Engine:TestReadyLogsASelfTestTheEngineRefuses	ready
+test	AC-15	F1+class	instance	Contrast.Test.Engine:TestAPythonFailureIsAServerErrorAndAPlainSentence	ready
+test	AC-15	F1+class	instance	Contrast.Test.Engine:TestCallAnswersAnEnvelopeForAnythingItIsGiven	ready
+test	AC-15	F1+class	instance	Contrast.Test.Engine:TestTheErrorStatusCarriesItsCodeAndDetails	ready
+test	AC-15	F1+class	instance	Contrast.Test.Engine:TestUnwrapTurnsAnEnvelopeIntoAStatus	ready
+test	AC-15	F1+class	instance	Contrast.Test.Engine:TestRulesHashIsTheEnginesOwn	ready
+test	AC-15	F1+class	instance	Contrast.Test.Engine:TestTheSupplierListIsStoredOnF1	ready
+test	AC-15	F1+class	instance	Contrast.Test.Engine:TestHumidityIsTheWeathersOnF1	ready
+test	AC-15	F1+class	instance	Contrast.Test.Engine:TestNextLotsMatchesEngine	ready
+test	AC-15	F1+class	instance	Contrast.Test.Engine:TestEffectStoredOnce	ready
+test	AC-15	F1+class	instance	Contrast.Test.Engine:TestEffectCacheByPlanAndShipment	ready
+test	AC-15	F1+class	instance	Contrast.Test.Engine:TestOrderBundleMatchesEngine	ready
+test	AC-15	F1+class	instance	Contrast.Test.Engine:TestShortageOptionsAreTheBundles	ready
+test	AC-15	F1+class	instance	Contrast.Test.Engine:TestErrorPaths	ready
+test	AC-15	F0-bare+class	instance	Contrast.Test.Engine:TestBuildInputGivesTheSnapshotsDocument	stage:data
+test	AC-15	F0-bare+class	instance	Contrast.Test.Engine:TestThePartScopeGivesThatPartsLots	stage:data
+test	AC-15	F0-bare+class	instance	Contrast.Test.Engine:TestPlanGivesTheSnapshotsPlan	stage:data
+test	AC-15	F0-bare+class	instance	Contrast.Test.Engine:TestPublishWritesThePlanAndItsFigures	stage:data
+test	AC-15	F0-bare+class	instance	Contrast.Test.Engine:TestAnEqualRefreshWritesNothing	stage:data
+test	AC-15	F0-bare+class	instance	Contrast.Test.Engine:TestPublishRefusesFiguresFromAnotherInput	stage:data
+test	AC-15	F0-bare+class	instance	Contrast.Test.Engine:TestPublishRefusesAPlanOfOtherRules	stage:data
+test	AC-15	F0-bare+class	instance	Contrast.Test.Engine:TestAReleasedLineHasNoRemainingDemand	stage:data
+test	AC-15	F0-bare+class	instance	Contrast.Test.Engine:TestNoErrorLeavesARow	stage:data
+test	AC-15	F0-bare+class	instance	Contrast.Test.Engine:TestADecimalQuantityIsADataError	stage:data
+test	AC-15	F0-bare+class	instance	Contrast.Test.Engine:TestABaseLotWithNoExpiryIsPublished	stage:data
+test	AC-15	F0-bare+class	instance	Contrast.Test.Engine:TestPublishStoresTheRunOut	stage:data
+test	AC-15	F0-bare+class	instance	Contrast.Test.Engine:TestFortySuppliersFit	stage:data
+test	AC-15	F0-bare+class	instance	Contrast.Test.Engine:TestPublishRefusesFiguresWithNoRunOut	stage:data
+test	AC-15	F0-bare+class	instance	Contrast.Test.Engine:TestPublishPassesTheTrigger	stage:data
+test	AC-15	F0-bare+class	instance	Contrast.Test.Engine:TestBundleIsTheEnginesBundleForTheSameInput	stage:data
+test	AC-15	F0-bare+class	instance	Contrast.Test.Engine:TestTheAuditMethodWritesOneRowOrRefuses	stage:data
+id	AC-16	gate	parts
+part	AC-16.1	gate	2026-12-09
+test	AC-16.1	F1	route	tests/route/board.spec.ts "header"	ready
+test	AC-16.1	F1+test+class	instance	Contrast.Test.Workspace:TestTagLinks	ready
+test	AC-16.1	F1+test+class	instance	Contrast.Test.Workspace:TestWorkspaceInfo	ready
+test	AC-16.1	F1+test+class	instance	Contrast.Test.Workspace:TestWorkspaceSwitches	ready
+test	AC-16.1	F1+test+class	instance	Contrast.Test.Workspace:TestWorkspaceHumidity	ready
+test	AC-16.1	F1+test+class	instance	Contrast.Test.Workspace:TestDashboardLink	ready
+test	AC-16.1	F1+test+class	instance	Contrast.Test.Workspace:TestDashboardSignIn	ready
+test	AC-16.1	F1+test+class	instance	Contrast.Test.Workspace:TestInfoOtherWorkspace	ready
+test	AC-16.1	F1+test+class	instance	Contrast.Test.Workspace:TestWorkspaceCaching	ready
+test	AC-16.1	F1+test+class	instance	Contrast.Test.Workspace:TestTagSwitches	ready
+test	AC-16.1	F1+test+class	instance	Contrast.Test.Workspace:TestTagAi	ready
+test	AC-16.1	F1+test+class	instance	Contrast.Test.Workspace:TestTagHumidity	ready
+test	AC-16.1	F1+test+class	instance	Contrast.Test.Workspace:TestWorkspaceParameters	ready
+test	AC-16.1	F1+test+class	instance	Contrast.Test.Workspace:TestCreateLocal	ready
+test	AC-16.1	F1+test+class	instance	Contrast.Test.Workspace:TestCreateRefusals	ready
+test	AC-16.1	F1+test+class	instance	Contrast.Test.Workspace:TestRoutesNotServed	ready
+test	AC-16.1	F1+test+class	instance	Contrast.Test.Workspace:TestRefresh	ready
+test	AC-16.1	F1+test+class	instance	Contrast.Test.Workspace:TestRefreshRunning	ready
+test	AC-16.1	F1+test+class	instance	Contrast.Test.Workspace:TestRefreshOwnerDied	ready
+test	AC-16.1	F1+test+class	instance	Contrast.Test.Workspace:TestRefreshGeneration	ready
+test	AC-16.1	F1+test+class	instance	Contrast.Test.Workspace:TestRefreshGenerationMoved	ready
+test	AC-16.1	F1+test+class	instance	Contrast.Test.Workspace:TestOperationOtherWorkspace	ready
+test	AC-16.1	F1+test+class	instance	Contrast.Test.Workspace:TestWorkspaceAi	ready
+test	AC-16.1	F7-badload+class	instance	Contrast.Test.Workspace:TestNotReadyBeforeData	stopped
+test	AC-16.1	F1	keep	screenshot	a-16-header.png
+test	AC-16.1	F1	route	tests/route/header.spec.ts "header words"	ready
+test	AC-16.1	F1+fresh	route	tests/route/header.spec.ts "header released row"	ready
+test	AC-16.1	F1+fresh	route	tests/route/header.spec.ts "header more"	ready
+test	AC-16.1	F1	route	tests/route/header.spec.ts "header facts as one grey line"	ready
+part	AC-16.2	gate	2026-12-10
+test	AC-16.2	F1	route	tests/route/humidity.spec.ts "chip"	ready
+id	AC-17	gate	2026-12-09
+test	AC-17	F1	route	tests/route/board.spec.ts "summary"	ready
+test	AC-17	F1	route	tests/route/board.spec.ts "finds"	ready
+test	AC-17	F1	instance	Contrast.Test.Board:TestMatchesPlan	ready
+test	AC-17	F1	instance	Contrast.Test.Board:TestTagFollowsBody	ready
+test	AC-17	F1	instance	Contrast.Test.Board:TestPages	ready
+test	AC-17	F1	instance	Contrast.Test.Board:TestStaleCursor	ready
+test	AC-17	F1	instance	Contrast.Test.Board:TestForeignCursor	ready
+test	AC-17	F1	instance	Contrast.Test.Board:TestBadQuery	ready
+test	AC-17	F1	instance	Contrast.Test.Board:TestScenarioNotListed	ready
+test	AC-17	F2	route	tests/route/board.spec.ts "after release"	released
+test	AC-17	F2	instance	Contrast.Test.Board:TestMatchesPlanAfterRelease	released
+test	AC-17	F1-nofigure	instance	Contrast.Test.Board:TestFigureMissing	ready
+test	AC-17	F7-badload+class	instance	Contrast.Test.Board:TestNotReadyBeforeData	stopped
+test	AC-17	F1	route	tests/route/phone-board.spec.ts "tabs"	ready
+test	AC-17	F2	route	tests/route/phone-board.spec.ts "released"	released
+id	AC-18	gate	2026-12-09
+test	AC-18	F1	route	tests/route/board.spec.ts "start here"	ready
+test	AC-18	F1	keep	screenshot	a-18-start-here-*.png
+test	AC-18	F1	route	tests/route/board.spec.ts "contest tasks"	ready
+id	AC-19	gate	2026-12-09
+test	AC-19	F1	route	tests/route/evidence.spec.ts "lakeview"	ready
+test	AC-19	F1	route	tests/route/evidence.spec.ts "puts "What if this order went first?" on the first sheet of a phone"	ready
+test	AC-19	F1	instance	Contrast.Test.Evidence:TestLakeviewBundle	ready
+test	AC-19	F1	instance	Contrast.Test.Evidence:TestReadyOrder	ready
+test	AC-19	F1	instance	Contrast.Test.Evidence:TestUnknownOrder	ready
+test	AC-19	F1	instance	Contrast.Test.Evidence:TestPartWithLots	ready
+test	AC-19	F1	instance	Contrast.Test.Evidence:TestEveryPart	ready
+test	AC-19	F1	instance	Contrast.Test.Evidence:TestContextHeld	ready
+test	AC-19	F1	instance	Contrast.Test.Evidence:TestPartWithoutLots	ready
+test	AC-19	F1	instance	Contrast.Test.Evidence:TestCaneShipmentCostByPart	ready
+test	AC-19	F1	instance	Contrast.Test.Evidence:TestOptionEffects	ready
+test	AC-19	F1	instance	Contrast.Test.Evidence:TestFreesThisOrder	ready
+test	AC-19	F1	instance	Contrast.Test.Evidence:TestShortageRows	ready
+test	AC-19	F1	instance	Contrast.Test.Evidence:TestInboundNoEta	ready
+test	AC-19	F1	instance	Contrast.Test.Board:TestOrderEvidenceRoute	ready
+test	AC-19	F1	instance	Contrast.Test.Board:TestPartRoute	ready
+test	AC-19	F1+test	instance	Contrast.Test.Evidence:TestContextMoves	ready
+test	AC-19	F1+test	instance	Contrast.Test.Evidence:TestReceipts	ready
+test	AC-19	F1+test	instance	Contrast.Test.Evidence:TestReceiptsInOrder	ready
+test	AC-19	F1	route	tests/route/why-not-place.spec.ts	ready
+test	AC-19	F1	instance	Contrast.Test.InboundOrder:TestPartAnswer	ready
+test	AC-19	F1	instance	Contrast.Test.InboundOrder:TestPartRoute	ready
+test	AC-19	F1	instance	Contrast.Test.InboundOrder:TestUnmatchedLines	ready
+test	AC-19	F1	route	tests/route/phone-board.spec.ts "why not"	ready
+id	AC-20	gate	2026-12-09
+test	AC-20	F1	route	tests/route/evidence.spec.ts "no lasting stock"	ready
+test	AC-20	F1	instance	Contrast.Test.Evidence:TestNoLastingStock	ready
+id	AC-21	regression	2026-12-11
+test	AC-21	F1	route	tests/route/accessibility.spec.ts	ready
+test	AC-21	F1	route	tests/route/keys.spec.ts	ready
+test	AC-21	F1	route	tests/route/selection-bar.spec.ts	ready
+test	AC-21	F1	route	tests/route/select-shown.spec.ts	ready
+id	AC-71	regression	2026-12-10
+test	AC-71	F1	instance	Contrast.Test.Evidence:TestEffectLimit	ready
+test	AC-71	F1	instance	Contrast.Test.Evidence:TestEffectPastLimit	ready
+test	AC-71	F1	route	tests/route/evidence.spec.ts "effect limit"	ready
+test	AC-71	F1	keep	screenshot	a-71-effect-limit-*.png
+id	AC-22	regression	2026-12-08
+test	AC-22	F1	instance	Contrast.Test.Release:TestThinSlice	ready
+test	AC-22	F1+fresh	route	tests/route/thin-slice.spec.ts	ready
+test	AC-22	F1	keep	screenshot of the release	a-22-release.png
+id	AC-23	gate	2026-12-09
+test	AC-23	F1	instance	Contrast.Test.Release:TestPreviewReservesNothing	ready
+test	AC-23	F2	instance	Contrast.Test.Release:TestNothingReady	released
+test	AC-23	F1+test+class	instance	Contrast.Test.SideBySide:TestOneCalculation	ready
+id	AC-24	gate	2026-12-09
+test	AC-24	F1+test+fresh	instance	Contrast.Test.Release:TestApprove	ready
+test	AC-24	F1+test+fresh	instance	Contrast.Test.Release:TestNoExternalCallInTransaction	ready
+test	AC-24	F1+test+class	instance	Contrast.Test.Packing:TestSendWhileWorkerDisabled	ready
+test	AC-24	F1+test+class	instance	Contrast.Test.Packing:TestCreateOpensOneTask	ready
+test	AC-24	F1+test+class	instance	Contrast.Test.Packing:TestSecondPassSendsNothing	ready
+test	AC-24	F1+test+class	instance	Contrast.Test.Packing:TestRetryFindsSessionByKey	ready
+test	AC-24	F1+test+class	instance	Contrast.Test.Packing:TestCreatedWaitsForTask	ready
+test	AC-24	F1+test+class	instance	Contrast.Test.Packing:TestCreatePassStoresTaskId	ready
+test	AC-24	F1+test+class	instance	Contrast.Test.Packing:TestOperationView	ready
+test	AC-24	F1+test+class	instance	Contrast.Test.Packing:TestReleaseCarriesProductTask	ready
+test	AC-24	F1+test+class	instance	Contrast.Test.Packing:TestListAddress	ready
+test	AC-24	F1+test+class	instance	Contrast.Test.Packing:TestTaskTextEndsWithCid	ready
+test	AC-24	F1+test+class	instance	Contrast.Test.Packing:TestOpenWaitsForTaskId	ready
+test	AC-24	F1+test+class	instance	Contrast.Test.Packing:TestRecordedGivesIdToOpenedTask	ready
+test	AC-24	F1+test+fresh	instance	Contrast.Test.Release:TestLongPreview	ready
+test	AC-24	F1+test+class	instance	Contrast.Test.Release:TestPauseHoldsTheLock	ready
+test	AC-24	F1+test+class	instance	Contrast.Test.Release:TestHooksRefusedOutsideTestMode	ready
+test	AC-24	F1+test+class	instance	Contrast.Test.Release:TestSettingsEvent	ready
+test	AC-24	F1+test+class	instance	Contrast.Test.Release:TestReceiptRecorded	ready
+test	AC-24	F1+test+class	instance	Contrast.Test.Release:TestReceiptRefusals	ready
+test	AC-24	F1+test+class	instance	Contrast.Test.Release:TestWorkerHeldWhileTestsRun	ready
+test	AC-24	F1+test+class	instance	Contrast.Test.Release:TestWorkerPassOnce	ready
+test	AC-24	F1+test+class	instance	Contrast.Test.Release:TestHandoffsQueuedAfterRelease	ready
+test	AC-24	F1+test+class	instance	Contrast.Test.Release:TestCommitFailPoint	ready
+test	AC-24	F1+test+class	instance	Contrast.Test.Release:TestApproveDueNow	ready
+test	AC-24	F1+test+class	instance	Contrast.Test.Release:TestPicksChanged	ready
+test	AC-24	F1+test+class	instance	Contrast.Test.Release:TestPreviewErrors	ready
+test	AC-24	F1+test+class	instance	Contrast.Test.Release:TestApproveErrors	ready
+test	AC-24	F1+test+class	instance	Contrast.Test.Release:TestNotModified	ready
+test	AC-24	F1+test+class	instance	Contrast.Test.Release:TestUnmintedCursor	ready
+test	AC-24	F1+test+class	instance	Contrast.Test.Release:TestApprovalAnswerLost	ready
+test	AC-24	F1+test+class	instance	Contrast.Test.Release:TestTwoKeysAtOnce	ready
+test	AC-24	F1+test+class	instance	Contrast.Test.Release:TestCancelQuota	ready
+id	AC-25	regression	parts
+part	AC-25.1	regression	2026-12-09
+test	AC-25.1	F2	instance	Contrast.Test.Release:TestReservationMirror	released
+test	AC-25.1	F1+test+class	instance	Contrast.Test.Inventory:TestReadAndWriteOneLot	ready
+test	AC-25.1	F1+test+class	instance	Contrast.Test.Inventory:TestSecondRunWritesNothing	ready
+test	AC-25.1	F1+test+class	instance	Contrast.Test.Inventory:TestReservedUomBehaviour	ready
+test	AC-25.1	F1+test+class	instance	Contrast.Test.Inventory:TestRefusals	ready
+test	AC-25.1	F1+test+class	instance	Contrast.Test.Inventory:TestUncommittedNotCounted	ready
+part	AC-25.2	regression	2026-12-10
+test	AC-25.2	F5	instance	Contrast.Test.Workspace:TestVisitorReservesNoLot	ready
+id	AC-26	gate	2026-12-09
+test	AC-26	F1+test+fresh	instance	Contrast.Test.Release:TestIdempotency	ready
+test	AC-26	F1+test+fresh	instance	Contrast.Test.Release:TestIdempotencyShortPause	ready
+test	AC-26	F1+test+fresh	instance	Contrast.Test.Release:TestIdempotencyLongPause	ready
+test	AC-26	F1+test+class	instance	Contrast.Test.Workspace:TestRefusalNotStored	ready
+test	AC-26	F1+test+class	instance	Contrast.Test.Workspace:TestRefusalsCheckedAgain	ready
+id	AC-27	gate	2026-12-09
+test	AC-27	F1+test+fresh	instance	Contrast.Test.Release:TestTwoTabs	ready
+test	AC-27	F1+test+fresh	instance	Contrast.Test.Release:TestParallel	ready
+id	AC-28	regression	2026-12-09
+test	AC-28	F1+test+fresh	instance	Contrast.Test.Release:TestStale	ready
+id	AC-29	regression	2026-12-09
+test	AC-29	F1+test+fresh	instance	Contrast.Test.Handoff:TestFailedThenRecovered	ready
+test	AC-29	F1+test+fresh	instance	Contrast.Test.Handoff:TestCrashAfterCommit	ready
+test	AC-29	F1+test+fresh	instance	Contrast.Test.Release:TestFailBeforeCommit	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Packing:TestCreateFailsWhileQueueDisabled	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Packing:TestStartAnswersFailedWhenTaskLost	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Packing:TestCreateFailedWhileQueued	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Packing:TestSendEndsWaitingOperation	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Packing:TestUnrecordedTaskOpened	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Packing:TestSendOpensUnrecordedTask	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Packing:TestGivenUpCallIsNotRefusal	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Worker:TestPackingFailurePoint	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Worker:TestHumidityFailurePoints	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Worker:TestTakeBack	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Worker:TestRetryNewWindow	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Worker:TestResumeAtStart	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Worker:TestHandlerNames	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Worker:TestRefusesInTransaction	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Worker:TestTriggers	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Worker:TestDelivered	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Worker:TestBackoff	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Worker:TestNotYet	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Worker:TestHandlerErrors	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Worker:TestOrder	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Worker:TestLockBusyAndIssuesRaised	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Worker:TestDecisionDeadline	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Worker:TestTwoPassesAtOnce	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Worker:TestClaimRace	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Worker:TestClaimLost	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Worker:TestRecordError	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Worker:TestCubeSync	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Worker:TestCubeSyncKeepsNewMark	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Worker:TestCubeSyncWarnsOnce	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Worker:TestCubeMarkLock	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Worker:TestCubeMarkWaits	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Worker:TestRecordFailureEnds	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Worker:TestLateDecisionFailureEnds	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Worker:TestWindowPast	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Worker:TestLateAnalysesKept	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Worker:TestKeptAnswers	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Worker:TestKeptAnswerFaults	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Worker:TestCloseOtherPartRead	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Worker:TestCloseAfterBusyCheck	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Workspace:TestRetryFailed	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Workspace:TestRetryRefused	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Workspace:TestRetryEndedGeneration	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Workspace:TestRetryBusy	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Retry:TestPlanTable	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Retry:TestRaiseKpiRow	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Retry:TestReplaceRefusesLateAttempt	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Retry:TestTaskReconnects	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Retry:TestChoiceSentAgain	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Retry:TestChoiceRecordedAfterAll	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Retry:TestAnalysedAgain	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Retry:TestLateRefusalLeavesMovedRow	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Retry:TestRead	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Retry:TestFailureSentences	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Retry:TestRefusals	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Retry:TestRoute	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Retry:TestRouteAccepted	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Retry:TestHumidityRefusals	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Retry:TestHumidityRoute	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Retry:TestHumidityRaiseAgain	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Retry:TestHumidityTaskReconnects	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Retry:TestHumidityReplace	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Retry:TestHumidityChoiceSentAgain	ready
+test	AC-29	F1+test+class	instance	Contrast.Test.Retry:TestHumidityAccepted	ready
+test	AC-29	F1+class	instance	Contrast.Test.FailureCause:TestShortageCauses	ready
+test	AC-29	F1+class	instance	Contrast.Test.FailureCause:TestRecordedFailure	ready
+test	AC-29	F1+class	instance	Contrast.Test.FailureCause:TestNull	ready
+test	AC-29	F1+class	instance	Contrast.Test.FailureCause:TestNewestOfGeneration	ready
+test	AC-29	F1+class	instance	Contrast.Test.FailureCause:TestHumidityCauses	ready
+test	AC-29	F1+class	instance	Contrast.Test.FailureCause:TestHumidityStatus	ready
+test	AC-29	F1+class	instance	Contrast.Test.FailureCause:TestHumidityTaskNumber	ready
+test	AC-29	F1+class	instance	Contrast.Test.FailureCause:TestFetchFailure	ready
+test	AC-29	F1+class	instance	Contrast.Test.FailureCause:TestCommittedSteps	ready
+test	AC-29	F1+class	instance	Contrast.Test.FailureCause:TestCommittedCause	ready
+test	AC-29	F1+class	instance	Contrast.Test.FailureCause:TestCommittedRestore	ready
+test	AC-29	F1	keep	screenshot
+id	AC-30	gate	2026-12-09
+test	AC-30	F2	instance	Contrast.Test.Release:TestCancel	released
+test	AC-30	F2+fresh	instance	Contrast.Test.Release:TestCancelAfterPackingStart	released
+test	AC-30	F1+test+class	instance	Contrast.Test.Packing:TestStartOnce	ready
+test	AC-30	F1+test+class	instance	Contrast.Test.Packing:TestCancelWithdrawsOpenTask	ready
+test	AC-30	F1+test+class	instance	Contrast.Test.Packing:TestCancelWaitsForCreationInFlight	ready
+test	AC-30	F1+test+class	instance	Contrast.Test.Packing:TestStartRecordedWhenCallbackGaveUp	ready
+test	AC-30	F1+test+class	instance	Contrast.Test.Packing:TestStartDeadline	ready
+test	AC-30	F1+test+class	instance	Contrast.Test.Packing:TestStartHeldPastDeadline	ready
+test	AC-30	F1+test+class	instance	Contrast.Test.Packing:TestStartDeadlineInPass	ready
+test	AC-30	F1+test+class	instance	Contrast.Test.Packing:TestLateStartAnsweredInProduct	ready
+test	AC-30	F1+test+class	instance	Contrast.Test.Packing:TestGivenUpCallStillStarts	ready
+test	AC-30	F1+test+class	instance	Contrast.Test.ReleaseRoutes:TestCancelRefusals	ready
+test	AC-30	F1+test+class	instance	Contrast.Test.ReleaseRoutes:TestCancelBodyChecks	ready
+test	AC-30	F1+test+class	instance	Contrast.Test.ReleaseRoutes:TestStartRefusals	ready
+test	AC-30	F1+test+class	instance	Contrast.Test.ReleaseRoutes:TestStartTwiceGivesOneRow	ready
+test	AC-30	F1+test+class	instance	Contrast.Test.ReleaseRoutes:TestCallbacksRepeat	ready
+test	AC-30	F1+test+class	instance	Contrast.Test.ReleaseRoutes:TestLateCallbacksRefused	ready
+test	AC-30	F1+test+class	instance	Contrast.Test.ReleaseRoutes:TestPackingStartedAtOnEveryRelease	ready
+test	AC-30	F1+test+class	instance	Contrast.Test.ReleaseRoutes:TestApprovalReplayFirst	ready
+test	AC-30	F1+test+class	instance	Contrast.Test.ReleaseRoutes:TestStartReplayFirst	ready
+test	AC-30	F1+test+class	instance	Contrast.Test.ReleaseRoutes:TestFailedCreateReadsFailed	ready
+test	AC-30	F1+test+class	instance	Contrast.Test.ReleaseRoutes:TestSendAgain	ready
+test	AC-30	F1+test+class	instance	Contrast.Test.ReleaseRoutes:TestSendRefusals	ready
+test	AC-30	F1+test+class	instance	Contrast.Test.ReleaseRoutes:TestReleaseTagFollowsPacking	ready
+test	AC-30	F1+test+class	instance	Contrast.Test.ReleaseRoutes:TestListTagFollowsPacking	ready
+id	AC-31	gate	2026-12-11
+test	AC-31	F2	route	tests/route/release.spec.ts "packing list"	released
+test	AC-31	F2	keep	the PDF
+test	AC-31	F2	route	tests/route/packing-print.spec.ts	released
+test	AC-31	F1+test+class	instance	Contrast.Test.ReleaseRoutes:TestLinesOfTwoKinds	ready
+test	AC-31	F1+test+class	instance	Contrast.Test.ReleaseRoutes:TestLinesOfOneKind	ready
+test	AC-31	F1+test+class	instance	Contrast.Test.ReleaseRoutes:TestLinesPutTogether	ready
+test	AC-31	F1+test+class	instance	Contrast.Test.ReleaseRoutes:TestLinesTakeOffShipped	ready
+id	AC-69	gate	2026-12-09
+test	AC-69	F3	pytest	python/tests/test_reference.py::test_after_release_of_due_now
+test	AC-69	F2	instance	Contrast.Test.Release:TestAfterDueNow	released
+id	AC-32	gate	parts
+part	AC-32.1	gate	2026-12-08
+test	AC-32.1	F1	instance	Contrast.Test.Shortage:TestFirstEpisode	ready
+part	AC-32.2	gate	2026-12-10
+test	AC-32.2	F1	instance	Contrast.Test.Shortage:TestPartsShortKpi	ready
+id	AC-33	gate	2026-12-08
+test	AC-33	F1	route	tests/route/decision.spec.ts "thin slice"	ready
+test	AC-33	F1+class	instance	Contrast.Test.Shortage:TestSteps	ready
+test	AC-33	F1+class	instance	Contrast.Test.Shortage:TestStepsSimulated	ready
+test	AC-33	F1+class	instance	Contrast.Test.Shortage:TestStepsTag	ready
+test	AC-33	F1+class	instance	Contrast.Test.Shortage:TestStepsRoutes	ready
+test	AC-33	F1+class	instance	Contrast.Test.Shortage:TestDecidedLine	ready
+test	AC-33	F1+class	instance	Contrast.Test.Shortage:TestTaskText	ready
+test	AC-33	F1+class	instance	Contrast.Test.Shortage:TestHumidityOperation	ready
+test	AC-33	F1+class	instance	Contrast.Test.Shortage:TestLateWorkNamesTask	ready
+test	AC-33	F1+test+slice+class	instance	Contrast.Test.DecisionHandoffs:TestSecondRunFindsWorkDone	ready
+test	AC-33	F1+test+slice+class	instance	Contrast.Test.DecisionHandoffs:TestInfoLineReachesEventLog	ready
+test	AC-33	F1+test+slice+class	instance	Contrast.Test.DecisionHandoffs:TestFlagClearedAfterDecision	ready
+test	AC-33	F1+test+slice+class	instance	Contrast.Test.DecisionHandoffs:TestLateAnalysisFails	ready
+test	AC-33	F1+test+slice+class	instance	Contrast.Test.DecisionHandoffs:TestFailedHandoffFailsIssue	ready
+test	AC-33	F1+test+slice+class	instance	Contrast.Test.DecisionHandoffs:TestDecisionAnswerLost	ready
+test	AC-33	F1+test+slice+class	instance	Contrast.Test.DecisionHandoffs:TestRaiseAnswerLost	ready
+test	AC-33	F1+test+slice+class	instance	Contrast.Test.DecisionHandoffs:TestProduct500	ready
+test	AC-33	F1+test+slice+class	instance	Contrast.Test.DecisionHandoffs:TestClearingSyncWaits	ready
+test	AC-33	F1+test+slice+class	instance	Contrast.Test.DecisionHandoffs:TestForcedCheck	ready
+test	AC-33	F1+test+slice+class	instance	Contrast.Test.DecisionHandoffs:TestNotPostedNoForce	ready
+test	AC-33	F1+test+slice+class	instance	Contrast.Test.DecisionHandoffs:TestKpiCheckAnswers	ready
+test	AC-33	F1+test+slice+class	instance	Contrast.Test.DecisionHandoffs:TestSkippedRebuildNoForce	ready
+test	AC-33	F1+test+slice+class	instance	Contrast.Test.DecisionHandoffs:TestNotYetBounded	ready
+test	AC-33	F1+test+slice+class	instance	Contrast.Test.DecisionHandoffs:TestAskRefused	ready
+test	AC-33	F1+test+slice+class	instance	Contrast.Test.DecisionHandoffs:TestKpiIssueClosed	ready
+test	AC-33	F1+test+slice+class	instance	Contrast.Test.DecisionHandoffs:TestNoActionsDecisionTask	ready
+test	AC-33	F1+test+slice+class	instance	Contrast.Test.DecisionHandoffs:TestWorklistAnswerFails	ready
+test	AC-33	F1+test+slice+class	instance	Contrast.Test.DecisionHandoffs:TestKeptAnswer	ready
+test	AC-33	F1+test+slice+class	instance	Contrast.Test.DecisionHandoffs:TestKeptChoice	ready
+test	AC-33	F1+test+slice+class	instance	Contrast.Test.DecisionHandoffs:TestPageAddress	ready
+test	AC-33	F1+test+slice+class	instance	Contrast.Test.DecisionHandoffs:TestDuplicateAnalysis	ready
+test	AC-33	F1+test+slice+class	instance	Contrast.Test.DecisionHandoffs:TestRebuildSkipped	ready
+test	AC-33	F1+test+slice+class	instance	Contrast.Test.DecisionHandoffs:TestBusyLock	ready
+test	AC-33	F1+test+slice+class	instance	Contrast.Test.DecisionHandoffs:TestLeftRaiseMarksRemoved	ready
+test	AC-33	F1+test+slice+class	instance	Contrast.Test.DecisionHandoffs:TestDecisionDeadlineFailsIssue	ready
+test	AC-33	F1+test+slice+class	instance	Contrast.Test.DecisionHandoffs:TestDecisionDeadlineSparesConfirmedChoice	ready
+test	AC-33	F1+test+slice+class	instance	Contrast.Test.DecisionHandoffs:TestLateConfirmationRecordsChoice	ready
+test	AC-33	F1+test+class	instance	Contrast.Test.DecisionGuards:TestSweepUnderLock	ready
+test	AC-33	F1	keep	screenshot of the one screen	a-33-decided.png
+test	AC-33	F1	keep	log line with the correlation id	a-33-decide-log-line.txt
+test	AC-33	F1	route	tests/route/one-screen.spec.ts	ready
+id	AC-34	gate	2026-12-10
+test	AC-34	F1	instance	Contrast.Test.Loop:TestKpiRoute	ready
+test	AC-34	F1+class	instance	Contrast.Test.Kpi:TestForceCounts	ready
+test	AC-34	F1+class	instance	Contrast.Test.Kpi:TestForceRealCube	ready
+test	AC-34	F1+class	instance	Contrast.Test.Kpi:TestMessage	ready
+id	AC-35	regression	2026-12-08
+test	AC-35	F1+slice~2026-12-10~F1	instance	Contrast.Test.Loop:TestAnalysis	ready
+test	AC-35	F1+class	instance	Contrast.Test.ProductCalls:TestFindOpenTask	ready
+test	AC-35	F1+class	instance	Contrast.Test.ProductCalls:TestFindByExactSubject	ready
+test	AC-35	F1+class	instance	Contrast.Test.ProductCalls:TestSubjectAndKey	ready
+test	AC-35	F1+class	instance	Contrast.Test.ProductCalls:TestFindByKeyInSubject	ready
+test	AC-35	F1+class	instance	Contrast.Test.ProductCalls:TestFindInspectionTask	ready
+test	AC-35	F1+class	instance	Contrast.Test.ProductCalls:TestFindAnyStateAndAction	ready
+test	AC-35	F1+class	instance	Contrast.Test.ProductCalls:TestBeginPackingSeesAnsweredTask	ready
+test	AC-35	F1+class	instance	Contrast.Test.ProductCalls:TestTaskCreatedRecordsDecisionTask	ready
+test	AC-35	F1+class	instance	Contrast.Test.ProductCalls:TestComplete	ready
+test	AC-35	F1+class	instance	Contrast.Test.ProductCalls:TestAwaited	ready
+test	AC-35	F1+class	instance	Contrast.Test.ProductCalls:TestCancel	ready
+test	AC-35	F1+class	instance	Contrast.Test.ProductCalls:TestEndTask	ready
+test	AC-35	F1+class	instance	Contrast.Test.ProductCalls:TestIssueCalls	ready
+test	AC-35	F1+class	instance	Contrast.Test.ProductCalls:TestOpenForKpi	ready
+test	AC-35	F1+class	instance	Contrast.Test.ProductCalls:TestSearchProduct	ready
+test	AC-35	F1+class	instance	Contrast.Test.ProductCalls:TestSearchLocation	ready
+test	AC-35	F1+class	instance	Contrast.Test.ProductCalls:TestSearchDropsOtherRecords	ready
+test	AC-35	F1+class	instance	Contrast.Test.ProductCalls:TestSearchNoAnswer	ready
+test	AC-35	F1+class	instance	Contrast.Test.ProductCalls:TestSearchUnknownType	ready
+test	AC-35	F1+slice+fresh	instance	Contrast.Test.ProductCalls:TestIssueReachesWorkflow	ready
+test	AC-35	F1+class	instance	Contrast.Test.ProductCalls:TestAnalysisStops	ready
+test	AC-35	F1+class	instance	Contrast.Test.ProductCalls:TestAnalysisDecisions	ready
+test	AC-35	F1+class	instance	Contrast.Test.ProductCalls:TestStartWhileRunning	ready
+id	AC-36	gate	2026-12-09
+test	AC-36	F1+test+fresh	instance	Contrast.Test.Loop:TestDecisionGuards	ready
+test	AC-36	F1+test+fresh	instance	Contrast.Test.Loop:TestDecideWhileDeciding	ready
+test	AC-36	F1+test+fresh	instance	Contrast.Test.Loop:TestDecideSuperseded	ready
+test	AC-36	F1+test+fresh	instance	Contrast.Test.Loop:TestDecideWhileRaising	ready
+test	AC-36	F1+test+fresh	instance	Contrast.Test.Loop:TestDecideOptionNotLegal	ready
+test	AC-36	F1+test+slice+fresh	instance	Contrast.Test.Analysis:TestWorklistChoiceFails	ready
+test	AC-36	F1+test+slice+class	instance	Contrast.Test.Analysis:TestStatusCallFails	ready
+test	AC-36	F1+test+slice+fresh	instance	Contrast.Test.Analysis:TestDecisionSettledByRead	ready
+test	AC-36	F1+test+fresh	instance	Contrast.Test.DecisionWait:TestAskDockInSeconds	ready
+test	AC-36	F1+test+class	instance	Contrast.Test.DecisionWait:TestInWindowNotStarted	ready
+test	AC-36	F1+test+class	instance	Contrast.Test.DecisionWait:TestMissingStepAsBefore	ready
+test	AC-36	F1+test+class	instance	Contrast.Test.DecisionWait:TestStepOncePerIssue	ready
+test	AC-36	F1+test+class	instance	Contrast.Test.DecisionWait:TestStepNotUnderLock	ready
+test	AC-36	F1+test+class	instance	Contrast.Test.DecisionWait:TestStepFailsAsBefore	ready
+test	AC-36	F1+test+class	instance	Contrast.Test.DecisionWait:TestRaiseInSeconds	ready
+test	AC-36	F1+test+class	instance	Contrast.Test.DecisionWait:TestRaiseInWindow	ready
+test	AC-36	F1+test+class	instance	Contrast.Test.DecisionWait:TestRaiseMissingStep	ready
+test	AC-36	F1+test+class	instance	Contrast.Test.DecisionWait:TestRaiseStepOnce	ready
+id	AC-37	regression	2026-12-10
+test	AC-37	F1+test+fresh	instance	Contrast.Test.Loop:TestSupersede	ready
+test	AC-37	F1+test+fresh	instance	Contrast.Test.Loop:TestReReview	ready
+test	AC-37	F1+test+debug	route	tests/route/supersede.spec.ts "awaiting decision"	ready
+test	AC-37	F1+test+debug	step	Contrast.Checks.Steps:MovePlanningDateOnSignal	alongside
+test	AC-37	F1+test+debug	route	tests/route/supersede.spec.ts "evidence changed, then refresh"	ready
+test	AC-37	F1+test+slice+class	instance	Contrast.Test.DecisionTaskCancel:TestSuperseded	ready
+test	AC-37	F1+test+slice+class	instance	Contrast.Test.DecisionTaskCancel:TestResolved	ready
+test	AC-37	F1+test+slice+class	instance	Contrast.Test.DecisionTaskCancel:TestProductIssue	ready
+test	AC-37	F1+test+slice+class	instance	Contrast.Test.DecisionTaskCancel:TestNoUid	ready
+test	AC-37	F1+test+slice+class	instance	Contrast.Test.DecisionTaskCancel:TestInProgressNotYet	ready
+test	AC-37	F1+test+slice+class	instance	Contrast.Test.DecisionTaskCancel:TestRunningAnalysisNotYet	ready
+test	AC-37	F1+test+slice+class	instance	Contrast.Test.DecisionTaskCancel:TestOther500Counted	ready
+test	AC-37	F1+test+slice+class	instance	Contrast.Test.DecisionTaskCancel:TestNotYetBounded	ready
+test	AC-37	F1+test+slice+class	instance	Contrast.Test.DecisionTaskCancel:TestClosedTaskOpen	ready
+test	AC-37	F1+test+slice+class	instance	Contrast.Test.DecisionTaskCancel:TestExactSubject	ready
+test	AC-37	F1+test+slice+class	instance	Contrast.Test.DecisionTaskCancel:TestInspectionTask	ready
+test	AC-37	F1	keep	screenshot	a-37-evidence-changed.png
+id	AC-38	regression	2026-12-10
+test	AC-38	F1+test	instance	Contrast.Test.Loop:TestResolve	ready
+id	AC-39	regression	2026-12-11
+test	AC-39	F5+class	instance	Contrast.Test.Workspace:TestQuotaSentences	ready
+test	AC-39	F5+class	instance	Contrast.Test.Workspace:TestQuota	ready
+test	AC-39	F5+class	instance	Contrast.Test.Workspace:TestQuotaAtOnce	ready
+test	AC-39	F5+class	instance	Contrast.Test.Workspace:TestQuotaRollback	ready
+test	AC-39	F5+class	instance	Contrast.Test.Workspace:TestQuotaMidnight	ready
+test	AC-39	F5+class	instance	Contrast.Test.Workspace:TestQuotaLocks	ready
+test	AC-39	F5+class	instance	Contrast.Test.Workspace:TestVisitorIssue	ready
+test	AC-39	F5+class	instance	Contrast.Test.Workspace:TestVisitorWorkspaceExpired	ready
+test	AC-39	F5+class	instance	Contrast.Test.Workspace:TestResetQuota	ready
+test	AC-39	F5+class	instance	Contrast.Test.Workspace:TestRetryQuota	ready
+test	AC-39	F5+class	instance	Contrast.Test.Workspace:TestRetryAnalysesQuota	ready
+test	AC-39	F5+class	instance	Contrast.Test.Workspace:TestRetrySimulated	ready
+test	AC-39	F5+class	instance	Contrast.Test.Workspace:TestRetryReplaceAtLimit	ready
+test	AC-39	F5+class	instance	Contrast.Test.Workspace:TestRetryAnalyseAtLimit	ready
+test	AC-39	F5+class	instance	Contrast.Test.Workspace:TestCancelAtLimit	ready
+test	AC-39	F5+class	instance	Contrast.Test.Workspace:TestApprovalQuota	ready
+test	AC-39	F5+class	instance	Contrast.Test.Workspace:TestRateLimit	ready
+test	AC-39	F5+class	instance	Contrast.Test.Workspace:TestVisitorAtOnce	ready
+test	AC-39	F5+class	instance	Contrast.Test.DecisionGuards:TestEventsQuota	ready
+test	AC-39	F5+class	instance	Contrast.Test.VisitorIssues:TestVisitorFlow	ready
+test	AC-39	F5+class	instance	Contrast.Test.VisitorIssues:TestVisitorLimits	ready
+test	AC-39	F5+class	instance	Contrast.Test.VisitorIssues:TestSimulatedIssue	ready
+test	AC-39	F1+class	instance	Contrast.Test.Workspace:TestResetTimesOverTwenty	ready
+test	AC-39	F5+class	instance	Contrast.Test.SideBySide:TestAddressShare	ready
+id	AC-72	regression	parts
+part	AC-72.1	regression	2026-12-10
+test	AC-72.1	F1+test+fresh	instance	Contrast.Test.Loop:TestRoutePerIssue	ready
+test	AC-72.1	F1+test+class	instance	Contrast.Test.KpiLinking:TestLinkKpiIssue	ready
+test	AC-72.1	F1+test+class	instance	Contrast.Test.KpiLinking:TestLateDuplicate	ready
+test	AC-72.1	F1+test+class	instance	Contrast.Test.KpiLinking:TestSecondDeliveryDone	ready
+test	AC-72.1	F1+test+class	instance	Contrast.Test.KpiLinking:TestReplacedAttemptCallback	ready
+test	AC-72.1	F1+test+class	instance	Contrast.Test.KpiLinking:TestRaiseLeftBehind	ready
+test	AC-72.1	F1+test+class	instance	Contrast.Test.KpiLinking:TestPageChoiceNotFailed	ready
+test	AC-72.1	F1+test+class	instance	Contrast.Test.KpiLinking:TestLateScanSkipsEndedGeneration	ready
+test	AC-72.1	F1+test+class	instance	Contrast.Test.KpiLinking:TestAnsweredTaskId	ready
+test	AC-72.1	F1+test+class	instance	Contrast.Test.KpiLinking:TestNotOursStop	ready
+test	AC-72.1	F1+test+class	instance	Contrast.Test.KpiLinking:TestNotLinkableStop	ready
+test	AC-72.1	F1+test+class	instance	Contrast.Test.KpiLinking:TestLateLink	ready
+test	AC-72.1	F1+test+class	instance	Contrast.Test.KpiLinking:TestApiRouteUnchanged	ready
+test	AC-72.1	F1+test+class	instance	Contrast.Test.KpiLinking:TestProductClosedI10	ready
+test	AC-72.1	F1+test+class	instance	Contrast.Test.KpiLinking:TestProductClosedI10a	ready
+test	AC-72.1	F1+test+class	instance	Contrast.Test.KpiLinking:TestCancelResult	ready
+test	AC-72.1	F1+test+class	instance	Contrast.Test.KpiLinking:TestReadModelFields	ready
+test	AC-72.1	F1+test+class	instance	Contrast.Test.KpiLinking:TestLinkThroughProcess	ready
+part	AC-72.2	regression	2026-12-11
+test	AC-72.2	F1+test+fresh	instance	Contrast.Test.Loop:TestForgetKpiIssues	ready
+test	AC-72.2	F1	instance	Contrast.Test.Operator:TestDeleteUnknownIssue	ready
+id	AC-40	gate	2026-12-10
+test	AC-40	F1	instance	Contrast.Test.Tasks:TestSupplierOnTime	ready
+test	AC-40	F1+class	instance	Contrast.Test.Kpi:TestOnTime	ready
+test	AC-40	F1+class	instance	Contrast.Test.Kpi:TestFiles	ready
+test	AC-40	F1+class	instance	Contrast.Test.Kpi:TestSame	ready
+test	AC-40	F1+class	instance	Contrast.Test.Kpi:TestExpected	ready
+test	AC-40	F1+class	instance	Contrast.Test.Kpi:TestSumMeasure	ready
+test	AC-40	F1+class	instance	Contrast.Test.Kpi:TestIssueKpiNames	ready
+test	AC-40	F1	keep	screenshot
+id	AC-41	gate	2026-12-09
+test	AC-41	F1	instance	Contrast.Test.Tasks:TestNextLot	ready
+test	AC-41	F1	instance	Contrast.Test.Tasks:TestNextLotFromEngine	ready
+test	AC-41	F1	instance	Contrast.Test.Board:TestNextLotRoute	ready
+test	AC-41	F1	instance	Contrast.Test.Board:TestNextLotRefusals	ready
+test	AC-41	F1	instance	Contrast.Test.Board:TestPartNextLotRoute	ready
+test	AC-41	F2	instance	Contrast.Test.Tasks:TestNextLotAfterRelease	released
+test	AC-41	F1+test	instance	Contrast.Test.Board:TestNextLotContextMoves	ready
+test	AC-41	F3	pytest	python/tests/test_lots.py
+id	AC-42	gate	2026-12-10
+test	AC-42	F3	pytest	scripts/data/test_humidity.py
+test	AC-42	F1+test	instance	Contrast.Test.Tasks:TestHumidity	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.Weather:TestFixtureReplay	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.Weather:TestReplayOverHttp	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.Weather:TestReplayDown	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.Weather:TestNoRecordingKept	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.Weather:TestReplayStalls	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.Weather:TestReplayAnswersWrongly	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.Weather:TestStepWeatherStops	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.Weather:TestPassDue	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.Weather:TestRecordingChecksum	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.Weather:TestReplayBadValues	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.Weather:TestRunRefused	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.Weather:TestStatusFixture	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.Weather:TestStatusLiveFresh	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.Weather:TestStatusLiveStale	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.Weather:TestStatusLiveFails	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.Weather:TestEpisodeEnds	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.Weather:TestEpisodeGap	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.Weather:TestSettingChanged	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.Weather:TestLiveGuards	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.Weather:TestRefusal	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.Weather:TestRefusedConnections	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.Weather:TestStatusShapes	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.Weather:TestOff	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.Weather:TestPassLock	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.Weather:TestIdleWhileTriggersOff	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.Weather:TestLiveRequest	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.Weather:TestPlainRequest	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.Weather:TestReplaySetting	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.Weather:TestFigure	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.Weather:TestFigureAfterPass	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.Weather:TestMatch	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.Weather:TestAtStartUnchanged	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.Weather:TestAtStartSwitched	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.HumidityHandoffs:TestRaise	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.HumidityHandoffs:TestRouteAfterKpiIssue	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.HumidityHandoffs:TestAnalysisAskedOnce	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.HumidityHandoffs:TestAskRefused	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.HumidityHandoffs:TestQueuedBehindOpen	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.HumidityHandoffs:TestBusy	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.HumidityHandoffs:TestRaisedByReset	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.HumidityHandoffs:TestIssueRaiseTwice	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.HumidityHandoffs:TestFlagSyncTwice	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.HumidityHandoffs:TestFlagCleared	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.HumidityHandoffs:TestNotYet	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.HumidityHandoffs:TestQueueRebuild	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.HumidityHandoffs:TestRebuildSkipped	ready
+test	AC-42	F1+test+class	instance	Contrast.Test.HumidityHandoffs:TestToIssueApi	ready
+test	AC-42	F1	keep	screenshot of the panel
+id	AC-43	gate	2026-12-10
+test	AC-43	F1	instance	Contrast.Test.Tasks:TestDashboard	ready
+test	AC-43	F1	instance	Contrast.Test.Tasks:TestStartBuiltCubes	ready
+test	AC-43	F1	instance	Contrast.Test.Tasks:TestStartPostedKpis	ready
+test	AC-43	F1	instance	Contrast.Test.Tasks:TestStartForcedCheck	ready
+test	AC-43	F1	instance	Contrast.Test.Tasks:TestSecondStartPostsNothing	ready
+test	AC-43	F1	instance	Contrast.Test.Board:TestStockLots	ready
+test	AC-43	F1	instance	Contrast.Test.Board:TestStockLotsStoredBefore	ready
+test	AC-43	F1	route	tests/route/board.spec.ts "strip"	ready
+test	AC-43	F1	keep	screenshot of the BI dashboard
+test	AC-43	F2	instance	Contrast.Test.Tasks:TestDashboard	released
+test	AC-43	F1+class	instance	Contrast.Test.Dashboard:TestCubes	ready
+test	AC-43	F1+class	instance	Contrast.Test.Dashboard:TestStartDay	ready
+test	AC-43	F1+class	instance	Contrast.Test.Dashboard:TestAsOf	ready
+test	AC-43	F1+class	instance	Contrast.Test.Dashboard:TestPivots	ready
+test	AC-43	F1+class	instance	Contrast.Test.Dashboard:TestReady	ready
+test	AC-43	F1+class	instance	Contrast.Test.Dashboard:TestReadyFails	ready
+test	AC-43	F1+class	instance	Contrast.Test.Dashboard:TestKpiCount	ready
+test	AC-43	F1+class	instance	Contrast.Test.Dashboard:TestDeliveredCount	ready
+test	AC-43	F1+class	instance	Contrast.Test.Dashboard:TestFollowSource	ready
+test	AC-43	F1+class	instance	Contrast.Test.Dashboard:TestVerifyFollowsSource	ready
+test	AC-43	F1+class	instance	Contrast.Test.Dashboard:TestOneHeadPerPivot	ready
+test	AC-43	F1+class	instance	Contrast.Test.Dashboard:TestPlainWords	ready
+test	AC-43	F1+class	instance	Contrast.Test.Dashboard:TestChart	ready
+id	AC-70	gate	2026-12-10
+test	AC-70	F1	instance	Contrast.Test.Tasks:TestHumidityDecide	ready
+test	AC-70	F5	route	tests/route/humidity.spec.ts "read only on the demo"	ready
+test	AC-70	F1+fresh	route	tests/route/humidity.spec.ts "inspect"	ready
+test	AC-70	F1+fresh	instance	Contrast.Test.Tasks:TestHumidityWorklist	ready
+test	AC-70	F1+test+fresh	instance	Contrast.Test.DecisionWait:TestHumidityInSeconds	ready
+test	AC-70	F1+test+share	instance	Contrast.Test.HumidityLoop:TestInspect	ready
+test	AC-70	F1+test+share	instance	Contrast.Test.HumidityLoop:TestDismiss	ready
+test	AC-70	F1+test+share	instance	Contrast.Test.HumidityLoop:TestWorklistRefused	ready
+test	AC-70	F1+test+share	instance	Contrast.Test.HumidityLoop:TestWorklistApprove	ready
+test	AC-70	F1+test+share	instance	Contrast.Test.HumidityLoop:TestTaskText	ready
+test	AC-70	F1+test+share	instance	Contrast.Test.HumidityLoop:TestPageAddress	ready
+test	AC-70	F1+test+share	instance	Contrast.Test.HumidityLoop:TestStatusCallFails	ready
+test	AC-70	F1+test+share	instance	Contrast.Test.HumidityLoop:TestChoiceKept	ready
+test	AC-70	F1+test+share	instance	Contrast.Test.HumidityLoop:TestDuplicateAnalysis	ready
+test	AC-70	F1+test+share	instance	Contrast.Test.HumidityLoop:TestBeginKpi	ready
+test	AC-70	F1+test+share	instance	Contrast.Test.HumidityLoop:TestTaskCreatedWaitsForTask	ready
+test	AC-70	F1+test+share	instance	Contrast.Test.HumidityLoop:TestRaiseStep	ready
+test	AC-70	F1+test+share	instance	Contrast.Test.HumidityLoop:TestRaiseRecordsOwnIssue	ready
+test	AC-70	F1+test+share	instance	Contrast.Test.HumidityLoop:TestLateCallbackOnce	ready
+test	AC-70	F1+test+share	instance	Contrast.Test.HumidityLoop:TestChoiceRefused	ready
+test	AC-70	F1+test+share	instance	Contrast.Test.HumidityLoop:TestFailurePoints	ready
+test	AC-70	F1+test+share	instance	Contrast.Test.HumidityLoop:TestLateKpiLink	ready
+test	AC-70	F1+test+share	instance	Contrast.Test.HumidityLoop:TestReopen	ready
+test	AC-70	F1+test+share	instance	Contrast.Test.HumidityLoop:TestAnalyseAgainKpi	ready
+test	AC-70	F1+test+share	instance	Contrast.Test.HumidityLoop:TestSecondStart	ready
+test	AC-70	F1+test+share	instance	Contrast.Test.HumidityLoop:TestSecondStartPast	ready
+test	AC-70	F1+test+share	instance	Contrast.Test.HumidityLoop:TestReopenOnProduct	ready
+test	AC-70	F1+test+share	instance	Contrast.Test.HumidityLoop:TestCleanUp	ready
+test	AC-70	F1+test+share	instance	Contrast.Test.WeatherRoutes:TestStatusOnF1	ready
+test	AC-70	F1+test+share	instance	Contrast.Test.WeatherRoutes:TestStatusSourceInUse	ready
+test	AC-70	F1+test+share	instance	Contrast.Test.WeatherRoutes:TestDecideReadOnlyOnDemo	ready
+test	AC-70	F1+test+share	instance	Contrast.Test.WeatherRoutes:TestDecideRefusals	ready
+test	AC-70	F1+test+share	instance	Contrast.Test.WeatherRoutes:TestDecideRowChecks	ready
+test	AC-70	F1+test+share	instance	Contrast.Test.WeatherRoutes:TestDecideBusy	ready
+test	AC-70	F1+test+share	instance	Contrast.Test.WeatherRoutes:TestDecide	ready
+id	AC-73	gate	2026-12-10
+test	AC-73	F1	instance	Contrast.Test.Tasks:TestSuppliersLate	ready
+test	AC-73	F1	route	tests/route/board.spec.ts "suppliers"	ready
+test	AC-73	F1	keep	screenshot
+test	AC-73	F1	route	tests/route/phone-board.spec.ts "suppliers"	ready
+test	AC-73	F1	route	tests/route/phone-board.spec.ts "suppliers fit"	ready
+id	AC-44	gate	parts
+part	AC-44.1	gate	2026-12-10
+test	AC-44.1	F1	instance	Contrast.Test.AI:TestRulesMode	ready
+test	AC-44.1	F1+class	instance	Contrast.Test.Proposal:TestBaseShortage	ready
+test	AC-44.1	F1+class	instance	Contrast.Test.Proposal:TestFreesDueNowPick	ready
+test	AC-44.1	F1+class	instance	Contrast.Test.Proposal:TestQuantity	ready
+test	AC-44.1	F1+class	instance	Contrast.Test.Proposal:TestPastCommitted	ready
+test	AC-44.1	F1+class	instance	Contrast.Test.Proposal:TestCostNamed	ready
+test	AC-44.1	F1+class	instance	Contrast.Test.Proposal:TestPastExpected	ready
+test	AC-44.1	F1+class	instance	Contrast.Test.Proposal:TestNextPromised	ready
+test	AC-44.1	F1+class	instance	Contrast.Test.Proposal:TestEffectNotComputed	ready
+test	AC-44.1	F1+class	instance	Contrast.Test.Proposal:TestNoShipment	ready
+test	AC-44.1	F1+class	instance	Contrast.Test.Proposal:TestUnexplainedPick	ready
+test	AC-44.1	F1+class	instance	Contrast.Test.Proposal:TestOffered	ready
+test	AC-44.1	F1+class	instance	Contrast.Test.Proposal:TestLines	ready
+test	AC-44.1	F1+class	instance	Contrast.Test.Proposal:TestStored	ready
+test	AC-44.1	F1+class	instance	Contrast.Test.Proposal:TestEffectiveMode	ready
+test	AC-44.1	F1+class	instance	Contrast.Test.Proposal:TestAskOutside	ready
+test	AC-44.1	F1+class	instance	Contrast.Test.Proposal:TestFreesDueNow	ready
+test	AC-44.1	F1+class	instance	Contrast.Test.Proposal:TestPromptUnchanged	ready
+test	AC-44.1	F1+test+class	instance	Contrast.Test.AI:TestAdapterEntry	ready
+test	AC-44.1	F1+test+class	instance	Contrast.Test.AI:TestOnlyAdapterAddress	ready
+test	AC-44.1	F1+test+class	instance	Contrast.Test.AI:TestNotPriced	ready
+part	AC-44.2	gate	2026-12-10
+test	AC-44.2	F1-key	instance	Contrast.Test.AI:TestRulesMode	ready
+part	AC-44.3	gate	2026-12-10
+test	AC-44.3	F9-rules	instance	Contrast.Test.AI:TestRulesMode	ready
+id	AC-45	gate	2026-12-10
+test	AC-45	F9	instance	Contrast.Test.AI:TestLiveProposal	ready
+test	AC-45	F1+test+class	instance	Contrast.Test.AI:TestPrompt	ready
+test	AC-45	F1+test+class	instance	Contrast.Test.AI:TestCheck	ready
+test	AC-45	F1+test+class	instance	Contrast.Test.AI:TestLinesEqualRendered	ready
+test	AC-45	F1+test+class	instance	Contrast.Test.AI:TestAnthropicRequest	ready
+test	AC-45	F1+class	instance	Contrast.Test.Proposal:TestProposeModel	ready
+id	AC-46	regression	2026-12-10
+test	AC-46	F9	instance	Contrast.Test.AI:TestFallbacks	ready
+test	AC-46	F9	instance	Contrast.Test.Workspace:TestWorkspaceAiPreference	ready
+test	AC-46	F9-budget0	instance	Contrast.Test.AI:TestFallbacks	ready
+test	AC-46	F1+test+class	instance	Contrast.Test.AI:TestStubRefused	ready
+test	AC-46	F1+test+class	instance	Contrast.Test.AI:TestStubCases	ready
+test	AC-46	F1+test+class	instance	Contrast.Test.AI:TestBudget	ready
+test	AC-46	F1+test+class	instance	Contrast.Test.AI:TestAskNotSent	ready
+test	AC-46	F1+test+class	instance	Contrast.Test.AI:TestAnthropicAnswer	ready
+test	AC-46	F1+test+class	instance	Contrast.Test.AI:TestAnthropicReserve	ready
+test	AC-46	F1+test+class	instance	Contrast.Test.AI:TestAnthropicReplies	ready
+test	AC-46	F1+test+class	instance	Contrast.Test.AI:TestModeBothModes	ready
+test	AC-46	F1+test+class	instance	Contrast.Test.AI:TestFirstProviderBound	ready
+test	AC-46	F1+test+class	instance	Contrast.Test.AI:TestSettleBothCounts	ready
+test	AC-46	F1+test+class	instance	Contrast.Test.AI:TestReservedPairAndReason	ready
+test	AC-46	F1+test+class	instance	Contrast.Test.AI:TestAskOnce	ready
+test	AC-46	F1+test+class	instance	Contrast.Test.AI:TestTypedText	ready
+test	AC-46	F1+test+class	instance	Contrast.Test.AI:TestStubWait	ready
+id	AC-47	gate	2026-12-10
+test	AC-47	F5	instance	Contrast.Test.Visitors:TestIsolation	ready
+test	AC-47	F5	route	tests/route/visitors.spec.ts	ready
+test	AC-47	F5+class	instance	Contrast.Test.Workspace:TestDemoCreate	ready
+test	AC-47	F5+class	instance	Contrast.Test.Workspace:TestDemoResolve	ready
+test	AC-47	F5+fresh	instance	Contrast.Test.TaskRoutes:TestVisitors	ready
+id	AC-48	gate	2026-12-10
+test	AC-48	F1+test+class	instance	Contrast.Test.Workspace:TestReset	ready
+test	AC-48	F1+test+class	instance	Contrast.Test.Workspace:TestReplayCarriedGeneration	ready
+test	AC-48	F1+test+class	instance	Contrast.Test.Workspace:TestResetCleanupEnds	ready
+test	AC-48	F1+test+class	instance	Contrast.Test.Workspace:TestUndoProductSide	ready
+test	AC-48	F1+test+class	instance	Contrast.Test.Workspace:TestResetTwiceUndoes	ready
+test	AC-48	F1+test+class	instance	Contrast.Test.Workspace:TestResetClosedLocally	ready
+test	AC-48	F1+test+class	instance	Contrast.Test.Workspace:TestResetThriceUndoes	ready
+test	AC-48	F1+test+class	instance	Contrast.Test.Workspace:TestResetDuringUndo	ready
+test	AC-48	F1+test+class	instance	Contrast.Test.Workspace:TestResetRunningCancelFails	ready
+test	AC-48	F1+fresh	instance	Contrast.Test.Workspace:TestResetReplay	ready
+test	AC-48	F1+test+fresh	instance	Contrast.Test.SideBySide:TestReadWhileReset	ready
+test	AC-48	F1+fresh	route	tests/route/two-tabs.spec.ts	ready
+id	AC-49	regression	2026-12-10
+test	AC-49	F1+test	instance	Contrast.Test.Shortage:TestLateWorkNamesTask	ready
+test	AC-49	F1+test+class	instance	Contrast.Test.Worker:TestLateWork	ready
+id	AC-50	regression	2026-12-10
+test	AC-50	F5-max3	instance	Contrast.Test.Visitors:TestExpiry	ready
+test	AC-50	F5+class	instance	Contrast.Test.Workspace:TestVisitorExpiredBeforeCreate	ready
+test	AC-50	F5+class	instance	Contrast.Test.Workspace:TestExpireOlderLeftovers	ready
+test	AC-50	F5+class	instance	Contrast.Test.Workspace:TestTrimKeepsOpen	ready
+test	AC-50	F5+class	instance	Contrast.Test.Workspace:TestExpireCurrentGeneration	ready
+test	AC-50	F1+test+fresh	instance	Contrast.Test.Housekeeping:TestHousekeepingQuiet	ready
+test	AC-50	F5+class	instance	Contrast.Test.Housekeeping:TestHousekeepingGate	ready
+test	AC-50	F5+class	instance	Contrast.Test.Housekeeping:TestHousekeepingBusy	ready
+test	AC-50	F5+class	instance	Contrast.Test.Housekeeping:TestHousekeepingExpiry	ready
+test	AC-50	F5+class	instance	Contrast.Test.Housekeeping:TestHousekeepingLifetime	ready
+test	AC-50	F5+class	instance	Contrast.Test.Housekeeping:TestHousekeepingRefresh	ready
+test	AC-50	F5+class	instance	Contrast.Test.Housekeeping:TestHousekeepingCleanup	ready
+test	AC-50	F5+class	instance	Contrast.Test.Housekeeping:TestHousekeepingEffects	ready
+test	AC-50	F5+class	instance	Contrast.Test.Housekeeping:TestHousekeepingGenerations	ready
+test	AC-50	F5+class	instance	Contrast.Test.Housekeeping:TestHousekeepingPlans	ready
+test	AC-50	F5+class	instance	Contrast.Test.Housekeeping:TestHousekeepingPreviews	ready
+test	AC-50	F5+class	instance	Contrast.Test.Housekeeping:TestHousekeepingShared	ready
+test	AC-50	F5+class	instance	Contrast.Test.Housekeeping:TestHousekeepingVisit	ready
+test	AC-50	F5+class	instance	Contrast.Test.Housekeeping:TestHousekeepingFailedOnce	ready
+test	AC-50	F1+test+fresh	instance	Contrast.Test.Loop:TestVisitorExpires	ready
+id	AC-51	after	2026-12-17
+test	AC-51	F6	instance	Contrast.Test.Workspace:TestMonday	ready
+test	AC-51	F4b	pytest	python/tests/test_reference.py::test_monday_with_receipt
+test	AC-51	F6	keep	screenshot
+id	AC-52	gate	2026-12-11
+test	AC-52	CI	ci	instance
+test	AC-52	F7	route	tests/route/judge-route.spec.ts	ready
+test	AC-52	F1+class	instance	Contrast.Test.Setup:TestStageLines	ready
+test	AC-52	F1+class	instance	Contrast.Test.Setup:TestSkippedLine	ready
+test	AC-52	F1+class	instance	Contrast.Test.Setup:TestWorkspaceSentence	ready
+test	AC-52	F1+class	instance	Contrast.Test.Setup:TestLoadModeSentence	ready
+test	AC-52	F1+class	instance	Contrast.Test.Setup:TestFailureRemedies	ready
+test	AC-52	F1+class	instance	Contrast.Test.Setup:TestStepsRepeat	ready
+test	AC-52	F1+class	instance	Contrast.Test.Setup:TestRoleNotOurs	ready
+test	AC-52	F1+class	instance	Contrast.Test.Setup:TestPasswordsFile	ready
+test	AC-52	F1+class	instance	Contrast.Test.Setup:TestShortageStep	ready
+test	AC-52	F1+class	instance	Contrast.Test.Setup:TestServiceRoleCredential	ready
+test	AC-52	F1+class	instance	Contrast.Test.Setup:TestServiceRoleGrants	ready
+test	AC-52	F1+class	instance	Contrast.Test.Setup:TestViewerRoleGrants	ready
+test	AC-52	F1+class	instance	Contrast.Test.Setup:TestWebFiles	ready
+test	AC-52	F1+class	instance	Contrast.Test.Setup:TestDataRefusesRule	ready
+test	AC-52	F1+class	instance	Contrast.Test.Setup:TestFailingLines	ready
+test	AC-52	F1+class	instance	Contrast.Test.Setup:TestAttributesWait	ready
+test	AC-52	F1+class	instance	Contrast.Test.Setup:TestAttributesPostWait	ready
+test	AC-52	F1+class	instance	Contrast.Test.Setup:TestVerifyLines	ready
+test	AC-52	F1+class	instance	Contrast.Test.Setup:TestTaskLines	ready
+test	AC-52	F1+class	instance	Contrast.Test.Setup:TestMostOftenLate	ready
+test	AC-52	F1+class	instance	Contrast.Test.Client:TestConfiguration	ready
+test	AC-52	F1+class	instance	Contrast.Test.Client:TestRepeat	ready
+test	AC-52	F1+class	instance	Contrast.Test.Client:TestExistingKept	ready
+test	AC-52	F1+class	instance	Contrast.Test.Client:TestMadeWhenMissing	ready
+test	AC-52	F1+class	instance	Contrast.Test.Client:TestImageConfigurationsRefused	ready
+test	AC-52	F1+class	instance	Contrast.Test.Client:TestProductClientsHttps	ready
+test	AC-52	F1+class	instance	Contrast.Test.Client:TestKeptVerdict	ready
+test	AC-52	F1+class	instance	Contrast.Test.Client:TestKeptAtStart	ready
+test	AC-52	F1+class	instance	Contrast.Test.Client:TestHttpsFromApiRequest	ready
+test	AC-52	F1+class	instance	Contrast.Test.Client:TestInspectReadFails	ready
+id	AC-53	regression	parts
+part	AC-53.1	regression	2026-12-09
+test	AC-53.1	CI	ci	instance
+part	AC-53.2	regression	2026-12-11
+test	AC-53.2	CI	ci	readme
+id	AC-54	gate	parts
+part	AC-54.1	gate	2026-12-06
+test	AC-54.1	F7	instance	Contrast.Test.Setup:TestStages	stopped
+test	AC-54.1	F7	instance	Contrast.Test.Setup:TestReadiness	stopped
+test	AC-54.1	F7-died	instance	Contrast.Test.Setup:TestDiedLoad	stopped
+test	AC-54.1	F7-died	instance	Contrast.Test.Setup:TestReadiness	stopped
+test	AC-54.1	F1+class	instance	Contrast.Test.Health:TestBase	ready
+test	AC-54.1	F1+class	instance	Contrast.Test.Health:TestLive	ready
+test	AC-54.1	F1+class	instance	Contrast.Test.Health:TestReady	ready
+test	AC-54.1	F1+class	instance	Contrast.Test.Health:TestCheckRules	ready
+test	AC-54.1	F1+class	instance	Contrast.Test.Health:TestFailedStageLines	ready
+test	AC-54.1	F1+class	instance	Contrast.Test.Health:TestHandoffs	ready
+test	AC-54.1	F1+class	instance	Contrast.Test.Health:TestHandoffsSettledFailures	ready
+test	AC-54.1	F1+class	instance	Contrast.Test.Health:TestQueuedAgeFromSend	ready
+test	AC-54.1	F1+test+class	instance	Contrast.Test.Health:TestHandoffKinds	ready
+test	AC-54.1	F1+test+class	instance	Contrast.Test.Health:TestHandoffsWithoutHandler	ready
+test	AC-54.1	F1+test+class	instance	Contrast.Test.Health:TestReadyOvertaken	ready
+test	AC-54.1	F1+test+class	instance	Contrast.Test.Health:TestReadyOvertakenLockWait	ready
+test	AC-54.1	F1+class	instance	Contrast.Test.Health:TestModeRules	ready
+test	AC-54.1	F1+class	instance	Contrast.Test.Health:TestModeSwitchDefaults	ready
+test	AC-54.1	F1+class	instance	Contrast.Test.Health:TestModeOnInstance	ready
+test	AC-54.1	F1+class	instance	Contrast.Test.Health:TestResumePending	ready
+test	AC-54.1	F1+class	instance	Contrast.Test.Health:TestPendingAnswer	ready
+test	AC-54.1	F1+class	instance	Contrast.Test.Health:TestWaitWithoutAll	ready
+test	AC-54.1	F1+class	instance	Contrast.Test.Health:TestWaitLines	ready
+test	AC-54.1	F1+class	instance	Contrast.Test.Health:TestWaitRunsAtStartAgain	ready
+test	AC-54.1	F1+share	instance	Contrast.Test.BuiltFrom:TestRecorded	ready
+test	AC-54.1	F1+share	instance	Contrast.Test.BuiltFrom:TestNotRecorded	ready
+test	AC-54.1	F1+share	instance	Contrast.Test.BuiltFrom:TestRefused	ready
+test	AC-54.1	F1+share	instance	Contrast.Test.BuiltFrom:TestImageFile	ready
+test	AC-54.1	F1+share	instance	Contrast.Test.BuiltFrom:TestAnswers	ready
+test	AC-54.1	F1+share	route	tests/route/built-from.spec.ts	ready
+test	AC-54.1	F0-bare+class	instance	Contrast.Test.Health:TestImportReport	stage:data
+test	AC-54.1	F1+class	instance	Contrast.Test.Health:TestImportReportCached	ready
+test	AC-54.1	F1+fresh	instance	Contrast.Test.Health:TestPlanDrift	stopped
+test	AC-54.1	F1+class	instance	Contrast.Test.Setup:TestRefusalFits	ready
+test	AC-54.1	F1+class	instance	Contrast.Test.Setup:TestReadyLock	ready
+# In demo mode the readiness answer leaves out what describes the host.
+test	AC-54.1	F5+class	instance	Contrast.Test.Health:TestDemoAnswer	ready
+part	AC-54.2	gate	2026-12-07
+test	AC-54.2	F7	instance	Contrast.Test.Setup:TestWorkspaceStage	stopped
+test	AC-54.2	F7	instance	Contrast.Test.Setup:TestReadiness	stopped
+test	AC-54.2	F0-bare+class	instance	Contrast.Test.StageWorkspace:TestRunCreatesOnce	stage:data
+test	AC-54.2	F0-bare+class	instance	Contrast.Test.StageWorkspace:TestTwoRunsAtOnce	stage:data
+test	AC-54.2	F0-bare+class	instance	Contrast.Test.StageWorkspace:TestFailedPlanLeavesNoRow	stage:data
+test	AC-54.2	F0-bare+class	instance	Contrast.Test.StageWorkspace:TestFigureDiffers	stage:data
+test	AC-54.2	F0-bare+class	instance	Contrast.Test.StageWorkspace:TestLateFigureDiffers	stage:data
+test	AC-54.2	F0-bare+class	instance	Contrast.Test.StageWorkspace:TestCheckOnlyAtDefaults	stage:data
+test	AC-54.2	F0-bare+class	instance	Contrast.Test.StageWorkspace:TestReservedLotTurnsMirrorOff	stage:data
+test	AC-54.2	F0-bare+class	instance	Contrast.Test.StageWorkspace:TestReadyAndVerifyFail	stage:data
+test	AC-54.2	F0-bare+class	instance	Contrast.Test.StageWorkspace:TestCreateRefuses	stage:data
+test	AC-54.2	F0-bare+class	instance	Contrast.Test.StageWorkspace:TestMondayNotBuilt	stage:data
+test	AC-54.2	F1+class	instance	Contrast.Test.StageWorkspace:TestBadRuleSettings	ready
+test	AC-54.2	F1+class	instance	Contrast.Test.StageWorkspace:TestMirrorOffWritesNoRow	ready
+part	AC-54.3	gate	2026-12-08
+test	AC-54.3	plain-failat	instance	Contrast.Test.Setup:TestStoppedStart	stopped
+test	AC-54.3	CI	ci	resume
+test	AC-54.3	F7-monday	instance	Contrast.Test.Setup:TestScenarioWithoutFriday	stopped
+id	AC-68	gate	2026-12-10
+test	AC-68	F7	instance	Contrast.Test.Setup:TestProductLoop	stopped
+test	AC-68	F7	instance	Contrast.Test.Setup:TestReadiness	stopped
+test	AC-68	F7	instance	Contrast.Test.Setup:TestPackingSender	stopped
+test	AC-68	F7+class	instance	Contrast.Test.Setup:TestProductLoopSteps	stopped
+test	AC-68	F7+class	instance	Contrast.Test.Setup:TestProductLoopRun	stopped
+test	AC-68	F7+class	instance	Contrast.Test.Setup:TestProductLoopVerify	stopped
+test	AC-68	F7+class	instance	Contrast.Test.Setup:TestProductLoopReady	stopped
+test	AC-68	F7+class	instance	Contrast.Test.Setup:TestProductLoopBi	stopped
+test	AC-68	F7+class	instance	Contrast.Test.Setup:TestKpiStepNamesItem	stopped
+test	AC-68	F7+class	instance	Contrast.Test.Setup:TestProductLoopVerifyBi	stopped
+test	AC-68	F7+class	instance	Contrast.Test.Setup:TestDashboardWait	stopped
+test	AC-68	F7+class	instance	Contrast.Test.Setup:TestHumidityRow	stopped
+test	AC-68	F7+class	instance	Contrast.Test.Setup:TestReadyQueuesRebuild	stopped
+test	AC-68	F7+class	instance	Contrast.Test.Setup:TestVerifyWeather	stopped
+test	AC-68	F7+class	instance	Contrast.Test.Setup:TestCubeStepFollowsSource	stopped
+test	AC-68	F7+class	instance	Contrast.Test.Setup:TestIntervalSentence	stopped
+test	AC-68	F7+class	instance	Contrast.Test.Setup:TestProductLoopStopped	stopped
+test	AC-68	F7+class	instance	Contrast.Test.Setup:TestProductLoopNotOurs	stopped
+test	AC-68	F7+class	instance	Contrast.Test.Setup:TestProductLoopHandoffs	stopped
+test	AC-68	F7+class	instance	Contrast.Test.Setup:TestIdleItems	stopped
+test	AC-68	F7+class	instance	Contrast.Test.Setup:TestLateCubes	stopped
+test	AC-68	F7+class	instance	Contrast.Test.Setup:TestDashboardItem	stopped
+test	AC-68	F7+class	instance	Contrast.Test.Setup:TestProductLoopEndsStopped	stopped
+test	AC-68	F7+class	instance	Contrast.Test.Setup:TestNotReadyLines	stopped
+test	AC-68	F7+class	instance	Contrast.Test.ProductItems:TestRetiredSettingRemoved	stopped
+test	AC-68	F7+class	instance	Contrast.Test.ProductItems:TestNotOursKeepsItsSettings	stopped
+test	AC-68	F7+class	instance	Contrast.Test.ProductItems:TestWeatherHasNoSslSetting	stopped
+test	AC-68	F7+class	instance	Contrast.Test.ProductItems:TestStageCheckFollowsSource	stopped
+test	AC-68	F7+class	instance	Contrast.Test.ProductItems:TestNotYetWindow	stopped
+test	AC-68	F7+class	instance	Contrast.Test.QueueInterval:TestAsksAgain	stopped
+test	AC-68	F7+class	instance	Contrast.Test.QueueInterval:TestNotStopped	stopped
+test	AC-68	CI	ci	resume
+id	AC-55	gate	parts
+part	AC-55.1	gate	2026-12-08
+test	AC-55.1	plain-install	instance	Contrast.Test.Slice:TestIpmInstall	ready
+test	AC-55.1	plain-install	route	tests/route/first-screen.spec.ts	ready
+part	AC-55.2	gate	2026-12-11
+test	AC-55.2	F8-load0	instance	Contrast.Test.Setup:TestIpmNoData	stopped
+test	AC-55.2	F8-load0	instance	Contrast.Test.Import:TestLoadModes	stopped
+test	AC-55.2	F1	instance	Contrast.Test.Install:TestUserNotOurs	ready
+test	AC-55.2	F1	instance	Contrast.Test.Install:TestProductVersion	ready
+test	AC-55.2	F1	instance	Contrast.Test.Install:TestAdminPasswordFile	ready
+test	AC-55.2	F1	instance	Contrast.Test.Setup:TestAdmitForgetsUninstall	ready
+test	AC-55.2	F1	instance	Contrast.Test.Preflight:TestCopyWords	ready
+test	AC-55.2	F1+class	instance	Contrast.Test.Setup:TestPreflightPasses	ready
+test	AC-55.2	F1+class	instance	Contrast.Test.Setup:TestPreflightNamespace	ready
+test	AC-55.2	F1+class	instance	Contrast.Test.Setup:TestPreflightMarker	ready
+test	AC-55.2	F1+class	instance	Contrast.Test.Setup:TestPreflightItems	ready
+test	AC-55.2	CI	ci	ipm
+test	AC-55.2	CI	ci	ipm-no-load
+test	AC-55.2	plain-empty	instance	Contrast.Test.Preflight:TestUnwritableCopy	stopped
+id	AC-56	gate+regression	parts
+part	AC-56.1	gate	2026-12-11
+test	AC-56.1	F8-after-AC-55	instance	Contrast.Test.Setup:TestUninstallSmoke	stopped
+part	AC-56.2	regression	2026-12-11
+test	AC-56.2	F8-after-AC-55	instance	Contrast.Test.Setup:TestUninstall	stopped
+test	AC-56.2	F1+class	instance	Contrast.Test.Kpi:TestRemove	ready
+test	AC-56.2	F1+class	instance	Contrast.Test.Kpi:TestOutcome	ready
+test	AC-56.2	F1+class	instance	Contrast.Test.Uninstall:TestSteps	ready
+test	AC-56.2	F1+class	instance	Contrast.Test.Uninstall:TestEndedTasks	ready
+test	AC-56.2	F1+class	instance	Contrast.Test.Uninstall:TestStopLines	ready
+test	AC-56.2	F1+class	instance	Contrast.Test.Uninstall:TestPasswordsLine	ready
+test	AC-56.2	F1+class	instance	Contrast.Test.Uninstall:TestPasswordsStop	ready
+test	AC-56.2	F1+class	instance	Contrast.Test.Uninstall:TestSecurityDetail	ready
+test	AC-56.2	F1+class	instance	Contrast.Test.Uninstall:TestGlobals	ready
+test	AC-56.2	F1+class	instance	Contrast.Test.Uninstall:TestTasks	ready
+test	AC-56.2	F1+class	instance	Contrast.Test.Uninstall:TestReserved	ready
+test	AC-56.2	F1+class	instance	Contrast.Test.Uninstall:TestNames	ready
+test	AC-56.2	F1+class	instance	Contrast.Test.Uninstall:TestSecurity	ready
+test	AC-56.2	F1+class	instance	Contrast.Test.Uninstall:TestWorkflow	ready
+test	AC-56.2	F1+class	instance	Contrast.Test.Uninstall:TestByName	ready
+test	AC-56.2	F1+class	instance	Contrast.Test.Uninstall:TestItems	ready
+test	AC-56.2	F1+class	instance	Contrast.Test.Uninstall:TestInterval	ready
+test	AC-56.2	F1+class	instance	Contrast.Test.Uninstall:TestKpis	ready
+test	AC-56.2	F1+class	instance	Contrast.Test.Uninstall:TestFlags	ready
+test	AC-56.2	F1+class	instance	Contrast.Test.Uninstall:TestWords	ready
+test	AC-56.2	F1+class	instance	Contrast.Test.Uninstall:TestStopRunning	ready
+test	AC-56.2	F1+class	instance	Contrast.Test.Uninstall:TestRemoveRunning	ready
+test	AC-56.2	F1+class	instance	Contrast.Test.Uninstall:TestServices	ready
+test	AC-56.2	F1+class	instance	Contrast.Test.Uninstall:TestPastProduct	ready
+test	AC-56.2	F1+class	instance	Contrast.Test.Uninstall:TestKpiOutcomes	ready
+test	AC-56.2	F1+class	instance	Contrast.Test.Uninstall:TestAnalysing	ready
+id	AC-57	gate	2026-12-11
+test	AC-57	F11	route	tests/route/demo-exposure.spec.ts	ready
+test	AC-57	F10+fresh	route	tests/route/demo-exposure.spec.ts	ready
+id	AC-58	gate	2026-12-11
+test	AC-58	F10	unnamed	twenty visitors at once, each from an address of its own, are not built yet: F10 makes one new visitor an hour per address and has two clients
+test	AC-58	F10	keep	licence log
+id	AC-59	regression	2026-12-11
+test	AC-59	F11	route	tests/route/demo-limits.spec.ts	ready
+id	AC-60	regression+after	parts
+part	AC-60.1	regression	2026-12-11
+test	AC-60.1	F11	route	tests/route/demo-limits.spec.ts "labels"	ready
+part	AC-60.2	after	2026-12-17
+test	AC-60.2	F11	route	tests/route/demo-limits.spec.ts "counter"	ready
+test	AC-60.2	F1	instance	Contrast.Test.Operator:TestDemoCounter	ready
+test	AC-60.2	F1	instance	Contrast.Test.Operator:TestDemoCounterNone	ready
+id	AC-61	gate	2026-12-11
+test	AC-61	README	manifest	AC-61
+test	AC-61	README	keep	Screenshot, with the role of the person who read it (1.3)
+id	AC-62	gate	2026-12-11
+test	AC-62	CI	ci	readme
+id	AC-63	gate	2026-12-11
+test	AC-63	F1	route	tests/route/judge-route.spec.ts	ready
+test	AC-63	F11	route	tests/route/judge-route.spec.ts	ready
+test	AC-63	F1	keep	its video
+id	AC-74	gate	2026-12-11
+test	AC-74	F1	route	tests/route/judges-md.spec.ts	ready
+test	AC-74	CI	ci	readme
+id	AC-64	regression	2026-12-11
+test	AC-64	F1	instance	Contrast.Test.Audit:TestJudgeRoute	ready
+test	AC-64	F5	instance	Contrast.Test.Audit:TestJudgeRoute	ready
+test	AC-64	F1+share	instance	Contrast.Test.Log:TestLineSurvivesRollback	ready
+test	AC-64	F1+share	instance	Contrast.Test.Log:TestHeldLineIsSettled	ready
+test	AC-64	F1+share	instance	Contrast.Test.Log:TestManyWritersAtOnce	ready
+test	AC-64	F1+share	instance	Contrast.Test.Log:TestLineSurvivesTheEndOfItsProcess	ready
+test	AC-64	F1+share	instance	Contrast.Test.Log:TestWhereToLook	ready
+test	AC-64	F1+share	instance	Contrast.Test.Log:TestErrorLineInConsoleLog	ready
+test	AC-64	F1+share	instance	Contrast.Test.Operations:TestPackingStart	ready
+test	AC-64	F1+share	instance	Contrast.Test.Operations:TestReleaseView	ready
+test	AC-64	F1+share	instance	Contrast.Test.Operations:TestOtherSteps	ready
+test	AC-64	F1+share	instance	Contrast.Test.Operations:TestDecisionIssueOperation	ready
+test	AC-64	F1+share	instance	Contrast.Test.Operations:TestRefusals	ready
+test	AC-64	F1+share	instance	Contrast.Test.Operations:TestAudit	ready
+test	AC-64	F1+share	instance	Contrast.Test.Operations:TestAuditCommitted	ready
+test	AC-64	F1+share	instance	Contrast.Test.Operations:TestAuditPages	ready
+test	AC-64	F1+share	instance	Contrast.Test.Operations:TestAuditTag	ready
+test	AC-64	F1+share	instance	Contrast.Test.RequestLog:TestRefusedReadIsLogged	ready
+id	AC-65	regression	parts
+part	AC-65.1	regression	2026-12-06
+test	AC-65.1	F0~2026-12-07~F1	instance	Contrast.Test.API:TestErrorShape	stage:data~2026-12-07~stage:workspace
+part	AC-65.2	regression	2026-12-11
+test	AC-65.2	F1	instance	Contrast.Test.API:TestErrorShapeAll	ready
+test	AC-65.2	F1+class	instance	Contrast.Test.API:TestLogLine	ready
+test	AC-65.2	F1+class	instance	Contrast.Test.API:TestSend	ready
+test	AC-65.2	F1+class	instance	Contrast.Test.API:TestRouteTable	ready
+test	AC-65.2	F1+class	instance	Contrast.Test.API:TestLock	ready
+test	AC-65.2	F1+class	instance	Contrast.Test.API:TestReplay	ready
+test	AC-65.2	F1+class	instance	Contrast.Test.API:TestEnqueue	ready
+test	AC-65.2	F0-bare+class	instance	Contrast.Test.API:TestResolve	stage:data
+test	AC-65.2	F0-bare+class	instance	Contrast.Test.API:TestErrorShapeNoWorkspace	stage:data
+test	AC-65.2	F1+class	instance	Contrast.Test.API:TestStepsNeedTheRow	ready
+id	AC-66	gate	2026-12-11
+test	AC-66	CI	ci	secrets
+test	AC-66	Repository	unnamed	the licence check of docs/LICENSES.md is not named yet
+id	AC-67	regression	2026-12-10
+test	AC-67	F1+test	instance	Contrast.Test.Setup:TestProductUntouched	ready
+test	AC-67	F1+test	instance	Contrast.Test.Workspace:TestLock	ready
+test	AC-67	F1+test+class	instance	Contrast.Test.Workspace:TestUnlockKeepsOuter	ready
+id	AC-75	gate	2026-12-11
+id	AC-76	gate	2026-12-11
+id	AC-77	regression	2026-12-11
+id	AC-78	regression	2026-12-11
+id	AC-79	regression	2026-12-11
+id	AC-80	gate	2026-12-11
+id	AC-81	gate	2026-12-11
+id	AC-82	regression	2026-12-11
+id	AC-83	gate	2026-12-11
+id	AC-84	regression	2026-12-10
+id	AC-85	gate	2026-12-11
+id	AC-86	gate	2026-12-11
+id	AC-87	gate	2026-12-11
+id	AC-88	gate	2026-12-11
+id	AC-89	gate	2026-12-11
+test	AC-75	F1+test+class	instance	Contrast.Test.Receipts:TestPreview	ready
+test	AC-76	F1+test+class	instance	Contrast.Test.Receipts:TestRecord	ready
+test	AC-81	F1+test+class	instance	Contrast.Test.Receipts:TestRefusals	ready
+test	AC-83	F1+test+class	instance	Contrast.Test.Receipts:TestPlanFails	ready
+test	AC-76	F1+test+class	instance	Contrast.Test.Receipts:TestLateReceiptLeavesTheOverdueCount	ready
+test	AC-77	F1+test+class	instance	Contrast.Test.ReceiptCases:TestPreviewShortDates	ready
+test	AC-78	F1+test+class	instance	Contrast.Test.ReceiptCases:TestTooShortAfterRelease	ready
+test	AC-79	F1+test+class	instance	Contrast.Test.ReceiptCases:TestLateShipment	ready
+test	AC-82	F1+test+class	instance	Contrast.Test.ReceiptCases:TestTwice	ready
+test	AC-82	F1+test+class	instance	Contrast.Test.ReceiptCases:TestAtOnce	ready
+test	AC-75	F3	pytest	python/tests/test_receipts.py::test_preview_117
+test	AC-77	F3	pytest	python/tests/test_receipts.py::test_a_date_that_suits_few_gains_more_than_it_suits
+test	AC-78	F3	pytest	python/tests/test_receipts.py::test_a_date_too_short_after_the_release_moves_orders_and_closes_the_shortage
+test	AC-80	F2+test	instance	Contrast.Test.Receipts:TestAfterRelease	released
+test	AC-80	F1+test+class	instance	Contrast.Test.EffectsRead:TestEffectsDue	ready
+test	AC-80	F1+test+class	instance	Contrast.Test.EffectsRead:TestReadAfterReceipt	ready
+test	AC-80	F1+test+class	instance	Contrast.Test.EffectsRead:TestRealJob	ready
+test	AC-80	F1+test+class	instance	Contrast.Test.EffectsRead:TestNextBundleComputes	ready
+test	AC-80	F1+test+class	instance	Contrast.Test.EffectsRead:TestVisitorReceipt	ready
+test	AC-80	F1+test+class	instance	Contrast.Test.EffectsRead:TestStoreGuard	ready
+test	AC-80	F1-lastday+test+class	instance	Contrast.Test.EffectsRead:TestRealJob	ready
+test	AC-84	F5	instance	Contrast.Test.Workspace:TestReceiptQuota	ready
+test	AC-85	F2+fresh	route	tests/route/receipt.spec.ts "seventh step"	released
+test	AC-85	F2	keep	screenshot of every order due now released	a-85-all-released.png
+test	AC-85	F1+fresh	route	tests/route/tour.spec.ts	ready
+test	AC-86	F1	instance	Contrast.Test.Evidence:TestLostOrders	ready
+test	AC-86	F1	instance	Contrast.Test.Evidence:TestOrderListLimit	ready
+test	AC-86	F1	instance	Contrast.Test.Evidence:TestLostOrdersNotComputed	ready
+test	AC-86	F1+test+class	instance	Contrast.Test.ProductRecord:TestNoCall	ready
+test	AC-86	F1+test+class	instance	Contrast.Test.ProductRecord:TestStates	ready
+test	AC-86	F1+test+class	instance	Contrast.Test.ProductRecord:TestFields	ready
+test	AC-86	F1+test+class	instance	Contrast.Test.ProductRecord:TestReadFromProduct	ready
+test	AC-86	F1+test+class	instance	Contrast.Test.ProductRecord:TestFiveSecondBound	ready
+test	AC-86	F1+test+class	instance	Contrast.Test.ProductRecord:TestNoLock	ready
+test	AC-86	F1+test+class	instance	Contrast.Test.ProductRecord:TestRow	ready
+test	AC-86	F1+test+class	instance	Contrast.Test.ProductRecord:TestSilentProduct	ready
+test	AC-86	F1+test+class	instance	Contrast.Test.API:TestProductRecordRoute	ready
+test	AC-86	F1+class	instance	Contrast.Test.TaskRoutes:TestListOnStart	ready
+test	AC-86	F1+class	instance	Contrast.Test.TaskRoutes:TestExactSubjects	ready
+test	AC-86	F1+class	instance	Contrast.Test.TaskRoutes:TestOtherWorkspace	ready
+test	AC-86	F1+class	instance	Contrast.Test.TaskRoutes:TestAfterDecision	ready
+test	AC-86	F1+class	instance	Contrast.Test.TaskRoutes:TestAfterApproval	ready
+test	AC-86	F1+class	instance	Contrast.Test.TaskRoutes:TestHumidity	ready
+test	AC-86	F1+class	instance	Contrast.Test.TaskRoutes:TestRecentWindow	ready
+test	AC-86	F1+class	instance	Contrast.Test.TaskRoutes:TestAfterReset	ready
+test	AC-86	F1+class	instance	Contrast.Test.ProductHeld:TestGroupsOnStart	ready
+test	AC-86	F1+class	instance	Contrast.Test.ProductHeld:TestNothingWritten	ready
+test	AC-86	F1+class	instance	Contrast.Test.ProductHeld:TestRoute	ready
+test	AC-86	F1+class	instance	Contrast.Test.ProductHeld:TestFailures	ready
+test	AC-86	F1	route	tests/route/product-held.spec.ts	ready
+test	AC-86	F1+fresh	instance	Contrast.Test.ProductHeld:TestAfterDecision	ready
+test	AC-86	F2	instance	Contrast.Test.ProductHeld:TestAfterRelease	released
+test	AC-86	F2+test	instance	Contrast.Test.ProductHeld:TestAfterReceipt	released
+test	AC-86	F1+fresh	route	tests/route/product-held-answer.spec.ts	ready
+test	AC-86	F1+class	instance	Contrast.Test.ProductHeld:TestOneBoundForTheGroup	ready
+test	AC-86	F1+class	instance	Contrast.Test.ProductDrives:TestLotQuantity	ready
+test	AC-86	F1+class	instance	Contrast.Test.ProductDrives:TestShipmentDate	ready
+test	AC-86	F2+class	instance	Contrast.Test.ProductDrives:TestLotQuantity	released
+test	AC-86	F2+class	instance	Contrast.Test.ProductDrives:TestShipmentDate	released
+test	AC-86	F1	instance	Contrast.Test.TaskAnswers:TestInspectorsRole	ready
+test	AC-86	F1+fresh	instance	Contrast.Test.TaskAnswers:TestDecisionsRecordUser	ready
+test	AC-86	F1+fresh	instance	Contrast.Test.TaskAnswers:TestInspectedOnPage	ready
+test	AC-86	F1+fresh	instance	Contrast.Test.TaskAnswers:TestInspectedInInbox	ready
+test	AC-86	F1+fresh	instance	Contrast.Test.TaskAnswers:TestResetWithdraws	ready
+test	AC-87	F1	instance	Contrast.Test.Shipments:TestExampleOnFriday	ready
+test	AC-87	F1	instance	Contrast.Test.Shipments:TestNotShipped	ready
+test	AC-87	F1	instance	Contrast.Test.Shipments:TestRefusals	ready
+test	AC-87	F1	instance	Contrast.Test.Shipments:TestExpiredLots	ready
+test	AC-87	F1+test	instance	Contrast.Test.Shipments:TestOtherGenerationAndExpired	ready
+test	AC-87	F1+test+fresh	instance	Contrast.Test.Shipments:TestReceived	ready
+test	AC-87	F5	instance	Contrast.Test.Visitors:TestShipmentReadOnly	ready
+test	AC-88	F1	instance	Contrast.Test.ApiPage:TestDescriptionAsJson	ready
+test	AC-88	F1	instance	Contrast.Test.ApiPage:TestPagePath	ready
+test	AC-88	F1	instance	Contrast.Test.ApiPage:TestMountedByAnotherApplication	ready
+test	AC-88	F1	instance	Contrast.Test.ApiPage:TestSecondHost	ready
+test	AC-88	F1	instance	Contrast.Test.ApiPage:TestDiscovered	ready
+test	AC-88	F1	instance	Contrast.Test.ApiPage:TestDiscoveredKept	ready
+test	AC-88	F1	instance	Contrast.Test.ApiPage:TestContrastDiscovered	ready
+test	AC-88	F1	route	tests/route/api-page.spec.ts "footer"	ready
+test	AC-88	F1	route	tests/route/api-page.spec.ts "phone"	ready
+test	AC-88	F1	route	tests/route/api-page.spec.ts "home link"	ready
+test	AC-88	F5	route	tests/route/api-page.spec.ts "fresh visitor"	ready
+test	AC-88	F1	route	tests/route/api-discovered.spec.ts "discovered"	ready
+test	AC-88	F5	route	tests/route/api-discovered.spec.ts "discovered"	ready
+test	AC-88	F1	route	tests/route/api-page.spec.ts "this instance"	ready
+test	AC-88	F5	route	tests/route/api-page.spec.ts "this instance"	ready
+test	AC-89	F1	instance	Contrast.Test.Calendar:TestSums	ready
+test	AC-89	F1	instance	Contrast.Test.Calendar:TestHorizon	ready
+test	AC-89	F1	instance	Contrast.Test.Calendar:TestPart	ready
+test	AC-89	F1	instance	Contrast.Test.Calendar:TestEmptyPlan	ready
+test	AC-89	F1+test+fresh	instance	Contrast.Test.Calendar:TestFollowsPlan	ready
+test	AC-89	F5	instance	Contrast.Test.Calendar:TestVisitor	ready
+test	AC-89	F1	route	tests/route/calendar.spec.ts	ready
+test	AC-77	F1-lastday+test+class	instance	Contrast.Test.ReceiptCases:TestPreviewShortDates	ready
+test	AC-78	F1-lastday+test+class	instance	Contrast.Test.ReceiptCases:TestTooShortAfterRelease	ready
+test	AC-79	F1-lastday+test+class	instance	Contrast.Test.ReceiptCases:TestLateShipment	ready
+test	AC-82	F1-lastday+test+class	instance	Contrast.Test.ReceiptCases:TestTwice	ready
+test	AC-82	F1-lastday+test+class	instance	Contrast.Test.ReceiptCases:TestAtOnce	ready
+id	J-1	gate	2026-12-11
+test	J-1	F5	route	tests/route/first-visit.spec.ts	ready
+test	J-1	F11	route	tests/route/first-visit.spec.ts	ready
+test	J-1	F5	keep	screenshots
+id	J-2	gate	2026-12-11
+test	J-2	F1	route	tests/route/interrupted.spec.ts	ready
+test	J-2	F5	route	tests/route/interrupted.spec.ts	ready
+id	J-3	gate	2026-12-11
+test	J-3	F5	route	tests/route/recovery.spec.ts	ready
+id	J-4	gate	2026-12-13
+test	J-4	manifest	manifest	J-4
+id	J-5	gate	2026-12-12
+test	J-5	manifest	manifest	J-5
+id	J-6	gate	2026-12-14
+test	J-6	manifest	manifest	J-6
+id	J-7	gate	2026-12-13
+test	J-7	manifest	manifest	J-7
+time	T-AC15	gate	2026-12-09	the CI runner
+limit	T-AC15	plan_json	1.0
+limit	T-AC15	effect_json	1.0
+limit	T-AC15	plan	3.0
+time	T-AC4	regression	2026-12-09	the CI runner
+limit	T-AC4	ready_after_restart	60
+time	T-AC52	regression	2026-12-11	the CI runner
+limit	T-AC52	ready_after_up	600
+time	T-AC24	regression	2026-12-09	the CI runner
+limit	T-AC24	packing_open	10
+time	T-AC35	regression	2026-12-08	the CI runner
+limit	T-AC35	awaiting_decision	10
+time	T-AC63	regression	2026-12-11	the CI runner, the staging host
+limit	T-AC63	server_waits	30
+time	T-AC58	regression	2026-12-11	the staging host
+limit	T-AC58	decided	150
+time	T-AC80	regression	2026-12-11	the CI runner
+limit	T-AC80	receipt_lock	5

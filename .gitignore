@@ -1,0 +1,6 @@
+/evidence/
+/.venv/
+__pycache__/
+.env
+# The contest's data files, which the image build and python/contrast_dataset/fetch.py download (data/dataset/README.md).
+/data/dataset/*.csv

@@ -1,0 +1,86 @@
+import { Tooltip } from '@mantine/core';
+import { cloneElement, useId, type ReactElement } from 'react';
+import { createPortal } from 'react-dom';
+import { HINT_EVENTS } from '@/kit/theme';
+
+/** How long the pointer rests on an element before its explanation opens, and lingers after it leaves. */
+export const HINT_OPEN_DELAY = 300;
+export const HINT_CLOSE_DELAY = 100;
+/** The widest an explanation is drawn; a short one takes only the width it needs. */
+export const HINT_MAX_WIDTH = 320;
+
+interface HintProps {
+  /**
+   * The explanation, one or two plain sentences. Null or empty where the element has nothing to explain in its
+   * present state: it is then drawn as it is, with no tooltip and no tab stop added.
+   */
+  label: string | null | undefined;
+  /** The element explained: it takes the keyboard's focus (a tab stop is added where it has none) and the description. */
+  children: ReactElement<{ tabIndex?: number; 'aria-describedby'?: string }>;
+  /** False for an element that must not become a tab stop (hidden, or the explanation is not for keyboard use). */
+  focusable?: boolean;
+  /** False where the label is a detail rather than a description (an id): it is shown, not read with the element. */
+  describes?: boolean;
+  /** Put on the tooltip itself. */
+  testId?: string;
+}
+
+/**
+ * Where the hidden copies of the explanations live: one hidden box at the end of the document, made again if it has
+ * gone. Each copy stays a child of the box it was put in, so taking it away later never fails, even when the page
+ * around it was emptied first.
+ */
+function hintTexts(): HTMLElement {
+  const found = document.getElementById(HINT_TEXTS_ID);
+  if (found) return found;
+  const box = document.createElement('div');
+  box.id = HINT_TEXTS_ID;
+  box.hidden = true;
+  document.body.append(box);
+  return box;
+}
+const HINT_TEXTS_ID = 'kit-hint-texts';
+
+/**
+ * The page's one way of explaining an element on hover: the same tooltip everywhere, opened by the pointer after a short
+ * rest, by keyboard focus (the element becomes a tab stop if it is not one) and by a tap, closed by Escape or by leaving
+ * it. The explanation also describes the element at all times, through a hidden copy outside the element, so a screen
+ * reader reads it however the element is reached and the element's own text stays its own. No element carries the
+ * browser's native title for an explanation: that one opens only on hover, after a long wait, in the browser's style.
+ */
+export function Hint({ label, children, focusable = true, describes = true, testId }: HintProps) {
+  const id = useId();
+  // The tree stays the same with or without an explanation, so an element whose state gains one is not drawn anew.
+  const explained = !!label;
+  const own = children.props['aria-describedby'];
+  const target = cloneElement(children, {
+    ...(explained && describes ? { 'aria-describedby': own ? `${own} ${id}` : id } : {}),
+    ...(explained && focusable && children.props.tabIndex === undefined ? { tabIndex: 0 } : {}),
+  });
+  return (
+    <>
+      <Tooltip
+        label={label ?? ''}
+        disabled={!explained}
+        events={HINT_EVENTS}
+        openDelay={HINT_OPEN_DELAY}
+        closeDelay={HINT_CLOSE_DELAY}
+        multiline
+        maw={HINT_MAX_WIDTH}
+        withArrow
+        className="kit-hint"
+        data-testid={testId}
+      >
+        {target}
+      </Tooltip>
+      {!explained || !describes || typeof document === 'undefined'
+        ? null
+        : createPortal(
+            <span id={id} hidden data-kit-hint-text="">
+              {label}
+            </span>,
+            hintTexts(),
+          )}
+    </>
+  );
+}

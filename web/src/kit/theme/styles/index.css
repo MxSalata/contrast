@@ -1,0 +1,12 @@
+/*
+ * The system layer's stylesheet, in sections. Import order matters only where two sections set the same token at the
+ * same specificity: tokens first, then colour, the Pastel palette and the contrast axis, which overrides both.
+ * Feature styles (a tour, a skip link) come with each feature, not here.
+ */
+@import './tokens.css';
+@import './hues.css';
+@import './colour.css';
+@import './pastel.css';
+@import './contrast.css';
+@import './motion.css';
+@import './base.css';

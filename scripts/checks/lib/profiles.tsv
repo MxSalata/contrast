@@ -1,0 +1,6 @@
+# Profiles: a name and the fallback switches it flips, as NAME=VALUE.
+# The first "default" line names the profile run.sh uses without --profile. The submission profile is added
+# on Thu 10 Dec.
+default	defaults
+defaults
+thin-slice	CONTRAST_ISSUE_ROUTE=api	CONTRAST_PACKING_ROUTE=table

@@ -1,0 +1,14 @@
+# Every text file is checked out with LF line endings on every system, whatever core.autocrlf says, so the scripts the
+# images copy and run, and the checks, read the same on Windows as on Linux.
+* text=auto eol=lf
+*.sh text eol=lf
+*.script text eol=lf
+config/gateway/* text eol=lf
+scripts/stages/* text eol=lf
+
+# Files whose bytes are compared with a pinned checksum are never converted: the dataset (SHA256SUMS), the package
+# manager's installer (its .sha256 file, checked at first start) and the committed reference answers (their MD5s).
+data/dataset/** -text
+vendor/** -text
+tests/reference/*.json -text
+config/edge/* text eol=lf

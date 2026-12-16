@@ -1,0 +1,12 @@
+/* The message to copy for the dock or the supplier: a line of its own under the Decide button, and once copied the
+   text itself, read only, as wide as the decision's lines. */
+.sh-brief {
+  margin-top: 10px;
+}
+.sh-brief-text {
+  max-width: 44rem;
+}
+.sh-brief-text textarea {
+  font-size: 0.875rem;
+  line-height: 1.4;
+}

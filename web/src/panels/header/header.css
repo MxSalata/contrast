@@ -1,0 +1,397 @@
+/* The header's row: the mark and name, the rules in force between them and the tour's button, wrapping on a narrow
+   screen with the rules on a line of their own. */
+.header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+}
+/* Under 1366 wide the items stand closer, so the rules keep two rows of two in every engine: at 1280 the two widest
+   chips side by side had under 2 px to spare in Chromium, and Firefox, whose name, humidity and tour come out a few
+   pixels wider, put them on three rows and pushed the first screen down. Closer, they have about 25 px to spare in
+   Chromium and WebKit and 10 px in Firefox. */
+@media (max-width: 85.3125em) {
+  .header-row {
+    column-gap: 10px;
+  }
+}
+.header-brand {
+  flex: none;
+}
+/* The mark and the name go home: drawn as they were, the pointer and a focus ring saying they are a link. */
+.header-home {
+  flex: none;
+  display: flex;
+  border-radius: var(--mantine-radius-md);
+  color: inherit;
+  text-decoration: none;
+}
+.header-home:hover .app-h1 {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.header-home:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 3px;
+}
+.header-tour {
+  flex: none;
+  margin-inline-start: auto;
+}
+/* The rules never grow narrower than their widest fact, so where the row is short of room a fact never runs out of
+   its list under the workflow entry or the humidity beside it: the tour's button takes the next line instead. */
+.header-rules {
+  flex: 1 1 0;
+  min-width: min-content;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* The quiet line: every fact has its dot in the room before it, outside its own box, and the line starts one dot's
+   width to the left of its place with that width cut away, so the dot of whatever fact begins a line (the first, or the
+   first after a wrap) is never seen and the words stand where they would. The cut keeps 5 px of the dot's room for a
+   fact's focus ring. */
+ul.header-rules {
+  --header-dot: 1.25em;
+  font-size: 0.75rem;
+  margin-inline-start: calc(-1 * var(--header-dot));
+  clip-path: inset(-12px -12px -12px calc(var(--header-dot) - 5px));
+}
+@media (min-width: 100em) {
+  ul.header-rules {
+    font-size: max(0.75rem, 13px);
+  }
+}
+/* The demo workspace's label, a pill with an edge on the workspace's line. */
+.header-rule {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+/*
+ * The rules in force: one quiet line of grey text, with no fill, no hue and no edge, each fact apart from the one
+ * before it by a dot. The dot is drawn here, so it is no word of the list and a screen reader passes it by. Its lines
+ * are close enough that two of them are no taller than the mark and the name beside them: the header is as tall
+ * whether the facts take one line or two, and as tall before the workspace answers as after.
+ */
+.header-rules > .header-rule {
+  gap: 0;
+  padding: 0;
+  font-size: inherit;
+  line-height: 1.3;
+  position: relative;
+  margin-inline-start: var(--header-dot);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--mantine-color-dimmed);
+}
+.header-rules > .header-rule::before {
+  content: '\00b7';
+  content: '\00b7' / '';
+  position: absolute;
+  inset-inline-end: 100%;
+  width: var(--header-dot);
+  text-align: center;
+  color: var(--mantine-color-dimmed);
+}
+/* The workflow entry's cyan icon is a step darker in the light header, so that it keeps 3:1 on the entry's fill. */
+:root[data-mantine-color-scheme='light']:not([data-kit-contrast='high']) .app-header {
+  --kit-hue-cyan: #0c8599;
+}
+/* Each fact is a button: underlined with dots at rest and with a line under the pointer and the focus, so it reads as
+   something to press without a box around it. */
+.header-fact {
+  font: inherit;
+  line-height: inherit;
+  color: var(--mantine-color-dimmed);
+  background: none;
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.header-fact:hover,
+.header-fact:focus-visible,
+.header-fact[aria-expanded='true'] {
+  color: var(--mantine-color-text);
+  text-decoration-style: solid;
+}
+.header-fact:focus-visible {
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+/* A finger's size on a touch screen: each fact keeps its look and takes the height as room around it. */
+@media (pointer: coarse) {
+  .header-fact {
+    position: relative;
+  }
+  .header-fact::after {
+    content: '';
+    position: absolute;
+    inset: -13px 0;
+  }
+}
+/* From 1200 px wide the quiet line leaves room for the word "Workflow" beside its count, which the entry keeps for a
+   screen reader alone where the chips stood (tasks.css): a newcomer reads what the count is of. */
+@media (min-width: 75em) and (max-width: 84.9375em) {
+  .header-workflow .tasks-entry-word {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+}
+@media (max-width: 48em) {
+  .header-rules {
+    order: 3;
+    flex-basis: 100%;
+    min-width: 0;
+  }
+}
+.header-workflow,
+.header-humidity {
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+/* The humidity chip opens a decision, so it is drawn as the button it is, not as one of the rules beside it: a
+   rounded box rather than a pill, a raised lower edge and a chevron after its words. The chevron takes the room of
+   the padding it replaces, so the chip is barely wider and nothing beside it moves to another line. */
+.header-humidity .hum-chip {
+  padding: 2px 5px 2px 8px;
+  border-radius: var(--mantine-radius-sm);
+  box-shadow: 0 1px 0 0 color-mix(in srgb, currentColor 45%, transparent);
+}
+.header-humidity .hum-chip::after {
+  content: '';
+  flex: none;
+  width: 0.42em;
+  height: 0.42em;
+  margin-inline: 0 1px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+}
+
+/* The practice line and "Limits", then the workspace's own line at its right end: the demo label, the last reset, the
+   reset and "How this was calculated". On a narrow screen the workspace's line takes a line of its own. */
+/* The two class names together, so this row's own padding wins over the shell's limits line. */
+.app-limits.header-limits {
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 10px;
+  row-gap: 4px;
+  padding-block: 3px;
+}
+.header-limits .app-limits-icon {
+  margin-top: 0;
+}
+.header-limits .app-limits-text {
+  /* Wide enough beside its icon on a phone, so the icon never stands on a line of its own; it takes no more than its
+     words, so "Limits" stands right after them. */
+  flex: 0 1 auto;
+  min-width: min(18rem, 60%);
+  min-height: 1.45em;
+}
+/* From 900 px the second line is one row: each sentence of the practice line stays whole with the space before it,
+   and the ones the row has no room for are left out (the header measures the row), out of sight and out of the
+   reading order but still in the document, where their widths can be measured. */
+.header-limits .app-limits-text {
+  position: relative;
+}
+@media (min-width: 56.25em) {
+  .header-practice-sentence {
+    white-space: pre;
+  }
+  .header-practice-sentence[data-left-out] {
+    position: absolute;
+    inset: 0 auto auto 0;
+    visibility: hidden;
+  }
+}
+/* "Limits": a quiet control right after the line, its chevron saying it opens something. */
+.header-limits-control {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 8px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  line-height: 1.43;
+  color: var(--mantine-color-text);
+}
+.header-limits-control:hover {
+  background: var(--mantine-color-default-hover);
+}
+.header-limits-control:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 1px;
+}
+.header-limits-control[aria-expanded='true'] .header-limits-chevron {
+  transform: rotate(180deg);
+}
+.header-limits-items {
+  margin: 0;
+  padding-left: 1.2em;
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.5;
+}
+.header-workspace {
+  flex: none;
+  margin-inline-start: auto;
+}
+.header-demo {
+  font-weight: 600;
+  border-color: var(--mantine-primary-color-filled);
+}
+.header-reset-time {
+  white-space: nowrap;
+  color: var(--mantine-color-dimmed);
+}
+.header-how,
+.header-api {
+  white-space: nowrap;
+}
+@media (max-width: 48em) {
+  /* The line beside its icon, as wide as the header; then "Limits" and the workspace's line together on the next,
+     wrapping inside it where a phone is too narrow for the reset's time, the reset and "How this was calculated". */
+  .header-limits .app-limits-text {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .header-limits .header-workspace {
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: wrap;
+    margin-inline-start: 0;
+  }
+  .header-limits .header-limits-control {
+    margin-inline-start: 23px;
+  }
+}
+
+/*
+ * On a phone the header is folded to one row: the way home, the workflow tasks and "More", which opens the rest (the
+ * humidity, the rules, the practice line with the limits, the reset and "How this was calculated"). The tour's button
+ * keeps a row of its own under it while it is still marked as the place to start. Folded, the header takes about a
+ * tenth of a phone's screen where it took half.
+ */
+.header-more {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 44px;
+  margin-inline-start: auto;
+  padding: 0 10px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  color: var(--mantine-color-text);
+}
+.header-more:hover {
+  background: var(--mantine-color-default-hover);
+}
+.header-more:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 1px;
+}
+.header-more[aria-expanded='true'] .header-more-chevron {
+  transform: rotate(180deg);
+}
+.app-header[data-folded] .header-row {
+  column-gap: 8px;
+}
+.app-header[data-folded] .header-workflow .tasks-entry {
+  min-height: 44px;
+}
+/* On a phone, with the rest folded: the line that says the figures are practice data, on the row's second line, left
+   of the tour's button where it is shown, in short lines beside it, so the tour's button never moves to a third. */
+.header-practice-short {
+  flex: 1 1 5rem;
+  min-width: 0;
+  margin: 0;
+}
+.app-header[data-folded='closed'] :is(.header-rules, .header-humidity, .header-limits),
+.app-header[data-folded='closed'] .header-tour:not(:has([data-marked])) {
+  display: none;
+}
+/* The shelf-life fact is a button that opens both readings of the last day, drawn as every other fact. */
+.header-last-day-open {
+  display: inline;
+}
+.header-last-day-title {
+  margin: 0;
+}
+.header-last-day-table {
+  font-size: var(--mantine-font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+.header-last-day-table th[scope='col'] {
+  vertical-align: bottom;
+  font-weight: 650;
+}
+/* The reading in force: its heading says so in words, and its column is tinted. */
+.header-last-day-table [data-in-force] {
+  background: var(--mantine-color-default-hover);
+}
+.header-last-day-in-force {
+  display: block;
+  font-weight: 500;
+  color: var(--mantine-color-dimmed);
+}
+.header-last-day-lot {
+  font-family: var(--mantine-font-family-monospace);
+}
+.header-last-day {
+  overflow-y: auto;
+}
+.header-last-day-figure {
+  white-space: nowrap;
+}
+.header-last-day-table th[scope='row'] {
+  min-width: 8.5em;
+}
+
+/* The controls right of the header's rules take the quiet outline "Limits" has, so that the board's "See the shortage"
+   is the first screen's one solid orange: the Workflow entry (its count keeps its colour), the humidity chip (its icon
+   keeps the damp spell's amber) and the tour's button (it keeps its dot). Under high contrast they keep their own
+   edges. */
+:root:not([data-kit-contrast='high']) :is(.header-workflow .tasks-entry, .header-humidity .hum-chip) {
+  border: 1px solid var(--mantine-color-default-border);
+  background: transparent;
+  color: var(--mantine-color-text);
+  box-shadow: none;
+}
+:root:not([data-kit-contrast='high']) .header-workflow .tasks-entry:hover,
+:root:not([data-kit-contrast='high']) .header-humidity .hum-chip:hover {
+  background: var(--mantine-color-default-hover);
+}
+:root:not([data-kit-contrast='high']) .header-humidity .hum-chip .hum-chip-icon {
+  color: var(--hum-line);
+}
+:root:not([data-kit-contrast='high']) .header-tour .mantine-Button-root {
+  border: 1px solid var(--mantine-color-default-border);
+  background: transparent;
+  color: var(--mantine-color-text);
+}
+:root:not([data-kit-contrast='high']) .header-tour .mantine-Button-root:hover {
+  background: var(--mantine-color-default-hover);
+}

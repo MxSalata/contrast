@@ -1,0 +1,2785 @@
+{
+  "reading": "counts",
+  "packs": {
+    "basis": "verified_receipt_with_expiry",
+    "eachAlone": {
+      "ordersGained": 120,
+      "ordersGainedSum": 947,
+      "ordersLost": 10,
+      "ordersLostSum": 65,
+      "shipments": 10
+    },
+    "firstLoss": 120,
+    "fullQuantity": 440,
+    "lossAtEveryQuantityFrom": 124,
+    "otherLines": [
+      {
+        "partId": "PART002",
+        "partName": "Peppermint Bark (8 oz)",
+        "quantity": 370
+      },
+      {
+        "partId": "PART015",
+        "partName": "Chocolate Covered Pretzels (8 oz)",
+        "quantity": 60
+      }
+    ],
+    "partId": "PART001",
+    "partName": "Candy Canes (12 ct)",
+    "shipmentId": "d9882c88-e199-4d8b-a7c6-42243814230c",
+    "steps": [
+      {
+        "basketsGained": 0,
+        "basketsLost": 0,
+        "from": 0,
+        "gainedDueNow": 0,
+        "netBaskets": 0,
+        "netOrders": 0,
+        "ordersGained": 0,
+        "ordersLost": 0,
+        "to": 0
+      },
+      {
+        "basketsGained": 1,
+        "basketsLost": 0,
+        "from": 1,
+        "gainedDueNow": 0,
+        "netBaskets": 1,
+        "netOrders": 1,
+        "ordersGained": 1,
+        "ordersLost": 0,
+        "to": 1
+      },
+      {
+        "basketsGained": 1,
+        "basketsLost": 0,
+        "from": 2,
+        "gainedDueNow": 1,
+        "netBaskets": 1,
+        "netOrders": 1,
+        "ordersGained": 1,
+        "ordersLost": 0,
+        "to": 2
+      },
+      {
+        "basketsGained": 2,
+        "basketsLost": 0,
+        "from": 3,
+        "gainedDueNow": 1,
+        "netBaskets": 2,
+        "netOrders": 2,
+        "ordersGained": 2,
+        "ordersLost": 0,
+        "to": 3
+      },
+      {
+        "basketsGained": 2,
+        "basketsLost": 0,
+        "from": 4,
+        "gainedDueNow": 2,
+        "netBaskets": 2,
+        "netOrders": 2,
+        "ordersGained": 2,
+        "ordersLost": 0,
+        "to": 4
+      },
+      {
+        "basketsGained": 3,
+        "basketsLost": 0,
+        "from": 5,
+        "gainedDueNow": 2,
+        "netBaskets": 3,
+        "netOrders": 3,
+        "ordersGained": 3,
+        "ordersLost": 0,
+        "to": 5
+      },
+      {
+        "basketsGained": 3,
+        "basketsLost": 0,
+        "from": 6,
+        "gainedDueNow": 2,
+        "netBaskets": 3,
+        "netOrders": 2,
+        "ordersGained": 2,
+        "ordersLost": 0,
+        "to": 6
+      },
+      {
+        "basketsGained": 4,
+        "basketsLost": 0,
+        "from": 7,
+        "gainedDueNow": 2,
+        "netBaskets": 4,
+        "netOrders": 3,
+        "ordersGained": 3,
+        "ordersLost": 0,
+        "to": 7
+      },
+      {
+        "basketsGained": 4,
+        "basketsLost": 0,
+        "from": 8,
+        "gainedDueNow": 3,
+        "netBaskets": 4,
+        "netOrders": 3,
+        "ordersGained": 3,
+        "ordersLost": 0,
+        "to": 8
+      },
+      {
+        "basketsGained": 5,
+        "basketsLost": 0,
+        "from": 9,
+        "gainedDueNow": 3,
+        "netBaskets": 5,
+        "netOrders": 4,
+        "ordersGained": 4,
+        "ordersLost": 0,
+        "to": 9
+      },
+      {
+        "basketsGained": 7,
+        "basketsLost": 0,
+        "from": 10,
+        "gainedDueNow": 3,
+        "netBaskets": 7,
+        "netOrders": 5,
+        "ordersGained": 5,
+        "ordersLost": 0,
+        "to": 10
+      },
+      {
+        "basketsGained": 6,
+        "basketsLost": 0,
+        "from": 11,
+        "gainedDueNow": 3,
+        "netBaskets": 6,
+        "netOrders": 5,
+        "ordersGained": 5,
+        "ordersLost": 0,
+        "to": 11
+      },
+      {
+        "basketsGained": 8,
+        "basketsLost": 0,
+        "from": 12,
+        "gainedDueNow": 3,
+        "netBaskets": 8,
+        "netOrders": 6,
+        "ordersGained": 6,
+        "ordersLost": 0,
+        "to": 12
+      },
+      {
+        "basketsGained": 7,
+        "basketsLost": 0,
+        "from": 13,
+        "gainedDueNow": 3,
+        "netBaskets": 7,
+        "netOrders": 6,
+        "ordersGained": 6,
+        "ordersLost": 0,
+        "to": 13
+      },
+      {
+        "basketsGained": 9,
+        "basketsLost": 0,
+        "from": 14,
+        "gainedDueNow": 3,
+        "netBaskets": 9,
+        "netOrders": 7,
+        "ordersGained": 7,
+        "ordersLost": 0,
+        "to": 14
+      },
+      {
+        "basketsGained": 8,
+        "basketsLost": 0,
+        "from": 15,
+        "gainedDueNow": 3,
+        "netBaskets": 8,
+        "netOrders": 7,
+        "ordersGained": 7,
+        "ordersLost": 0,
+        "to": 15
+      },
+      {
+        "basketsGained": 10,
+        "basketsLost": 0,
+        "from": 16,
+        "gainedDueNow": 3,
+        "netBaskets": 10,
+        "netOrders": 8,
+        "ordersGained": 8,
+        "ordersLost": 0,
+        "to": 16
+      },
+      {
+        "basketsGained": 11,
+        "basketsLost": 0,
+        "from": 17,
+        "gainedDueNow": 3,
+        "netBaskets": 11,
+        "netOrders": 9,
+        "ordersGained": 9,
+        "ordersLost": 0,
+        "to": 17
+      },
+      {
+        "basketsGained": 12,
+        "basketsLost": 0,
+        "from": 18,
+        "gainedDueNow": 3,
+        "netBaskets": 12,
+        "netOrders": 10,
+        "ordersGained": 10,
+        "ordersLost": 0,
+        "to": 18
+      },
+      {
+        "basketsGained": 14,
+        "basketsLost": 0,
+        "from": 19,
+        "gainedDueNow": 3,
+        "netBaskets": 14,
+        "netOrders": 10,
+        "ordersGained": 10,
+        "ordersLost": 0,
+        "to": 19
+      },
+      {
+        "basketsGained": 13,
+        "basketsLost": 0,
+        "from": 20,
+        "gainedDueNow": 3,
+        "netBaskets": 13,
+        "netOrders": 10,
+        "ordersGained": 10,
+        "ordersLost": 0,
+        "to": 20
+      },
+      {
+        "basketsGained": 14,
+        "basketsLost": 0,
+        "from": 21,
+        "gainedDueNow": 3,
+        "netBaskets": 14,
+        "netOrders": 11,
+        "ordersGained": 11,
+        "ordersLost": 0,
+        "to": 21
+      },
+      {
+        "basketsGained": 16,
+        "basketsLost": 0,
+        "from": 22,
+        "gainedDueNow": 3,
+        "netBaskets": 16,
+        "netOrders": 11,
+        "ordersGained": 11,
+        "ordersLost": 0,
+        "to": 22
+      },
+      {
+        "basketsGained": 17,
+        "basketsLost": 0,
+        "from": 23,
+        "gainedDueNow": 3,
+        "netBaskets": 17,
+        "netOrders": 12,
+        "ordersGained": 12,
+        "ordersLost": 0,
+        "to": 23
+      },
+      {
+        "basketsGained": 19,
+        "basketsLost": 0,
+        "from": 24,
+        "gainedDueNow": 3,
+        "netBaskets": 19,
+        "netOrders": 12,
+        "ordersGained": 12,
+        "ordersLost": 0,
+        "to": 24
+      },
+      {
+        "basketsGained": 20,
+        "basketsLost": 0,
+        "from": 25,
+        "gainedDueNow": 3,
+        "netBaskets": 20,
+        "netOrders": 13,
+        "ordersGained": 13,
+        "ordersLost": 0,
+        "to": 26
+      },
+      {
+        "basketsGained": 21,
+        "basketsLost": 0,
+        "from": 27,
+        "gainedDueNow": 3,
+        "netBaskets": 21,
+        "netOrders": 14,
+        "ordersGained": 14,
+        "ordersLost": 0,
+        "to": 27
+      },
+      {
+        "basketsGained": 24,
+        "basketsLost": 0,
+        "from": 28,
+        "gainedDueNow": 3,
+        "netBaskets": 24,
+        "netOrders": 15,
+        "ordersGained": 15,
+        "ordersLost": 0,
+        "to": 29
+      },
+      {
+        "basketsGained": 27,
+        "basketsLost": 0,
+        "from": 30,
+        "gainedDueNow": 3,
+        "netBaskets": 27,
+        "netOrders": 16,
+        "ordersGained": 16,
+        "ordersLost": 0,
+        "to": 30
+      },
+      {
+        "basketsGained": 26,
+        "basketsLost": 0,
+        "from": 31,
+        "gainedDueNow": 3,
+        "netBaskets": 26,
+        "netOrders": 16,
+        "ordersGained": 16,
+        "ordersLost": 0,
+        "to": 31
+      },
+      {
+        "basketsGained": 29,
+        "basketsLost": 0,
+        "from": 32,
+        "gainedDueNow": 3,
+        "netBaskets": 29,
+        "netOrders": 17,
+        "ordersGained": 17,
+        "ordersLost": 0,
+        "to": 32
+      },
+      {
+        "basketsGained": 28,
+        "basketsLost": 0,
+        "from": 33,
+        "gainedDueNow": 3,
+        "netBaskets": 28,
+        "netOrders": 17,
+        "ordersGained": 17,
+        "ordersLost": 0,
+        "to": 33
+      },
+      {
+        "basketsGained": 31,
+        "basketsLost": 0,
+        "from": 34,
+        "gainedDueNow": 3,
+        "netBaskets": 31,
+        "netOrders": 18,
+        "ordersGained": 18,
+        "ordersLost": 0,
+        "to": 34
+      },
+      {
+        "basketsGained": 30,
+        "basketsLost": 0,
+        "from": 35,
+        "gainedDueNow": 3,
+        "netBaskets": 30,
+        "netOrders": 18,
+        "ordersGained": 18,
+        "ordersLost": 0,
+        "to": 35
+      },
+      {
+        "basketsGained": 33,
+        "basketsLost": 0,
+        "from": 36,
+        "gainedDueNow": 3,
+        "netBaskets": 33,
+        "netOrders": 19,
+        "ordersGained": 19,
+        "ordersLost": 0,
+        "to": 36
+      },
+      {
+        "basketsGained": 31,
+        "basketsLost": 0,
+        "from": 37,
+        "gainedDueNow": 3,
+        "netBaskets": 31,
+        "netOrders": 19,
+        "ordersGained": 19,
+        "ordersLost": 0,
+        "to": 37
+      },
+      {
+        "basketsGained": 33,
+        "basketsLost": 0,
+        "from": 38,
+        "gainedDueNow": 3,
+        "netBaskets": 33,
+        "netOrders": 19,
+        "ordersGained": 19,
+        "ordersLost": 0,
+        "to": 38
+      },
+      {
+        "basketsGained": 36,
+        "basketsLost": 0,
+        "from": 39,
+        "gainedDueNow": 3,
+        "netBaskets": 36,
+        "netOrders": 20,
+        "ordersGained": 20,
+        "ordersLost": 0,
+        "to": 39
+      },
+      {
+        "basketsGained": 34,
+        "basketsLost": 0,
+        "from": 40,
+        "gainedDueNow": 3,
+        "netBaskets": 34,
+        "netOrders": 20,
+        "ordersGained": 20,
+        "ordersLost": 0,
+        "to": 40
+      },
+      {
+        "basketsGained": 36,
+        "basketsLost": 0,
+        "from": 41,
+        "gainedDueNow": 3,
+        "netBaskets": 36,
+        "netOrders": 20,
+        "ordersGained": 20,
+        "ordersLost": 0,
+        "to": 41
+      },
+      {
+        "basketsGained": 39,
+        "basketsLost": 0,
+        "from": 42,
+        "gainedDueNow": 3,
+        "netBaskets": 39,
+        "netOrders": 21,
+        "ordersGained": 21,
+        "ordersLost": 0,
+        "to": 42
+      },
+      {
+        "basketsGained": 37,
+        "basketsLost": 0,
+        "from": 43,
+        "gainedDueNow": 3,
+        "netBaskets": 37,
+        "netOrders": 21,
+        "ordersGained": 21,
+        "ordersLost": 0,
+        "to": 43
+      },
+      {
+        "basketsGained": 39,
+        "basketsLost": 0,
+        "from": 44,
+        "gainedDueNow": 3,
+        "netBaskets": 39,
+        "netOrders": 21,
+        "ordersGained": 21,
+        "ordersLost": 0,
+        "to": 44
+      },
+      {
+        "basketsGained": 42,
+        "basketsLost": 0,
+        "from": 45,
+        "gainedDueNow": 3,
+        "netBaskets": 42,
+        "netOrders": 22,
+        "ordersGained": 22,
+        "ordersLost": 0,
+        "to": 45
+      },
+      {
+        "basketsGained": 40,
+        "basketsLost": 0,
+        "from": 46,
+        "gainedDueNow": 3,
+        "netBaskets": 40,
+        "netOrders": 22,
+        "ordersGained": 22,
+        "ordersLost": 0,
+        "to": 46
+      },
+      {
+        "basketsGained": 43,
+        "basketsLost": 0,
+        "from": 47,
+        "gainedDueNow": 3,
+        "netBaskets": 43,
+        "netOrders": 23,
+        "ordersGained": 23,
+        "ordersLost": 0,
+        "to": 48
+      },
+      {
+        "basketsGained": 46,
+        "basketsLost": 0,
+        "from": 49,
+        "gainedDueNow": 3,
+        "netBaskets": 46,
+        "netOrders": 24,
+        "ordersGained": 24,
+        "ordersLost": 0,
+        "to": 49
+      },
+      {
+        "basketsGained": 42,
+        "basketsLost": 0,
+        "from": 50,
+        "gainedDueNow": 3,
+        "netBaskets": 42,
+        "netOrders": 23,
+        "ordersGained": 23,
+        "ordersLost": 0,
+        "to": 50
+      },
+      {
+        "basketsGained": 45,
+        "basketsLost": 0,
+        "from": 51,
+        "gainedDueNow": 3,
+        "netBaskets": 45,
+        "netOrders": 24,
+        "ordersGained": 24,
+        "ordersLost": 0,
+        "to": 52
+      },
+      {
+        "basketsGained": 48,
+        "basketsLost": 0,
+        "from": 53,
+        "gainedDueNow": 3,
+        "netBaskets": 48,
+        "netOrders": 25,
+        "ordersGained": 25,
+        "ordersLost": 0,
+        "to": 53
+      },
+      {
+        "basketsGained": 47,
+        "basketsLost": 0,
+        "from": 54,
+        "gainedDueNow": 3,
+        "netBaskets": 47,
+        "netOrders": 25,
+        "ordersGained": 25,
+        "ordersLost": 0,
+        "to": 54
+      },
+      {
+        "basketsGained": 50,
+        "basketsLost": 0,
+        "from": 55,
+        "gainedDueNow": 3,
+        "netBaskets": 50,
+        "netOrders": 26,
+        "ordersGained": 26,
+        "ordersLost": 0,
+        "to": 55
+      },
+      {
+        "basketsGained": 48,
+        "basketsLost": 0,
+        "from": 56,
+        "gainedDueNow": 3,
+        "netBaskets": 48,
+        "netOrders": 25,
+        "ordersGained": 25,
+        "ordersLost": 0,
+        "to": 56
+      },
+      {
+        "basketsGained": 51,
+        "basketsLost": 0,
+        "from": 57,
+        "gainedDueNow": 3,
+        "netBaskets": 51,
+        "netOrders": 26,
+        "ordersGained": 26,
+        "ordersLost": 0,
+        "to": 57
+      },
+      {
+        "basketsGained": 50,
+        "basketsLost": 0,
+        "from": 58,
+        "gainedDueNow": 3,
+        "netBaskets": 50,
+        "netOrders": 26,
+        "ordersGained": 26,
+        "ordersLost": 0,
+        "to": 58
+      },
+      {
+        "basketsGained": 53,
+        "basketsLost": 0,
+        "from": 59,
+        "gainedDueNow": 3,
+        "netBaskets": 53,
+        "netOrders": 27,
+        "ordersGained": 27,
+        "ordersLost": 0,
+        "to": 60
+      },
+      {
+        "basketsGained": 56,
+        "basketsLost": 0,
+        "from": 61,
+        "gainedDueNow": 3,
+        "netBaskets": 56,
+        "netOrders": 28,
+        "ordersGained": 28,
+        "ordersLost": 0,
+        "to": 61
+      },
+      {
+        "basketsGained": 54,
+        "basketsLost": 0,
+        "from": 62,
+        "gainedDueNow": 3,
+        "netBaskets": 54,
+        "netOrders": 28,
+        "ordersGained": 28,
+        "ordersLost": 0,
+        "to": 62
+      },
+      {
+        "basketsGained": 57,
+        "basketsLost": 0,
+        "from": 63,
+        "gainedDueNow": 3,
+        "netBaskets": 57,
+        "netOrders": 29,
+        "ordersGained": 29,
+        "ordersLost": 0,
+        "to": 63
+      },
+      {
+        "basketsGained": 58,
+        "basketsLost": 0,
+        "from": 64,
+        "gainedDueNow": 3,
+        "netBaskets": 58,
+        "netOrders": 30,
+        "ordersGained": 30,
+        "ordersLost": 0,
+        "to": 64
+      },
+      {
+        "basketsGained": 59,
+        "basketsLost": 0,
+        "from": 65,
+        "gainedDueNow": 3,
+        "netBaskets": 59,
+        "netOrders": 31,
+        "ordersGained": 31,
+        "ordersLost": 0,
+        "to": 65
+      },
+      {
+        "basketsGained": 61,
+        "basketsLost": 0,
+        "from": 66,
+        "gainedDueNow": 3,
+        "netBaskets": 61,
+        "netOrders": 32,
+        "ordersGained": 32,
+        "ordersLost": 0,
+        "to": 66
+      },
+      {
+        "basketsGained": 62,
+        "basketsLost": 0,
+        "from": 67,
+        "gainedDueNow": 3,
+        "netBaskets": 62,
+        "netOrders": 32,
+        "ordersGained": 32,
+        "ordersLost": 0,
+        "to": 67
+      },
+      {
+        "basketsGained": 64,
+        "basketsLost": 0,
+        "from": 68,
+        "gainedDueNow": 3,
+        "netBaskets": 64,
+        "netOrders": 33,
+        "ordersGained": 33,
+        "ordersLost": 0,
+        "to": 68
+      },
+      {
+        "basketsGained": 65,
+        "basketsLost": 0,
+        "from": 69,
+        "gainedDueNow": 3,
+        "netBaskets": 65,
+        "netOrders": 33,
+        "ordersGained": 33,
+        "ordersLost": 0,
+        "to": 69
+      },
+      {
+        "basketsGained": 67,
+        "basketsLost": 0,
+        "from": 70,
+        "gainedDueNow": 3,
+        "netBaskets": 67,
+        "netOrders": 34,
+        "ordersGained": 34,
+        "ordersLost": 0,
+        "to": 70
+      },
+      {
+        "basketsGained": 70,
+        "basketsLost": 0,
+        "from": 71,
+        "gainedDueNow": 3,
+        "netBaskets": 70,
+        "netOrders": 35,
+        "ordersGained": 35,
+        "ordersLost": 0,
+        "to": 71
+      },
+      {
+        "basketsGained": 68,
+        "basketsLost": 0,
+        "from": 72,
+        "gainedDueNow": 3,
+        "netBaskets": 68,
+        "netOrders": 35,
+        "ordersGained": 35,
+        "ordersLost": 0,
+        "to": 72
+      },
+      {
+        "basketsGained": 71,
+        "basketsLost": 0,
+        "from": 73,
+        "gainedDueNow": 3,
+        "netBaskets": 71,
+        "netOrders": 36,
+        "ordersGained": 36,
+        "ordersLost": 0,
+        "to": 74
+      },
+      {
+        "basketsGained": 74,
+        "basketsLost": 0,
+        "from": 75,
+        "gainedDueNow": 3,
+        "netBaskets": 74,
+        "netOrders": 37,
+        "ordersGained": 37,
+        "ordersLost": 0,
+        "to": 75
+      },
+      {
+        "basketsGained": 76,
+        "basketsLost": 0,
+        "from": 76,
+        "gainedDueNow": 3,
+        "netBaskets": 76,
+        "netOrders": 38,
+        "ordersGained": 38,
+        "ordersLost": 0,
+        "to": 76
+      },
+      {
+        "basketsGained": 77,
+        "basketsLost": 0,
+        "from": 77,
+        "gainedDueNow": 3,
+        "netBaskets": 77,
+        "netOrders": 38,
+        "ordersGained": 38,
+        "ordersLost": 0,
+        "to": 77
+      },
+      {
+        "basketsGained": 79,
+        "basketsLost": 0,
+        "from": 78,
+        "gainedDueNow": 3,
+        "netBaskets": 79,
+        "netOrders": 39,
+        "ordersGained": 39,
+        "ordersLost": 0,
+        "to": 78
+      },
+      {
+        "basketsGained": 78,
+        "basketsLost": 0,
+        "from": 79,
+        "gainedDueNow": 3,
+        "netBaskets": 78,
+        "netOrders": 39,
+        "ordersGained": 39,
+        "ordersLost": 0,
+        "to": 79
+      },
+      {
+        "basketsGained": 80,
+        "basketsLost": 0,
+        "from": 80,
+        "gainedDueNow": 3,
+        "netBaskets": 80,
+        "netOrders": 40,
+        "ordersGained": 40,
+        "ordersLost": 0,
+        "to": 81
+      },
+      {
+        "basketsGained": 82,
+        "basketsLost": 0,
+        "from": 82,
+        "gainedDueNow": 3,
+        "netBaskets": 82,
+        "netOrders": 41,
+        "ordersGained": 41,
+        "ordersLost": 0,
+        "to": 83
+      },
+      {
+        "basketsGained": 84,
+        "basketsLost": 0,
+        "from": 84,
+        "gainedDueNow": 3,
+        "netBaskets": 84,
+        "netOrders": 42,
+        "ordersGained": 42,
+        "ordersLost": 0,
+        "to": 84
+      },
+      {
+        "basketsGained": 86,
+        "basketsLost": 0,
+        "from": 85,
+        "gainedDueNow": 3,
+        "netBaskets": 86,
+        "netOrders": 43,
+        "ordersGained": 43,
+        "ordersLost": 0,
+        "to": 85
+      },
+      {
+        "basketsGained": 89,
+        "basketsLost": 0,
+        "from": 86,
+        "gainedDueNow": 3,
+        "netBaskets": 89,
+        "netOrders": 44,
+        "ordersGained": 44,
+        "ordersLost": 0,
+        "to": 87
+      },
+      {
+        "basketsGained": 92,
+        "basketsLost": 0,
+        "from": 88,
+        "gainedDueNow": 3,
+        "netBaskets": 92,
+        "netOrders": 45,
+        "ordersGained": 45,
+        "ordersLost": 0,
+        "to": 88
+      },
+      {
+        "basketsGained": 90,
+        "basketsLost": 0,
+        "from": 89,
+        "gainedDueNow": 3,
+        "netBaskets": 90,
+        "netOrders": 45,
+        "ordersGained": 45,
+        "ordersLost": 0,
+        "to": 89
+      },
+      {
+        "basketsGained": 93,
+        "basketsLost": 0,
+        "from": 90,
+        "gainedDueNow": 3,
+        "netBaskets": 93,
+        "netOrders": 46,
+        "ordersGained": 46,
+        "ordersLost": 0,
+        "to": 91
+      },
+      {
+        "basketsGained": 96,
+        "basketsLost": 0,
+        "from": 92,
+        "gainedDueNow": 3,
+        "netBaskets": 96,
+        "netOrders": 47,
+        "ordersGained": 47,
+        "ordersLost": 0,
+        "to": 94
+      },
+      {
+        "basketsGained": 99,
+        "basketsLost": 0,
+        "from": 95,
+        "gainedDueNow": 3,
+        "netBaskets": 99,
+        "netOrders": 48,
+        "ordersGained": 48,
+        "ordersLost": 0,
+        "to": 96
+      },
+      {
+        "basketsGained": 102,
+        "basketsLost": 0,
+        "from": 97,
+        "gainedDueNow": 3,
+        "netBaskets": 102,
+        "netOrders": 49,
+        "ordersGained": 49,
+        "ordersLost": 0,
+        "to": 98
+      },
+      {
+        "basketsGained": 101,
+        "basketsLost": 0,
+        "from": 99,
+        "gainedDueNow": 3,
+        "netBaskets": 101,
+        "netOrders": 49,
+        "ordersGained": 49,
+        "ordersLost": 0,
+        "to": 99
+      },
+      {
+        "basketsGained": 104,
+        "basketsLost": 0,
+        "from": 100,
+        "gainedDueNow": 3,
+        "netBaskets": 104,
+        "netOrders": 50,
+        "ordersGained": 50,
+        "ordersLost": 0,
+        "to": 102
+      },
+      {
+        "basketsGained": 107,
+        "basketsLost": 0,
+        "from": 103,
+        "gainedDueNow": 3,
+        "netBaskets": 107,
+        "netOrders": 51,
+        "ordersGained": 51,
+        "ordersLost": 0,
+        "to": 104
+      },
+      {
+        "basketsGained": 110,
+        "basketsLost": 0,
+        "from": 105,
+        "gainedDueNow": 3,
+        "netBaskets": 110,
+        "netOrders": 52,
+        "ordersGained": 52,
+        "ordersLost": 0,
+        "to": 107
+      },
+      {
+        "basketsGained": 113,
+        "basketsLost": 0,
+        "from": 108,
+        "gainedDueNow": 3,
+        "netBaskets": 113,
+        "netOrders": 53,
+        "ordersGained": 53,
+        "ordersLost": 0,
+        "to": 108
+      },
+      {
+        "basketsGained": 110,
+        "basketsLost": 0,
+        "from": 109,
+        "gainedDueNow": 3,
+        "netBaskets": 110,
+        "netOrders": 52,
+        "ordersGained": 52,
+        "ordersLost": 0,
+        "to": 109
+      },
+      {
+        "basketsGained": 113,
+        "basketsLost": 0,
+        "from": 110,
+        "gainedDueNow": 3,
+        "netBaskets": 113,
+        "netOrders": 53,
+        "ordersGained": 53,
+        "ordersLost": 0,
+        "to": 112
+      },
+      {
+        "basketsGained": 116,
+        "basketsLost": 0,
+        "from": 113,
+        "gainedDueNow": 3,
+        "netBaskets": 116,
+        "netOrders": 54,
+        "ordersGained": 54,
+        "ordersLost": 0,
+        "to": 114
+      },
+      {
+        "basketsGained": 119,
+        "basketsLost": 0,
+        "from": 115,
+        "gainedDueNow": 3,
+        "netBaskets": 119,
+        "netOrders": 55,
+        "ordersGained": 55,
+        "ordersLost": 0,
+        "to": 115
+      },
+      {
+        "basketsGained": 122,
+        "basketsLost": 0,
+        "from": 116,
+        "gainedDueNow": 3,
+        "netBaskets": 122,
+        "netOrders": 56,
+        "ordersGained": 56,
+        "ordersLost": 0,
+        "to": 116
+      },
+      {
+        "basketsGained": 121,
+        "basketsLost": 0,
+        "from": 117,
+        "gainedDueNow": 3,
+        "netBaskets": 121,
+        "netOrders": 56,
+        "ordersGained": 56,
+        "ordersLost": 0,
+        "to": 117
+      },
+      {
+        "basketsGained": 124,
+        "basketsLost": 0,
+        "from": 118,
+        "gainedDueNow": 3,
+        "netBaskets": 124,
+        "netOrders": 57,
+        "ordersGained": 57,
+        "ordersLost": 0,
+        "to": 118
+      },
+      {
+        "basketsGained": 126,
+        "basketsLost": 0,
+        "from": 119,
+        "gainedDueNow": 3,
+        "netBaskets": 126,
+        "netOrders": 58,
+        "ordersGained": 58,
+        "ordersLost": 0,
+        "to": 119
+      },
+      {
+        "basketsGained": 128,
+        "basketsLost": 1,
+        "from": 120,
+        "gainedDueNow": 3,
+        "netBaskets": 127,
+        "netOrders": 58,
+        "ordersGained": 59,
+        "ordersLost": 1,
+        "to": 120
+      },
+      {
+        "basketsGained": 129,
+        "basketsLost": 1,
+        "from": 121,
+        "gainedDueNow": 3,
+        "netBaskets": 128,
+        "netOrders": 59,
+        "ordersGained": 60,
+        "ordersLost": 1,
+        "to": 121
+      },
+      {
+        "basketsGained": 127,
+        "basketsLost": 0,
+        "from": 122,
+        "gainedDueNow": 3,
+        "netBaskets": 127,
+        "netOrders": 58,
+        "ordersGained": 58,
+        "ordersLost": 0,
+        "to": 122
+      },
+      {
+        "basketsGained": 129,
+        "basketsLost": 0,
+        "from": 123,
+        "gainedDueNow": 3,
+        "netBaskets": 129,
+        "netOrders": 59,
+        "ordersGained": 59,
+        "ordersLost": 0,
+        "to": 123
+      },
+      {
+        "basketsGained": 131,
+        "basketsLost": 1,
+        "from": 124,
+        "gainedDueNow": 3,
+        "netBaskets": 130,
+        "netOrders": 59,
+        "ordersGained": 60,
+        "ordersLost": 1,
+        "to": 124
+      },
+      {
+        "basketsGained": 132,
+        "basketsLost": 1,
+        "from": 125,
+        "gainedDueNow": 3,
+        "netBaskets": 131,
+        "netOrders": 60,
+        "ordersGained": 61,
+        "ordersLost": 1,
+        "to": 125
+      },
+      {
+        "basketsGained": 133,
+        "basketsLost": 1,
+        "from": 126,
+        "gainedDueNow": 3,
+        "netBaskets": 132,
+        "netOrders": 60,
+        "ordersGained": 61,
+        "ordersLost": 1,
+        "to": 126
+      },
+      {
+        "basketsGained": 134,
+        "basketsLost": 1,
+        "from": 127,
+        "gainedDueNow": 3,
+        "netBaskets": 133,
+        "netOrders": 61,
+        "ordersGained": 62,
+        "ordersLost": 1,
+        "to": 127
+      },
+      {
+        "basketsGained": 135,
+        "basketsLost": 1,
+        "from": 128,
+        "gainedDueNow": 3,
+        "netBaskets": 134,
+        "netOrders": 62,
+        "ordersGained": 63,
+        "ordersLost": 1,
+        "to": 128
+      },
+      {
+        "basketsGained": 136,
+        "basketsLost": 1,
+        "from": 129,
+        "gainedDueNow": 3,
+        "netBaskets": 135,
+        "netOrders": 61,
+        "ordersGained": 62,
+        "ordersLost": 1,
+        "to": 129
+      },
+      {
+        "basketsGained": 137,
+        "basketsLost": 1,
+        "from": 130,
+        "gainedDueNow": 3,
+        "netBaskets": 136,
+        "netOrders": 62,
+        "ordersGained": 63,
+        "ordersLost": 1,
+        "to": 130
+      },
+      {
+        "basketsGained": 138,
+        "basketsLost": 1,
+        "from": 131,
+        "gainedDueNow": 3,
+        "netBaskets": 137,
+        "netOrders": 63,
+        "ordersGained": 64,
+        "ordersLost": 1,
+        "to": 131
+      },
+      {
+        "basketsGained": 139,
+        "basketsLost": 1,
+        "from": 132,
+        "gainedDueNow": 3,
+        "netBaskets": 138,
+        "netOrders": 62,
+        "ordersGained": 63,
+        "ordersLost": 1,
+        "to": 132
+      },
+      {
+        "basketsGained": 140,
+        "basketsLost": 1,
+        "from": 133,
+        "gainedDueNow": 3,
+        "netBaskets": 139,
+        "netOrders": 63,
+        "ordersGained": 64,
+        "ordersLost": 1,
+        "to": 133
+      },
+      {
+        "basketsGained": 141,
+        "basketsLost": 1,
+        "from": 134,
+        "gainedDueNow": 3,
+        "netBaskets": 140,
+        "netOrders": 64,
+        "ordersGained": 65,
+        "ordersLost": 1,
+        "to": 134
+      },
+      {
+        "basketsGained": 143,
+        "basketsLost": 3,
+        "from": 135,
+        "gainedDueNow": 3,
+        "netBaskets": 140,
+        "netOrders": 65,
+        "ordersGained": 66,
+        "ordersLost": 1,
+        "to": 135
+      },
+      {
+        "basketsGained": 144,
+        "basketsLost": 3,
+        "from": 136,
+        "gainedDueNow": 3,
+        "netBaskets": 141,
+        "netOrders": 66,
+        "ordersGained": 67,
+        "ordersLost": 1,
+        "to": 136
+      },
+      {
+        "basketsGained": 143,
+        "basketsLost": 1,
+        "from": 137,
+        "gainedDueNow": 3,
+        "netBaskets": 142,
+        "netOrders": 64,
+        "ordersGained": 65,
+        "ordersLost": 1,
+        "to": 137
+      },
+      {
+        "basketsGained": 144,
+        "basketsLost": 1,
+        "from": 138,
+        "gainedDueNow": 3,
+        "netBaskets": 143,
+        "netOrders": 65,
+        "ordersGained": 66,
+        "ordersLost": 1,
+        "to": 138
+      },
+      {
+        "basketsGained": 146,
+        "basketsLost": 3,
+        "from": 139,
+        "gainedDueNow": 3,
+        "netBaskets": 143,
+        "netOrders": 66,
+        "ordersGained": 67,
+        "ordersLost": 1,
+        "to": 139
+      },
+      {
+        "basketsGained": 147,
+        "basketsLost": 3,
+        "from": 140,
+        "gainedDueNow": 3,
+        "netBaskets": 144,
+        "netOrders": 67,
+        "ordersGained": 68,
+        "ordersLost": 1,
+        "to": 140
+      },
+      {
+        "basketsGained": 145,
+        "basketsLost": 1,
+        "from": 141,
+        "gainedDueNow": 3,
+        "netBaskets": 144,
+        "netOrders": 65,
+        "ordersGained": 66,
+        "ordersLost": 1,
+        "to": 141
+      },
+      {
+        "basketsGained": 146,
+        "basketsLost": 1,
+        "from": 142,
+        "gainedDueNow": 3,
+        "netBaskets": 145,
+        "netOrders": 66,
+        "ordersGained": 67,
+        "ordersLost": 1,
+        "to": 142
+      },
+      {
+        "basketsGained": 148,
+        "basketsLost": 3,
+        "from": 143,
+        "gainedDueNow": 3,
+        "netBaskets": 145,
+        "netOrders": 67,
+        "ordersGained": 68,
+        "ordersLost": 1,
+        "to": 143
+      },
+      {
+        "basketsGained": 149,
+        "basketsLost": 3,
+        "from": 144,
+        "gainedDueNow": 3,
+        "netBaskets": 146,
+        "netOrders": 68,
+        "ordersGained": 69,
+        "ordersLost": 1,
+        "to": 144
+      },
+      {
+        "basketsGained": 148,
+        "basketsLost": 1,
+        "from": 145,
+        "gainedDueNow": 3,
+        "netBaskets": 147,
+        "netOrders": 66,
+        "ordersGained": 67,
+        "ordersLost": 1,
+        "to": 145
+      },
+      {
+        "basketsGained": 149,
+        "basketsLost": 1,
+        "from": 146,
+        "gainedDueNow": 3,
+        "netBaskets": 148,
+        "netOrders": 67,
+        "ordersGained": 68,
+        "ordersLost": 1,
+        "to": 146
+      },
+      {
+        "basketsGained": 151,
+        "basketsLost": 3,
+        "from": 147,
+        "gainedDueNow": 3,
+        "netBaskets": 148,
+        "netOrders": 68,
+        "ordersGained": 69,
+        "ordersLost": 1,
+        "to": 147
+      },
+      {
+        "basketsGained": 152,
+        "basketsLost": 3,
+        "from": 148,
+        "gainedDueNow": 3,
+        "netBaskets": 149,
+        "netOrders": 69,
+        "ordersGained": 70,
+        "ordersLost": 1,
+        "to": 148
+      },
+      {
+        "basketsGained": 153,
+        "basketsLost": 3,
+        "from": 149,
+        "gainedDueNow": 3,
+        "netBaskets": 150,
+        "netOrders": 69,
+        "ordersGained": 70,
+        "ordersLost": 1,
+        "to": 149
+      },
+      {
+        "basketsGained": 154,
+        "basketsLost": 3,
+        "from": 150,
+        "gainedDueNow": 3,
+        "netBaskets": 151,
+        "netOrders": 70,
+        "ordersGained": 71,
+        "ordersLost": 1,
+        "to": 150
+      },
+      {
+        "basketsGained": 155,
+        "basketsLost": 3,
+        "from": 151,
+        "gainedDueNow": 3,
+        "netBaskets": 152,
+        "netOrders": 70,
+        "ordersGained": 71,
+        "ordersLost": 1,
+        "to": 152
+      },
+      {
+        "basketsGained": 156,
+        "basketsLost": 5,
+        "from": 153,
+        "gainedDueNow": 3,
+        "netBaskets": 151,
+        "netOrders": 70,
+        "ordersGained": 72,
+        "ordersLost": 2,
+        "to": 153
+      },
+      {
+        "basketsGained": 157,
+        "basketsLost": 3,
+        "from": 154,
+        "gainedDueNow": 3,
+        "netBaskets": 154,
+        "netOrders": 71,
+        "ordersGained": 72,
+        "ordersLost": 1,
+        "to": 154
+      },
+      {
+        "basketsGained": 158,
+        "basketsLost": 5,
+        "from": 155,
+        "gainedDueNow": 3,
+        "netBaskets": 153,
+        "netOrders": 71,
+        "ordersGained": 73,
+        "ordersLost": 2,
+        "to": 155
+      },
+      {
+        "basketsGained": 159,
+        "basketsLost": 5,
+        "from": 156,
+        "gainedDueNow": 3,
+        "netBaskets": 154,
+        "netOrders": 71,
+        "ordersGained": 73,
+        "ordersLost": 2,
+        "to": 156
+      },
+      {
+        "basketsGained": 160,
+        "basketsLost": 4,
+        "from": 157,
+        "gainedDueNow": 3,
+        "netBaskets": 156,
+        "netOrders": 72,
+        "ordersGained": 74,
+        "ordersLost": 2,
+        "to": 157
+      },
+      {
+        "basketsGained": 161,
+        "basketsLost": 5,
+        "from": 158,
+        "gainedDueNow": 3,
+        "netBaskets": 156,
+        "netOrders": 72,
+        "ordersGained": 74,
+        "ordersLost": 2,
+        "to": 158
+      },
+      {
+        "basketsGained": 162,
+        "basketsLost": 4,
+        "from": 159,
+        "gainedDueNow": 3,
+        "netBaskets": 158,
+        "netOrders": 73,
+        "ordersGained": 75,
+        "ordersLost": 2,
+        "to": 159
+      },
+      {
+        "basketsGained": 165,
+        "basketsLost": 6,
+        "from": 160,
+        "gainedDueNow": 3,
+        "netBaskets": 159,
+        "netOrders": 73,
+        "ordersGained": 76,
+        "ordersLost": 3,
+        "to": 160
+      },
+      {
+        "basketsGained": 168,
+        "basketsLost": 7,
+        "from": 161,
+        "gainedDueNow": 3,
+        "netBaskets": 161,
+        "netOrders": 74,
+        "ordersGained": 77,
+        "ordersLost": 3,
+        "to": 161
+      },
+      {
+        "basketsGained": 167,
+        "basketsLost": 6,
+        "from": 162,
+        "gainedDueNow": 3,
+        "netBaskets": 161,
+        "netOrders": 74,
+        "ordersGained": 77,
+        "ordersLost": 3,
+        "to": 162
+      },
+      {
+        "basketsGained": 170,
+        "basketsLost": 7,
+        "from": 163,
+        "gainedDueNow": 3,
+        "netBaskets": 163,
+        "netOrders": 75,
+        "ordersGained": 78,
+        "ordersLost": 3,
+        "to": 163
+      },
+      {
+        "basketsGained": 169,
+        "basketsLost": 7,
+        "from": 164,
+        "gainedDueNow": 3,
+        "netBaskets": 162,
+        "netOrders": 75,
+        "ordersGained": 78,
+        "ordersLost": 3,
+        "to": 164
+      },
+      {
+        "basketsGained": 172,
+        "basketsLost": 7,
+        "from": 165,
+        "gainedDueNow": 3,
+        "netBaskets": 165,
+        "netOrders": 76,
+        "ordersGained": 79,
+        "ordersLost": 3,
+        "to": 166
+      },
+      {
+        "basketsGained": 175,
+        "basketsLost": 9,
+        "from": 167,
+        "gainedDueNow": 3,
+        "netBaskets": 166,
+        "netOrders": 76,
+        "ordersGained": 80,
+        "ordersLost": 4,
+        "to": 167
+      },
+      {
+        "basketsGained": 177,
+        "basketsLost": 8,
+        "from": 168,
+        "gainedDueNow": 3,
+        "netBaskets": 169,
+        "netOrders": 77,
+        "ordersGained": 81,
+        "ordersLost": 4,
+        "to": 168
+      },
+      {
+        "basketsGained": 178,
+        "basketsLost": 8,
+        "from": 169,
+        "gainedDueNow": 3,
+        "netBaskets": 170,
+        "netOrders": 77,
+        "ordersGained": 81,
+        "ordersLost": 4,
+        "to": 169
+      },
+      {
+        "basketsGained": 180,
+        "basketsLost": 8,
+        "from": 170,
+        "gainedDueNow": 3,
+        "netBaskets": 172,
+        "netOrders": 78,
+        "ordersGained": 82,
+        "ordersLost": 4,
+        "to": 170
+      },
+      {
+        "basketsGained": 181,
+        "basketsLost": 8,
+        "from": 171,
+        "gainedDueNow": 3,
+        "netBaskets": 173,
+        "netOrders": 78,
+        "ordersGained": 82,
+        "ordersLost": 4,
+        "to": 171
+      },
+      {
+        "basketsGained": 183,
+        "basketsLost": 8,
+        "from": 172,
+        "gainedDueNow": 3,
+        "netBaskets": 175,
+        "netOrders": 79,
+        "ordersGained": 83,
+        "ordersLost": 4,
+        "to": 172
+      },
+      {
+        "basketsGained": 184,
+        "basketsLost": 8,
+        "from": 173,
+        "gainedDueNow": 3,
+        "netBaskets": 176,
+        "netOrders": 79,
+        "ordersGained": 83,
+        "ordersLost": 4,
+        "to": 173
+      },
+      {
+        "basketsGained": 186,
+        "basketsLost": 10,
+        "from": 174,
+        "gainedDueNow": 3,
+        "netBaskets": 176,
+        "netOrders": 79,
+        "ordersGained": 84,
+        "ordersLost": 5,
+        "to": 174
+      },
+      {
+        "basketsGained": 186,
+        "basketsLost": 8,
+        "from": 175,
+        "gainedDueNow": 3,
+        "netBaskets": 178,
+        "netOrders": 80,
+        "ordersGained": 84,
+        "ordersLost": 4,
+        "to": 175
+      },
+      {
+        "basketsGained": 188,
+        "basketsLost": 10,
+        "from": 176,
+        "gainedDueNow": 3,
+        "netBaskets": 178,
+        "netOrders": 80,
+        "ordersGained": 85,
+        "ordersLost": 5,
+        "to": 176
+      },
+      {
+        "basketsGained": 187,
+        "basketsLost": 8,
+        "from": 177,
+        "gainedDueNow": 3,
+        "netBaskets": 179,
+        "netOrders": 81,
+        "ordersGained": 85,
+        "ordersLost": 4,
+        "to": 177
+      },
+      {
+        "basketsGained": 189,
+        "basketsLost": 10,
+        "from": 178,
+        "gainedDueNow": 3,
+        "netBaskets": 179,
+        "netOrders": 81,
+        "ordersGained": 86,
+        "ordersLost": 5,
+        "to": 178
+      },
+      {
+        "basketsGained": 191,
+        "basketsLost": 13,
+        "from": 179,
+        "gainedDueNow": 3,
+        "netBaskets": 178,
+        "netOrders": 80,
+        "ordersGained": 87,
+        "ordersLost": 7,
+        "to": 179
+      },
+      {
+        "basketsGained": 190,
+        "basketsLost": 10,
+        "from": 180,
+        "gainedDueNow": 3,
+        "netBaskets": 180,
+        "netOrders": 82,
+        "ordersGained": 87,
+        "ordersLost": 5,
+        "to": 180
+      },
+      {
+        "basketsGained": 192,
+        "basketsLost": 13,
+        "from": 181,
+        "gainedDueNow": 3,
+        "netBaskets": 179,
+        "netOrders": 81,
+        "ordersGained": 88,
+        "ordersLost": 7,
+        "to": 181
+      },
+      {
+        "basketsGained": 191,
+        "basketsLost": 10,
+        "from": 182,
+        "gainedDueNow": 3,
+        "netBaskets": 181,
+        "netOrders": 83,
+        "ordersGained": 88,
+        "ordersLost": 5,
+        "to": 182
+      },
+      {
+        "basketsGained": 193,
+        "basketsLost": 13,
+        "from": 183,
+        "gainedDueNow": 3,
+        "netBaskets": 180,
+        "netOrders": 82,
+        "ordersGained": 89,
+        "ordersLost": 7,
+        "to": 183
+      },
+      {
+        "basketsGained": 195,
+        "basketsLost": 12,
+        "from": 184,
+        "gainedDueNow": 3,
+        "netBaskets": 183,
+        "netOrders": 83,
+        "ordersGained": 90,
+        "ordersLost": 7,
+        "to": 184
+      },
+      {
+        "basketsGained": 196,
+        "basketsLost": 14,
+        "from": 185,
+        "gainedDueNow": 3,
+        "netBaskets": 182,
+        "netOrders": 83,
+        "ordersGained": 91,
+        "ordersLost": 8,
+        "to": 185
+      },
+      {
+        "basketsGained": 197,
+        "basketsLost": 15,
+        "from": 186,
+        "gainedDueNow": 3,
+        "netBaskets": 182,
+        "netOrders": 83,
+        "ordersGained": 92,
+        "ordersLost": 9,
+        "to": 186
+      },
+      {
+        "basketsGained": 195,
+        "basketsLost": 13,
+        "from": 187,
+        "gainedDueNow": 3,
+        "netBaskets": 182,
+        "netOrders": 83,
+        "ordersGained": 90,
+        "ordersLost": 7,
+        "to": 187
+      },
+      {
+        "basketsGained": 197,
+        "basketsLost": 12,
+        "from": 188,
+        "gainedDueNow": 3,
+        "netBaskets": 185,
+        "netOrders": 84,
+        "ordersGained": 91,
+        "ordersLost": 7,
+        "to": 188
+      },
+      {
+        "basketsGained": 198,
+        "basketsLost": 14,
+        "from": 189,
+        "gainedDueNow": 3,
+        "netBaskets": 184,
+        "netOrders": 84,
+        "ordersGained": 92,
+        "ordersLost": 8,
+        "to": 189
+      },
+      {
+        "basketsGained": 199,
+        "basketsLost": 15,
+        "from": 190,
+        "gainedDueNow": 3,
+        "netBaskets": 184,
+        "netOrders": 84,
+        "ordersGained": 93,
+        "ordersLost": 9,
+        "to": 190
+      },
+      {
+        "basketsGained": 202,
+        "basketsLost": 15,
+        "from": 191,
+        "gainedDueNow": 3,
+        "netBaskets": 187,
+        "netOrders": 85,
+        "ordersGained": 94,
+        "ordersLost": 9,
+        "to": 192
+      },
+      {
+        "basketsGained": 204,
+        "basketsLost": 15,
+        "from": 193,
+        "gainedDueNow": 3,
+        "netBaskets": 189,
+        "netOrders": 86,
+        "ordersGained": 95,
+        "ordersLost": 9,
+        "to": 193
+      },
+      {
+        "basketsGained": 204,
+        "basketsLost": 16,
+        "from": 194,
+        "gainedDueNow": 3,
+        "netBaskets": 188,
+        "netOrders": 85,
+        "ordersGained": 95,
+        "ordersLost": 10,
+        "to": 195
+      },
+      {
+        "basketsGained": 206,
+        "basketsLost": 16,
+        "from": 196,
+        "gainedDueNow": 3,
+        "netBaskets": 190,
+        "netOrders": 86,
+        "ordersGained": 96,
+        "ordersLost": 10,
+        "to": 197
+      },
+      {
+        "basketsGained": 207,
+        "basketsLost": 16,
+        "from": 198,
+        "gainedDueNow": 3,
+        "netBaskets": 191,
+        "netOrders": 86,
+        "ordersGained": 96,
+        "ordersLost": 10,
+        "to": 199
+      },
+      {
+        "basketsGained": 209,
+        "basketsLost": 16,
+        "from": 200,
+        "gainedDueNow": 3,
+        "netBaskets": 193,
+        "netOrders": 87,
+        "ordersGained": 97,
+        "ordersLost": 10,
+        "to": 201
+      },
+      {
+        "basketsGained": 210,
+        "basketsLost": 16,
+        "from": 202,
+        "gainedDueNow": 3,
+        "netBaskets": 194,
+        "netOrders": 88,
+        "ordersGained": 98,
+        "ordersLost": 10,
+        "to": 203
+      },
+      {
+        "basketsGained": 213,
+        "basketsLost": 16,
+        "from": 204,
+        "gainedDueNow": 3,
+        "netBaskets": 197,
+        "netOrders": 89,
+        "ordersGained": 99,
+        "ordersLost": 10,
+        "to": 205
+      },
+      {
+        "basketsGained": 216,
+        "basketsLost": 16,
+        "from": 206,
+        "gainedDueNow": 3,
+        "netBaskets": 200,
+        "netOrders": 90,
+        "ordersGained": 100,
+        "ordersLost": 10,
+        "to": 209
+      },
+      {
+        "basketsGained": 219,
+        "basketsLost": 16,
+        "from": 210,
+        "gainedDueNow": 3,
+        "netBaskets": 203,
+        "netOrders": 91,
+        "ordersGained": 101,
+        "ordersLost": 10,
+        "to": 213
+      },
+      {
+        "basketsGained": 222,
+        "basketsLost": 16,
+        "from": 214,
+        "gainedDueNow": 3,
+        "netBaskets": 206,
+        "netOrders": 92,
+        "ordersGained": 102,
+        "ordersLost": 10,
+        "to": 215
+      },
+      {
+        "basketsGained": 221,
+        "basketsLost": 16,
+        "from": 216,
+        "gainedDueNow": 3,
+        "netBaskets": 205,
+        "netOrders": 92,
+        "ordersGained": 102,
+        "ordersLost": 10,
+        "to": 217
+      },
+      {
+        "basketsGained": 224,
+        "basketsLost": 16,
+        "from": 218,
+        "gainedDueNow": 3,
+        "netBaskets": 208,
+        "netOrders": 93,
+        "ordersGained": 103,
+        "ordersLost": 10,
+        "to": 219
+      },
+      {
+        "basketsGained": 223,
+        "basketsLost": 16,
+        "from": 220,
+        "gainedDueNow": 3,
+        "netBaskets": 207,
+        "netOrders": 93,
+        "ordersGained": 103,
+        "ordersLost": 10,
+        "to": 221
+      },
+      {
+        "basketsGained": 226,
+        "basketsLost": 16,
+        "from": 222,
+        "gainedDueNow": 3,
+        "netBaskets": 210,
+        "netOrders": 94,
+        "ordersGained": 104,
+        "ordersLost": 10,
+        "to": 225
+      },
+      {
+        "basketsGained": 229,
+        "basketsLost": 16,
+        "from": 226,
+        "gainedDueNow": 3,
+        "netBaskets": 213,
+        "netOrders": 95,
+        "ordersGained": 105,
+        "ordersLost": 10,
+        "to": 227
+      },
+      {
+        "basketsGained": 230,
+        "basketsLost": 16,
+        "from": 228,
+        "gainedDueNow": 3,
+        "netBaskets": 214,
+        "netOrders": 96,
+        "ordersGained": 106,
+        "ordersLost": 10,
+        "to": 229
+      },
+      {
+        "basketsGained": 231,
+        "basketsLost": 16,
+        "from": 230,
+        "gainedDueNow": 3,
+        "netBaskets": 215,
+        "netOrders": 96,
+        "ordersGained": 106,
+        "ordersLost": 10,
+        "to": 231
+      },
+      {
+        "basketsGained": 232,
+        "basketsLost": 16,
+        "from": 232,
+        "gainedDueNow": 3,
+        "netBaskets": 216,
+        "netOrders": 97,
+        "ordersGained": 107,
+        "ordersLost": 10,
+        "to": 233
+      },
+      {
+        "basketsGained": 233,
+        "basketsLost": 16,
+        "from": 234,
+        "gainedDueNow": 3,
+        "netBaskets": 217,
+        "netOrders": 98,
+        "ordersGained": 108,
+        "ordersLost": 10,
+        "to": 235
+      },
+      {
+        "basketsGained": 234,
+        "basketsLost": 16,
+        "from": 236,
+        "gainedDueNow": 3,
+        "netBaskets": 218,
+        "netOrders": 99,
+        "ordersGained": 109,
+        "ordersLost": 10,
+        "to": 237
+      },
+      {
+        "basketsGained": 235,
+        "basketsLost": 16,
+        "from": 238,
+        "gainedDueNow": 3,
+        "netBaskets": 219,
+        "netOrders": 100,
+        "ordersGained": 110,
+        "ordersLost": 10,
+        "to": 239
+      },
+      {
+        "basketsGained": 238,
+        "basketsLost": 16,
+        "from": 240,
+        "gainedDueNow": 3,
+        "netBaskets": 222,
+        "netOrders": 101,
+        "ordersGained": 111,
+        "ordersLost": 10,
+        "to": 241
+      },
+      {
+        "basketsGained": 239,
+        "basketsLost": 16,
+        "from": 242,
+        "gainedDueNow": 3,
+        "netBaskets": 223,
+        "netOrders": 102,
+        "ordersGained": 112,
+        "ordersLost": 10,
+        "to": 243
+      },
+      {
+        "basketsGained": 240,
+        "basketsLost": 16,
+        "from": 244,
+        "gainedDueNow": 3,
+        "netBaskets": 224,
+        "netOrders": 103,
+        "ordersGained": 113,
+        "ordersLost": 10,
+        "to": 440
+      }
+    ]
+  },
+  "order": {
+    "customerName": "Lakeview Supermarket",
+    "fewest": 6,
+    "orderId": "ee05a91c-f442-4a86-847b-0d0cd7c277d9",
+    "position": 93,
+    "readyFrom": 6
+  },
+  "at": [
+    {
+      "basketsGained": 3,
+      "basketsLost": 0,
+      "gained": {
+        "more": 0,
+        "orders": [
+          {
+            "committedShipDate": "2026-12-11",
+            "customerName": "Main Street Market",
+            "dueGroup": "today",
+            "orderId": "de9a5575-66ce-4c5f-ba9e-02d317e45ac9",
+            "position": 92,
+            "remainingBaskets": 1,
+            "shortOf": []
+          },
+          {
+            "committedShipDate": "2026-12-11",
+            "customerName": "Lakeview Supermarket",
+            "dueGroup": "today",
+            "orderId": "ee05a91c-f442-4a86-847b-0d0cd7c277d9",
+            "position": 93,
+            "remainingBaskets": 2,
+            "shortOf": []
+          }
+        ],
+        "total": 2
+      },
+      "gainedDueNow": 2,
+      "lost": {
+        "more": 0,
+        "orders": [],
+        "total": 0
+      },
+      "lostByPart": [],
+      "netBaskets": 3,
+      "netOrders": 2,
+      "ordersGained": 2,
+      "ordersLost": 0,
+      "quantity": 6
+    },
+    {
+      "basketsGained": 128,
+      "basketsLost": 1,
+      "gained": {
+        "more": 56,
+        "orders": [
+          {
+            "committedShipDate": "2026-12-11",
+            "customerName": "Main Street Market",
+            "dueGroup": "today",
+            "orderId": "de9a5575-66ce-4c5f-ba9e-02d317e45ac9",
+            "position": 92,
+            "remainingBaskets": 1,
+            "shortOf": []
+          },
+          {
+            "committedShipDate": "2026-12-11",
+            "customerName": "Lakeview Supermarket",
+            "dueGroup": "today",
+            "orderId": "ee05a91c-f442-4a86-847b-0d0cd7c277d9",
+            "position": 93,
+            "remainingBaskets": 2,
+            "shortOf": []
+          },
+          {
+            "committedShipDate": "2026-12-11",
+            "customerName": "Riverbend Pharmacy",
+            "dueGroup": "today",
+            "orderId": "f294c2d5-434b-457e-93dc-c4f3388fcf41",
+            "position": 95,
+            "remainingBaskets": 1,
+            "shortOf": []
+          }
+        ],
+        "total": 59
+      },
+      "gainedDueNow": 3,
+      "lost": {
+        "more": 0,
+        "orders": [
+          {
+            "committedShipDate": "2027-01-05",
+            "customerName": "Lakeview Supermarket",
+            "dueGroup": "later",
+            "orderId": "a572937a-5c0e-4c9d-b7f1-f858cfce62e1",
+            "position": 381,
+            "remainingBaskets": 1,
+            "shortOf": [
+              {
+                "partId": "PART008",
+                "partName": "Dark Chocolate Santas",
+                "takenBy": {
+                  "more": 16,
+                  "orders": [
+                    {
+                      "customerName": "Snowcap Outfitters",
+                      "orderId": "92082282-7185-46bf-9dea-4be668e45b66",
+                      "position": 195
+                    },
+                    {
+                      "customerName": "Hilltop General Store",
+                      "orderId": "86f35c97-4224-44f3-9ccd-baac7e462cc1",
+                      "position": 191
+                    },
+                    {
+                      "customerName": "Lakeview Supermarket",
+                      "orderId": "f892a603-ed25-42f0-b2b4-d19d72673083",
+                      "position": 190
+                    }
+                  ],
+                  "total": 19
+                }
+              }
+            ]
+          }
+        ],
+        "total": 1
+      },
+      "lostByPart": [
+        {
+          "baskets": 1,
+          "orders": 1,
+          "partId": "PART008",
+          "partName": "Dark Chocolate Santas"
+        }
+      ],
+      "netBaskets": 127,
+      "netOrders": 58,
+      "ordersGained": 59,
+      "ordersLost": 1,
+      "quantity": 120
+    },
+    {
+      "basketsGained": 129,
+      "basketsLost": 1,
+      "gained": {
+        "more": 57,
+        "orders": [
+          {
+            "committedShipDate": "2026-12-11",
+            "customerName": "Main Street Market",
+            "dueGroup": "today",
+            "orderId": "de9a5575-66ce-4c5f-ba9e-02d317e45ac9",
+            "position": 92,
+            "remainingBaskets": 1,
+            "shortOf": []
+          },
+          {
+            "committedShipDate": "2026-12-11",
+            "customerName": "Lakeview Supermarket",
+            "dueGroup": "today",
+            "orderId": "ee05a91c-f442-4a86-847b-0d0cd7c277d9",
+            "position": 93,
+            "remainingBaskets": 2,
+            "shortOf": []
+          },
+          {
+            "committedShipDate": "2026-12-11",
+            "customerName": "Riverbend Pharmacy",
+            "dueGroup": "today",
+            "orderId": "f294c2d5-434b-457e-93dc-c4f3388fcf41",
+            "position": 95,
+            "remainingBaskets": 1,
+            "shortOf": []
+          }
+        ],
+        "total": 60
+      },
+      "gainedDueNow": 3,
+      "lost": {
+        "more": 0,
+        "orders": [
+          {
+            "committedShipDate": "2027-01-05",
+            "customerName": "Lakeview Supermarket",
+            "dueGroup": "later",
+            "orderId": "a572937a-5c0e-4c9d-b7f1-f858cfce62e1",
+            "position": 381,
+            "remainingBaskets": 1,
+            "shortOf": [
+              {
+                "partId": "PART008",
+                "partName": "Dark Chocolate Santas",
+                "takenBy": {
+                  "more": 16,
+                  "orders": [
+                    {
+                      "customerName": "Snowcap Outfitters",
+                      "orderId": "92082282-7185-46bf-9dea-4be668e45b66",
+                      "position": 195
+                    },
+                    {
+                      "customerName": "Hilltop General Store",
+                      "orderId": "86f35c97-4224-44f3-9ccd-baac7e462cc1",
+                      "position": 191
+                    },
+                    {
+                      "customerName": "Lakeview Supermarket",
+                      "orderId": "f892a603-ed25-42f0-b2b4-d19d72673083",
+                      "position": 190
+                    }
+                  ],
+                  "total": 19
+                }
+              }
+            ]
+          }
+        ],
+        "total": 1
+      },
+      "lostByPart": [
+        {
+          "baskets": 1,
+          "orders": 1,
+          "partId": "PART008",
+          "partName": "Dark Chocolate Santas"
+        }
+      ],
+      "netBaskets": 128,
+      "netOrders": 59,
+      "ordersGained": 60,
+      "ordersLost": 1,
+      "quantity": 121
+    },
+    {
+      "basketsGained": 240,
+      "basketsLost": 16,
+      "gained": {
+        "more": 110,
+        "orders": [
+          {
+            "committedShipDate": "2026-12-11",
+            "customerName": "Main Street Market",
+            "dueGroup": "today",
+            "orderId": "de9a5575-66ce-4c5f-ba9e-02d317e45ac9",
+            "position": 92,
+            "remainingBaskets": 1,
+            "shortOf": []
+          },
+          {
+            "committedShipDate": "2026-12-11",
+            "customerName": "Lakeview Supermarket",
+            "dueGroup": "today",
+            "orderId": "ee05a91c-f442-4a86-847b-0d0cd7c277d9",
+            "position": 93,
+            "remainingBaskets": 2,
+            "shortOf": []
+          },
+          {
+            "committedShipDate": "2026-12-11",
+            "customerName": "Riverbend Pharmacy",
+            "dueGroup": "today",
+            "orderId": "f294c2d5-434b-457e-93dc-c4f3388fcf41",
+            "position": 95,
+            "remainingBaskets": 1,
+            "shortOf": []
+          }
+        ],
+        "total": 113
+      },
+      "gainedDueNow": 3,
+      "lost": {
+        "more": 0,
+        "orders": [
+          {
+            "committedShipDate": "2026-12-25",
+            "customerName": "Evergreen Grocers",
+            "dueGroup": "later",
+            "orderId": "1cda14d6-378b-4bcb-b798-6db10e03a302",
+            "position": 255,
+            "remainingBaskets": 1,
+            "shortOf": [
+              {
+                "partId": "PART004",
+                "partName": "Gingerbread Cookies (10 ct)",
+                "takenBy": {
+                  "more": 55,
+                  "orders": [
+                    {
+                      "customerName": "Main Street Market",
+                      "orderId": "8159452c-ac95-4b8f-ae7c-aa5050aba29b",
+                      "position": 249
+                    },
+                    {
+                      "customerName": "Corner Pantry",
+                      "orderId": "75fdec50-87ee-4cff-9d7b-d7efd3f06b49",
+                      "position": 248
+                    },
+                    {
+                      "customerName": "Snowcap Outfitters",
+                      "orderId": "57039c28-6d74-4357-a750-492ad340d23f",
+                      "position": 246
+                    }
+                  ],
+                  "total": 58
+                }
+              }
+            ]
+          },
+          {
+            "committedShipDate": "2026-12-25",
+            "customerName": "Lakeview Supermarket",
+            "dueGroup": "later",
+            "orderId": "53d7fca0-931f-4dcc-a48e-1daf6bafc25d",
+            "position": 257,
+            "remainingBaskets": 1,
+            "shortOf": [
+              {
+                "partId": "PART004",
+                "partName": "Gingerbread Cookies (10 ct)",
+                "takenBy": {
+                  "more": 55,
+                  "orders": [
+                    {
+                      "customerName": "Main Street Market",
+                      "orderId": "8159452c-ac95-4b8f-ae7c-aa5050aba29b",
+                      "position": 249
+                    },
+                    {
+                      "customerName": "Corner Pantry",
+                      "orderId": "75fdec50-87ee-4cff-9d7b-d7efd3f06b49",
+                      "position": 248
+                    },
+                    {
+                      "customerName": "Snowcap Outfitters",
+                      "orderId": "57039c28-6d74-4357-a750-492ad340d23f",
+                      "position": 246
+                    }
+                  ],
+                  "total": 58
+                }
+              }
+            ]
+          },
+          {
+            "committedShipDate": "2026-12-25",
+            "customerName": "Riverbend Pharmacy",
+            "dueGroup": "later",
+            "orderId": "303deaa9-d47c-4c7c-8d10-b728d6e7ca4a",
+            "position": 261,
+            "remainingBaskets": 1,
+            "shortOf": [
+              {
+                "partId": "PART004",
+                "partName": "Gingerbread Cookies (10 ct)",
+                "takenBy": {
+                  "more": 55,
+                  "orders": [
+                    {
+                      "customerName": "Main Street Market",
+                      "orderId": "8159452c-ac95-4b8f-ae7c-aa5050aba29b",
+                      "position": 249
+                    },
+                    {
+                      "customerName": "Corner Pantry",
+                      "orderId": "75fdec50-87ee-4cff-9d7b-d7efd3f06b49",
+                      "position": 248
+                    },
+                    {
+                      "customerName": "Snowcap Outfitters",
+                      "orderId": "57039c28-6d74-4357-a750-492ad340d23f",
+                      "position": 246
+                    }
+                  ],
+                  "total": 58
+                }
+              }
+            ]
+          },
+          {
+            "committedShipDate": "2026-12-26",
+            "customerName": "Main Street Market",
+            "dueGroup": "later",
+            "orderId": "e832aa68-75e7-4d08-bd57-d95d3165bfe6",
+            "position": 273,
+            "remainingBaskets": 1,
+            "shortOf": [
+              {
+                "partId": "PART004",
+                "partName": "Gingerbread Cookies (10 ct)",
+                "takenBy": {
+                  "more": 55,
+                  "orders": [
+                    {
+                      "customerName": "Main Street Market",
+                      "orderId": "8159452c-ac95-4b8f-ae7c-aa5050aba29b",
+                      "position": 249
+                    },
+                    {
+                      "customerName": "Corner Pantry",
+                      "orderId": "75fdec50-87ee-4cff-9d7b-d7efd3f06b49",
+                      "position": 248
+                    },
+                    {
+                      "customerName": "Snowcap Outfitters",
+                      "orderId": "57039c28-6d74-4357-a750-492ad340d23f",
+                      "position": 246
+                    }
+                  ],
+                  "total": 58
+                }
+              }
+            ]
+          },
+          {
+            "committedShipDate": "2026-12-27",
+            "customerName": "Hearthside Gifts",
+            "dueGroup": "later",
+            "orderId": "9b68eb0d-76a4-4415-98f7-c99cc63ff0d1",
+            "position": 281,
+            "remainingBaskets": 2,
+            "shortOf": [
+              {
+                "partId": "PART004",
+                "partName": "Gingerbread Cookies (10 ct)",
+                "takenBy": {
+                  "more": 55,
+                  "orders": [
+                    {
+                      "customerName": "Main Street Market",
+                      "orderId": "8159452c-ac95-4b8f-ae7c-aa5050aba29b",
+                      "position": 249
+                    },
+                    {
+                      "customerName": "Corner Pantry",
+                      "orderId": "75fdec50-87ee-4cff-9d7b-d7efd3f06b49",
+                      "position": 248
+                    },
+                    {
+                      "customerName": "Snowcap Outfitters",
+                      "orderId": "57039c28-6d74-4357-a750-492ad340d23f",
+                      "position": 246
+                    }
+                  ],
+                  "total": 58
+                }
+              }
+            ]
+          },
+          {
+            "committedShipDate": "2026-12-27",
+            "customerName": "Evergreen Grocers",
+            "dueGroup": "later",
+            "orderId": "f24cc5c8-8484-40ce-9a83-07fe78b20833",
+            "position": 287,
+            "remainingBaskets": 1,
+            "shortOf": [
+              {
+                "partId": "PART004",
+                "partName": "Gingerbread Cookies (10 ct)",
+                "takenBy": {
+                  "more": 55,
+                  "orders": [
+                    {
+                      "customerName": "Main Street Market",
+                      "orderId": "8159452c-ac95-4b8f-ae7c-aa5050aba29b",
+                      "position": 249
+                    },
+                    {
+                      "customerName": "Corner Pantry",
+                      "orderId": "75fdec50-87ee-4cff-9d7b-d7efd3f06b49",
+                      "position": 248
+                    },
+                    {
+                      "customerName": "Snowcap Outfitters",
+                      "orderId": "57039c28-6d74-4357-a750-492ad340d23f",
+                      "position": 246
+                    }
+                  ],
+                  "total": 58
+                }
+              }
+            ]
+          },
+          {
+            "committedShipDate": "2026-12-28",
+            "customerName": "Evergreen Grocers",
+            "dueGroup": "later",
+            "orderId": "566ebb23-0aee-4dc8-a677-2117d953c861",
+            "position": 302,
+            "remainingBaskets": 3,
+            "shortOf": [
+              {
+                "partId": "PART004",
+                "partName": "Gingerbread Cookies (10 ct)",
+                "takenBy": {
+                  "more": 55,
+                  "orders": [
+                    {
+                      "customerName": "Main Street Market",
+                      "orderId": "8159452c-ac95-4b8f-ae7c-aa5050aba29b",
+                      "position": 249
+                    },
+                    {
+                      "customerName": "Corner Pantry",
+                      "orderId": "75fdec50-87ee-4cff-9d7b-d7efd3f06b49",
+                      "position": 248
+                    },
+                    {
+                      "customerName": "Snowcap Outfitters",
+                      "orderId": "57039c28-6d74-4357-a750-492ad340d23f",
+                      "position": 246
+                    }
+                  ],
+                  "total": 58
+                }
+              }
+            ]
+          },
+          {
+            "committedShipDate": "2026-12-29",
+            "customerName": "Snowcap Outfitters",
+            "dueGroup": "later",
+            "orderId": "88d49e60-f509-49e8-9c14-3888a1219807",
+            "position": 305,
+            "remainingBaskets": 1,
+            "shortOf": [
+              {
+                "partId": "PART004",
+                "partName": "Gingerbread Cookies (10 ct)",
+                "takenBy": {
+                  "more": 55,
+                  "orders": [
+                    {
+                      "customerName": "Main Street Market",
+                      "orderId": "8159452c-ac95-4b8f-ae7c-aa5050aba29b",
+                      "position": 249
+                    },
+                    {
+                      "customerName": "Corner Pantry",
+                      "orderId": "75fdec50-87ee-4cff-9d7b-d7efd3f06b49",
+                      "position": 248
+                    },
+                    {
+                      "customerName": "Snowcap Outfitters",
+                      "orderId": "57039c28-6d74-4357-a750-492ad340d23f",
+                      "position": 246
+                    }
+                  ],
+                  "total": 58
+                }
+              }
+            ]
+          },
+          {
+            "committedShipDate": "2026-12-29",
+            "customerName": "Snowcap Outfitters",
+            "dueGroup": "later",
+            "orderId": "a9d13e8d-59cd-4a6a-ae7d-3dfd8a709829",
+            "position": 306,
+            "remainingBaskets": 2,
+            "shortOf": [
+              {
+                "partId": "PART004",
+                "partName": "Gingerbread Cookies (10 ct)",
+                "takenBy": {
+                  "more": 55,
+                  "orders": [
+                    {
+                      "customerName": "Main Street Market",
+                      "orderId": "8159452c-ac95-4b8f-ae7c-aa5050aba29b",
+                      "position": 249
+                    },
+                    {
+                      "customerName": "Corner Pantry",
+                      "orderId": "75fdec50-87ee-4cff-9d7b-d7efd3f06b49",
+                      "position": 248
+                    },
+                    {
+                      "customerName": "Snowcap Outfitters",
+                      "orderId": "57039c28-6d74-4357-a750-492ad340d23f",
+                      "position": 246
+                    }
+                  ],
+                  "total": 58
+                }
+              }
+            ]
+          },
+          {
+            "committedShipDate": "2026-12-29",
+            "customerName": "Riverbend Pharmacy",
+            "dueGroup": "later",
+            "orderId": "fe68cf2f-e2c5-46ab-8326-ab01078d7d3b",
+            "position": 313,
+            "remainingBaskets": 3,
+            "shortOf": [
+              {
+                "partId": "PART004",
+                "partName": "Gingerbread Cookies (10 ct)",
+                "takenBy": {
+                  "more": 55,
+                  "orders": [
+                    {
+                      "customerName": "Main Street Market",
+                      "orderId": "8159452c-ac95-4b8f-ae7c-aa5050aba29b",
+                      "position": 249
+                    },
+                    {
+                      "customerName": "Corner Pantry",
+                      "orderId": "75fdec50-87ee-4cff-9d7b-d7efd3f06b49",
+                      "position": 248
+                    },
+                    {
+                      "customerName": "Snowcap Outfitters",
+                      "orderId": "57039c28-6d74-4357-a750-492ad340d23f",
+                      "position": 246
+                    }
+                  ],
+                  "total": 58
+                }
+              }
+            ]
+          }
+        ],
+        "total": 10
+      },
+      "lostByPart": [
+        {
+          "baskets": 16,
+          "orders": 10,
+          "partId": "PART004",
+          "partName": "Gingerbread Cookies (10 ct)"
+        }
+      ],
+      "netBaskets": 224,
+      "netOrders": 103,
+      "ordersGained": 113,
+      "ordersLost": 10,
+      "quantity": 440
+    }
+  ]
+}

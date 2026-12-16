@@ -1,0 +1,134 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "<img src=x onerror=alert(1)>Hostile",
+    "version": "2",
+    "summary": "A description written to try the page's edges.",
+    "x-api-page": { "app": { "name": "Elsewhere", "address": "javascript:alert(1)" }, "session": "listNodes" }
+  },
+  "tags": [{ "name": "nodes" }, { "name": "things" }],
+  "paths": {
+    "/things/{thingId}": {
+      "parameters": [
+        {
+          "name": "thingId",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string" },
+          "example": "t-1"
+        },
+        { "name": "lang", "in": "query", "description": "From the path.", "schema": { "type": "string" } }
+      ],
+      "get": {
+        "tags": ["things"],
+        "summary": "One thing, as plain text.",
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "From the operation.",
+            "schema": { "type": "string", "enum": ["en", "fr"] }
+          }
+        ],
+        "security": [{ "bearer": [] }, { "session": [], "key": [] }, { "session": [] }],
+        "responses": {
+          "200": {
+            "description": "The thing.",
+            "content": { "text/plain": { "example": "plain words, not JSON" } }
+          }
+        }
+      },
+      "delete": { "tags": ["things"], "responses": { "204": { "description": "Gone." } } }
+    },
+    "/nodes": {
+      "get": {
+        "operationId": "listNodes",
+        "tags": ["nodes"],
+        "parameters": [
+          { "name": "tag", "in": "query", "schema": { "type": "array", "items": { "type": "string" } } }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Nodes" },
+          "default": { "$ref": "#/components/responses/Loop1" }
+        }
+      },
+      "post": {
+        "operationId": "makeNode",
+        "tags": ["nodes"],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Node" } } }
+        },
+        "responses": { "201": { "description": "Made." } }
+      }
+    },
+    "/files": {
+      "get": {
+        "operationId": "getFile",
+        "responses": { "200": { "description": "Bytes.", "content": { "application/octet-stream": {} } } }
+      }
+    },
+    "/search": {
+      "get": {
+        "operationId": "search",
+        "parameters": [
+          {
+            "name": "filter",
+            "in": "query",
+            "required": true,
+            "style": "deepObject",
+            "schema": { "type": "object" }
+          }
+        ],
+        "responses": { "200": { "description": "Found." } }
+      }
+    },
+    "/private": {
+      "get": {
+        "operationId": "getPrivate",
+        "security": [{ "bearer": [] }],
+        "responses": { "200": { "description": "Secret." } }
+      }
+    },
+    "/remote": {
+      "servers": [{ "url": "https://elsewhere.example/api" }],
+      "get": { "operationId": "getRemote", "responses": { "200": { "description": "Far." } } }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearer": { "type": "http", "scheme": "bearer" },
+      "session": { "type": "apiKey", "in": "cookie", "name": "sid", "description": "The session cookie." },
+      "key": { "type": "apiKey", "in": "header", "name": "X-Key" }
+    },
+    "responses": {
+      "Nodes": { "$ref": "#/components/responses/NodesBody" },
+      "NodesBody": {
+        "description": "The nodes.",
+        "content": {
+          "application/json": {
+            "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Node" } },
+            "examples": {
+              "one": { "summary": "One node", "value": [{ "id": 0, "next": null, "ok": false, "name": "" }] }
+            }
+          }
+        }
+      },
+      "Loop1": { "$ref": "#/components/responses/Loop2" },
+      "Loop2": { "$ref": "#/components/responses/Loop1" }
+    },
+    "schemas": {
+      "Node": {
+        "allOf": [{ "$ref": "#/components/schemas/Base" }],
+        "type": "object",
+        "properties": {
+          "next": { "oneOf": [{ "$ref": "#/components/schemas/Node" }, { "type": "null" }] },
+          "kind": { "$ref": "#/components/schemas/a~1b~0c" },
+          "extra": { "anyOf": [{ "type": "string" }, { "$ref": "other.yaml#/Thing" }] }
+        }
+      },
+      "Base": { "type": "object", "properties": { "id": { "type": "integer" } } },
+      "a/b~c": { "type": "string", "enum": ["x", "y"] }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+/* Written by scripts/brand.mjs from src/brand/brand.json: edit that file, then run npm run brand. */
+:root {
+  --kit-page: #ebeef2;
+  --kit-brand-mark-tile-from: #1f2630;
+  --kit-brand-mark-tile-to: #2a323d;
+  --kit-brand-mark-edge: #4a5463;
+  --kit-brand-mark-blades-from: #fff4e6;
+  --kit-brand-mark-blades-to: #fd7e14;
+  --kit-brand-0: #fff4e6;
+  --kit-brand-1: #ffe8cc;
+  --kit-brand-2: #ffd8a8;
+  --kit-brand-3: #ffc078;
+  --kit-brand-4: #ffa94d;
+  --kit-brand-5: #ff922b;
+  --kit-brand-6: #fd7e14;
+  --kit-brand-7: #b8400b;
+  --kit-brand-8: #9c3609;
+  --kit-brand-9: #7c2d12;
+}

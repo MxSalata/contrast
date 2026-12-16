@@ -1,0 +1,699 @@
+/* The workflow view: Contrast's list of the product's workflow tasks and one task's page, in the page's centre column
+   as the shortage view is. Every state's colours are the state tokens': waiting the short state's amber, being recorded
+   the released state's blue, done the ready state's green, ended the grey of no lasting stock. */
+.tasks-view {
+  max-width: var(--app-view-max);
+  margin-inline: auto;
+}
+:root:has(.tasks-view) {
+  --app-view-max: 1000px;
+}
+/* From a 1600 px window the view is wider: a task's page has room for its choices side by side, and each row of the
+   list for its title and where it is routed, each on one line. */
+@media (min-width: 100em) {
+  :root:has(.tasks-view) {
+    --app-view-max: 1400px;
+  }
+}
+/* On a window wider than 1280 px the workflow view's sentences keep a reading measure of about 90 characters. The
+   list's rows are not sentences: each takes the list's whole width. */
+@media (min-width: 80.0625em) {
+  .tasks-view :is(p, li):not(.task-routed, .tasks-row, .tasks-row *, td *, th *),
+  .task-routed > span {
+    max-width: 66ch;
+  }
+}
+.tasks-back {
+  margin-bottom: 10px;
+}
+.tasks-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tasks-paper {
+  padding: 18px 20px 20px;
+  background: var(--mantine-color-body);
+}
+.tasks-eyebrow {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mantine-color-dimmed);
+  margin: 0 0 4px;
+}
+.tasks-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin: 0;
+}
+.tasks-intro {
+  margin-top: 4px;
+  max-width: 62rem;
+}
+
+/* The filter by role, and the order the list follows beside it. */
+.tasks-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 16px 0 10px;
+}
+.tasks-empty {
+  padding: 12px 0;
+}
+
+/* The open tasks: one row each, an amber rule at the left of each task still waiting on its role. */
+.tasks-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  overflow: hidden;
+}
+.tasks-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 14px 10px 16px;
+  border-left: 5px solid transparent;
+}
+.tasks-row + .tasks-row {
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+.tasks-row[data-shown='waiting'] {
+  border-left-color: var(--kit-state-short-bd);
+}
+.tasks-row[data-shown='recording'] {
+  border-left-color: var(--kit-state-released-bd);
+}
+.tasks-row-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.tasks-row-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tasks-row-title {
+  min-width: 0;
+  font-size: 0.9375rem;
+}
+.tasks-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 3px;
+  font-size: 0.8125rem;
+  color: var(--mantine-color-dimmed);
+}
+.tasks-row-meta > * + *::before {
+  content: '\b7';
+  padding-inline: 6px;
+}
+.tasks-row-side {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.tasks-row-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+.tasks-kind {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 4px;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+.tasks-waiting {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8125rem;
+  color: var(--mantine-color-dimmed);
+  white-space: nowrap;
+}
+.tasks-waiting[tabindex]:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 1px;
+}
+
+/* A state's pill, in its token's colours. */
+.tasks-state {
+  display: inline-block;
+  padding: 1px 10px;
+  border: 1px solid var(--tasks-state-bd);
+  border-radius: 999px;
+  background: var(--tasks-state-bg);
+  color: var(--tasks-state-fg);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+.tasks-state[data-state='short'] {
+  --tasks-state-fg: var(--kit-state-short-fg);
+  --tasks-state-bg: var(--kit-state-short-bg);
+  --tasks-state-bd: var(--kit-state-short-bd);
+}
+.tasks-state[data-state='released'] {
+  --tasks-state-fg: var(--kit-state-released-fg);
+  --tasks-state-bg: var(--kit-state-released-bg);
+  --tasks-state-bd: var(--kit-state-released-bd);
+}
+.tasks-state[data-state='ready'] {
+  --tasks-state-fg: var(--kit-state-ready-fg);
+  --tasks-state-bg: var(--kit-state-ready-bg);
+  --tasks-state-bd: var(--kit-state-ready-bd);
+}
+.tasks-state[data-state='no_lasting_stock'] {
+  --tasks-state-fg: var(--kit-state-no_lasting_stock-fg);
+  --tasks-state-bg: var(--kit-state-no_lasting_stock-bg);
+  --tasks-state-bd: var(--kit-state-no_lasting_stock-bd);
+}
+
+/* The fold of the tasks answered in the last 24 hours. */
+.tasks-answered {
+  margin-top: 12px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+.tasks-fold {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.tasks-fold:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: -2px;
+}
+.tasks-count {
+  padding: 0 8px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+}
+.tasks-answered .tasks-list {
+  border: 0;
+  border-top: 1px solid var(--mantine-color-default-border);
+  border-radius: 0;
+}
+.tasks-answered .tasks-empty {
+  padding: 0 14px 12px;
+}
+.tasks-foot {
+  margin-top: 14px;
+}
+.tasks-external {
+  margin-inline-start: 2px;
+  vertical-align: -1px;
+}
+
+/* One task's page: its kind and number over its title, its state and times at the right, where it is routed, then its
+   facts. */
+.task-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.task-head-main {
+  min-width: 0;
+}
+.task-head-side {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.task-times {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8125rem;
+  color: var(--mantine-color-dimmed);
+}
+.task-routed {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-default-hover);
+  font-size: 0.875rem;
+}
+.task-routed-icon {
+  flex: none;
+  margin-top: 2px;
+}
+.task-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 18px;
+  margin: 16px 0 0;
+  font-size: 0.875rem;
+}
+.task-facts dt {
+  color: var(--mantine-color-dimmed);
+}
+.task-facts dd {
+  margin: 0;
+}
+
+/* A decision task's form: what Contrast knows around it, then one card per choice, the cards side by side at full
+   width and one per row on narrower screens; each card's button takes its width. */
+.task-form {
+  margin-top: 16px;
+}
+.task-around {
+  padding: 10px 14px;
+  border-left: 3px solid var(--kit-state-short-bd);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-default-hover);
+}
+.task-around-link {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 0.875rem;
+  color: var(--mantine-color-anchor);
+  text-decoration: underline;
+}
+.task-around-link:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+.task-h3 {
+  margin: 18px 0 2px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.task-choose-sentence {
+  color: var(--mantine-color-dimmed);
+}
+.task-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+.task-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+.task-choice-pick {
+  border-color: var(--mantine-primary-color-filled);
+}
+.task-choice-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+.task-choice-name {
+  flex: 1;
+  min-width: 0;
+}
+.task-letter {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  border: 1.5px solid currentColor;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  flex: none;
+}
+.task-choice-lines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--mantine-color-dimmed);
+}
+.task-choice-button {
+  min-height: 44px;
+}
+/* A choice's gains on the ready state's green rule, its costs (orders that become short) on the short state's amber. */
+.task-trade {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 0 0;
+  color: var(--mantine-color-text);
+}
+.task-trade-part {
+  padding-inline-start: 8px;
+  border-inline-start: 3px solid var(--kit-state-ready-bd);
+  font-size: 0.875rem;
+}
+.task-trade-part[data-side='costs'] {
+  border-inline-start-color: var(--kit-state-short-bd);
+}
+.task-trade-part dt {
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mantine-color-dimmed);
+}
+.task-trade-part dd {
+  margin: 0;
+}
+
+/* A packing task's release: four figures in a row (two by two on a phone), the task's own two actions, each card with
+   the action the product records in a quiet tag, and the release's totals by ingredient under them. Withdrawn's button is
+   outlined red: it cancels the release. */
+.task-around-release {
+  border-left-color: var(--mantine-color-default-border);
+}
+.task-figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.task-figure {
+  display: flex;
+  flex-direction: column-reverse;
+  padding: 8px 12px;
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-body);
+}
+.task-figure dd {
+  margin: 0;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.task-figure dt {
+  font-size: 0.8125rem;
+  color: var(--mantine-color-dimmed);
+}
+.task-totals {
+  margin-top: 8px;
+}
+.task-parts {
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums;
+}
+/* Withdrawn's outline in the red of a cancel in both schemes; its words keep the theme's outline colour, which reads
+   at 4.5:1 on every surface. */
+.task-choice .task-withdraw {
+  border-color: var(--mantine-color-red-filled);
+}
+.task-action-word {
+  padding: 1px 8px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  color: var(--mantine-color-dimmed);
+}
+
+/* The strips after a press: being recorded in the released state's blue, done in the ready state's green, closed in
+   the grey of no lasting stock. A polite live region holds them. */
+.task-strip {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--task-strip-bd);
+  border-radius: var(--mantine-radius-md);
+  background: var(--task-strip-bg);
+}
+.task-strip[data-state='released'] {
+  --task-strip-bd: var(--kit-state-released-bd);
+  --task-strip-bg: var(--kit-state-released-bg);
+}
+.task-strip[data-state='ready'] {
+  --task-strip-bd: var(--kit-state-ready-bd);
+  --task-strip-bg: var(--kit-state-ready-bg);
+}
+.task-strip[data-state='no_lasting_stock'] {
+  --task-strip-bd: var(--kit-state-no_lasting_stock-bd);
+  --task-strip-bg: var(--kit-state-no_lasting_stock-bg);
+}
+.task-strip-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--kit-state-released-fg);
+  --loader-color: var(--kit-state-released-fg);
+}
+.task-strip[data-state='ready'] .task-strip-icon {
+  color: var(--kit-state-ready-fg);
+}
+.task-strip[data-state='no_lasting_stock'] .task-strip-icon {
+  color: var(--kit-state-no_lasting_stock-fg);
+}
+.task-live:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+  border-radius: var(--mantine-radius-md);
+}
+.task-strip-text {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.task-strip-others {
+  flex: none;
+}
+.task-strip-link {
+  flex: none;
+  align-self: center;
+}
+.task-still {
+  margin-top: 16px;
+}
+
+/* The task as the product holds it, folded under the facts. */
+.task-fold {
+  margin-top: 16px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+.task-fold-facts {
+  margin: 0;
+  padding: 0 14px 12px;
+}
+.task-message {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-default-hover);
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.task-fold-admin {
+  padding: 0 14px 12px;
+  font-size: 0.875rem;
+  color: var(--mantine-color-dimmed);
+}
+
+/* The header's entry: a button of the page's own shape (not the chips' pill), filled and outlined in the accent colour,
+   an outlined sibling of the tour's filled button, so that it reads as a control beside the rules, which are
+   information, at every width. The pointer over it tints its fill with the accent. Its icon takes cyan, the identity
+   hue set farthest by the separation check of hues.css from everything beside it: the Rules mode chip's violet, the
+   Shelf life chip's pink where Rules mode is not shown, the count's amber and the outline's orange. The count is a badge
+   in the short state's colours, as wide for one figure as for two, and the view itself marks the entry as the current
+   place. */
+.tasks-entry {
+  --entry-bg: var(--mantine-color-gray-1);
+  --entry-bg-hover: color-mix(in srgb, var(--mantine-primary-color-filled) 12%, var(--mantine-color-gray-1));
+  --entry-bg-pressed: color-mix(
+    in srgb,
+    var(--mantine-primary-color-filled) 16%,
+    var(--mantine-color-gray-1)
+  );
+  --entry-bd: var(--mantine-primary-color-filled);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0 8px;
+  border: var(--kit-border-width, 1px) solid var(--entry-bd);
+  border-radius: var(--mantine-radius-md);
+  background: var(--entry-bg);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--mantine-color-text);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--motion-ease),
+    border-color var(--motion-fast) var(--motion-ease);
+}
+:root[data-mantine-color-scheme='dark'] .tasks-entry {
+  --entry-bg: var(--mantine-color-dark-6);
+  --entry-bg-hover: color-mix(in srgb, var(--mantine-primary-color-filled) 16%, var(--mantine-color-dark-6));
+  --entry-bg-pressed: color-mix(
+    in srgb,
+    var(--mantine-primary-color-filled) 10%,
+    var(--mantine-color-dark-7)
+  );
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+}
+:root[data-kit-contrast='high'] .tasks-entry {
+  --entry-bd: currentColor;
+}
+.tasks-entry:hover {
+  background: var(--entry-bg-hover);
+}
+.tasks-entry:active {
+  background: var(--entry-bg-pressed);
+  box-shadow: none;
+  transform: translateY(1px);
+}
+.tasks-entry:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+.tasks-entry[aria-current='page'] {
+  border-color: var(--mantine-primary-color-filled);
+  box-shadow: inset 0 -3px 0 var(--mantine-primary-color-filled);
+}
+.tasks-entry-icon {
+  flex: none;
+  color: var(--kit-hue-cyan);
+}
+/* Between a narrow screen, where the rules take a line of their own, and the width where the word fits beside them, the
+   word is kept for a screen reader and the tooltip, and the button draws its icon and count. */
+@media (min-width: 48.0625em) and (max-width: 84.9375em) {
+  .tasks-entry-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+.tasks-entry-count {
+  box-sizing: border-box;
+  min-width: 1.5rem;
+  padding: 1px 3px;
+  border: 1px solid var(--kit-state-short-bd);
+  border-radius: 999px;
+  background: var(--kit-state-short-bg);
+  color: var(--kit-state-short-fg);
+  font-size: 0.75rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  text-align: center;
+}
+
+/* Narrower: the state and "Open task" go under the title; on a phone the button takes the row's width. */
+@media (max-width: 47.5em) {
+  .task-choices {
+    grid-template-columns: 1fr;
+  }
+  .task-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tasks-row {
+    flex-wrap: wrap;
+  }
+  .tasks-row-side {
+    flex-basis: 100%;
+    justify-content: space-between;
+  }
+  .tasks-row-state {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+  }
+  .task-head {
+    flex-wrap: wrap;
+  }
+  .task-head-side {
+    align-items: flex-start;
+  }
+}
+@media (max-width: 37.5em) {
+  .tasks-row-side {
+    flex-wrap: wrap;
+  }
+  .tasks-row-side > a {
+    width: 100%;
+  }
+}
+
+/* A decision task's cards are the choice, as on the shortage view: a card is pressed anywhere to choose it, the chosen
+   one is plainly marked, and one Decide button under them decides. Once decided, the others are greyed. */
+.task-choice-open {
+  position: relative;
+  cursor: pointer;
+}
+.task-choice-open:hover {
+  background: var(--mantine-color-default-hover);
+}
+.task-choice-radio {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.task-choice-open:has(.task-choice-radio:focus-visible) {
+  outline: 3px solid var(--mantine-color-anchor);
+  outline-offset: 2px;
+}
+.task-choice-mark {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--mantine-color-dimmed);
+  border-radius: 50%;
+}
+.task-choice.task-choice-chosen {
+  border-color: var(--mantine-primary-color-filled);
+  box-shadow: 0 0 0 2px var(--mantine-primary-color-filled);
+  background: var(--mantine-primary-color-light);
+}
+.task-choice-chosen .task-choice-mark {
+  border-color: var(--mantine-primary-color-filled);
+  background: radial-gradient(var(--mantine-primary-color-filled) 0 45%, transparent 50%);
+}
+.task-choice-greyed {
+  opacity: 0.72;
+}
+.task-decide-row {
+  margin-top: 12px;
+}
+.task-decide-note {
+  flex: 1 1 24rem;
+  min-width: 0;
+}

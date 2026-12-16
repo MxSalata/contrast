@@ -1,0 +1,20 @@
+// Stage code: loads the module from the image into SC. The load compiles Contrast's classes and runs the module's
+// install, which runs the install steps. Fed to `iris session IRIS` on standard input, one statement per line. The data
+// load mode and the demo switch are read from the environment inside IRIS; each is passed only when it is set, so an
+// empty variable keeps the module's own default. Each step starts from an error status and is checked on a line of its
+// own; fail writes the detail line and ends the session with exit code 1.
+Set fail = "Set detail = $Extract($Translate($Piece($SYSTEM.Status.GetErrorText(sc), ""ERROR #5001: "", *), $Char(13, 10), ""  ""), 1, 2000) Write !, ""contrast-detail: "", detail, ! Do $SYSTEM.Process.Terminate($JOB, 1)"
+zn "SC"
+Set arguments = "", load = $SYSTEM.Util.GetEnviron("CONTRAST_LOAD_DATA"), demo = $SYSTEM.Util.GetEnviron("CONTRAST_DEMO"), word = "one word of letters, digits, commas, hyphens or underscores: remove that line from .env, or set it to "
+Set sc = $SYSTEM.Status.Error(5001, $Select((load = "") || (load?1.(1AN,1",",1"-",1"_")): "CONTRAST_DEMO=" _ $Translate(demo, $Char(13, 10, 9), "   ") _ " is not " _ word _ "0 or 1", 1: "CONTRAST_LOAD_DATA=" _ $Translate(load, $Char(13, 10, 9), "   ") _ " is not " _ word _ "1, 0 or bom"))
+If (load = "") || (load?1.(1AN,1",",1"-",1"_")), (demo = "") || (demo?1.(1AN,1",",1"-",1"_")) Set sc = 1
+If 'sc Xecute fail
+Set:load'="" arguments = arguments _ " -Dload=" _ load Set:demo'="" arguments = arguments _ " -Ddemo=" _ demo
+Set sc = $SYSTEM.Status.Error(5001, "the package manager is not installed in namespace SC, though stage ipm is done: run docker compose down -v, which removes the data")
+If ##class(%Dictionary.CompiledClass).%ExistsId("%IPM.Main") Set sc = 1
+If 'sc Xecute fail
+Set sc = $SYSTEM.Status.Error(5001, "the load of the application from src stopped before it ended: put src back as the repository has it, then run docker compose build")
+Set sc = ##class(%IPM.Main).Shell("load /opt/contrast/app/" _ arguments)
+If 'sc Xecute fail
+Write !, "contrast-detail: application loaded", !
+Halt

@@ -1,0 +1,15 @@
+{
+  "name": "contrast-route-tests",
+  "private": true,
+  "description": "Playwright route tests of Contrast, run against a running stack",
+  "scripts": {
+    "test": "playwright test",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@playwright/test": "1.65.1",
+    "@types/node": "22.10.2",
+    "typescript": "5.8.3"
+  }
+}

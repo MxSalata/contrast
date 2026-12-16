@@ -1,0 +1,49 @@
+# The web job: builds the page in the pinned Node 22 image and fails when the build differs from the committed
+# web/dist/. The image has no git and no step needs it: the checkout falls back to a plain download of the commit's
+# tree, and the build is compared with the committed one by checksums.
+name: web
+
+on:
+  push:
+    paths: ['web/**', 'docs/api/openapi.yaml', 'data/dataset/**', 'python/contrast_dataset/**']
+  pull_request:
+    paths: ['web/**', 'docs/api/openapi.yaml', 'data/dataset/**', 'python/contrast_dataset/**']
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    container:
+      image: node:22.23.4-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record the committed web/dist
+        run: find dist -type f -exec sha256sum {} + | sort -k 2 > /tmp/dist-committed.sha256
+      # The page's development mock and its tests read the contest's data files, which the repository does not carry.
+      # This image has no Python, so Debian's Python 3 and certificate store are added and the repository's fetcher
+      # downloads the files, as everywhere else.
+      - name: The contest's data files
+        working-directory: .
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends python3 ca-certificates >/dev/null
+          python3 -I python/contrast_dataset/fetch.py data/dataset --route hand
+      - run: npm ci --no-audit --no-fund
+      - run: npm run api:check
+      - run: npm run brand:check
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npm run check:dist
+      - name: The build equals the committed web/dist
+        run: |
+          find dist -type f -exec sha256sum {} + | sort -k 2 > /tmp/dist-built.sha256
+          diff /tmp/dist-committed.sha256 /tmp/dist-built.sha256
+      - name: The check finds the mock in a mock build
+        run: npm run check:dist:self

@@ -1,0 +1,601 @@
+// The tour of the page, as data: the judges' route from the board to the packing list and the receipt, in seven steps. Their titles are
+// plain data in tour-titles.json, the one list the README's table and docs/JUDGES.md are held to; what each step says
+// under its title is here. Each step names the section it shows by its data-kit-tour name.
+import { defineTour, type RoleWords, type StepAsk, type TourStep } from '@/kit/tour';
+import type { Shortage } from '@/api/types';
+import titles from './tour-titles.json';
+
+/** The route the header's tour button starts. */
+export const TOUR_ROUTE = 'quick';
+
+/** The tour's name for the shortage view; the page opens the first shortage of the list for it. */
+export const SHORTAGE_PAGE = '/shortages';
+
+/**
+ * The header button's words while a tour left part way through waits: the step it takes up again at. Kept short: the
+ * button is no wider than it is on a first visit with its mark, so the header keeps its lines.
+ */
+export const resumeLabel = (n: number) => `Resume at step ${n}`;
+
+/** The tour's one chapter. */
+export const TOUR_CHAPTER = 'route';
+
+/** The seven titles, checked when the page loads: a list of another length or shape stops the build's tests at once. */
+export const TOUR_TITLES: readonly string[] = (() => {
+  const list: unknown = titles;
+  if (!Array.isArray(list) || list.length !== 7 || !list.every((t) => typeof t === 'string' && t.trim()))
+    throw new Error('tour-titles.json must hold exactly seven titles');
+  return list as string[];
+})();
+
+const path = (id: string) => `${TOUR_CHAPTER}/${id}`;
+export const BOARD_STEP = path('board');
+export const WHY_NOT_STEP = path('why-not');
+export const OPTIONS_STEP = path('options');
+export const DECIDE_STEP = path('decide');
+export const RELEASE_STEP = path('release');
+/** The sixth step: the Release button in the review, then the new release's "Packing list". */
+export const APPROVE_STEP = path('approve');
+/** The seventh step: the receipt of the shipment expected today, then the release of the orders it makes ready. */
+export const RECEIPT_STEP = path('receipt');
+
+/**
+ * The section the sixth step shows. One element at a time carries it: the waiting line before any review, the review's
+ * Release button while it is open, then the newest release's "Packing list" link. So the step always has its
+ * target on the home page, waits for the release the person makes, and is never skipped.
+ */
+export const APPROVE_TARGET = 'release-next';
+
+/**
+ * The section the seventh step shows, also one element at a time: on the board, the first shortage with its "See the
+ * shortage" link until a receipt is recorded, then the orders' heading with the line that counts today's orders
+ * released; on the shortage view, its undelivered shipments with their "Record receipt" buttons, then the confirmation
+ * of a receipt recorded there. The step stands on either page, and the page opens it again when the person moves
+ * between them or the element changes, so the card follows.
+ */
+export const RECEIPT_TARGET = 'receipt-next';
+
+/** The tour's name for a release's Packing list page: the sixth step stays with the person who opens it there. */
+export const PACKING_PAGE = '/packing';
+
+/** The board's headline, which the seventh step's last card stands above and marks. */
+export const HEADLINE_TARGET = 'headline';
+
+/** The Packing list page's "Back to the board", which the sixth step's card stands above on that page. */
+export const PACKING_BACK_TARGET = 'packing-back';
+
+type Step = Omit<TourStep, 'title' | 'routes' | 'say' | 'forRole' | 'at' | keyof StepAsk>;
+
+/**
+ * Where the shortage's decision stands, as the page shows it under the fourth card: `analysing` while the issue is raised
+ * or analysed and no option is there yet; `changed` while the evidence changed since the options shown were made, and
+ * "Refresh" stands in place of the Decide row; `failed` when the analysis did not finish and nothing was chosen;
+ * `worklist` when the task was answered in the product's worklist; `awaiting` while the Decide row waits; `saving` from
+ * the reader's choice until the product has taken it; `held` once Contrast holds the decision ("Decided" above) while
+ * the product is still saving it; `kept` when a choice is kept that the product did not take; `decided` once it is
+ * recorded; `closed` when nothing is left to decide.
+ */
+export type Decision =
+  | 'analysing'
+  | 'changed'
+  | 'failed'
+  | 'worklist'
+  | 'awaiting'
+  | 'saving'
+  | 'held'
+  | 'kept'
+  | 'decided'
+  | 'closed';
+
+export const DECISIONS: readonly Decision[] = [
+  'awaiting',
+  'analysing',
+  'changed',
+  'failed',
+  'worklist',
+  'saving',
+  'held',
+  'kept',
+  'decided',
+  'closed',
+];
+
+/**
+ * Where a shortage's decision stands, as the decision area under the fourth card shows it, tested in the area's own
+ * order. `changed`: the area shows a proposal kept after the evidence moved, or the answer says the evidence changed.
+ */
+export function decisionOf(s: Shortage | undefined, changed = false): Decision {
+  if (!s) return 'awaiting';
+  const issue = s.decisionIssue;
+  if (s.state === 'resolved' || issue?.state === 'cancelled') return 'closed';
+  if (!issue) return 'analysing';
+  if (changed || issue.state === 'superseded') return 'changed';
+  switch (issue.state) {
+    case 'failed':
+      return issue.failureCause === 'worklist' ? 'worklist' : issue.chosen ? 'kept' : 'failed';
+    case 'raising':
+    case 'analysing':
+      return 'analysing';
+    // The decision area says the decision is being saved while the product's issue is still deciding; once Contrast
+    // holds the action it led to, the line above already says "Decided": the card says both.
+    case 'deciding':
+      return s.state === 'action_outstanding' ? 'held' : 'saving';
+    case 'decided':
+      return 'decided';
+    default:
+      return 'awaiting';
+  }
+}
+
+/**
+ * Where the workspace stands while a card is read. Each card says only what is so in that state: it never says a thing
+ * is done that still waits under it, and never asks for a thing already done. The page reads the state from what it
+ * holds, the reader's own change included from the moment it is answered, so a decision, a release or a receipt made
+ * while the tour runs changes the card's words as the page under it changes.
+ */
+export interface Work {
+  /** Where the shortage's decision stands. */
+  decision: Decision;
+  /** A decision was made before the shortage changed (a receipt, say), and it asks for a new one since. */
+  decidedBefore: boolean;
+  /** A release is approved. */
+  released: boolean;
+  /** A receipt is recorded. */
+  received: boolean;
+  /** Orders due now are ready to release: the review offers them. */
+  toRelease: boolean;
+  /** The order the answer's window shows is not short. */
+  orderReady: boolean;
+  /**
+   * The page is planning again after the reader's own receipt, release, cancel, reset or plan: the shortage, the board or
+   * the order beside it is held back until read again, so a card that speaks of them says so instead.
+   */
+  planning: boolean;
+  /**
+   * The release box is held back after the reader's own change: it reads "Planning again." in place of today's
+   * release, or its releases are not read again and the reader's own answer does not say what they are now.
+   */
+  releasesHeld: boolean;
+  /**
+   * The shortage the third and fourth cards stand over is held back after the reader's own change: the view says
+   * "Planning again." in its place. Those cards follow it alone, not the board.
+   */
+  shortageHeld: boolean;
+  /** The shortage view's proposal shows no option picked yet, as its pick line does ("Waiting", "Analysing"...). */
+  noOptions: boolean;
+  /**
+   * The shortage view is open but draws no shortage: it is still reading it, or its read failed with nothing to show.
+   * The third and fourth cards then speak of nothing it would show.
+   */
+  shortageUnread: boolean;
+  /**
+   * The board's orders line shows no counts: it reads "Planning again.", or it is not on the page (the reader is on
+   * the shortage view).
+   */
+  noCounts: boolean;
+}
+
+export const NOTHING_DONE: Work = {
+  decision: 'awaiting',
+  decidedBefore: false,
+  released: false,
+  received: false,
+  toRelease: true,
+  orderReady: false,
+  planning: false,
+  releasesHeld: false,
+  shortageHeld: false,
+  noOptions: false,
+  noCounts: false,
+  shortageUnread: false,
+};
+
+const FLAGS = [
+  'decidedBefore',
+  'released',
+  'received',
+  'toRelease',
+  'orderReady',
+  'planning',
+  'releasesHeld',
+  'shortageHeld',
+  'noOptions',
+  'noCounts',
+  'shortageUnread',
+] as const;
+
+/** The tour's name for a state, as the kit's "role": the decision's word, then one word for each part that holds. */
+export function roleOf(work: Work): string {
+  return [work.decision, ...FLAGS.filter((f) => work[f])].join(' ');
+}
+
+/** Every state the tour tells apart, the first being nothing done. */
+export const EVERY_STATE: readonly Work[] = DECISIONS.flatMap((decision) =>
+  Array.from(
+    { length: 1 << FLAGS.length },
+    (_, n) =>
+      ({
+        decision,
+        ...Object.fromEntries(FLAGS.map((f, i) => [f, (n & (1 << i)) !== 0])),
+      }) as unknown as Work,
+  ),
+);
+
+/** A choice of the reader's stands on the shortage: recorded, being saved, or kept where the product did not take it. */
+const choiceMade = (w: Work) =>
+  w.decision === 'decided' || w.decision === 'saving' || w.decision === 'held' || w.decision === 'kept';
+
+/** The fourth card's last sentence: the release is named only while none is made. */
+const released = (w: Work, before: string) => (w.released ? before : `${before} Nothing is released.`);
+
+/** What a card says while what it speaks of is held back after the reader's own change. */
+export const HELD_CARD = 'Planning again. This card follows the page once the new plan is read.';
+
+/**
+ * The seventh card once a receipt is recorded while the board's orders line shows no counts: it reads "Planning
+ * again.", or the reader is still on the shortage view, where the line is not on the page.
+ */
+export const RECEIPT_HELD_CARD =
+  "A receipt is recorded here. Once the new plan is read, the board's orders line says how many of today's orders are released.";
+
+/**
+ * The seventh card on the board before any receipt: the shipment the dock was asked about is expected today, and the
+ * press that leads to recording it. Like every card it names no figure: its title names the shipment's packs.
+ */
+export const RECEIPT_BOARD_CARD =
+  'A shipment of candy canes is expected today. To record that it came, press See the shortage.';
+
+/** The seventh card on the shortage view before any receipt: the one row, and what the page does before it records. */
+export const RECEIPT_VIEW_CARD =
+  'Press Record receipt on the marked row, the shipment expected today. The page shows what the receipt changes before you record it.';
+
+/** The seventh card on the shortage view once a receipt is recorded: the way back, and where its effect shows. */
+export const RECEIPT_RECORDED_CARD =
+  'The receipt is recorded and counts as stock in this plan. Press Back to the board: its orders line and release box show what changed.';
+
+/** The seventh card on the board once a receipt is recorded and orders due today are ready to release. */
+export const RECEIPT_RELEASE_CARD =
+  "A receipt is recorded, and orders due today are ready to release. Press Review today's release, then the Release button in the review.";
+
+/**
+ * The seventh card on the board once every order ready today is released after a receipt: the route's end. It stands
+ * above the board's headline and marks it, so the line it speaks of is the one in view.
+ */
+export const RECEIPT_END_CARD =
+  "A receipt is recorded and every order ready today is released, as the marked line says. That is the route's end.";
+
+/** The sixth card on a release's Packing list page, where the person went from the card's own page. */
+export const PACKING_CARD =
+  "The release's Packing list, to print. To go on with the tour, press Next or the link Back to the board.";
+
+/**
+ * The first card's offer on a workspace already worked in (a decision, a release or a receipt made here): the header's
+ * own reset, so the seven steps can be walked as a first visit shows them.
+ */
+export const RESET_OFFER = {
+  say: 'To walk the seven steps as a first visit shows them, reset this workspace first.',
+  text: 'Reset this workspace',
+  press: '[data-testid="header-reset"]',
+};
+
+/** The third and fourth cards while the shortage view draws no shortage: it is being read, or could not be. */
+export const SHORTAGE_UNREAD_CARD =
+  'The shortage is not on the page yet: this card says what it shows once the shortage is read.';
+
+/** The words of each step for a state. */
+const SAY: Record<string, (w: Work) => string> = {
+  board: (w) => {
+    if (w.planning || w.releasesHeld) return HELD_CARD;
+    const made = choiceMade(w);
+    if (!made && w.decidedBefore && w.received)
+      return w.released
+        ? "A receipt was recorded after a decision and today's orders are released here, so the shortage asks for a new decision."
+        : 'A receipt was recorded after a decision here, so the shortage asks for a new decision. The tour shows the page as it is now.';
+    const decided = made || w.decidedBefore;
+    if (decided && w.released)
+      return "A decision is already made and today's orders are released here, so this tour shows what is on the page now.";
+    if (w.released)
+      return "Today's orders are already released here, so this tour shows what is on the page now, from the board to the last release.";
+    if (decided)
+      return 'A decision is already made here, so this tour shows what is on the page now, from the board to the last release.';
+    return 'Every open order in its turn to take stock, due today first. Start here marks the order this tour follows.';
+  },
+  'why-not': (w) =>
+    w.planning
+      ? HELD_CARD
+      : w.orderReady
+        ? 'This order is not short now: the panel shows what it needs and the lots it takes at its turn.'
+        : 'Why this order cannot be packed today: what it needs, what is left at its turn, and the shipments on the way, expected, not stock.',
+  options: (w) => {
+    if (w.shortageUnread) return SHORTAGE_UNREAD_CARD;
+    if (w.shortageHeld) return HELD_CARD;
+    if (!w.noOptions)
+      return 'The shortage, the options the rules produce and their pick, and both sides of a fix: the orders freed and the orders left short.';
+    if (w.decision === 'failed')
+      return 'The analysis did not finish in Supply Chain Orchestrator, so no option or pick is shown here: "Try again" below asks once more.';
+    if (w.decision === 'kept' || w.decision === 'worklist')
+      return 'The shortage is here, but no option or pick is shown: "Try again" below asks Supply Chain Orchestrator once more.';
+    return "The shortage is here; its options and the rules' pick appear once Supply Chain Orchestrator has analysed it.";
+  },
+  decide: (w) => {
+    if (w.shortageUnread) return SHORTAGE_UNREAD_CARD;
+    if (w.shortageHeld) return HELD_CARD;
+    switch (w.decision) {
+      case 'decided':
+        return released(
+          w,
+          'Your decision is recorded. Contrast has not contacted the dock or the supplier: that call is still yours.',
+        );
+      case 'saving':
+        return released(
+          w,
+          'Your decision is being saved in Supply Chain Orchestrator. Contrast has not contacted the dock or the supplier.',
+        );
+      case 'held':
+        return released(
+          w,
+          'Your decision is recorded here, and Supply Chain Orchestrator is still saving it. Contrast has not contacted the dock or the supplier.',
+        );
+      case 'kept':
+        return 'Your decision is kept in Contrast, but Supply Chain Orchestrator has not taken it: "Try again" under the options sends it once more.';
+      case 'analysing':
+        return 'The options appear here once Supply Chain Orchestrator has analysed the shortage; then decide here.';
+      case 'changed':
+        return 'The evidence changed since these options were made: "Refresh" here reads the shortage again.';
+      case 'failed':
+        // The same test as the third card's: whether the view shows an option.
+        return w.noOptions
+          ? 'The analysis did not finish, so no option is here and nothing is decided: "Try again" under it asks Supply Chain Orchestrator once more.'
+          : 'The analysis did not finish, so nothing is decided: "Try again" under the options asks Supply Chain Orchestrator once more.';
+      case 'worklist':
+        return 'The task was answered in Supply Chain Orchestrator\'s worklist, which Contrast does not take: "Try again" opens a new one, to decide here.';
+      case 'closed':
+        return 'Nothing is left to decide here: the shortage is closed.';
+      case 'awaiting':
+        if (w.decidedBefore)
+          return 'Decide again here: the shortage changed since the decision shown above. Contrast does not contact the dock or the supplier: that call is yours.';
+        return released(
+          w,
+          'Choose a card, then press Decide under the cards. Contrast does not contact the dock or the supplier: that call is yours.',
+        );
+    }
+  },
+  release: (w) => {
+    if (w.planning || w.releasesHeld) return HELD_CARD;
+    if (!w.released)
+      return 'Before anything is reserved: the orders, baskets, units and lots, the short orders left out, and how long this preview holds.';
+    return w.toRelease
+      ? "Today's first orders are released; this box now offers a review of the orders ready since, before anything is reserved."
+      : "Today's orders are already released: this box says when, and the Released tab lists what was reserved.";
+  },
+  // The release confirms the lots reserved and the release's packing list; its packing task is made by the product after
+  // it, and the Released tab says where that stands (its banner is drawn on that tab alone). While the release box reads
+  // "Planning again." the card is held with it.
+  approve: (w) =>
+    w.releasesHeld
+      ? HELD_CARD
+      : w.released
+        ? "The lots are reserved. Here is the release's Packing list to print; the Released tab says where its packing task stands."
+        : 'Releasing reserves the lots once and asks Supply Chain Orchestrator for a packing task; then its Packing list is here to print.',
+  // The seventh card on the board. Until a receipt is recorded it names the shipment and the one press that leads to
+  // it; once one is recorded it names the release it made possible, then the route's end. It names the orders line's
+  // counts only while that line shows them. A receipt once recorded stays so; until one is, a page planning again
+  // (from the press of "Record receipt") may be recording it.
+  receipt: (w) =>
+    w.received
+      ? w.noCounts
+        ? RECEIPT_HELD_CARD
+        : w.toRelease
+          ? RECEIPT_RELEASE_CARD
+          : w.released
+            ? RECEIPT_END_CARD
+            : // With nothing released and nothing to release the line counts the orders ready to pack.
+              "A receipt is already recorded here. The board's orders line says how many of today's orders are ready to pack, and how many are short."
+      : w.planning
+        ? HELD_CARD
+        : RECEIPT_BOARD_CARD,
+};
+
+/** The seventh card on the shortage view, where its words differ from the board's. */
+function receiptOnView(w: Work): string {
+  if (!w.received) return w.planning ? HELD_CARD : RECEIPT_VIEW_CARD;
+  return RECEIPT_RECORDED_CARD;
+}
+
+/** The orders ready today wait for a review: nothing holds the release box back. */
+const reviewWaits = (w: Work) => w.toRelease && !w.planning && !w.releasesHeld;
+
+/** The controls the cards ask for, as the page carries them. */
+const REVIEW_BUTTON = '[data-kit-tour="release-today"] button';
+const APPROVE_BUTTON = '[data-testid="release-approve"]';
+const SEE_THE_SHORTAGE = `[data-kit-tour="${RECEIPT_TARGET}"] a[href*="/shortages/"]`;
+const RECORD_ON_MARKED_ROW = 'tr[data-suggested] [data-testid^="record-receipt-"]';
+const BACK_TO_THE_BOARD = ['[data-testid="receipt-back-to-board"]', '[data-testid="back-to-board"]'];
+const DECIDE_BUTTON = '[data-testid="decide-button"]';
+
+/** Every part of what a card asks, said or left out: a state's card replaces the first state's whole. */
+const NO_ASK = { turn: undefined, press: undefined, near: undefined, offer: undefined };
+
+/** A card: its words and what it asks, and where they differ on another page, the same there. */
+type Card = StepAsk & { say: string; at?: Record<string, StepAsk & { say: string }> };
+
+/**
+ * What each step asks of the reader in a state: whether the act is still theirs to do ("Your turn", and the forward
+ * button says that it skips), the one control the act is a press of, and the section the card stands above when that
+ * is not the step's own. The first three cards ask nothing: Next shows what they are about.
+ */
+const ASK: Record<string, (w: Work) => StepAsk> = {
+  // On a workspace already worked in, and not planning again, the first card offers the reset.
+  board: (w) =>
+    !w.planning && !w.releasesHeld && (choiceMade(w) || w.decidedBefore || w.released || w.received)
+      ? { offer: RESET_OFFER }
+      : {},
+  'why-not': () => ({}),
+  options: () => ({}),
+  // The choice and the press of Decide are the reader's: until one is made and no other state stands in its way. The
+  // Decide button is named, so the page keeps it in view, clear of the card, once a card is chosen.
+  decide: (w) =>
+    w.decision === 'awaiting' && !w.shortageUnread && !w.shortageHeld
+      ? { turn: true, press: [DECIDE_BUTTON] }
+      : { turn: false },
+  // The act is the press that opens the review: once it is pressed the card says Next.
+  release: (w) => (reviewWaits(w) ? { turn: 'press', press: [REVIEW_BUTTON] } : {}),
+  // Once released, the card stands above the whole release box, so the release's own lines stay in view under it
+  // with the Packing list they lead to.
+  approve: (w) =>
+    w.releasesHeld
+      ? {}
+      : w.released
+        ? { near: 'release' }
+        : { turn: true, press: [APPROVE_BUTTON, REVIEW_BUTTON] },
+  // On the board: the way to the shortage, then the release the receipt made possible, above the release box.
+  receipt: (w) => {
+    if (!w.received) return { turn: true, press: w.planning ? undefined : [SEE_THE_SHORTAGE] };
+    // While the board plans again after the receipt the card keeps its place above the release box, where the
+    // release it leads to is made: it moves once, to the board's headline, when the route's end is reached.
+    if (w.noCounts) return { turn: true, near: 'release' };
+    if (w.toRelease) return { turn: true, press: [APPROVE_BUTTON, REVIEW_BUTTON], near: 'release' };
+    // The route's end: the card stands above the board's headline, which says what it speaks of, and marks it.
+    return w.released ? { near: HEADLINE_TARGET } : {};
+  },
+};
+
+/** What the seventh card asks on the shortage view. */
+function receiptAskOnView(w: Work): StepAsk {
+  if (!w.received) return { turn: true, press: w.planning ? undefined : [RECORD_ON_MARKED_ROW] };
+  return { turn: true, press: BACK_TO_THE_BOARD };
+}
+
+/** What the finish card says: the route's end is reached once the last orders are released after the receipt. */
+export function finishOf(w: Work): string {
+  return w.received && w.released && !w.toRelease && !w.planning && !w.releasesHeld
+    ? 'You followed the route from the board to the last release.'
+    : 'The tour showed the route from the board to the last release.';
+}
+
+/**
+ * The sixth card on a release's Packing list page, in every state: it stands above the page's way back to the board.
+ * It asks for no press: Next goes on with the tour from there as well.
+ */
+const PACKING_WORDS = { say: PACKING_CARD, ...NO_ASK, near: PACKING_BACK_TARGET };
+
+/**
+ * A state's card for a step: its words, what it asks, and where the step also stands, the same on that page: the
+ * seventh step on the shortage view, the sixth on a release's Packing list.
+ */
+function cardOf(id: string, w: Work): Card {
+  const card: Card = { say: SAY[id](w), ...NO_ASK, ...ASK[id](w), at: undefined };
+  if (id === 'approve') return { ...card, at: { [PACKING_PAGE]: PACKING_WORDS } };
+  if (id !== 'receipt') return card;
+  const there = { say: receiptOnView(w), ...NO_ASK, ...receiptAskOnView(w) };
+  return { ...card, at: { [SHORTAGE_PAGE]: there } };
+}
+
+const sameList = (a: readonly string[] | undefined, b: readonly string[] | undefined) =>
+  a === b || (!!a && !!b && a.length === b.length && a.every((x, i) => x === b[i]));
+
+/** Whether two cards say and ask the same, on their own page and on each page the step also stands on. */
+function sameCard(a: Card, b: Card): boolean {
+  const same = (x: StepAsk & { say: string }, y: StepAsk & { say: string }) =>
+    x.say === y.say &&
+    x.turn === y.turn &&
+    x.near === y.near &&
+    x.offer === y.offer &&
+    sameList(x.press, y.press);
+  const pages = new Set([...Object.keys(a.at ?? {}), ...Object.keys(b.at ?? {})]);
+  return (
+    same(a, b) &&
+    [...pages].every((p) => {
+      const ax = a.at?.[p];
+      const bx = b.at?.[p];
+      return ax && bx ? same(ax, bx) : ax === bx;
+    })
+  );
+}
+
+/** A step with its card for nothing done, and for each other state where the card differs. */
+function withWords(step: Step): Omit<TourStep, 'title' | 'routes'> {
+  const first = cardOf(step.id, NOTHING_DONE);
+  const forRole: Record<string, RoleWords> = {};
+  // Equal cards share one object: most states read one of a handful of cards.
+  const known: Card[] = [];
+  for (const w of EVERY_STATE) {
+    const card = cardOf(step.id, w);
+    if (sameCard(card, first)) continue;
+    let shared = known.find((k) => sameCard(k, card));
+    if (!shared) known.push((shared = card));
+    forRole[roleOf(w)] = shared;
+  }
+  return { ...step, ...first, forRole };
+}
+
+const STEPS: Step[] = [
+  {
+    id: 'board',
+    // The queue itself: the card stands above it, and Lakeview Supermarket's row stays in the same screen
+    target: 'board-queue',
+    page: '/',
+  },
+  {
+    id: 'why-not',
+    // The panel the press opens, outside the table: a card inside a row would be cut off by the table's scroll box
+    target: 'evidence',
+    page: '/',
+    // The order's own "Why not?" on the board: pressed for the reader when the window is not open, as on Back from
+    // the shortage view, where the board shows no window by itself.
+    open: 'why-not',
+  },
+  {
+    id: 'options',
+    // The whole shortage view, from its heading: the card stands above it, so the shortage's name and its picture are
+    // in view under the card, and the next step moves down to the options and the Decide button.
+    target: 'shortage',
+    page: SHORTAGE_PAGE,
+  },
+  {
+    id: 'decide',
+    // The decision area: the Decide group while a decision is awaited, the decided line after it.
+    target: 'shortage-decide',
+    page: SHORTAGE_PAGE,
+  },
+  {
+    id: 'release',
+    target: 'release',
+    page: '/',
+  },
+  {
+    id: 'approve',
+    target: APPROVE_TARGET,
+    page: '/',
+    // The person may open the release's Packing list the card speaks of: the step stays with them there and back.
+    alsoOn: [PACKING_PAGE],
+  },
+  {
+    id: 'receipt',
+    target: RECEIPT_TARGET,
+    page: '/',
+    // The person goes to the shortage view to record: the step stays with them there.
+    alsoOn: [SHORTAGE_PAGE],
+  },
+];
+
+export const TOUR = defineTour({
+  routes: [
+    {
+      id: TOUR_ROUTE,
+      label: 'The tour',
+      // Each card says only which step it is: the tour promises no time.
+      stepLine: 'The tour: step {n} of {m}',
+      estimate: false,
+      finish: finishOf(NOTHING_DONE),
+      finishForRole: Object.fromEntries(EVERY_STATE.map((w) => [roleOf(w), finishOf(w)])),
+    },
+  ],
+  chapters: [
+    {
+      id: TOUR_CHAPTER,
+      title: 'From the board to the last release',
+      steps: STEPS.map((step, i) => ({ ...withWords(step), title: TOUR_TITLES[i], routes: [TOUR_ROUTE] })),
+    },
+  ],
+});

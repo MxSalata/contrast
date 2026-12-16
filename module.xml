@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Export generator="Cache" version="25">
+  <Document name="contrast.ZPM">
+    <Module>
+      <Name>contrast</Name>
+      <Version>0.1.0</Version>
+      <Description>Contrast: which orders a warehouse can pack today, and why not the rest, on InterSystems Supply Chain Orchestrator 1.7.3, in namespace SC. Install with -Dload=1 on an empty instance to load the contest's data.</Description>
+      <Keywords>supply chain orchestrator,warehouse,allocation,embedded python</Keywords>
+      <Packaging>module</Packaging>
+      <SourcesRoot>src</SourcesRoot>
+      <!-- No version range: the product's own build string is checked by Contrast.Preflight, since the product's
+           version 1.7.3-202610011325 is a pre-release of 1.7.3 and would fail a requirement of 1.7.3 or later. -->
+      <SystemRequirements Interoperability="enabled"/>
+      <!-- Empty values take CONTRAST_DEMO and CONTRAST_LOAD_DATA from the instance; zpm "install contrast -Ddemo=1
+           -Dload=1" overrides both. Both reach the install as its second and third arguments. -->
+      <Default Name="demo" Value=""/>
+      <Default Name="load" Value=""/>
+      <!-- Compiled in the Initialize phase, before the package: the checks that refuse an instance before it changes. -->
+      <Resource Name="/preload/"/>
+      <!-- The two cubes under late/ are outside src/ and so outside this package: the install compiles them once the
+           custom attributes they read exist. -->
+      <Resource Name="Contrast.PKG"/>
+      <!-- Files the install reads from the module's root, declared so that a package carries them. -->
+      <Resource Name="/python/"/>
+      <Resource Name="/data/"/>
+      <Resource Name="/config/kpi/"/>
+      <Resource Name="/web/dist/"/>
+      <Resource Name="/late/"/>
+      <!-- The API's description, which Contrast.API.Description serves as JSON at /contrast/api/v1/openapi.json. -->
+      <Resource Name="/docs/api/"/>
+      <!-- The core suite of unit tests, which zpm "test contrast -only" loads from the module's folder and runs on the
+           installed instance. An install does not load it. -->
+      <UnitTest Name="/tests/core/" Package="Contrast.Test.Core" Phase="test"/>
+      <!-- After preload/ has compiled in the same phase, and still before the package loads: an instance the checks
+           refuse is left as it was. They are given the folder the module is loaded from and the load mode, so a copy
+           the instance's user cannot write to is refused here too, before the package compiles. -->
+      <Invoke Class="Contrast.Preflight" Method="Before" Phase="Initialize" When="After" CheckStatus="true">
+        <Arg>${root}</Arg>
+        <Arg>${load}</Arg>
+      </Invoke>
+      <Invoke Class="Contrast.Setup" Method="Install" Phase="Activate" When="After" CheckStatus="true">
+        <Arg>${root}</Arg>
+        <Arg>${load}</Arg>
+        <Arg>${demo}</Arg>
+      </Invoke>
+      <Invoke Class="Contrast.Uninstall" Method="Run" Phase="Unconfigure" When="Before" CheckStatus="true"/>
+    </Module>
+  </Document>
+</Export>

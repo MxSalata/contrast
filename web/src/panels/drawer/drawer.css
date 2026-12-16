@@ -1,0 +1,26 @@
+/* "How this was calculated": a plain column of short sections, each a heading and its lines. */
+.drawer-title {
+  font-weight: 700;
+  font-size: var(--mantine-font-size-lg);
+}
+.drawer-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.drawer-heading {
+  font-size: var(--mantine-font-size-md);
+  margin: 0;
+}
+.drawer-list {
+  margin: 0;
+  padding-inline-start: 1.2em;
+  font-size: var(--mantine-font-size-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+/* The link to the words at the top keeps to its own width, as a line of text does. */
+.drawer-words-link {
+  align-self: flex-start;
+}

@@ -1,0 +1,293 @@
+{
+ "what": "Humidity fixture for Contrast: real archived hourly relative humidity for the warehouse's coordinates, re-dated so that the last reading falls on the Friday snapshot's morning. Ours, labelled as a replay wherever it shows.",
+ "provider": "Open-Meteo archive API (archive-api.open-meteo.com/v1/archive, hourly relative_humidity_2m, UTC)",
+ "requestedCoordinates": {
+  "latitude": 40.26407,
+  "longitude": -76.79541,
+  "from": "locations.csv, LOC-WARE-001"
+ },
+ "gridCoordinates": {
+  "latitude": 40.246044,
+  "longitude": -76.85394,
+  "note": "the archive answers for its nearest grid cell; values are modelled, not measured at the building"
+ },
+ "recordedWindowUtc": {
+  "first": "2026-11-13T14:00:00Z",
+  "last": "2026-11-15T13:00:00Z"
+ },
+ "shownAsUtc": {
+  "first": "2026-12-09T14:00:00Z",
+  "last": "2026-12-11T13:00:00Z"
+ },
+ "shiftDays": 26,
+ "fetchedOn": "2026-11-27",
+ "locationId": "LOC-WARE-001",
+ "licence": "Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/",
+ "credit": "Weather data by Open-Meteo.com",
+ "readings": [
+  {
+   "observedAt": "2026-12-09T14:00:00Z",
+   "recordedAt": "2026-11-13T14:00:00Z",
+   "relativeHumidityPct": 71
+  },
+  {
+   "observedAt": "2026-12-09T15:00:00Z",
+   "recordedAt": "2026-11-13T15:00:00Z",
+   "relativeHumidityPct": 65
+  },
+  {
+   "observedAt": "2026-12-09T16:00:00Z",
+   "recordedAt": "2026-11-13T16:00:00Z",
+   "relativeHumidityPct": 61
+  },
+  {
+   "observedAt": "2026-12-09T17:00:00Z",
+   "recordedAt": "2026-11-13T17:00:00Z",
+   "relativeHumidityPct": 59
+  },
+  {
+   "observedAt": "2026-12-09T18:00:00Z",
+   "recordedAt": "2026-11-13T18:00:00Z",
+   "relativeHumidityPct": 61
+  },
+  {
+   "observedAt": "2026-12-09T19:00:00Z",
+   "recordedAt": "2026-11-13T19:00:00Z",
+   "relativeHumidityPct": 59
+  },
+  {
+   "observedAt": "2026-12-09T20:00:00Z",
+   "recordedAt": "2026-11-13T20:00:00Z",
+   "relativeHumidityPct": 59
+  },
+  {
+   "observedAt": "2026-12-09T21:00:00Z",
+   "recordedAt": "2026-11-13T21:00:00Z",
+   "relativeHumidityPct": 59
+  },
+  {
+   "observedAt": "2026-12-09T22:00:00Z",
+   "recordedAt": "2026-11-13T22:00:00Z",
+   "relativeHumidityPct": 61
+  },
+  {
+   "observedAt": "2026-12-09T23:00:00Z",
+   "recordedAt": "2026-11-13T23:00:00Z",
+   "relativeHumidityPct": 61
+  },
+  {
+   "observedAt": "2026-12-10T00:00:00Z",
+   "recordedAt": "2026-11-14T00:00:00Z",
+   "relativeHumidityPct": 63
+  },
+  {
+   "observedAt": "2026-12-10T01:00:00Z",
+   "recordedAt": "2026-11-14T01:00:00Z",
+   "relativeHumidityPct": 63
+  },
+  {
+   "observedAt": "2026-12-10T02:00:00Z",
+   "recordedAt": "2026-11-14T02:00:00Z",
+   "relativeHumidityPct": 63
+  },
+  {
+   "observedAt": "2026-12-10T03:00:00Z",
+   "recordedAt": "2026-11-14T03:00:00Z",
+   "relativeHumidityPct": 65
+  },
+  {
+   "observedAt": "2026-12-10T04:00:00Z",
+   "recordedAt": "2026-11-14T04:00:00Z",
+   "relativeHumidityPct": 67
+  },
+  {
+   "observedAt": "2026-12-10T05:00:00Z",
+   "recordedAt": "2026-11-14T05:00:00Z",
+   "relativeHumidityPct": 66
+  },
+  {
+   "observedAt": "2026-12-10T06:00:00Z",
+   "recordedAt": "2026-11-14T06:00:00Z",
+   "relativeHumidityPct": 62
+  },
+  {
+   "observedAt": "2026-12-10T07:00:00Z",
+   "recordedAt": "2026-11-14T07:00:00Z",
+   "relativeHumidityPct": 61
+  },
+  {
+   "observedAt": "2026-12-10T08:00:00Z",
+   "recordedAt": "2026-11-14T08:00:00Z",
+   "relativeHumidityPct": 62
+  },
+  {
+   "observedAt": "2026-12-10T09:00:00Z",
+   "recordedAt": "2026-11-14T09:00:00Z",
+   "relativeHumidityPct": 64
+  },
+  {
+   "observedAt": "2026-12-10T10:00:00Z",
+   "recordedAt": "2026-11-14T10:00:00Z",
+   "relativeHumidityPct": 66
+  },
+  {
+   "observedAt": "2026-12-10T11:00:00Z",
+   "recordedAt": "2026-11-14T11:00:00Z",
+   "relativeHumidityPct": 64
+  },
+  {
+   "observedAt": "2026-12-10T12:00:00Z",
+   "recordedAt": "2026-11-14T12:00:00Z",
+   "relativeHumidityPct": 71
+  },
+  {
+   "observedAt": "2026-12-10T13:00:00Z",
+   "recordedAt": "2026-11-14T13:00:00Z",
+   "relativeHumidityPct": 70
+  },
+  {
+   "observedAt": "2026-12-10T14:00:00Z",
+   "recordedAt": "2026-11-14T14:00:00Z",
+   "relativeHumidityPct": 63
+  },
+  {
+   "observedAt": "2026-12-10T15:00:00Z",
+   "recordedAt": "2026-11-14T15:00:00Z",
+   "relativeHumidityPct": 55
+  },
+  {
+   "observedAt": "2026-12-10T16:00:00Z",
+   "recordedAt": "2026-11-14T16:00:00Z",
+   "relativeHumidityPct": 57
+  },
+  {
+   "observedAt": "2026-12-10T17:00:00Z",
+   "recordedAt": "2026-11-14T17:00:00Z",
+   "relativeHumidityPct": 57
+  },
+  {
+   "observedAt": "2026-12-10T18:00:00Z",
+   "recordedAt": "2026-11-14T18:00:00Z",
+   "relativeHumidityPct": 54
+  },
+  {
+   "observedAt": "2026-12-10T19:00:00Z",
+   "recordedAt": "2026-11-14T19:00:00Z",
+   "relativeHumidityPct": 50
+  },
+  {
+   "observedAt": "2026-12-10T20:00:00Z",
+   "recordedAt": "2026-11-14T20:00:00Z",
+   "relativeHumidityPct": 49
+  },
+  {
+   "observedAt": "2026-12-10T21:00:00Z",
+   "recordedAt": "2026-11-14T21:00:00Z",
+   "relativeHumidityPct": 55
+  },
+  {
+   "observedAt": "2026-12-10T22:00:00Z",
+   "recordedAt": "2026-11-14T22:00:00Z",
+   "relativeHumidityPct": 59
+  },
+  {
+   "observedAt": "2026-12-10T23:00:00Z",
+   "recordedAt": "2026-11-14T23:00:00Z",
+   "relativeHumidityPct": 61
+  },
+  {
+   "observedAt": "2026-12-11T00:00:00Z",
+   "recordedAt": "2026-11-15T00:00:00Z",
+   "relativeHumidityPct": 62
+  },
+  {
+   "observedAt": "2026-12-11T01:00:00Z",
+   "recordedAt": "2026-11-15T01:00:00Z",
+   "relativeHumidityPct": 64
+  },
+  {
+   "observedAt": "2026-12-11T02:00:00Z",
+   "recordedAt": "2026-11-15T02:00:00Z",
+   "relativeHumidityPct": 73
+  },
+  {
+   "observedAt": "2026-12-11T03:00:00Z",
+   "recordedAt": "2026-11-15T03:00:00Z",
+   "relativeHumidityPct": 81
+  },
+  {
+   "observedAt": "2026-12-11T04:00:00Z",
+   "recordedAt": "2026-11-15T04:00:00Z",
+   "relativeHumidityPct": 82
+  },
+  {
+   "observedAt": "2026-12-11T05:00:00Z",
+   "recordedAt": "2026-11-15T05:00:00Z",
+   "relativeHumidityPct": 81
+  },
+  {
+   "observedAt": "2026-12-11T06:00:00Z",
+   "recordedAt": "2026-11-15T06:00:00Z",
+   "relativeHumidityPct": 83
+  },
+  {
+   "observedAt": "2026-12-11T07:00:00Z",
+   "recordedAt": "2026-11-15T07:00:00Z",
+   "relativeHumidityPct": 80
+  },
+  {
+   "observedAt": "2026-12-11T08:00:00Z",
+   "recordedAt": "2026-11-15T08:00:00Z",
+   "relativeHumidityPct": 83
+  },
+  {
+   "observedAt": "2026-12-11T09:00:00Z",
+   "recordedAt": "2026-11-15T09:00:00Z",
+   "relativeHumidityPct": 84
+  },
+  {
+   "observedAt": "2026-12-11T10:00:00Z",
+   "recordedAt": "2026-11-15T10:00:00Z",
+   "relativeHumidityPct": 85
+  },
+  {
+   "observedAt": "2026-12-11T11:00:00Z",
+   "recordedAt": "2026-11-15T11:00:00Z",
+   "relativeHumidityPct": 86
+  },
+  {
+   "observedAt": "2026-12-11T12:00:00Z",
+   "recordedAt": "2026-11-15T12:00:00Z",
+   "relativeHumidityPct": 85
+  },
+  {
+   "observedAt": "2026-12-11T13:00:00Z",
+   "recordedAt": "2026-11-15T13:00:00Z",
+   "relativeHumidityPct": 80
+  }
+ ],
+ "expected": {
+  "with": {
+   "CONTRAST_HUMIDITY_THRESHOLD_PCT": 80,
+   "CONTRAST_HUMIDITY_MIN_HOURS": 3
+  },
+  "exposureEpisodes": [
+   {
+    "id": "ex-fixture-2026121103",
+    "firstHourAt": "2026-12-11T03:00:00Z",
+    "lastHourAt": "2026-12-11T13:00:00Z",
+    "hours": 11,
+    "peakPct": 86,
+    "state": "active"
+   }
+  ],
+  "decision": {
+   "issues": 1,
+   "options": [
+    "inspect",
+    "dismiss"
+   ],
+   "afterInspect": "one open task in the worklist of the role ContrastInspectors"
+  }
+ }
+}

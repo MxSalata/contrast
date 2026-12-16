@@ -1,0 +1,19 @@
+delivery_note,supplier,shipment_id,delivered_on,part_id,description,quantity,unit,expiry_date
+DN-RBP-20261211-01,Ribbon & Box Packaging,190f9f52-8de6-4678-932d-a945ba701d12,2026-12-11,PART001,Candy Canes (12 ct),150,pack,2027-06-30
+DN-RBP-20261211-01,Ribbon & Box Packaging,190f9f52-8de6-4678-932d-a945ba701d12,2026-12-11,PART003,Butter Sugar Cookies (12 ct),250,pack,2027-06-30
+DN-CRC-20261211-02,Cocoa Ridge Chocolatiers,313fe7b5-b269-44cf-b499-28260d37ac9b,2026-12-11,PART001,Candy Canes (12 ct),160,pack,2027-07-31
+DN-CRC-20261211-02,Cocoa Ridge Chocolatiers,313fe7b5-b269-44cf-b499-28260d37ac9b,2026-12-11,PART014,Cranberry Granola Bars (6 ct),440,pack,2027-07-31
+DN-HHN-20261211-03,Harvest Hollow Nut Co.,5b2b1e26-e10d-48fc-90d2-22e30e4f4551,2026-12-11,PART001,Candy Canes (12 ct),280,pack,2027-08-31
+DN-HHN-20261211-03,Harvest Hollow Nut Co.,5b2b1e26-e10d-48fc-90d2-22e30e4f4551,2026-12-11,PART003,Butter Sugar Cookies (12 ct),270,pack,2027-08-31
+DN-PCS-20261211-04,Prairie Crunch Snacks,81b8b7b9-c823-4381-a91b-d9d44fc91f95,2026-12-11,PART001,Candy Canes (12 ct),260,pack,2027-09-30
+DN-CRC-20261211-05,Cocoa Ridge Chocolatiers,822ba292-11dc-4e01-a12c-ea9845c23082,2026-12-11,PART001,Candy Canes (12 ct),250,pack,2027-10-31
+DN-GOB-20261211-06,Golden Oven Bakery,a4d7b9fc-95b6-4c94-b1f9-dbc8a34f44d0,2026-12-11,PART001,Candy Canes (12 ct),430,pack,2027-11-30
+DN-GOB-20261211-06,Golden Oven Bakery,a4d7b9fc-95b6-4c94-b1f9-dbc8a34f44d0,2026-12-11,PART011,Honey Roasted Cashews (8 oz),220,unit,2027-11-30
+DN-PCS-20261211-07,Prairie Crunch Snacks,a91f55ee-528e-43a5-9dfc-97b445ea05e6,2026-12-11,PART001,Candy Canes (12 ct),117,pack,2028-12-31
+DN-CRC-20261211-08,Cocoa Ridge Chocolatiers,b4983ee8-64a8-4888-93c9-6b1ad13c527f,2026-12-11,PART001,Candy Canes (12 ct),151,pack,2027-12-31
+DN-HHN-20261211-09,Harvest Hollow Nut Co.,cbe56f78-404e-4c9c-9dae-1df0fc329629,2026-12-11,PART001,Candy Canes (12 ct),210,pack,2028-01-31
+DN-HHN-20261211-09,Harvest Hollow Nut Co.,cbe56f78-404e-4c9c-9dae-1df0fc329629,2026-12-11,PART005,Gingerbread House Kit,260,unit,2028-01-31
+DN-HHN-20261211-09,Harvest Hollow Nut Co.,cbe56f78-404e-4c9c-9dae-1df0fc329629,2026-12-11,PART012,Mixed Holiday Nuts (16 oz),310,unit,2028-01-31
+DN-CRC-20261211-10,Cocoa Ridge Chocolatiers,d9882c88-e199-4d8b-a7c6-42243814230c,2026-12-11,PART001,Candy Canes (12 ct),440,pack,2028-02-29
+DN-CRC-20261211-10,Cocoa Ridge Chocolatiers,d9882c88-e199-4d8b-a7c6-42243814230c,2026-12-11,PART002,Peppermint Bark (8 oz),370,unit,2028-02-29
+DN-CRC-20261211-10,Cocoa Ridge Chocolatiers,d9882c88-e199-4d8b-a7c6-42243814230c,2026-12-11,PART015,Chocolate Covered Pretzels (8 oz),60,unit,2028-02-29

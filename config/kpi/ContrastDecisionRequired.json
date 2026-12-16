@@ -1,0 +1,4 @@
+{"name":"ContrastDecisionRequired","type":"DeepSee","baseObject":"Product","status":"Active","issueKpi":true,
+ "analysisService":"Contrast.BP.ShortageAnalysis",
+ "deepseeKpiSpec":{"namespace":"SC","cube":"ContrastDecisionProduct","kpiMeasure":"%COUNT","valueType":"raw",
+  "kpiConditions":["[contrastDecisionRequired].[H1].[value].&[1]"]}}

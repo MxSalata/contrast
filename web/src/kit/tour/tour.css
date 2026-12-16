@@ -1,0 +1,397 @@
+/*
+ * The guided tour, on the system layer's tokens: the brand's orange (--kit-tour-accent) marks the tour's card, ring and
+ * arrows. Its controls are at least 44 px high, for touch. A shown section clears the sticky
+ * header when it is scrolled to, and carries an outline that only marks it: the step's text says everything.
+ */
+/*
+ * The accent is the brand's text orange: brand-8 on the light page (7.1:1 on white) and brand-3 on the dark one, so a
+ * ring or an arrow keeps 3:1 against the page. Filled marks take the darker filled orange (brand-7), which carries
+ * white text at 4.5:1. High contrast draws the accent in the text colour.
+ */
+:root {
+  --kit-tour-accent: var(--mantine-color-brand-text);
+  --kit-tour-filled: var(--mantine-color-brand-filled);
+}
+:root[data-kit-contrast='high'] {
+  --kit-tour-accent: currentColor;
+}
+.kit-tour-control {
+  --button-height: 2.75rem;
+  min-height: 2.75rem;
+}
+[data-kit-tour] {
+  scroll-margin-top: calc(var(--kit-header-h) + 16px);
+}
+
+/*
+ * The movements, one at a time and each ending at rest in its pointing state: the card rises in, then the notch nudges
+ * toward its section while the section's ring grows and fades, then the try-it pointer nudges toward its control while
+ * the control's halo pulses. Each stops by itself within 5 seconds; only transform, opacity and box-shadow animate.
+ * The notch's nudge (6 px) and the ring's reach (offset 4 px plus width 3 px) are the figures reveal.ts keeps the notch
+ * clear of the ring by (NOTCH_NUDGE_PX, RING_REACH_PX): change them together.
+ */
+@keyframes kit-tour-nudge-down {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(6px);
+  }
+}
+@keyframes kit-tour-ring {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--kit-tour-accent) 45%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}
+@keyframes kit-tour-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+[data-kit-tour-active='true'] {
+  outline: 3px solid var(--kit-tour-accent);
+  outline-offset: 4px;
+  border-radius: var(--mantine-radius-md);
+  animation: kit-tour-ring 1600ms var(--motion-ease) 2;
+}
+/* The control a step invites the reader to try: a 2 px halo, three pulses, then the outline stays. */
+[data-kit-tour-try='true'] {
+  outline: 2px solid var(--kit-tour-accent);
+  outline-offset: 3px;
+  animation: kit-tour-ring 1600ms var(--motion-ease) 3;
+}
+.kit-tour-card-enter {
+  animation: kit-tour-rise-in var(--motion-base) var(--motion-ease) 1;
+}
+.kit-tour-pointer svg {
+  animation: kit-tour-nudge-down var(--motion-slow) var(--motion-ease-inout) 3;
+}
+/* A movement that waits (its control not yet in view), or at rest: it points, and does not move. */
+[data-kit-motion='waiting'],
+[data-kit-motion='waiting'] svg,
+[data-kit-motion='rest'],
+[data-kit-motion='rest'] svg,
+[data-kit-tour-active='true'][data-kit-motion='rest'] {
+  animation: none;
+}
+[data-kit-tour-try='rest'] {
+  outline: 2px solid var(--kit-tour-accent);
+  outline-offset: 3px;
+  animation: none;
+}
+
+/*
+ * The card: inline, just before the section it is about, at most 720 px, with a 4 px edge in the accent along its top,
+ * a sentence-case overline, a 4 px progress bar (the words "Step 3 of 9" carry it for screen readers) and a notch under
+ * it that points at the section. Scrolled to 16 px under what stays at the top (reveal.ts, landOn).
+ */
+.kit-tour-host {
+  grid-column: 1 / -1;
+  flex: 0 0 auto;
+  width: 100%;
+  margin-bottom: var(--mantine-spacing-md);
+  /* Above the reveal overlay's veil, which stops at the host's edge */
+  position: relative;
+}
+/* Just above the control it invites a press of: room for the Try it pointer, which sits over the control's start. */
+.kit-tour-host[data-kit-tour-near] {
+  margin-bottom: 48px;
+}
+.kit-tour-host-floating {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 150;
+  margin: 0;
+}
+/*
+ * The card pinned while its place is off the screen (StepHost, reveal.ts PIN_AT_PX): fixed at the foot of the screen,
+ * in the corner clear of the control it asks for, narrower and with smaller type, so Next stays in reach and the page
+ * under it stays readable. Its place keeps its room (the host's height), so nothing under it moves.
+ */
+.kit-tour-host[data-kit-tour-pinned] > .kit-tour-card {
+  position: fixed;
+  z-index: 150;
+  bottom: 16px;
+  width: min(400px, calc(100vw - 32px));
+  max-width: none;
+  box-shadow: var(--mantine-shadow-lg);
+}
+.kit-tour-host[data-kit-tour-pinned='right'] > .kit-tour-card {
+  right: 16px;
+}
+.kit-tour-host[data-kit-tour-pinned='left'] > .kit-tour-card {
+  left: 16px;
+}
+.kit-tour-host[data-kit-tour-pinned] .kit-tour-title {
+  font-size: 1.125rem !important;
+}
+.kit-tour-host[data-kit-tour-pinned] .kit-tour-say {
+  font-size: 0.9375rem !important;
+}
+.kit-tour-host[data-kit-tour-pinned] :is(.kit-tour-progress, .kit-tour-notch, .kit-tour-offer) {
+  display: none;
+}
+/* A printed page carries none of the tour. */
+@media print {
+  .kit-tour-host,
+  .kit-tour-phone-bar,
+  .kit-tour-overlay {
+    display: none !important;
+  }
+}
+.kit-tour-card {
+  position: relative;
+  border-top: 4px solid var(--kit-tour-accent);
+  /* A long code word breaks rather than leaves the card on a phone */
+  overflow-wrap: anywhere;
+}
+.kit-tour-overline {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--kit-muted);
+  min-width: 0;
+}
+.kit-tour-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--mantine-color-default-hover);
+  overflow: hidden;
+}
+.kit-tour-progress > div {
+  height: 100%;
+  background: var(--kit-tour-accent);
+}
+/*
+ * Every card's title takes the focus when the card is placed. It shows its ring only where the browser shows a
+ * keyboard user's focus, the same on every card: the attribute keeps this rule above a page's own rule for headings
+ * focused from script (tabindex -1), which would otherwise hide the ring from a keyboard user too.
+ */
+.kit-tour-title:focus {
+  outline: none;
+}
+.kit-tour-title[tabindex='-1']:focus-visible {
+  outline: 2px solid var(--kit-tour-accent);
+  outline-offset: 2px;
+}
+.kit-tour-notch {
+  position: absolute;
+  left: 24px;
+  bottom: -22px;
+  color: var(--kit-tour-accent);
+  pointer-events: none;
+  line-height: 0;
+}
+.kit-tour-try-pointer {
+  z-index: 190;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--mantine-radius-xl);
+  background: var(--kit-tour-filled);
+  color: #fff;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 700;
+  pointer-events: none;
+  box-shadow: var(--mantine-shadow-sm);
+}
+.kit-tour-route-card[data-checked] {
+  border-color: var(--kit-tour-accent);
+  box-shadow: inset 0 0 0 1px var(--kit-tour-accent);
+}
+
+/* A step that asks the reader for an act: the mark beside the step line, in the accent, as words. */
+.kit-tour-turn {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.4;
+  padding: 0 8px;
+  border-radius: var(--mantine-radius-xl);
+  border: 1px solid var(--kit-tour-accent);
+  color: var(--kit-tour-accent);
+  white-space: nowrap;
+}
+
+/*
+ * The card as a bar (a dialog's dock, a phone): the same parts drawn small. Where the bar is wide enough the buttons
+ * stand beside the words, so it is two or three lines high; where it is narrow they stand under them.
+ */
+.kit-tour-bar {
+  container-type: inline-size;
+  border-top-width: 3px;
+}
+.kit-tour-bar-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.kit-tour-bar-words {
+  min-width: 0;
+}
+.kit-tour-bar .kit-tour-title {
+  margin: 2px 0;
+  line-height: 1.3;
+}
+/* On a phone the three buttons keep to one row: Back shows its arrow alone, and keeps its name for a screen reader. */
+@container (max-width: 480px) {
+  .kit-tour-bar .kit-tour-buttons {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .kit-tour-bar .kit-tour-back {
+    padding-inline: 12px;
+  }
+  .kit-tour-bar .kit-tour-back .mantine-Button-section {
+    margin-inline: 0;
+  }
+  .kit-tour-bar .kit-tour-back .mantine-Button-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@container (min-width: 760px) {
+  .kit-tour-bar-parts {
+    flex-direction: row;
+    align-items: center;
+    gap: 16px;
+  }
+  .kit-tour-bar-words {
+    flex: 1 1 auto;
+  }
+  .kit-tour-bar .kit-tour-buttons {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+  }
+}
+
+/*
+ * The dock a covering panel offers the card (TourDock). As a bar (the default) it stands in the flow where the panel
+ * renders it, as wide as the panel: it takes its own room and lies on nothing. As a card it is fixed at the top right
+ * under the header from 62em, at the foot of the screen below that.
+ */
+.kit-tour-dock:where([data-form='bar']) {
+  flex: 0 0 auto;
+}
+.kit-tour-dock:where([data-form='bar']:not(:empty)) {
+  padding: 8px 8px 0;
+}
+.kit-tour-dock:where([data-form='card']) {
+  position: fixed;
+  z-index: 185;
+  top: calc(var(--kit-header-h) + 16px);
+  right: 16px;
+  width: min(720px, calc(100vw - 32px));
+}
+@media (max-width: 61.99em) {
+  .kit-tour-dock:where([data-form='card']) {
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    max-height: 60dvh;
+    overflow-y: auto;
+  }
+}
+
+/*
+ * The tour's own bar on a phone: fixed at the foot of the screen, under any dialog the page opens. The page keeps the
+ * bar's height free at its foot, and a section scrolled to stays clear of it.
+ */
+.kit-tour-phone-bar {
+  position: fixed;
+  z-index: 150;
+  left: 8px;
+  right: 8px;
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  max-height: 60dvh;
+  overflow-y: auto;
+}
+:root[data-kit-tour-bar] body {
+  padding-bottom: calc(var(--kit-tour-bar-h, 0px) + 16px);
+}
+:root[data-kit-tour-bar] [data-kit-tour] {
+  scroll-margin-bottom: calc(var(--kit-tour-bar-h, 0px) + 16px);
+}
+
+/*
+ * The reveal overlay: a wash over the page outside the step's card and section, drawn as the shadow of a frame round
+ * them, so the content itself keeps its full colour and nothing can be clicked through it by mistake (it takes no
+ * pointer events). The strength keeps body and muted text at 4.5:1 or more under it (veil.ts, VEIL; veil.test.ts
+ * recomputes it): fading content to opacity 0.35 failed axe's contrast check, a wash at these figures does not.
+ */
+:root {
+  --kit-tour-veil: rgb(0 0 0 / 0.25);
+}
+:root[data-mantine-color-scheme='dark'] {
+  --kit-tour-veil: rgb(0 0 0 / 0.2);
+}
+.kit-tour-overlay {
+  position: fixed;
+  z-index: 140;
+  pointer-events: none;
+  border-radius: var(--mantine-radius-md);
+  box-shadow: 0 0 0 200vmax var(--kit-tour-veil);
+  transition: none;
+}
+
+/* High contrast: a dashed ring in the text colour, a plain card edge, a pointer in the page's colours, and no veil. */
+:root[data-kit-contrast='high'] [data-kit-tour-active='true'],
+:root[data-kit-contrast='high'] [data-kit-tour-try='true'],
+:root[data-kit-contrast='high'] [data-kit-tour-try='rest'] {
+  outline: 3px dashed currentColor;
+  animation: none;
+}
+:root[data-kit-contrast='high'] .kit-tour-card {
+  border-top: 3px solid currentColor;
+}
+:root[data-kit-contrast='high'] .kit-tour-try-pointer {
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-text);
+  border: 2px solid currentColor;
+  box-shadow: none;
+}
+:root[data-kit-contrast='high'] .kit-tour-overlay {
+  display: none;
+}
+@media (forced-colors: active) {
+  [data-kit-tour-active='true'],
+  [data-kit-tour-try='true'],
+  [data-kit-tour-try='rest'] {
+    outline-color: Highlight;
+  }
+  .kit-tour-card {
+    border-top-color: Highlight;
+  }
+  .kit-tour-overlay {
+    display: none;
+  }
+}
+
+/*
+ * Reduced motion: nothing moves. The component sets every movement at rest at once (data-kit-motion='rest'); this is
+ * the second line, for a movement drawn before it knew.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .kit-tour-card-enter,
+  .kit-tour-pointer svg,
+  [data-kit-tour-active='true'],
+  [data-kit-tour-try='true'] {
+    animation: none;
+  }
+}

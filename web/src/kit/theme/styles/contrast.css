@@ -1,0 +1,43 @@
+/* ---- High-contrast axis (data-kit-contrast, set before first paint by the early script (early.ts)
+   and kept in sync by useApplyAppearance). Independent of light/dark: four combinations, and
+   it overrides Pastel. */
+:root[data-kit-contrast='high'] {
+  --kit-border-width: 2px;
+  --kit-page: var(--mantine-color-body);
+  --mantine-color-default-border: currentColor;
+}
+:root[data-kit-contrast='high'][data-mantine-color-scheme='light'] {
+  --mantine-color-text: #000;
+  --mantine-color-body: #fff;
+  --mantine-color-dimmed: var(--mantine-color-gray-8);
+  --kit-muted: var(--mantine-color-gray-8);
+  --kit-muted-soft: var(--mantine-color-gray-7);
+}
+:root[data-kit-contrast='high'][data-mantine-color-scheme='dark'] {
+  --mantine-color-text: #fff;
+  --mantine-color-body: #000;
+  --mantine-color-dimmed: var(--mantine-color-gray-4);
+  --kit-muted: var(--mantine-color-gray-4);
+  --kit-muted-soft: var(--mantine-color-gray-5);
+}
+:root[data-kit-contrast='high']
+  :where(.mantine-Paper-root, .mantine-Table-td, .mantine-Table-th, .mantine-Input-input) {
+  border-width: var(--kit-border-width);
+}
+:root[data-kit-contrast='high'] :focus-visible {
+  outline: 3px solid var(--mantine-color-text);
+  outline-offset: 2px;
+}
+
+/* Windows High Contrast (forced colours): badges and identity marks keep their colour; text stays readable. */
+@media (forced-colors: active) {
+  .mantine-Badge-root,
+  .mantine-ColorSwatch-root,
+  .identity-dot,
+  .identity-mark {
+    forced-color-adjust: none;
+  }
+  .clickable-row:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}

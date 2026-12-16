@@ -1,0 +1,188 @@
+# Contrast: four services on one Compose network. Only the gateway publishes a port and there is no bind mount.
+# The instance's data lives on the volume contrast-durable, so `docker compose down` keeps all state. The gateway's
+# account gets its own password at first start, which reaches the gateway on the volume contrast-gateway-secret.
+name: contrast
+
+services:
+  # Gives both volumes to the instance's user before the instance starts on them.
+  contrast-init:
+    image: mxsalata/contrast:0.1.0
+    pull_policy: build
+    user: "0"
+    entrypoint: ["sh", "-c"]
+    command: ["chown 51773:51773 /durable /gateway-secret && chmod 750 /durable && chmod 700 /gateway-secret"]
+    restart: "no"
+    volumes:
+      - contrast-durable:/durable
+      - contrast-gateway-secret:/gateway-secret
+
+  contrast:
+    build:
+      context: .
+      args:
+        CONTRAST_IMAGE: ${CONTRAST_IMAGE:-containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3}
+        # The commit and the tag the tree was built from, taken from the shell or .env when they are set there, as a
+        # copy with no .git folder can name them; unset, the build reads them from the checkout (see the Dockerfile).
+        CONTRAST_BUILD_COMMIT:
+        CONTRAST_BUILD_TAG:
+    # Our two images carry a name and a tag of their own, the module's version, so an image of another project that
+    # is called contrast is never started in their place. Built from this tree at every start, from cached layers,
+    # so a start after a change runs the changed tree. Never pulled: no registry holds these images.
+    image: mxsalata/contrast:0.1.0
+    pull_policy: build
+    hostname: contrast
+    user: irisowner
+    restart: unless-stopped
+    stop_grace_period: 2m
+    # The humidity readings come from the weather container, read over HTTP; the first start reads them, so the
+    # container is started first.
+    depends_on:
+      contrast-init:
+        condition: service_completed_successfully
+      weather:
+        condition: service_started
+    volumes:
+      - contrast-durable:/durable
+      - contrast-gateway-secret:/gateway-secret
+    # The first line waits while the start runs and fails as soon as it has stopped, at a stage or before ready, so
+    # docker compose up -d --wait returns within seconds of the stop; once the start is ready it goes on at once, now
+    # and after the start. Its timeout is the longest a start may take: a start that takes longer turns unhealthy.
+    # After it the readiness route is asked up to three times, 5 s apart, so one failed answer does not turn the
+    # container unhealthy; each call is one try of 10 s at most (-t 1, since wget otherwise tries a timed-out read 20
+    # times), so a gateway that hangs after the start cannot hold the check. The product image's own check has a
+    # start period of 60 s, in which Docker does not count a failure, so this one sets its own, 1 s (a value of 0
+    # keeps the image's).
+    # Healthy only on the route's 200, when every readiness check passes; its 503 names the checks that fail.
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          /opt/contrast/scripts/first-start.sh --health || exit 1;
+          for try in 1 2 3; do
+          [ $$try = 1 ] || sleep 5;
+          wget -S -t 1 -T 10 -qO /dev/null http://gateway/contrast/api/v1/health/ready 2>/tmp/contrast-ready.head &&
+          grep -q '^ *HTTP/[0-9.]* 200' /tmp/contrast-ready.head && exit 0;
+          done;
+          exit 1
+      interval: 15s
+      timeout: 30m
+      retries: 1
+      start_period: 1s
+    environment:
+      ISC_DATA_DIRECTORY: /durable/iris
+      CONTRAST_IMAGE: ${CONTRAST_IMAGE:-}
+      CONTRAST_GATEWAY_IMAGE: ${CONTRAST_GATEWAY_IMAGE:-}
+      CONTRAST_WEATHER_IMAGE: ${CONTRAST_WEATHER_IMAGE:-}
+      CONTRAST_WEB_PORT: ${CONTRAST_WEB_PORT:-}
+      CONTRAST_BIND_ADDRESS: ${CONTRAST_BIND_ADDRESS:-}
+      CONTRAST_ADMIN_PASSWORD: ${CONTRAST_ADMIN_PASSWORD:-}
+      CONTRAST_DEMO: ${CONTRAST_DEMO:-}
+      CONTRAST_LOAD_DATA: ${CONTRAST_LOAD_DATA:-}
+      CONTRAST_SCENARIOS: ${CONTRAST_SCENARIOS:-}
+      CONTRAST_PLANNING_DATE: ${CONTRAST_PLANNING_DATE:-}
+      CONTRAST_SHELF_LIFE_DAYS: ${CONTRAST_SHELF_LIFE_DAYS:-}
+      CONTRAST_SHELF_LIFE_LAST_DAY: ${CONTRAST_SHELF_LIFE_LAST_DAY:-}
+      CONTRAST_PRIORITY_RULE: ${CONTRAST_PRIORITY_RULE:-}
+      CONTRAST_OVERDUE_BASIS: ${CONTRAST_OVERDUE_BASIS:-}
+      CONTRAST_TIME_ZONE: ${CONTRAST_TIME_ZONE:-}
+      CONTRAST_LOCATION_ID: ${CONTRAST_LOCATION_ID:-}
+      CONTRAST_START_ORDER: ${CONTRAST_START_ORDER:-}
+      CONTRAST_AI_MODE: ${CONTRAST_AI_MODE:-}
+      CONTRAST_AI_PROVIDER: ${CONTRAST_AI_PROVIDER:-}
+      CONTRAST_AI_MODEL: ${CONTRAST_AI_MODEL:-}
+      CONTRAST_AI_BASE_URL: ${CONTRAST_AI_BASE_URL:-}
+      CONTRAST_AI_KEY: ${CONTRAST_AI_KEY:-}
+      CONTRAST_AI_TIMEOUT_SECONDS: ${CONTRAST_AI_TIMEOUT_SECONDS:-}
+      CONTRAST_AI_DAILY_BUDGET_USD: ${CONTRAST_AI_DAILY_BUDGET_USD:-}
+      CONTRAST_WEATHER_SOURCE: ${CONTRAST_WEATHER_SOURCE:-}
+      CONTRAST_WEATHER_REPLAY_URL: ${CONTRAST_WEATHER_REPLAY_URL:-}
+      CONTRAST_HUMIDITY_THRESHOLD_PCT: ${CONTRAST_HUMIDITY_THRESHOLD_PCT:-}
+      CONTRAST_HUMIDITY_MIN_HOURS: ${CONTRAST_HUMIDITY_MIN_HOURS:-}
+      CONTRAST_WEATHER_STALE_MINUTES: ${CONTRAST_WEATHER_STALE_MINUTES:-}
+      CONTRAST_ANALYSIS_INTERVAL_SECONDS: ${CONTRAST_ANALYSIS_INTERVAL_SECONDS:-}
+      CONTRAST_PREVIEW_TTL_SECONDS: ${CONTRAST_PREVIEW_TTL_SECONDS:-}
+      CONTRAST_LOCK_WAIT_SECONDS: ${CONTRAST_LOCK_WAIT_SECONDS:-}
+      CONTRAST_HANDOFF_MAX_ATTEMPTS: ${CONTRAST_HANDOFF_MAX_ATTEMPTS:-}
+      CONTRAST_VISITOR_TTL_HOURS: ${CONTRAST_VISITOR_TTL_HOURS:-}
+      CONTRAST_PURGE_AFTER_HOURS: ${CONTRAST_PURGE_AFTER_HOURS:-}
+      CONTRAST_MAX_VISITORS: ${CONTRAST_MAX_VISITORS:-}
+      CONTRAST_NEW_VISITORS_PER_ADDRESS_HOUR: ${CONTRAST_NEW_VISITORS_PER_ADDRESS_HOUR:-}
+      CONTRAST_NEW_VISITORS_PER_HOUR: ${CONTRAST_NEW_VISITORS_PER_HOUR:-}
+      CONTRAST_MAX_ISSUES_PER_WORKSPACE: ${CONTRAST_MAX_ISSUES_PER_WORKSPACE:-}
+      CONTRAST_MAX_OPEN_VISITOR_ISSUES: ${CONTRAST_MAX_OPEN_VISITOR_ISSUES:-}
+      CONTRAST_MAX_VISITOR_ISSUES_PER_DAY: ${CONTRAST_MAX_VISITOR_ISSUES_PER_DAY:-}
+      CONTRAST_MAX_ANALYSES_PER_WORKSPACE: ${CONTRAST_MAX_ANALYSES_PER_WORKSPACE:-}
+      CONTRAST_MAX_EVENTS_PER_GENERATION: ${CONTRAST_MAX_EVENTS_PER_GENERATION:-}
+      CONTRAST_MAX_RELEASES_PER_GENERATION: ${CONTRAST_MAX_RELEASES_PER_GENERATION:-}
+      CONTRAST_MAX_VISITOR_TASKS_PER_DAY: ${CONTRAST_MAX_VISITOR_TASKS_PER_DAY:-}
+      CONTRAST_MAX_RESETS_PER_HOUR: ${CONTRAST_MAX_RESETS_PER_HOUR:-}
+      CONTRAST_DB_LIMIT_MB: ${CONTRAST_DB_LIMIT_MB:-}
+      CONTRAST_RATE_LIMIT_PER_MINUTE: ${CONTRAST_RATE_LIMIT_PER_MINUTE:-}
+      CONTRAST_MAX_BODY_BYTES: ${CONTRAST_MAX_BODY_BYTES:-}
+      CONTRAST_PLAN_KEEP: ${CONTRAST_PLAN_KEEP:-}
+      CONTRAST_WEATHER_KEEP_DAYS: ${CONTRAST_WEATHER_KEEP_DAYS:-}
+      CONTRAST_PRODUCT_API_BASE: ${CONTRAST_PRODUCT_API_BASE:-}
+      CONTRAST_LOG_LEVEL: ${CONTRAST_LOG_LEVEL:-}
+      CONTRAST_TEST_MODE: ${CONTRAST_TEST_MODE:-}
+      CONTRAST_ISSUE_ROUTE: ${CONTRAST_ISSUE_ROUTE:-}
+      CONTRAST_HUMIDITY_ROUTE: ${CONTRAST_HUMIDITY_ROUTE:-}
+      CONTRAST_VISITOR_ISSUES: ${CONTRAST_VISITOR_ISSUES:-}
+      CONTRAST_RESERVATION_MIRROR: ${CONTRAST_RESERVATION_MIRROR:-}
+      CONTRAST_PACKING_ROUTE: ${CONTRAST_PACKING_ROUTE:-}
+      CONTRAST_MAX_PACKS_AHEAD: ${CONTRAST_MAX_PACKS_AHEAD:-}
+
+  gateway:
+    build:
+      context: config/gateway
+      args:
+        CONTRAST_GATEWAY_IMAGE: ${CONTRAST_GATEWAY_IMAGE:-containers.intersystems.com/intersystems/webgateway:2026.1}
+    image: mxsalata/contrast-gateway:0.1.0
+    pull_policy: build
+    restart: unless-stopped
+    # Started with the instance, not once it is healthy: the instance's first start needs the gateway. The gateway
+    # waits for its account's password on the volume, and exits after 300 s without it so that Compose starts it again.
+    depends_on:
+      contrast:
+        condition: service_started
+    # Healthy while it waits for its password, and once the password is there, when the image's own check passes
+    # (it waits up to 120 s for the gateway to come up). The image's check alone fails while the gateway waits, so a
+    # start that stops at stage instance, before the password exists, would hold docker compose up -d --wait for about
+    # three minutes. Whether the start is done is the instance's check to say, and that check asks its readiness answer
+    # through the gateway.
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          [ -s /gateway-secret/csp-password ] || exit 0;
+          i=0; until /webGatewayHealth.sh >/dev/null 2>&1; do i=$$((i + 1)); [ $$i -ge 60 ] && exit 1; sleep 2; done
+      interval: 15s
+      timeout: 150s
+      retries: 3
+      start_period: 1s
+    volumes:
+      - contrast-gateway-secret:/gateway-secret:ro
+    ports:
+      - "${CONTRAST_BIND_ADDRESS:-127.0.0.1}:${CONTRAST_WEB_PORT:-8080}:80"
+
+  # The recorded humidity, served by nginx at http://weather/fixture.json on this network only: no published port. The
+  # base image is passed as a build argument, as the gateway's is, so a mirror named in .env reaches the build.
+  weather:
+    build:
+      context: .
+      dockerfile: config/weather/Dockerfile
+      args:
+        CONTRAST_WEATHER_IMAGE: ${CONTRAST_WEATHER_IMAGE:-nginx:1.30.8@sha256:755983e0e0e568e4c86297cc91485d7a6f9fb73e42d8a19cdba3eac9e8b8cfc9}
+    image: mxsalata/contrast-weather:0.1.0
+    pull_policy: build
+    restart: unless-stopped
+    # Healthy once the server answers its own health address, which is left out of the access log.
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 1s
+
+volumes:
+  contrast-durable:
+  contrast-gateway-secret:

@@ -1,0 +1,75 @@
+/* "In Supply Chain Orchestrator now": the quiet line under the contest's tasks, and its window of four groups. */
+.ph-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 6px 12px;
+  border-radius: var(--mantine-radius-md);
+  color: var(--mantine-color-text);
+}
+.ph-line:hover {
+  background: var(--mantine-color-default-hover);
+}
+.ph-line:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+.ph-line-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.ph-line-name {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.ph-line-sub {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+}
+.ph-line-icon {
+  flex: none;
+  color: var(--mantine-color-dimmed);
+}
+.ph-title {
+  font-weight: 700;
+  font-size: var(--mantine-font-size-lg);
+}
+.ph-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ph-heading {
+  font-size: var(--mantine-font-size-md);
+  margin: 0;
+}
+.ph-list {
+  margin: 0;
+  padding-inline-start: 1.2em;
+  font-size: var(--mantine-font-size-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.ph-value {
+  margin-inline-start: 6px;
+}
+.ph-dim {
+  color: var(--mantine-color-dimmed);
+}
+.ph-block {
+  display: block;
+}
+.ph-fold {
+  font-size: var(--mantine-font-size-sm);
+}
+.ph-fold summary {
+  cursor: pointer;
+}

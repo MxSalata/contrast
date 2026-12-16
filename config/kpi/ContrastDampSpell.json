@@ -1,0 +1,4 @@
+{"name":"ContrastDampSpell","type":"DeepSee","baseObject":"Location","status":"Active","issueKpi":true,
+ "analysisService":"Contrast.BP.HumidityAnalysis",
+ "deepseeKpiSpec":{"namespace":"SC","cube":"ContrastHumidityLocation","kpiMeasure":"%COUNT","valueType":"raw",
+  "kpiConditions":["[contrastHumidityAlert].[H1].[value].&[1]"]}}

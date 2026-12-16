@@ -1,0 +1,796 @@
+/* The board: its cards, the definitions under the tabs, the folded rows and the selected order. */
+.board-cards {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  align-items: stretch;
+  margin-bottom: 4px;
+}
+/* A due box is a button: pressed, it shows its group's orders. The box whose group the table shows has the bright
+   edge; the others take it on hover. */
+.board-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  min-width: 0;
+  padding: 3px 12px 4px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  text-align: start;
+  color: inherit;
+  cursor: pointer;
+}
+.board-card[aria-pressed='true'] {
+  border-color: var(--mantine-color-dimmed);
+  box-shadow: inset 0 0 0 1px var(--mantine-color-dimmed);
+}
+.board-card:hover {
+  border-color: var(--mantine-color-dimmed);
+  background: var(--mantine-color-default-hover);
+}
+.board-card:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+/* A due box, top to bottom: a small label, the figure with its numerals large, a thin bar of the states' shares, and
+   one caption line. The three boxes are the same width, so their labels, figures and bars line up across the row. */
+.board-card-title {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--mantine-color-dimmed);
+}
+.board-card-title-short {
+  display: none;
+}
+.board-card-figure {
+  display: block;
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.15;
+}
+/* The box's figure one step under the headline's, so the headline holds the only large number on the first screen;
+   the count it is out of in the regular weight. */
+.board-card-num {
+  font-size: 1.25rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.board-card-num.board-card-of {
+  font-weight: 400;
+}
+.board-card-bar {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  margin: 2px 0 3px;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.board-card-bar > span {
+  flex-basis: 0;
+  min-width: 3px;
+}
+[data-state='ready'].board-card-share {
+  background: var(--kit-state-ready-bd);
+}
+[data-state='short'].board-card-share {
+  background: var(--kit-state-short-bd);
+}
+[data-state='no_lasting_stock'].board-card-share {
+  background: var(--kit-state-no_lasting_stock-bd);
+}
+[data-state='released'].board-card-share {
+  background: var(--kit-state-released-bd);
+}
+.board-card .board-card-states {
+  display: block;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: var(--mantine-color-dimmed);
+}
+
+/*
+ * The order states' colours, from the kit's state tokens (src/kit/theme/states.ts): one meaning each, everywhere on the
+ * page. Ready is good, short needs attention, "stock expires too soon" cannot be packed today (its own colour,
+ * not the alarm's red), released is done. Every state keeps its icon and its word beside the colour.
+ */
+:is(.state-badge, .state-word, .board-card-state, .board-tab-count, .state-icon)[data-state='ready'] {
+  --state-fg: var(--kit-state-ready-fg);
+  --state-bg: var(--kit-state-ready-bg);
+  --state-bd: var(--kit-state-ready-bd);
+  --state-text: var(--kit-state-ready-text);
+}
+:is(.state-badge, .state-word, .board-card-state, .board-tab-count, .state-icon)[data-state='short'] {
+  --state-fg: var(--kit-state-short-fg);
+  --state-bg: var(--kit-state-short-bg);
+  --state-bd: var(--kit-state-short-bd);
+  --state-text: var(--kit-state-short-text);
+}
+:is(
+  .state-badge,
+  .state-word,
+  .board-card-state,
+  .board-tab-count,
+  .state-icon
+)[data-state='no_lasting_stock'] {
+  --state-fg: var(--kit-state-no_lasting_stock-fg);
+  --state-bg: var(--kit-state-no_lasting_stock-bg);
+  --state-bd: var(--kit-state-no_lasting_stock-bd);
+  --state-text: var(--kit-state-no_lasting_stock-text);
+}
+:is(.state-badge, .state-word, .board-card-state, .board-tab-count, .state-icon)[data-state='released'] {
+  --state-fg: var(--kit-state-released-fg);
+  --state-bg: var(--kit-state-released-bg);
+  --state-bd: var(--kit-state-released-bd);
+  --state-text: var(--kit-state-released-text);
+}
+/* A state named in a sentence: its words in the state's colour, the sentence's own weight. */
+.state-word[data-state] {
+  color: var(--state-text);
+}
+.board-tab-count[data-state] {
+  color: var(--state-text);
+  font-weight: 650;
+}
+/* A due box's caption names each other state with its icon, in the state's colour, then the open baskets. */
+.board-card-state {
+  color: var(--state-text, inherit);
+  font-weight: 600;
+}
+.board-card-state > svg {
+  vertical-align: -0.15em;
+  margin-inline-end: 3px;
+}
+.board-card-dot {
+  color: var(--mantine-color-dimmed);
+  font-weight: 400;
+}
+.board-definitions {
+  margin: 2px 0 0;
+}
+/* From a 1600 px window, where the board is wide, the lines above the table keep a reading measure of about 100
+   characters rather than run across a wide table; the definitions then break between their two halves, Ready before
+   Queue. Below that the board's column is narrow enough for each to keep one line, which keeps the first short orders
+   on the first screen of a 1366 by 768 laptop. */
+@media (min-width: 100em) {
+  .board-definitions {
+    max-width: 76ch;
+  }
+  /* The same measure for its smaller type. */
+  .board-all-dates {
+    max-width: 84ch;
+  }
+  .board-definition {
+    white-space: nowrap;
+  }
+}
+.board-store {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 4px 8px;
+}
+.board-store-name {
+  color: inherit;
+  text-decoration: none;
+}
+.board-store-name:hover,
+.board-store-name:focus-visible {
+  text-decoration: underline;
+}
+/* The start order's pointer: an outlined tag in the brand's orange, so "See the shortage" stays the board's one solid
+   orange. Its edge is drawn inside its box, so the tag keeps the size the filled one had. Light takes the links' darker
+   shade, dark a light one, so its words read on the highlighted row in both. */
+.board-start {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 0 8px 0 4px;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px currentColor;
+  color: var(--mantine-color-brand-3);
+  font-size: 0.72rem;
+  font-weight: 650;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+:root[data-mantine-color-scheme='light'] .board-start {
+  color: var(--mantine-color-brand-8);
+}
+.board-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+/*
+ * An order's state as a pill of the state's colour: text and icon on its fill, an edge that holds it on a striped,
+ * hovered or selected row. It is the same pill in the evidence panel. High contrast's solid pills come from the tokens.
+ */
+.state-badge[data-state] {
+  background: var(--state-bg);
+  color: var(--state-fg);
+  border: 1px solid var(--state-bd);
+}
+/*
+ * "Why not?": a real button in the question's own colour, which nothing else on the page wears, with the question's
+ * mark. On every row but the one marked "Start here" it is a light tint of that colour with its words and its edge in
+ * a darker shade of it, so "See the shortage" stays the one solid button among the ordinary rows; on the row marked
+ * "Start here" it is filled: the one filled question on the page is the one to press first. The sentence that tells
+ * the reader to press it carries the same mark (app.css), so the eye goes from one to the other. The order the panel
+ * shows has its button ringed.
+ */
+.board-why-not.mantine-Button-root {
+  padding-inline: 5px 8px;
+  border: 1px solid var(--board-why-not-ink);
+  background: var(--board-why-not-tint);
+  color: var(--board-why-not-ink);
+  font-weight: 650;
+  --board-why-not-tint: color-mix(in srgb, var(--kit-state-question-bg) 12%, var(--mantine-color-body));
+  --board-why-not-ink: color-mix(in srgb, var(--kit-state-question-bg) 75%, var(--mantine-color-text));
+}
+.board-why-not.mantine-Button-root:hover {
+  background: color-mix(in srgb, var(--kit-state-question-bg) 22%, var(--mantine-color-body));
+}
+.board-why-not.mantine-Button-root[data-start] {
+  background: var(--kit-state-question-bg);
+  color: var(--kit-state-question-fg);
+}
+.board-why-not.mantine-Button-root[data-start]:hover {
+  background: var(--kit-state-question-bg);
+  filter: brightness(1.1);
+}
+.board-why-not .mantine-Button-section {
+  margin-inline-end: 4px;
+}
+.board-why-not[data-start] .app-question-mark {
+  background: var(--kit-state-question-fg);
+  color: var(--kit-state-question-bg);
+}
+.board-why-not[data-selected] {
+  box-shadow:
+    0 0 0 2px var(--mantine-color-body),
+    0 0 0 4px var(--kit-state-question-bg);
+}
+/* The filled "Why not?" already marks its order: it takes no second ring when its order is the one shown. */
+.board-why-not[data-selected][data-start] {
+  box-shadow: none;
+}
+/* The word that marks an order past its committed ship date: a plain outline, so it never reads as a state of its own
+   nor as something to press. */
+.app-board .board-overdue {
+  color: var(--mantine-color-text);
+  border-color: var(--mantine-color-dimmed);
+  background: transparent;
+  font-weight: 650;
+}
+/* A released row's packing task beside its Released chip: small and grey, so the row is one line. */
+.board-next-task {
+  font-size: 0.75rem;
+  color: var(--mantine-color-dimmed);
+  white-space: nowrap;
+}
+/* The marked row is tinted with the mark's own orange at one tenth, under its orange edge. */
+.board-row-selected td {
+  background: var(--mantine-primary-color-light);
+}
+.board-row-selected td:first-child {
+  box-shadow: inset 3px 0 0 var(--mantine-color-brand-6);
+}
+:root[data-mantine-color-scheme='light'] .board-row-selected td {
+  background: color-mix(in srgb, var(--mantine-color-brand-6) 10%, transparent);
+}
+.board-link {
+  font-weight: 600;
+}
+.board-error-items {
+  margin: 0 0 8px;
+  padding-left: 18px;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 0.82rem;
+}
+.board-approved {
+  min-height: 36px;
+}
+/* A row brought into view clears the sticky header above it and keeps a little room below it. */
+.app-board tr[data-order-id] {
+  scroll-margin-top: calc(var(--app-header-height) + 2.4rem);
+  scroll-margin-bottom: 16px;
+}
+/*
+ * One rhythm for the table: every order row is the same height, room for two short lines (a blocking ingredient that
+ * wraps, or "Start here" under the store's name) whatever the row holds. The folded run and the run-out line sit on the
+ * same 6 px grid as their own kind of row: thinner bands across the table, their icon in the first column and their
+ * words starting where the store's name starts.
+ */
+.app-board {
+  --board-pad: var(--mantine-spacing-xs);
+  --board-w-select: calc(20px + 2 * var(--board-pad));
+  --board-w-queue: calc(3ch + 2 * var(--board-pad));
+  /* The width of the word Queue at the headings' size. */
+  --board-queue-word: 2.54rem;
+}
+.app-board tbody tr[data-order-id] {
+  height: 36px;
+}
+.app-board tbody tr > td {
+  padding-block: 1px;
+  padding-inline: var(--board-pad);
+  line-height: 1.14;
+}
+.app-board .board-col-select {
+  width: var(--board-w-select);
+}
+.app-board .board-col-queue {
+  width: var(--board-w-queue);
+}
+/* Queue is as narrow as its numbers where its heading stands alone: the word then reaches over the empty heading of
+   the tick column beside it. */
+.app-board th.board-col-queue .board-th {
+  display: inline-block;
+  margin-inline-start: calc(-1 * var(--board-w-select));
+}
+/* With the box for every order shown in the tick column's heading, the word Queue has no room there: the column is
+   as wide as the word, which starts at the column's own edge, so the word Store starts where the store names do. */
+.app-board:has(thead .board-tick-shown) {
+  --board-w-queue: calc(max(3ch, var(--board-queue-word)) + 2 * var(--board-pad));
+}
+.app-board thead:has(.board-tick-shown) th.board-col-queue .board-th {
+  margin-inline-start: 0;
+}
+/* Store holds the longest store name of the data ("Hilltop General Store") on one line. */
+.app-board .board-col-store {
+  width: calc(10.3em + 2 * var(--board-pad));
+}
+.board-line-icon {
+  box-sizing: content-box;
+  flex: none;
+  display: inline-flex;
+  justify-content: center;
+  width: var(--board-w-select);
+  padding-inline-end: calc(var(--board-w-queue) + var(--board-pad));
+}
+.app-board tbody tr.board-fold {
+  height: 30px;
+}
+.app-board tbody tr.board-fold > td {
+  padding-inline-start: 0;
+  background: var(--mantine-color-default-hover);
+}
+/* A fold of open orders reads as rows put away: a quiet dashed edge above and below it. */
+.app-board tbody tr.board-fold:not([data-released]) > td {
+  border-top: 1px dashed var(--mantine-color-dimmed);
+  border-bottom: 1px dashed var(--mantine-color-dimmed);
+}
+.board-fold-content .mantine-Button-root {
+  margin-inline-start: 12px;
+}
+/* Where a short part's usable units run out: a band of the short state's colour, dashed under, its words in it. */
+.app-board tbody tr.board-run-out {
+  height: 24px;
+}
+.app-board tbody tr.board-run-out > td {
+  padding-inline-start: 0;
+  white-space: normal;
+  line-height: 1.3;
+  background: color-mix(in srgb, var(--kit-state-short-bg) 45%, transparent);
+  border-bottom: 1px dashed var(--kit-state-short-bd);
+}
+/* The line stays in the box's view while the table scrolls sideways, and wraps to the box's width on a phone. */
+.board-run-out-text {
+  position: sticky;
+  left: 0;
+  max-width: min(100%, calc(100vw - 96px));
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--kit-state-short-text);
+}
+/* The Released tab's banner: in the released state's colour once a release stands, plain before. */
+.board-released-banner {
+  margin: 6px 0 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+.board-released-banner-done {
+  border-color: var(--kit-state-released-bd);
+  border-inline-start-width: 4px;
+  background: color-mix(in srgb, var(--kit-state-released-bg) 40%, transparent);
+}
+.board-banner-icon {
+  flex: none;
+  margin-top: 1px;
+}
+.state-icon[data-state] {
+  color: var(--state-text);
+}
+/* Compact tabs, so the first rows that are not ready reach the first screen. */
+.board-tabs .mantine-Tabs-tab {
+  padding-block: 7px;
+}
+/* The chosen tab is underlined in the text's own colour: orange is kept for the next step and the marked row. */
+.board-tabs .mantine-Tabs-tab[data-active] {
+  border-color: var(--mantine-color-text);
+}
+/* A row stays one line high: where the board is narrower than its columns, the table scrolls sideways instead. */
+.app-board th,
+.app-board td {
+  white-space: nowrap;
+}
+
+/* Under the Orders region's first line: every open order, labelled, small and muted. */
+.board-all-dates {
+  margin: 0 0 3px;
+  line-height: 1.35;
+}
+.board-all-dates-label {
+  font-weight: 650;
+}
+/* The heading's line: the heading and today's line, then at its end the plan the figures come from and the switch
+   between the table and the calendar. */
+.board-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+}
+.board-head-end {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-inline-start: auto;
+}
+.board-plan {
+  line-height: 1.35;
+}
+/* The tabs, then the search by store and the filter by state, on one line where there is room. */
+.board-tabs-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px 12px;
+}
+.board-tabs-row > .mantine-Tabs-list {
+  flex: 1 1 auto;
+}
+.board-find {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-bottom: 3px;
+}
+.board-search {
+  width: 11.5rem;
+}
+.board-state-filter {
+  width: 11rem;
+}
+.board-find-line {
+  margin: 4px 0 0;
+}
+/* On a desktop the Orders head has air between its lines: under the line of all dates, inside each due box above its
+   label and under its last line, between the boxes and the tabs, and above the definitions. About 30 px in all, so
+   the first rows that are not ready and the Release box stay on the first screen at 1280 by 800; a phone keeps the
+   compact head. */
+@media (min-width: 48em) {
+  .board-all-dates {
+    margin-bottom: 9px;
+  }
+  /* Beside the answer's column the page gives the boxes a tighter padding of their own: the same air there. */
+  .board-card,
+  .app-home:has(> .app-evidence) .board-cards .board-card {
+    padding-block: 6px 8px;
+  }
+  .board-cards {
+    margin-bottom: 12px;
+  }
+  .board-definitions {
+    margin-top: 10px;
+  }
+}
+/* Beside the answer's column the table does not scroll sideways, so its heading row stays in view under the page's
+   header as the page scrolls; a row or control brought into view clears both. */
+@media (min-width: 68em) {
+  .app-home:has(> .app-evidence) .app-orders .app-scroll:not([data-wider]) {
+    overflow: visible;
+  }
+  .app-home:has(> .app-evidence) .app-orders .app-scroll:not([data-wider]) .app-board thead {
+    position: sticky;
+    top: var(--app-header-height);
+    z-index: 3;
+    background: var(--mantine-color-body);
+    box-shadow: 0 1px 0 var(--mantine-color-default-border);
+  }
+  .app-home:has(> .app-evidence) .app-board tbody :is(input, a, button) {
+    scroll-margin-top: 2.4rem;
+  }
+}
+.board-external {
+  margin-left: 3px;
+  vertical-align: -1px;
+}
+
+/* The tick box's label takes no room of its own where a pointer is used. */
+.board-tick {
+  display: contents;
+}
+/* The heading's box for every order shown: its label is 24 px each way around the 20 px box, so the pointer's target
+   is never smaller than that, and stands where the rows' boxes stand without making the heading row taller. */
+.board-tick.board-tick-shown {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin: -4px -2px;
+}
+/*
+ * On a phone each order is a card, so nothing of it is off to the side: the tick box, the store's name and its place
+ * in the queue; then its state with "Why not?"; then its baskets and its committed ship date; then what blocks it and
+ * what to do next, each under its column's name. The folded run and the run-out line are bands between the cards. The
+ * tabs are one row that scrolls sideways, and the search and the filter share a line.
+ */
+/* On a phone the three due boxes stay side by side: a short label in capitals, the figure smaller, the bar, and
+   the caption under it. */
+@media (max-width: 36em) {
+  .board-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .board-card {
+    padding: 4px 7px 6px;
+  }
+  .board-card-title-long {
+    display: none;
+  }
+  .board-card-title-short {
+    display: block;
+    font-size: 0.6875rem;
+    font-weight: 650;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .board-card-num {
+    font-size: 1.25rem;
+  }
+  .board-card-figure {
+    font-size: 0.75rem;
+  }
+  .board-card .board-card-states {
+    font-size: 0.75rem;
+    line-height: 1.3;
+  }
+  .board-card-baskets,
+  .board-card-dot {
+    display: none;
+  }
+  .board-card-states > .board-card-state {
+    display: block;
+  }
+}
+@media (max-width: 36em) {
+  .app-orders .app-scroll > .mantine-TableScrollContainer-scrollContainerInner {
+    min-width: 0;
+  }
+  .app-board,
+  .app-board tbody {
+    display: block;
+    width: 100%;
+  }
+  .app-board thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  /* The heading row is not drawn on a phone, so its box for every order shown is not there to be reached, and the
+     queue number's place is as narrow as the number. */
+  .app-board:has(thead .board-tick-shown) {
+    --board-w-queue: calc(3ch + 2 * var(--board-pad));
+  }
+  .app-board thead .board-tick-shown {
+    display: none;
+  }
+  .app-board th,
+  .app-board td {
+    white-space: normal;
+  }
+  .app-board tbody tr[data-order-id] {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'select store store state queue'
+      'select baskets date date date'
+      'blocking blocking blocking blocking blocking'
+      'next next next next next';
+    align-items: center;
+    gap: 2px 8px;
+    height: auto;
+    padding: 6px 6px 8px;
+  }
+  /* A ready order's next action is the release, which the Release card above already offers: it is not repeated on
+     every card. Any other next action keeps its line. */
+  .app-board tbody tr[data-order-id] > .board-col-next[data-next='release_today'] {
+    display: none;
+  }
+  .app-board tbody tr[data-order-id] > .board-col-state {
+    justify-self: end;
+  }
+  .app-board tbody tr[data-order-id] > .board-col-state .board-state {
+    justify-content: flex-end;
+  }
+  .app-board tbody tr[data-order-id] > td {
+    display: block;
+    width: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 0.9rem;
+    line-height: 1.35;
+    text-align: start;
+  }
+  .app-board tbody tr[data-order-id] > .board-col-select {
+    grid-area: select;
+  }
+  .app-board tbody tr[data-order-id] > .board-col-select:empty {
+    display: none;
+  }
+  .app-board tbody tr[data-order-id] > .board-col-store {
+    grid-area: store;
+    font-size: 1rem;
+  }
+  /* A card with no tick box starts its store's name at the card's edge, over its state. */
+  .app-board tbody tr[data-order-id]:not(:has(.board-tick)) > .board-col-store {
+    grid-column: 1 / span 3;
+  }
+  .app-board tbody tr[data-order-id]:not(:has(.board-tick)) > .board-col-baskets {
+    grid-column: 1 / span 2;
+  }
+  .app-board tbody tr[data-order-id] > .board-col-queue {
+    grid-area: queue;
+  }
+  .app-board tbody tr[data-order-id] > .board-col-state {
+    grid-area: state;
+  }
+  .app-board tbody tr[data-order-id] > .board-col-baskets {
+    grid-area: baskets;
+  }
+  .app-board tbody tr[data-order-id] > .board-col-date {
+    grid-area: date;
+  }
+  .app-board tbody tr[data-order-id] > .board-col-queue {
+    white-space: nowrap;
+  }
+  .app-board tbody tr[data-order-id] > .board-col-blocking {
+    grid-area: blocking;
+  }
+  .app-board tbody tr[data-order-id] > .board-col-blocking[data-none] {
+    display: none;
+  }
+  .app-board tbody tr[data-order-id] > .board-col-next {
+    grid-area: next;
+  }
+  /* On a card the committed ship date is the day the order is due, said in one short word so the line stays one. */
+  .app-board tbody tr[data-order-id] > .board-col-date[data-label]::before {
+    content: 'Due ';
+  }
+  /* Each fact under its column's name, small and muted before it. */
+  .app-board tbody tr[data-order-id] > td[data-label]::before {
+    content: attr(data-label) ' ';
+    color: var(--mantine-color-dimmed);
+    font-size: 0.8rem;
+    font-weight: 400;
+  }
+  .board-store,
+  .board-state {
+    flex-wrap: wrap;
+  }
+  .board-state {
+    row-gap: 4px;
+  }
+  .app-board .state-badge {
+    height: auto;
+    max-width: 100%;
+    padding-block: 2px;
+  }
+  .app-board .state-badge .mantine-Badge-label {
+    white-space: normal;
+    overflow: visible;
+  }
+  .app-board tbody tr.board-row-selected {
+    background: var(--mantine-primary-color-light);
+    box-shadow: inset 3px 0 0 var(--mantine-color-brand-6);
+  }
+  :root[data-mantine-color-scheme='light'] .app-board tbody tr.board-row-selected {
+    background: color-mix(in srgb, var(--mantine-color-brand-6) 10%, transparent);
+  }
+  .app-board tbody tr.board-row-selected td:first-child {
+    box-shadow: none;
+  }
+  /* On a card the row carries the tint, so its cells take none of their own and the gaps between them stay tinted. */
+  .app-board tbody tr.board-row-selected td,
+  :root[data-mantine-color-scheme='light'] .app-board tbody tr.board-row-selected td {
+    background: none;
+  }
+  .app-board tbody tr:is(.board-fold, .board-run-out) {
+    display: block;
+    height: auto;
+  }
+  .app-board tbody tr:is(.board-fold, .board-run-out) > td {
+    display: block;
+    padding: 6px 8px;
+  }
+  .app-board .board-line-icon {
+    width: auto;
+    padding-inline-end: 8px;
+  }
+  .board-run-out-text {
+    position: static;
+    max-width: 100%;
+  }
+  /* The frame shown while the board loads: three bars a row, not eight. */
+  .app-board[aria-busy='true'] tbody tr {
+    display: flex;
+    gap: 8px;
+    padding: 10px 6px;
+  }
+  .app-board[aria-busy='true'] tbody td {
+    flex: 1 1 0;
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  .app-board[aria-busy='true'] tbody td:nth-child(n + 4) {
+    display: none;
+  }
+  .board-tabs-row > .mantine-Tabs-list {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .board-tabs .mantine-Tabs-tab {
+    flex: none;
+    padding-inline: 10px;
+  }
+  .board-find {
+    flex-wrap: nowrap;
+    width: 100%;
+  }
+  .board-find > .board-search,
+  .board-find > .board-state-filter {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+  }
+}
+
+/* The switch between the table and the calendar: one control of two halves in the page's greys, the chosen half
+   filled grey and heavier. It is not a step to take, so it wears no colour. */
+.board-view-switch .mantine-Button-root {
+  border-radius: 0;
+  font-weight: 500;
+}
+.board-view-switch .mantine-Button-root:first-child {
+  border-start-start-radius: var(--mantine-radius-sm);
+  border-end-start-radius: var(--mantine-radius-sm);
+}
+.board-view-switch .mantine-Button-root:last-child {
+  border-start-end-radius: var(--mantine-radius-sm);
+  border-end-end-radius: var(--mantine-radius-sm);
+  margin-inline-start: -1px;
+}
+.board-view-switch .mantine-Button-root[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--mantine-color-text) 12%, transparent);
+  border-color: var(--mantine-color-dimmed);
+  font-weight: 650;
+  z-index: 1;
+}

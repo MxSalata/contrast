@@ -1,0 +1,470 @@
+/* The Release region's lines and the release review. Colours come from the theme, so both themes follow. */
+
+.release-region {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.release-start {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.release-today {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.release-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+.release-line {
+  padding: 8px 10px;
+  border-left: 3px solid var(--kit-state-released-bd);
+  background: var(--mantine-color-default-hover);
+  border-radius: 4px;
+}
+.release-line[data-state='cancelled'] {
+  border-left-color: var(--mantine-color-default-border);
+}
+.release-tour-wait {
+  padding: 8px 10px;
+  border: 1.5px dashed var(--mantine-color-brand-6);
+  border-radius: var(--mantine-radius-md);
+  font-size: var(--mantine-font-size-sm);
+}
+
+/* Drawn inside the region rather than at the end of the page, the dialog's fixed layer is given the whole window. */
+.release-review-root .mantine-Modal-inner {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 40px 24px;
+}
+.release-review-root .mantine-Modal-inner[data-full-screen] {
+  padding: 0;
+}
+
+/* The dialog: a head and a foot that stay in view, and a body that scrolls between them. (Mantine puts the content's
+   class on the layer around it too, so these rules name the content itself.) */
+.mantine-Modal-content.release-review {
+  max-width: 94vw;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 80px);
+  overflow: hidden;
+}
+.mantine-Modal-content.release-review[data-full-screen] {
+  max-height: 100dvh;
+}
+/*
+ * On a phone, or on a screen too short for a head and a foot that both stay in view, the review fills the screen and
+ * scrolls as one page: its totals, its rules, the orders left out, what releasing does, the two lists. Only one line
+ * and the two buttons stay at the bottom, so the approval is on the screen wherever the page is scrolled to.
+ */
+@media (max-width: 36em), (max-height: 40em) {
+  .release-review-root .mantine-Modal-inner {
+    padding: 0;
+  }
+  .mantine-Modal-content.release-review {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+}
+.release-review-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.release-review-scroll .release-review-body {
+  flex: none;
+  overflow: visible;
+}
+.release-review-inline {
+  padding: 12px 14px 0;
+}
+.release-review-inline:last-child {
+  padding-bottom: 14px;
+}
+.release-review-inline .release-approving {
+  margin-top: 0;
+}
+.release-review-foot[data-compact] {
+  gap: 8px;
+  padding-block: 8px 10px;
+  box-shadow: 0 -6px 10px -8px rgb(0 0 0 / 0.5);
+}
+.release-pinned-line {
+  margin: 0;
+  font-weight: 600;
+}
+/* The two buttons side by side where both fit whole, one over the other where they do not; each a finger's height. */
+.release-review-foot[data-compact] .release-review-buttons {
+  flex-wrap: wrap;
+}
+.release-review-foot[data-compact] .release-review-buttons > * {
+  flex: 1 1 auto;
+}
+.release-review-foot[data-compact] .release-review-buttons .mantine-Button-root {
+  min-height: 44px;
+  padding-inline: 12px;
+}
+.release-review-foot[data-compact] .release-review-buttons > div > .mantine-Button-root {
+  width: 100%;
+}
+.release-review-scroll .release-show-all {
+  min-height: 44px;
+}
+.release-review-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 18px 22px 0;
+}
+.release-overline {
+  margin: 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mantine-color-dimmed);
+  font-weight: 600;
+}
+.release-overline-title {
+  display: inline;
+  font: inherit;
+  margin: 0;
+  outline: none;
+}
+.release-review-totals {
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-top: 2px;
+}
+.release-review-expires {
+  flex: none;
+}
+.release-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0 22px;
+}
+.release-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+.release-excluded {
+  margin: 10px 22px 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--kit-state-short-bd);
+  background: color-mix(in srgb, var(--kit-state-short-bg) 45%, transparent);
+  border-radius: 4px;
+  font-size: var(--mantine-font-size-sm);
+}
+.release-excluded p {
+  margin: 0;
+}
+.release-excluded ul {
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 18px;
+}
+.release-review-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 28px;
+  padding: 14px 22px 12px;
+  margin-top: 12px;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+.release-col {
+  min-width: 0;
+}
+.release-h4 {
+  font-size: 0.95rem;
+  font-weight: 650;
+  margin: 0 0 4px;
+}
+.release-dim {
+  color: var(--mantine-color-dimmed);
+  font-weight: 400;
+}
+.release-table th,
+.release-table td {
+  vertical-align: top;
+  font-size: 0.86rem;
+  padding: 3px 8px;
+}
+.release-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* The ingredients' total is the table's last row: it scrolls with the rows and never lies over one of them, and each of
+   its figures stands under its column. */
+.release-parts-total th,
+.release-parts-total td {
+  font-weight: 700;
+  border-top: 1.5px solid var(--mantine-color-default-border);
+}
+.release-picks {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.78rem;
+  color: var(--mantine-color-dimmed);
+}
+.release-show-all {
+  margin-top: 6px;
+  font-size: var(--mantine-font-size-sm);
+  text-decoration: underline;
+  color: var(--mantine-color-anchor);
+}
+.release-show-all:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+.release-approving {
+  margin-top: 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-default-hover);
+}
+.release-review-foot .release-approving {
+  margin-top: 0;
+}
+.release-review-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 22px 16px;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+.release-foot-note {
+  flex: 1 1 320px;
+}
+
+@media (max-width: 48em) {
+  .release-review-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+}
+@media (max-width: 36em) {
+  .release-review-head,
+  .release-review-body,
+  .release-review-foot {
+    padding-inline: 14px;
+  }
+  .release-chips {
+    padding-inline: 14px;
+  }
+  .release-excluded {
+    margin-inline: 14px;
+  }
+}
+
+/* While the tour's card sits in the review's dock, the empty place it left before the Release button takes no room
+   in the foot, so both buttons stay whole inside the review. */
+.release-review-foot .kit-tour-host:empty {
+  display: none;
+}
+.release-packing-target {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 4px;
+}
+
+/*
+ * The review's four figures as a strip of tiles, each figure large over its unit; what is left out stands directly
+ * under it, and the rules the review was calculated under are one quiet line after that.
+ */
+.release-totals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+}
+.release-total {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 4px 12px 6px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+.release-total-figure {
+  font-size: 1.5rem;
+  font-weight: 750;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.release-total-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: var(--mantine-color-dimmed);
+}
+/* The figure's icon takes the label's muted colour and keeps its size where the label is squeezed. */
+.release-total-icon {
+  flex: none;
+}
+.release-review-titles {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.release-review .release-chips {
+  display: block;
+  margin: 8px 0 0;
+  padding: 0 22px;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--mantine-color-dimmed);
+}
+.release-review .release-chips > .release-chip {
+  display: inline;
+  padding: 0;
+  border: 0;
+  font-size: inherit;
+}
+.release-review .release-chips > .release-chip > svg {
+  display: none;
+}
+.release-review .release-chips > .release-chip:not(:last-child)::after {
+  content: ' \00b7  ';
+}
+@media (max-width: 36em) {
+  .release-review .release-chips {
+    padding-inline: 14px;
+  }
+  .release-totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .release-total-figure {
+    font-size: 1.25rem;
+  }
+}
+
+/*
+ * The bar of the ticked orders. Its place is the last thing in the Orders card, after the table; empty, it takes no
+ * room. While orders are ticked the place sticks to the foot of the window inside the card, so the bar stays in view as
+ * the board scrolls and, at the board's end, stands below the last row in the card's own flow: it covers no row, and
+ * nothing after the card. It sits under the header, the answer's window, the tour and every dialog.
+ */
+.selection-slot {
+  position: sticky;
+  bottom: 12px;
+  z-index: 10;
+}
+.selection-slot:has(> .selection-bar) {
+  margin-top: 12px;
+}
+.selection-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 8px 10px 8px 16px;
+  background: var(--mantine-color-body);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  box-shadow:
+    0 2px 6px rgb(0 0 0 / 0.08),
+    0 8px 24px rgb(0 0 0 / 0.12);
+}
+.selection-bar-line {
+  font-variant-numeric: tabular-nums;
+}
+.selection-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* Where the main pointer is a finger, each button is at least 44 px high. */
+@media (pointer: coarse) {
+  .selection-bar .mantine-Button-root {
+    min-height: 44px;
+  }
+}
+/* It comes up from below as it appears, unless the reader asks for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .selection-bar {
+    animation: selection-bar-in 160ms ease-out;
+  }
+}
+@keyframes selection-bar-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+/*
+ * On a phone the bar is pinned to the foot of the screen, the width of the screen, above the system's own bar (the safe
+ * area), with its button under the line; the page's root gains the bar's height at its foot (measured into
+ * --selection-bar-room), so the last order and whatever follows the board can scroll clear of it.
+ */
+@media (max-width: 36em) {
+  .selection-slot {
+    position: static;
+  }
+  .selection-slot:has(> .selection-bar) {
+    margin-top: 0;
+  }
+  .selection-bar {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 10;
+    width: auto;
+    margin: 0;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+    border-width: 1px 0 0;
+    border-radius: 0;
+    box-shadow: 0 -4px 16px rgb(0 0 0 / 0.12);
+  }
+  .selection-bar-actions {
+    flex: 1 1 100%;
+  }
+  .selection-bar-actions > :last-child {
+    flex: 1 1 auto;
+  }
+  body:has(.selection-bar) > #root {
+    padding-bottom: var(--selection-bar-room, 0px);
+  }
+}

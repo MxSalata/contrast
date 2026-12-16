@@ -1,0 +1,129 @@
+import { DEFAULT_THEME } from '@mantine/core';
+import { describe, expect, it } from 'vitest';
+import { STATE_PALETTE, STATE_SURFACES, stateTokens, type StateKey } from './states';
+import { categoryVariables, type Swatch } from './theme';
+
+/**
+ * The state palette's promises (states.ts): text and icon at 4.5:1 on the pill and on every surface a bare word sits
+ * on, edges and the question's fill at 3:1 on those surfaces, each colour told apart from the others under protanopia
+ * and deuteranopia (Machado, Oliveira and Fernandes 2009, full severity, OKLab distance, the text and the fill measured
+ * apart), and the tokens the page reads, in both schemes and under high contrast.
+ */
+
+const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+const linear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const luminance = (hex: string) => {
+  const [r, g, b] = rgb(hex).map(linear);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+type Matrix = number[][];
+const PROTAN: Matrix = [
+  [0.152286, 1.052583, -0.204868],
+  [0.114503, 0.786281, 0.099216],
+  [-0.003882, -0.048116, 1.051998],
+];
+const DEUTAN: Matrix = [
+  [0.367322, 0.860646, -0.227968],
+  [0.280085, 0.672501, 0.047413],
+  [-0.01182, 0.04294, 0.968881],
+];
+const apply = (m: Matrix, v: number[]) => m.map((row) => row.reduce((sum, x, i) => sum + x * v[i], 0));
+const clamp = (v: number[]) => v.map((x) => Math.min(1, Math.max(0, x)));
+const OKLAB_M1: Matrix = [
+  [0.4122214708, 0.5363325363, 0.0514459929],
+  [0.2119034982, 0.6806995451, 0.1073969566],
+  [0.0883024619, 0.2817188376, 0.6299787005],
+];
+const OKLAB_M2: Matrix = [
+  [0.2104542553, 0.793617785, -0.0040720468],
+  [1.9779984951, -2.428592205, 0.4505937099],
+  [0.0259040371, 0.7827717662, -0.808675766],
+];
+const oklab = (lin: number[]) => apply(OKLAB_M2, apply(OKLAB_M1, clamp(lin)).map(Math.cbrt));
+const seen = (hex: string, vision: Matrix) => oklab(apply(vision, rgb(hex).map(linear)));
+/** How far apart two colours look under a colour vision, as OKLab distance x 100. */
+const distance = (x: string, y: string, vision: Matrix) =>
+  Math.sqrt(seen(x, vision).reduce((sum, v, i) => sum + (v - seen(y, vision)[i]) ** 2, 0)) * 100;
+/** The closer of the two readings, protanopia and deuteranopia, for one part of two swatches. */
+const apart = (a: Swatch, b: Swatch, part: 'fg' | 'bg') =>
+  Math.min(distance(a[part], b[part], PROTAN), distance(a[part], b[part], DEUTAN));
+
+const keys = Object.keys(STATE_PALETTE) as StateKey[];
+const pills = keys.filter((k) => k !== 'question');
+/** The colour a key shows where it stands on a surface without its pill: the word, the icon, the mark. */
+const bare = (k: StateKey, scheme: 'light' | 'dark') =>
+  k === 'question' ? STATE_PALETTE[k][scheme].bg : STATE_PALETTE[k][scheme].fg;
+
+describe('the state palette', () => {
+  for (const scheme of ['light', 'dark'] as const) {
+    it(`reads at 4.5:1 on each pill and on every surface in ${scheme}`, () => {
+      for (const k of keys) {
+        const s = STATE_PALETTE[k][scheme];
+        expect(contrast(s.fg, s.bg), `${k} on its fill`).toBeGreaterThanOrEqual(4.5);
+        for (const surface of STATE_SURFACES[scheme])
+          expect(contrast(bare(k, scheme), surface), `${k} bare on ${surface}`).toBeGreaterThanOrEqual(
+            k === 'question' ? 3 : 4.5,
+          );
+      }
+    });
+
+    it(`draws edges and the question's fill at 3:1 on every surface in ${scheme}`, () => {
+      for (const k of keys)
+        for (const surface of STATE_SURFACES[scheme])
+          expect(
+            contrast(STATE_PALETTE[k][scheme].bd, surface),
+            `${k} edge on ${surface}`,
+          ).toBeGreaterThanOrEqual(3);
+    });
+
+    it(`keeps every two texts apart for protanopia and deuteranopia in ${scheme}`, () => {
+      for (const [i, a] of keys.entries())
+        for (const b of keys.slice(i + 1))
+          expect(
+            apart(STATE_PALETTE[a][scheme], STATE_PALETTE[b][scheme], 'fg'),
+            `${a} and ${b}`,
+          ).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it(`keeps the fill of ready and of short apart from every other fill for protanopia and deuteranopia in ${scheme}`, () => {
+      for (const a of ['ready', 'short'] as const)
+        for (const b of keys.filter((k) => k !== a))
+          expect(
+            apart(STATE_PALETTE[a][scheme], STATE_PALETTE[b][scheme], 'bg'),
+            `${a} and ${b}`,
+          ).toBeGreaterThanOrEqual(6);
+    });
+  }
+
+  it('gives the page its tokens through the theme, in both schemes and under high contrast', () => {
+    const normal = categoryVariables('normal')(DEFAULT_THEME);
+    const light = normal.light as Record<string, string>;
+    const dark = normal.dark as Record<string, string>;
+    for (const k of keys) {
+      for (const part of ['fg', 'bg', 'bd'] as const) {
+        expect(light[`--kit-state-${k}-${part}`]).toBe(STATE_PALETTE[k].light[part]);
+        expect(dark[`--kit-state-${k}-${part}`]).toBe(STATE_PALETTE[k].dark[part]);
+      }
+      expect(light[`--kit-state-${k}-text`]).toBe(bare(k, 'light'));
+      expect(dark[`--kit-state-${k}-text`]).toBe(bare(k, 'dark'));
+    }
+    for (const scheme of ['light', 'dark'] as const) {
+      const high = stateTokens('high', scheme);
+      for (const k of pills) {
+        expect(high[`--kit-state-${k}-fg`]).toBe('#ffffff');
+        expect(high[`--kit-state-${k}-bg`]).toBe(STATE_PALETTE[k].light.fg);
+        expect(contrast('#ffffff', STATE_PALETTE[k].light.fg), k).toBeGreaterThanOrEqual(4.5);
+        // A bare word keeps its scheme's colour, which reads on high contrast's white or black.
+        expect(
+          contrast(high[`--kit-state-${k}-text`], scheme === 'light' ? '#ffffff' : '#000000'),
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(high['--kit-state-question-bg']).toBe(STATE_PALETTE.question[scheme].bg);
+    }
+  });
+});

@@ -1,0 +1,8 @@
+/* An inspection task's form: its one button in a card no wider than a decision's, under the damp spell it follows. */
+.inspection-choices {
+  grid-template-columns: minmax(220px, 420px);
+}
+.inspection-inbox {
+  margin-top: 8px;
+  color: var(--mantine-color-dimmed);
+}
