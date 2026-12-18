@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Holds every figure the README, docs/JUDGES.md, docs/INSTALL.md and the pictures' alt texts state to one list, docs/facts.json.
+A picture written as a light and dark pair is one picture: its alt text is read once, from the light img.
 
 Usage:
   scripts/readme-figures.py --write
@@ -308,6 +309,13 @@ class Render(string.Formatter):
         return format(value, spec)
 
 
+# The dark twin of a picture written as a light and dark pair: an img whose address ends #gh-dark-mode-only. A pair is
+# one picture, so its alt text is read once, from the light img; tests/readme/check-readme-links.py holds the twin's
+# alt text to the light one's.
+DARK_TWIN = re.compile(r"""<img\b(?:"[^"]*"|'[^']*'|[^'">])*?\ssrc\s*=\s*"[^"]*#gh-dark-mode-only"(?:"[^"]*"|'[^']*'|[^'">])*>""",
+                       re.I)
+
+
 def normalise(text):
     """The text as a reader meets it: HTML comments left out, entities decoded, every run of white space one space."""
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<!--.*?-->", " ", text, flags=re.S)))
@@ -337,7 +345,7 @@ def find_all(text, said):
 def check_text(name, raw, facts_file):
     """The problems of one file's text, checked as `name`. Returns a list of sentences."""
     problems = []
-    text = normalise(raw)
+    text = normalise(DARK_TWIN.sub(" ", raw))
     render = Render(facts_file["facts"])
     statements = [s for s in facts_file["statements"] if name in s["in"]]
     if not statements:

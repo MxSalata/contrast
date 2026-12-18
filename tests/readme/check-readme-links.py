@@ -9,7 +9,14 @@ The README is read as the Open Exchange listing shows it, away from the reposito
 argument) it fails (exit 1), one line per fault, on:
   - a link or picture target that is not a full address: a relative path or a bare #anchor;
   - a picture of this repository that is not a raw.githubusercontent.com address;
-  - a target that is still a placeholder in angle brackets, such as <DEMO_URL>.
+  - a target that is still a placeholder in angle brackets, such as <DEMO_URL>;
+  - a picture with a light and a dark version that is not written as a pair: the listing's page is always white,
+    so a picture element whose dark source follows the device's colour scheme (`<source media="(prefers-color-scheme:
+    dark)">`) shows a dark picture there on a dark device. A pair is two img side by side in one wrapper, the light
+    one first with its address ending #gh-light-mode-only, then its dark twin (the same name with -dark for -light)
+    with its address ending #gh-dark-mode-only and the bare attribute hidden, both with the same alt text, width,
+    height and alignment. GitHub shows each only in its own theme; a page without themes keeps hidden and shows
+    the light one. A pair counts as one picture.
 For the README and for each --also file (the guides and the two pages beside them, where relative links are allowed):
   - a link to https://github.com/<repo>#anchor whose anchor is no heading of the README (GitHub's anchor rule) and
     no anchor it names itself (`<a name="...">`);
@@ -20,6 +27,7 @@ For the README and for each --also file (the guides and the two pages beside the
 And, so that an emptied or cut file does not pass for want of links to check:
   - a named file in which no link and no picture is found;
   - a picture in docs/images (PNG, JPEG, GIF or WebP) that none of the named files shows or links to.
+A `<source>` of a picture element is another version of its picture and is not counted as a picture of its own.
 HTML comments, fenced blocks and inline code are left out. Standard library only. Exit 2 when a file cannot be read.
 """
 import argparse
@@ -41,6 +49,43 @@ PLACEHOLDER = re.compile(r"^<[A-Z][A-Z0-9_]*>$")
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 HTML_HEADING = re.compile(r"<h[1-6][^>]*>(.*?)</h[1-6]>", re.I)
 NAMED_ANCHOR = re.compile(r"""<a\s+name\s*=\s*["']([^"']+)["']""", re.I)
+THEMED = re.compile(r"-(light|dark)\.(?:png|jpe?g|gif|webp)$", re.I)
+ENDING = {"light": "#gh-light-mode-only", "dark": "#gh-dark-mode-only"}
+SOURCE = re.compile(r"""<source\b(?:"[^"]*"|'[^']*'|[^'">])*>""", re.I)
+ATTRIBUTE = re.compile(r"""\s([a-zA-Z][\w:-]*)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s"'>]+))?""")
+TWINNED = ("alt", "width", "height", "align")
+
+
+def attributes(tag):
+    """The attributes of an HTML tag by lower-case name, quotes taken off; a bare attribute, such as hidden, is None."""
+    found = {}
+    for m in ATTRIBUTE.finditer(tag[tag.index(" "):-1] if " " in tag else ""):
+        value = m.group(2)
+        if value is not None and value[:1] in "\"'":
+            value = value[1:-1]
+        found[m.group(1).lower()] = value
+    return found
+
+
+def twin(src):
+    """The address of a light picture's dark version: -light becomes -dark in its file name, the ending left off."""
+    base = src.split("#")[0]
+    at = base.lower().rfind("-light.")
+    return None if at < 0 else base[:at] + "-dark" + base[at + len("-light"):]
+
+
+def beside(between):
+    """Whether the text between two img is only white space within one block (no empty line), so both sit in one
+    wrapper."""
+    return between is not None and not between.strip() and not re.search(r"\n[ \t]*\n", between)
+
+
+def theme_of(src):
+    """light or dark for a picture with both versions, by its file name (or, failing that, its address's ending), else None."""
+    m = THEMED.search(src.split("#")[0].split("?")[0])
+    if m:
+        return m.group(1).lower()
+    return next((theme for theme, ending in ENDING.items() if src.endswith(ending)), None)
 
 
 def slug(heading):
@@ -118,10 +163,10 @@ class Checker:
         elif anchor and local.endswith(".md") and anchor not in anchors(local):
             self.fault(path, number, "#%s matches no heading of %s" % (anchor, rel))
 
-    def target(self, path, number, target, full, picture):
+    def target(self, path, number, target, full, picture, counted=True):
         self.targets[path] = self.targets.get(path, 0) + 1
         if picture:
-            self.pictures += 1
+            self.pictures += 1 if counted else 0
         else:
             self.links += 1
         if target.startswith("<") and target.endswith(">"):
@@ -188,14 +233,64 @@ class Checker:
                 if m.start(1) not in pictures:
                     self.target(path, number, m.group(1), full, False)
             for tag in re.finditer(r"""<(img|source|a)\b(?:"[^"]*"|'[^']*'|[^'">])*>""", line, re.I):
+                kind = tag.group(1).lower()
                 for name, value in HTML_TARGET.findall(tag.group(0)):
                     value = value[1:-1].strip()
                     for one in ([v.strip().split()[0] for v in value.split(",") if v.strip()]
                                 if name.lower() == "srcset" else [value]):
-                        self.target(path, number, one, full, tag.group(1).lower() != "a")
+                        # A pair, or a picture element's source, is one picture: only its light img is counted.
+                        counted = kind == "img" and not one.endswith(ENDING["dark"])
+                        self.target(path, number, one, full, kind != "a", counted)
             self.badges(path, number, line)
+        if full:
+            self.themed_pictures(path, text)
         if not self.targets.get(path):
             self.fault(path, 0, "no link and no picture found: is the file empty or cut short?")
+
+    def themed_pictures(self, path, text):
+        """Each picture with a light and a dark version is a pair of img side by side: the light one first, ending
+        #gh-light-mode-only, then its dark twin, ending #gh-dark-mode-only and hidden, with the same alt text, width,
+        height and alignment; no picture element's source follows the device's colour scheme."""
+        images, since = [], None  # since: the text since the end of the last img, None before the first
+        for number, line in visible_lines(text):
+            for m in (m for m in SOURCE.finditer(line) if "prefers-color-scheme" in m.group(0).lower()):
+                self.fault(path, number, "a picture's dark version follows the device's colour scheme (<source media=... "
+                           "prefers-color-scheme...>), so a dark device shows it on the listing's white page: write a "
+                           "light img ending %s and its dark twin ending %s with hidden" % (ENDING["light"], ENDING["dark"]))
+            if since is not None:
+                since += "\n"
+            at = 0
+            for m in HTML_IMAGE.finditer(line):
+                images.append((number, attributes(m.group(0)), None if since is None else since + line[at:m.start()]))
+                since, at = "", m.end()
+            if since is not None:
+                since += line[at:]
+        for index, (number, attrs, between) in enumerate(images):
+            src = attrs.get("src") or ""
+            theme = theme_of(src)
+            if theme is None:
+                continue
+            if not src.endswith(ENDING[theme]):
+                self.fault(path, number, "the %s picture %s does not end %s, so GitHub shows it in both themes"
+                           % (theme, src, ENDING[theme]))
+            if theme == "dark":
+                if attrs.get("hidden", "") is not None:
+                    self.fault(path, number, "the dark picture %s does not carry the bare attribute hidden, so a page "
+                               "without GitHub's themes shows it beside its light twin" % src)
+                light = images[index - 1][1].get("src") or "" if index else ""
+                if not (beside(between) and theme_of(light) == "light" and twin(light) == src.split("#")[0]):
+                    self.fault(path, number, "the dark picture %s has no light twin right before it" % src)
+                continue
+            if "hidden" in attrs:
+                self.fault(path, number, "the light picture %s carries hidden, so a page without GitHub's themes shows "
+                           "nothing" % src)
+            following = images[index + 1] if index + 1 < len(images) else None
+            if following is None or not beside(following[2]) or (following[1].get("src") or "").split("#")[0] != twin(src):
+                self.fault(path, number, "the light picture %s has no dark twin, %s, right beside it" % (src, twin(src)))
+                continue
+            for name in TWINNED:
+                if attrs.get(name) != following[1].get(name):
+                    self.fault(path, following[0], "the dark twin of %s has another %s than the light one" % (src, name))
 
     def unshown_pictures(self):
         folder = os.path.join(self.tree, "docs", "images")

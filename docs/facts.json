@@ -2266,12 +2266,6 @@
       "stated": "27 Nov 2026",
       "why": "sco-bug-reports #4 and #5 were opened by MxSalata on 27 Nov 2026 (created 18:59 UTC), each naming the image supplychainorchestrator-community:2026.1-1.7.3 under Environment"
     },
-    "own_datasets": {
-      "about": "The datasets made for Contrast that the README's table names",
-      "tie": "stated",
-      "stated": 2,
-      "why": "data/weather/fixture.json with data/weather/DATASET.md, and docs/samples/delivery-notes.csv with docs/samples/README.md"
-    },
     "report_views": {
       "about": "The read-only SQL views the Power BI report reads",
       "tie": "stated",
@@ -4886,19 +4880,19 @@
       "in": [
         "README.md"
       ],
-      "say": "{own_datasets:W} datasets made for Contrast"
+      "say": "{readings_total} hourly humidity readings from a public archive, re-dated to the contest's Friday, in Contrast's table"
     },
     {
       "in": [
         "README.md"
       ],
-      "say": "{readings_total} hourly humidity readings from a public archive, re-dated to the contest's Friday; {cane_shipments:w} authored delivery notes"
+      "say": "{cane_shipments:w} authored delivery notes, for receipts in"
     },
     {
       "in": [
         "README.md"
       ],
-      "say": "**Record receipt** on the {early_qty} packs' row fills the form and records nothing"
+      "say": "**Record receipt** on the {early_qty} packs' row fills the form"
     },
     {
       "in": [
@@ -5469,6 +5463,10 @@
       {
         "pattern": "DPI-I-767",
         "why": "the idea's number on the Ideas Portal"
+      },
+      {
+        "pattern": "supply-chain#comment-289096\\)",
+        "why": "the number of the organisers' answer in the address of the contest's announcement"
       },
       {
         "pattern": "#L\\d+-L\\d+",

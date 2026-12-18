@@ -22,7 +22,8 @@ Two checks, standard library only:
    status is By design, Open, Measured or Untested (a `<PLACEHOLDER>` only under templates/).
 6. Images, in every Markdown file under docs/ and in a README that opts in: each `![alt](src)` and `<img>` has alt
    text, and a picture of this repository (a relative path, or a raw.githubusercontent.com or github.com blob/raw
-   address of it) exists in the working tree. `<PLACEHOLDER>` sources are skipped.
+   address of it) exists in the working tree. `<PLACEHOLDER>` sources are skipped. A picture written as a light and
+   dark pair counts once: the dark twin, whose address ends #gh-dark-mode-only, is checked but not counted.
 7. The module READMEs, when the repository has a module catalogue (`modules/`, or --modules DIR; --no-modules skips
    it): checks 1, 2, 5 and 6 over every file under it and over `iris/README.md`, and for each descriptor
    (`modules/<id>/module.json`) its README (the descriptor's `docs`):
@@ -280,6 +281,7 @@ def check_readme(path, problems, fold_bytes, total_bytes, screen_words, required
     return "README %d bytes above the fold, %d in all, first screen %d words" % (size_above, size_all, count)
 
 
+DARK_TWIN = "#gh-dark-mode-only"
 MD_IMAGE = re.compile(r"!\[([^\]]*)\]\(\s*(<[^>]*>|[^)\s]+)")
 HTML_IMAGE = re.compile(r"""<img\b(?:"[^"]*"|'[^']*'|[^'">])*>""", re.I)
 ATTR = re.compile(r"""\b(src|alt)\s*=\s*("[^"]*"|'[^']*')""", re.I)
@@ -305,7 +307,7 @@ def check_images(path, repo_root, problems, own_repo=None):
     with open(path, encoding="utf-8") as handle:
         text = COMMENT.sub(lambda m: "\n" * m.group(0).count("\n"), handle.read())
     for number, alt, src in images_in(text):
-        count += 1
+        count += 0 if src.endswith(DARK_TWIN) else 1
         if not alt:
             problems.append("%s:%d: image without alt text: %s" % (path, number, src or "(no src)"))
         if not src or src.startswith("<") or src.startswith("data:"):

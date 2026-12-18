@@ -49,8 +49,9 @@ def test_the_first_screen_opens_with_what_contrast_is_then_the_tldr_the_links_an
     assert len(blocks[2].splitlines()) == 2, blocks[2]
     assert blocks[3] == tldr()
     assert blocks[4] == link_row()
-    assert blocks[5].startswith("<picture>") and blocks[5].endswith("</picture>"), blocks[5][:60]
-    assert "/docs/images/two-shipments-light.png" in blocks[5], blocks[5][:200]
+    assert blocks[5].startswith("<p>") and blocks[5].endswith("</p>"), blocks[5][:60]
+    assert "/docs/images/two-shipments-light.png#gh-light-mode-only" in blocks[5], blocks[5][:200]
+    assert "/docs/images/two-shipments-dark.png#gh-dark-mode-only" in blocks[5], blocks[5][:200]
     assert blocks[6].startswith(WORDS), blocks[6][:60]
     assert blocks[7].startswith(SAM), blocks[7][:60]
 
@@ -64,8 +65,8 @@ def test_where_things_are_kept_comes_right_under_the_moving_picture():
 
 def test_the_words_ready_and_short_are_said_right_under_the_picture_before_any_use_in_the_text_below_it():
     after = FIRST_SCREEN[FIRST_SCREEN.index(tldr()) + len(tldr()):]
-    picture = after.index("<picture>")
-    above, below = after[:picture], after[after.index("</picture>", picture) + len("</picture>"):]
+    picture = after.index("<p>\n  <img ")
+    above, below = after[:picture], after[after.index("</p>", picture) + len("</p>"):]
     assert not re.search(r"\b(?:ready|short)\b", above), above[:200]
     assert below.lstrip().startswith(WORDS), below[:200]
     first_ready = re.search(r"\bready\b", below).start()
@@ -92,7 +93,9 @@ def test_the_tldr_is_two_short_sentences_with_the_late_shipment_first_then_today
 
 def test_the_two_shipments_come_first_as_a_picture_then_the_moving_picture_with_its_caption():
     after_links = FIRST_SCREEN[FIRST_SCREEN.index(link_row()) + len(link_row()):]
-    pictures = re.findall(r'<img src="https://raw\.githubusercontent\.com/MxSalata/contrast/main/docs/images/([a-z-]+\.(?:png|gif))', after_links)
+    # A light and dark pair is one picture: its dark twin, which only GitHub's dark theme shows, is left out.
+    pictures = re.findall(r'<img src="https://raw\.githubusercontent\.com/MxSalata/contrast/main/docs/images/([a-z-]+\.(?:png|gif))'
+                          r'(?!#gh-dark-mode-only)[#"]', after_links)
     assert pictures[:2] == ["two-shipments-light.png", "see-the-shortage-light.gif"], pictures
     assert FIRST_SCREEN.index("two-shipments-light.png") < FIRST_SCREEN.index(CAPTION) < FIRST_SCREEN.index("see-the-shortage-light.gif")
     assert "Monday" not in FIRST_SCREEN and "on a December morning" in FIRST_SCREEN

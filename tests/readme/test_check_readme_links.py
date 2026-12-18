@@ -45,15 +45,99 @@ def test_a_bare_anchor_in_the_readme_fails(complete_tree):
 
 
 def test_a_relative_picture_in_the_readme_fails(complete_tree):
-    edit(complete_tree / "README.md", 'src="%s/docs/images/two-shipments-light.png"' % RAW,
-         'src="docs/images/two-shipments-light.png"')
-    fails_with(complete_tree, "docs/images/two-shipments-light.png is not a full address")
+    edit(complete_tree / "README.md", 'src="%s/docs/images/two-shipments-light.png#gh-light-mode-only"' % RAW,
+         'src="docs/images/two-shipments-light.png#gh-light-mode-only"')
+    fails_with(complete_tree, "docs/images/two-shipments-light.png#gh-light-mode-only is not a full address")
 
 
 def test_a_picture_by_its_blob_address_fails(complete_tree):
-    edit(complete_tree / "README.md", 'srcset="%s/docs/images/board-dark.png"' % RAW,
-         'srcset="%s/blob/main/docs/images/board-dark.png"' % GH)
+    edit(complete_tree / "README.md", 'src="%s/docs/images/board-dark.png#gh-dark-mode-only"' % RAW,
+         'src="%s/blob/main/docs/images/board-dark.png#gh-dark-mode-only"' % GH)
     fails_with(complete_tree, "is not a raw.githubusercontent.com address")
+
+
+LIGHT = '%s/docs/images/two-shipments-light.png#gh-light-mode-only' % RAW
+DARK = '%s/docs/images/two-shipments-dark.png#gh-dark-mode-only' % RAW
+
+
+def summary(out):
+    return next(line for line in out.splitlines() if line.startswith("checked "))
+
+
+def test_each_themed_picture_of_the_readme_is_a_light_and_dark_pair(tree):
+    """Five pictures have a light and a dark version: the mark, the two shipments, the moving picture, the board and
+    the architecture. Each is a light img and, right beside it, its dark twin with hidden; no picture element is left."""
+    text = (tree / "README.md").read_text(encoding="utf-8")
+    assert "prefers-color-scheme" not in text and "<picture" not in text
+    for name in ("contrast-mark", "two-shipments", "see-the-shortage", "board", "architecture"):
+        extension = "gif" if name == "see-the-shortage" else "png"
+        light = '<img src="%s/docs/images/%s-light.%s#gh-light-mode-only"' % (RAW, name, extension)
+        dark = '<img src="%s/docs/images/%s-dark.%s#gh-dark-mode-only" hidden ' % (RAW, name, extension)
+        assert text.count(light) == 1 and text.count(dark) == 1, name
+        assert text.index(light) < text.index(dark), name
+
+
+def test_a_pair_counts_as_one_picture(complete_tree):
+    code, out = check(complete_tree)
+    assert code == 0, out
+    before = int(summary(out).split(" links and ")[1].split(" pictures")[0])
+    readme = complete_tree / "README.md"
+    kept = "\n".join(line for line in readme.read_text(encoding="utf-8").splitlines() if DARK not in line)
+    readme.write_text(kept + "\n", encoding="utf-8")
+    code, out = check(complete_tree)
+    assert "has no dark twin" in out, out
+    after = int(summary(out).split(" links and ")[1].split(" pictures")[0])
+    assert after == before, (before, after)
+
+
+def test_a_dark_twin_without_hidden_fails(complete_tree):
+    line = line_of(complete_tree, "README.md", DARK)
+    edit(complete_tree / "README.md", '"%s" hidden ' % DARK, '"%s" ' % DARK)
+    fails_with(complete_tree, "README.md:%d: the dark picture %s does not carry the bare attribute hidden" % (line, DARK))
+
+
+def test_a_dark_twin_with_a_valued_hidden_fails(complete_tree):
+    edit(complete_tree / "README.md", '"%s" hidden ' % DARK, '"%s" hidden="false" ' % DARK)
+    fails_with(complete_tree, "the dark picture %s does not carry the bare attribute hidden" % DARK)
+
+
+def test_a_light_address_without_its_ending_fails(complete_tree):
+    line = line_of(complete_tree, "README.md", LIGHT)
+    bare = LIGHT.split("#")[0]
+    edit(complete_tree / "README.md", '"%s"' % LIGHT, '"%s"' % bare)
+    fails_with(complete_tree, "README.md:%d: the light picture %s does not end #gh-light-mode-only" % (line, bare))
+
+
+def test_a_dark_address_without_its_ending_fails(complete_tree):
+    line = line_of(complete_tree, "README.md", DARK)
+    bare = DARK.split("#")[0]
+    edit(complete_tree / "README.md", '"%s"' % DARK, '"%s"' % bare)
+    fails_with(complete_tree, "README.md:%d: the dark picture %s does not end #gh-dark-mode-only" % (line, bare))
+
+
+def test_a_light_picture_without_its_dark_twin_fails(complete_tree):
+    readme = complete_tree / "README.md"
+    kept = "\n".join(line for line in readme.read_text(encoding="utf-8").splitlines() if DARK not in line)
+    readme.write_text(kept + "\n", encoding="utf-8")
+    fails_with(complete_tree, "the light picture %s has no dark twin" % LIGHT)
+
+
+def test_a_dark_twin_away_from_its_light_picture_fails(complete_tree):
+    edit(complete_tree / "README.md", '\n  <img src="%s" hidden' % DARK, '\n\n  <img src="%s" hidden' % DARK)
+    fails_with(complete_tree, "the dark picture %s has no light twin right before it" % DARK)
+
+
+def test_twins_of_another_width_fail(complete_tree):
+    gif = '%s/docs/images/see-the-shortage-dark.gif#gh-dark-mode-only" hidden width="896"' % RAW
+    edit(complete_tree / "README.md", gif, gif.replace('"896"', '"640"'))
+    fails_with(complete_tree, "has another width than the light one")
+
+
+def test_a_picture_that_follows_the_device_colour_scheme_fails(complete_tree):
+    edit(complete_tree / "README.md", '<p>\n  <img src="%s"' % LIGHT,
+         '<picture>\n  <source media="(prefers-color-scheme: dark)" srcset="%s">\n  <img src="%s"'
+         % (DARK.split("#")[0], LIGHT))
+    fails_with(complete_tree, "a picture's dark version follows the device's colour scheme")
 
 
 def test_an_anchor_that_is_no_heading_fails(complete_tree):
