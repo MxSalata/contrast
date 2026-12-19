@@ -166,8 +166,9 @@ def test_lakeview_sentence_holds_the_evidence_words(capsys):
 
 
 def test_a_changed_figure_read_by_key_fails(tmp_path, capsys):
-    fails_on(tmp_path, capsys, "README.md", "canes make 104 more orders ready to pack", "canes make 105 more orders ready to pack",
-             "not found word for word: \"On the contest's own data, the 440 late packs of candy canes make 104 more orders ready to pack")
+    fails_on(tmp_path, capsys, "README.md", "All 440 make 104 more orders ready to pack", "All 440 make 105 more orders ready to pack",
+             "not found word for word: \"On the contest's own data, the first 119 of the 440 late packs of candy canes cost nothing, "
+             "and the 120th costs an order that is ready now. All 440 make 104 more orders ready to pack")
 
 
 def test_a_changed_figure_worked_out_from_keys_fails(tmp_path, capsys):
@@ -228,7 +229,9 @@ def test_a_changed_platform_figure_fails(tmp_path, capsys):
 
 
 def test_a_token_replaced_without_its_fact_fails(tmp_path, capsys):
-    fails_on(tmp_path, capsys, "docs/INSTALL.md", "| An install by name from the community package registry | Not tested yet |",
+    fails_on(tmp_path, capsys, "docs/INSTALL.md", "| An install by name from the community package registry | A fresh container of "
+             "the product's image, IPM from the package registry with `enable -community`, then `zpm \"install contrast -Dload=1\"`: "
+             "the install, `Verify`, the page, the board and `zpm \"test contrast -only\"` |",
              "| An install by name from the community package registry | 2.24 |",
              "the figure 2.24 belongs to no statement")
 
@@ -311,7 +314,8 @@ def test_the_tldrs_cost_follows_the_engines_count(tree_copy, capsys):
     assert code == 0, out
     code, out = run(["--root", str(tree_copy), "--check", "README.md"], capsys)
     assert code == 1, out
-    assert ("the 440 late packs of candy canes make 104 more orders ready to pack but leave 2 ready orders short of gingerbread "
+    assert ("the 120th costs an order that is ready now. All 440 make 104 more orders ready to pack but leave 2 ready orders "
+            "short of gingerbread "
             "cookies, while the 117 packs expected today make 56 more ready and leave no ready order short.\"") in out, out
 
 

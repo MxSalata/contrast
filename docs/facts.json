@@ -2690,7 +2690,7 @@
       "in": [
         "README.md"
       ],
-      "say": "{humidity_hours:W} hours in a row at {humidity_pct}% humidity or more is a damp spell, and each spell raises one issue with an inspection decision in the product's Issue Management."
+      "say": "{humidity_hours:W} hours in a row at {humidity_pct}% humidity or more is a damp spell; the Business KPI `ContrastDampSpell` raises one issue for each, with an inspection decision in the product's Issue Management."
     },
     {
       "in": [
@@ -3422,12 +3422,6 @@
         "README.md"
       ],
       "say": "Tested on {arch}; not yet run on a Mac"
-    },
-    {
-      "in": [
-        "README.md"
-      ],
-      "say": "The command ends on lines that read `Healthy` and prints no address."
     },
     {
       "in": [
@@ -4346,10 +4340,15 @@
     },
     {
       "in": [
-        "README.md",
         "docs/JUDGES.md"
       ],
       "say": "on your install, `/contrast/api/v1/discovered/docs/`"
+    },
+    {
+      "in": [
+        "README.md"
+      ],
+      "say": "on [the demo](https://contrast.mxsalata.com/contrast/api/v1/discovered/docs/) or your install, `/contrast/api/v1/discovered/docs/`"
     },
     {
       "in": [
@@ -4475,12 +4474,6 @@
         "README.md"
       ],
       "say": "the API's description, OpenAPI 3.1, {api_operations} calls"
-    },
-    {
-      "in": [
-        "README.md"
-      ],
-      "say": "API in {api_calls:w} calls"
     },
     {
       "in": [
@@ -4688,13 +4681,13 @@
       "in": [
         "README.md"
       ],
-      "say": "On the contest's own data, the {late_qty} late packs of candy canes make {gained} more orders ready to pack but leave {lost} ready orders short of gingerbread cookies, while the {early_qty} packs expected today make {early_gained} more ready and leave {early_lost:no} ready order short."
+      "say": "On the contest's own data, the first {packs_last_safe} of the {late_qty} late packs of candy canes cost nothing, and the {packs_first_loss}th costs an order that is ready now. All {late_qty} make {gained} more orders ready to pack but leave {lost} ready orders short of gingerbread cookies, while the {early_qty} packs expected today make {early_gained} more ready and leave {early_lost:no} ready order short."
     },
     {
       "in": [
         "docs/JUDGES.md"
       ],
-      "say": "In the board's answer from the API (`GET /board`, its `summary.byState`), {other_ready} orders are then ready with {other_ready_baskets} baskets, {other_short} short and {other_no_lasting} whose stock expires too soon, where the default gives {ready_all} ready with {ready_baskets_all} baskets, {short_all} short and {no_lasting_all}."
+      "say": "In the board's answer from the API (`GET /contrast/api/v1/board`, its `summary.byState`), {other_ready} orders are then ready with {other_ready_baskets} baskets, {other_short} short and {other_no_lasting} whose stock expires too soon, where the default gives {ready_all} ready with {ready_baskets_all} baskets, {short_all} short and {no_lasting_all}."
     },
     {
       "in": [
@@ -4776,9 +4769,15 @@
     },
     {
       "in": [
-        "README.md"
+        "docs/INSTALL.md"
       ],
       "say": "More than {licence_cores} CPUs in Docker? The Community Edition's licence allows {licence_cores}:"
+    },
+    {
+      "in": [
+        "README.md"
+      ],
+      "say": "Windows PowerShell, Docker Desktop, or more than {licence_cores} CPUs in Docker"
     },
     {
       "in": [
@@ -4863,12 +4862,6 @@
         "docs/DEVELOPING.md"
       ],
       "say": "-e CONTRAST_URL=http://localhost:{web_port} -v"
-    },
-    {
-      "in": [
-        "README.md"
-      ],
-      "say": "the warehouse's task in {route_steps:w} steps"
     },
     {
       "in": [
@@ -5182,6 +5175,30 @@
         "docs/DEVELOPING.md"
       ],
       "say": "Methods: {core_methods} total, {core_methods} passed, 0 failed Assertions: {core_assertions} total, {core_assertions} passed, 0 failed"
+    },
+    {
+      "in": [
+        "README.md"
+      ],
+      "say": "**Compare {packs_last_safe} and {packs_first_loss} packs**. \"How many packs are enough?\" rests at {packs_last_safe}, the last that costs nothing; press Enter for {packs_first_loss}."
+    },
+    {
+      "in": [
+        "docs/JUDGES.md"
+      ],
+      "say": "Under `orders`, `ready` and `short` it gives the headline's {due_now}, {ready_due} and {short_due}."
+    },
+    {
+      "in": [
+        "docs/JUDGES.md"
+      ],
+      "say": "pip install pytest=={pytest_version}"
+    },
+    {
+      "in": [
+        "README.md"
+      ],
+      "say": "It prints no address: the start's own lines, read with `docker compose logs --no-log-prefix contrast | grep \"^contrast \"`, end with the address and the four contest tasks' answers"
     }
   ],
   "notFigures": {
@@ -5345,6 +5362,18 @@
       {
         "pattern": "in one transaction",
         "why": "one transaction, not a figure of the data"
+      },
+      {
+        "pattern": "One minute, in the browser",
+        "why": "the time the demo's path takes, not a count"
+      },
+      {
+        "pattern": "which needs python3",
+        "why": "the name of Python's interpreter"
+      },
+      {
+        "pattern": "#comment-289008",
+        "why": "the number of the organisers' comment in its link"
       }
     ],
     "docs/JUDGES.md": [
@@ -5507,6 +5536,18 @@
       {
         "pattern": "verify\\.sh http://localhost:8090",
         "why": "an example address"
+      },
+      {
+        "pattern": "\\bpython3 -[cm]\\b",
+        "why": "the name of Python's interpreter"
+      },
+      {
+        "pattern": "board\\?limit=1\\b",
+        "why": "a query's page size"
+      },
+      {
+        "pattern": "#comment-289008",
+        "why": "the number of the organisers' comment in its link"
       }
     ],
     "docs/JUDGES-STEPS.md": [
@@ -5935,6 +5976,10 @@
       {
         "pattern": "the late one",
         "why": "the word one as a pronoun"
+      },
+      {
+        "pattern": "%25UnitTest\\.Portal\\.Indices\\.cls\\?Index=1",
+        "why": "the unit test portal's address"
       }
     ]
   }

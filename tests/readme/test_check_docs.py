@@ -77,13 +77,29 @@ def test_a_row_with_nothing_to_see_fails(complete_tree):
 
 
 def test_a_changed_start_line_fails(complete_tree):
-    edit(complete_tree / "README.md", "docker compose up -d --wait\n```", "docker compose up -d\n```")
+    edit(complete_tree / "README.md", "docker compose up -d --wait\n# once", "docker compose up -d\n# once")
     fails_with(complete_tree, "the start block holds")
 
 
 def test_a_fourth_start_line_fails(complete_tree):
     edit(complete_tree / "README.md", "cd contrast\n", "cd contrast\ncp .env.example .env\n")
     fails_with(complete_tree, "not the three lines git clone https://github.com/MxSalata/contrast.git / cd contrast")
+
+
+def test_a_comment_line_after_the_three_start_lines_passes(complete_tree):
+    edit(complete_tree / "README.md", "# once it ends on Healthy lines, open http://localhost:8080/contrast/\n", "# open\n# then\n")
+    code, out = check(complete_tree)
+    assert code == 0, out
+
+
+def test_a_comment_line_before_the_three_start_lines_fails(complete_tree):
+    edit(complete_tree / "README.md", "```shell\ngit clone", "```shell\n# first\ngit clone")
+    fails_with(complete_tree, "the start block holds")
+
+
+def test_a_comment_line_between_the_start_lines_fails(complete_tree):
+    edit(complete_tree / "README.md", "cd contrast\n", "cd contrast\n# then\n")
+    fails_with(complete_tree, "the start block holds")
 
 
 def test_a_start_block_not_marked_shell_fails(complete_tree):
@@ -137,19 +153,19 @@ def test_the_platform_without_its_link_fails(complete_tree):
 
 
 def test_no_address_after_the_start_lines_fails(complete_tree):
-    edit(complete_tree / "README.md", "Open <http://localhost:8080/contrast/>\n", "Open the board\n")
+    edit(complete_tree / "README.md", "Open <http://localhost:8080/contrast/> in a browser", "Open the board in a browser")
     edit(complete_tree / "README.md", "contrast ready: open http://localhost:8080/contrast/\n", "contrast ready: open the board\n")
     edit(complete_tree / "README.md", "dashboard: 7 KPIs, http://localhost:8080/contrast/bi/", "dashboard: 7 KPIs, /bi/")
     fails_with(complete_tree, "the address to open, http://localhost:8080/contrast/, does not follow the start block")
 
 
 def test_no_install_guide_after_the_start_lines_fails(complete_tree):
-    edit(complete_tree / "README.md", "Watch it start: [the six stages](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#the-six-stages-of-the-first-start). ", "")
-    edit(complete_tree / "README.md", "remove or fix: [install guide](https://github.com/MxSalata/contrast/blob/"
-         "main/docs/INSTALL.md#start-again-stop-update-remove)", "remove or fix: see below")
+    edit(complete_tree / "README.md", "Watch it start: [the six stages](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#the-six-stages-of-the-first-start).", "")
     edit(complete_tree / "README.md", PLATFORM, "Tested on x86-64; not yet run on a Mac.")
     edit(complete_tree / "README.md", "[the check before the first start](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#with-docker)",
          "the check before the first start")
+    edit(complete_tree / "README.md", "[what changes](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#on-windows-on-docker-desktop-or-with-many-cpus)",
+         "what changes")
     fails_with(complete_tree, "no link to the install guide (docs/INSTALL.md) follows the start block")
 
 

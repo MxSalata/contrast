@@ -1918,8 +1918,8 @@ done
 # (z) F7-readme, plain-failat and AC-2's changed file.
 expect "(z) F7-readme and plain-failat are fixtures the harness makes" "$(known F7-readme) $(known plain-failat)" "yes yes"
 zlines() { ( . "$CHECKS/lib/common.sh"; . "$CHECKS/lib/stack.sh"; . "$CHECKS/lib/fixtures.sh"; fixture_readme_lines "$1" ) 2>/dev/null | paste -sd';' -; }
-expect "(z) this tree's README.md: its start lines, read as printed" "$(zlines "$TREE/README.md")" \
-  "git clone https://github.com/MxSalata/contrast.git;cd contrast;docker compose up -d --wait"
+expect "(z) this tree's README.md: its start lines, read as printed, with the comment that says where to look" "$(zlines "$TREE/README.md")" \
+  "git clone https://github.com/MxSalata/contrast.git;cd contrast;docker compose up -d --wait;# once it ends on Healthy lines, open http://localhost:8080/contrast/"
 ZT="$WORK/zt" ZB="$WORK/zbin" ZC="$WORK/z-calls" ZL="$WORK/z.log"
 mkdir -p "$ZT/scripts" "$ZB"
 printf '# Fake\n\n```shell\ngit clone https://example.invalid/fake.git\n```\n\nRun it:\n\n```shell\r\ngit clone https://github.com/MxSalata/contrast.git\r\ncd contrast\r\ndocker compose up -d --wait\r\n```\n' >"$ZT/README.md"

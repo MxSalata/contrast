@@ -128,14 +128,20 @@ def test_the_guide_and_the_readme_say_what_the_start_command_ends_on():
     assert "The start command itself prints no address: it ends with lines that read `Healthy`" in docker
     assert "a line for each container that keeps running (`contrast-init`, which prepares the volumes and stops, reads `Exited`)" in docker
     assert "the last line of the start names the address" not in GUIDE
-    opened = README.index("docker compose up -d --wait\n```\n\nOpen <http://localhost:8080/contrast/>\n\n")
-    ends = README.index("The command ends on lines that read `Healthy` and prints no address. ")
-    logs = README.index("The start's own lines, read with `docker compose logs --no-log-prefix contrast | grep \"^contrast \"` "
-                        "(in PowerShell, `findstr /B /C:\"contrast \"` in place of `grep \"^contrast \"`), "
+    ends = README.index("docker compose up -d --wait\n# once it ends on Healthy lines, open http://localhost:8080/contrast/\n```")
+    opened = README.index("```\n\nOpen <http://localhost:8080/contrast/> in a browser; ")
+    logs = README.index("After its last `Waiting` line the command may print nothing for a minute or more; that is normal. "
+                        "It prints no address: the start's own lines, read with "
+                        "`docker compose logs --no-log-prefix contrast | grep \"^contrast \"`, "
                         "end with the address and the four contest tasks' answers, within seconds of the command's end:\n\n```text\n"
                         "contrast ready: open http://localhost:8080/contrast/\ncontrast task 1, ")
     board = README.index("The board for Fri 11 Dec 2026 opens on \"Due now: 94 of 97 orders ready to pack, 3 short.\"")
-    assert opened < ends < logs < board
+    assert ends < opened < logs < board
+    windows = GUIDE[GUIDE.index("\n### On Windows, on Docker Desktop, or with many CPUs\n"):GUIDE.index("\n### The six stages of the first start\n")]
+    for said in ("`$env:CONTRAST_WEB_PORT=8090; docker compose up -d --wait`", "`findstr /B /C:\"contrast \"` in place of `grep \"^contrast \"`",
+                 "On Docker Desktop the start takes a few minutes.", "`COMPOSE_FILE=docker-compose.yml:docker-compose.cores.yml` in `.env`"):
+        assert said in windows, said
+    assert "After its last `Waiting` line it may print nothing for a minute or more; that is normal." in docker
 
 
 def state_of(text, what):
@@ -165,3 +171,55 @@ def test_the_table_of_claims_names_the_package_only_once_an_install_by_name_has_
         assert 'zpm "install contrast' in row
         assert "`Contrast is installed and ready`" in row and "Contrast is installed and ready" in ROUTE
     assert "\n## Install with IPM\n" in README and (ROOT / "module.xml").is_file()
+
+
+BY_NAME = 'zpm "install contrast -Dload=1"'
+FOLDER = "`ipm/contrast/<version>/` in the instance's data directory"
+
+
+def test_the_install_by_name_is_recorded_as_run_with_its_command_in_both_guides():
+    """The install by name from the community registry has run on a fresh container of the product's image, so the
+    install guide's row of what was tested gives the command and what was seen, and the judges' guide's row gives the
+    same command, then the check."""
+    tested = [line for line in GUIDE.splitlines() if line.startswith("| An install by name from the community package registry |")]
+    assert len(tested) == 1, tested
+    cells = [cell.strip() for cell in tested[0].strip().strip("|").split(" | ")]
+    assert cells[1].startswith("A fresh container of the product's image, ") and "`" + BY_NAME + "`" in cells[1], cells[1]
+    assert "`Verify`" in cells[1] and '`zpm "test contrast -only"`' in cells[1] and cells[2] == "Ready", cells
+    judges = (ROOT / "docs" / "JUDGES.md").read_text(encoding="utf-8")
+    assert state_of(judges, "The install by name from the community package registry") == "Run on a real start"
+    row = next(line for line in judges.splitlines() if line.startswith("| The install by name from the community package registry |"))
+    assert "`" + BY_NAME + "`, then `Verify`" in row, row
+
+
+def test_the_readme_gives_the_install_by_name_inline_after_the_load_from_a_copy():
+    """The README prints one line to paste, the load from a copy; the install by name, the same command the route gives
+    on a line of its own, is one sentence after it, and the check follows both."""
+    assert re.search("^" + re.escape(BY_NAME) + "$", ROUTE, re.M)
+    section = readme_section()
+    said = "Once IPM lists the community package registry, `" + BY_NAME + "` installs it by name."
+    assert said in section, section
+    block = section.index("```text\n" + loads(ROUTE)[0] + "\n```")
+    assert block < section.index(said) < section.index("Then `do ##class(Contrast.Setup).Verify()` checks that it worked.")
+
+
+def by_name_step():
+    """The paragraph right after the route's block for the install by name."""
+    block = "```text\n" + BY_NAME + "\n```\n\n"
+    start = ROUTE.index(block) + len(block)
+    return ROUTE[start:ROUTE.index("\n\n", start)]
+
+
+def test_the_install_by_name_says_it_needs_no_copy_and_where_its_folder_is():
+    """The copy of the repository is the load's: an install by name reads the package IPM downloaded into its own
+    folder, which also takes the data files and holds the engine's Python code, and that folder is what the unit tests
+    load from and what stays after an uninstall."""
+    step = by_name_step()
+    assert "An install by name needs no copy of the repository: IPM downloads the package into a folder of its own, " + FOLDER in step, step
+    assert "The contest's data files are downloaded into that folder's `data/dataset/`" in step, step
+    assert "the allocation engine's Python code is read from its `python/`" in step, step
+    tests = ROUTE[ROUTE.index('zpm "test contrast -only"'):]
+    assert "loads the core suite (`tests/core/`) from your copy, or after an install by name from the package's own folder," in tests
+    remove = ROUTE[ROUTE.index("**To remove it**"):]
+    remove = remove[:remove.index("\n\n")]
+    assert "After an install by name, the package's own folder stays as well, with the data files in it: " + FOLDER + "." in remove

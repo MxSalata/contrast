@@ -11,6 +11,7 @@ the product are paths after "your address", said once at the top, and the sign-i
 command for the reference test runs on a fresh clone as written: the data files are fetched before the test.
 """
 
+import json
 import re
 from pathlib import Path
 
@@ -93,6 +94,10 @@ def test_the_first_claim_says_what_a_reset_workspace_shows_instead():
     assert fold.index("From the first minute after a start until step 7:**") < fold.index("**On a workspace made by")
 
 
+# The pytest the checks' own image installs, as docs/facts.json holds it to that image.
+PYTEST = json.loads((ROOT / "docs" / "facts.json").read_text(encoding="utf-8"))["facts"]["pytest_version"]["stated"]
+
+
 def test_the_reference_test_is_given_with_the_line_that_fetches_its_data_first():
     """On a fresh clone the reference test stops at once: the contest's data files are not in the repository. The
     guide's block runs, as written, the line the tests' shared file names, then the test."""
@@ -100,7 +105,9 @@ def test_the_reference_test_is_given_with_the_line_that_fetches_its_data_first()
     fetch = re.search(r'^FETCH = "([^"]+)"$', conftest, re.M).group(1)
     at = GUIDE.index("**Complexity:**")
     block = re.search(r"```shell\n(.*?)\n\s*```", GUIDE[at:], re.S).group(1)
-    assert [line.strip() for line in block.splitlines()] == [fetch, "pytest -q python/tests/test_reference.py"], block
+    venv = ["python3 -m venv .venv", ". .venv/bin/activate", "pip install pytest==" + PYTEST]
+    assert [line.strip() for line in block.splitlines()] == [fetch, *venv, "pytest -q python/tests/test_reference.py"], block
+    assert "with Python 3.12 or newer and no Docker" in GUIDE[at:at + 1200]
 
 
 def test_the_guide_names_the_store_box_and_the_second_sign_in():
@@ -110,7 +117,10 @@ def test_the_guide_names_the_store_box_and_the_second_sign_in():
 
 def test_the_guide_gives_the_products_own_kpi_call_with_its_answer():
     call = 'curl -u SuperUser "http://localhost:8080/api/SC/scbi/v1/kpi/values/ContrastSupplierOnTimeCommitted"'
-    assert call in SECTION
+    pasted = ('curl -u "SuperUser:$(' + PASSWORD.replace("exec contrast", "exec -T contrast") + ')" '
+              '"http://localhost:8080/api/SC/scbi/v1/kpi/values/ContrastSupplierOnTimeCommitted"')
+    # The form to copy and paste reads the password itself, and comes first; the form that asks for it, second.
+    assert pasted in SECTION and call in SECTION and SECTION.index(pasted) < SECTION.index(call)
     assert '`"value":60`, with `"rawValue":994` and `"baseValue":1667`' in SECTION
 
 
@@ -183,3 +193,86 @@ def test_the_sign_in_a_check_needs_stands_beside_it():
     task4 = GUIDE[GUIDE.index("**Task 4, "):]
     assert "`contrast_viewer`" in task4[:task4.index("\n<details>")]
     assert "**Show the sign-in**" in task4[:task4.index("\n<details>")]
+
+
+def test_the_guide_opens_on_the_demo_as_the_way_without_an_install():
+    head = GUIDE[:GUIDE.index("\n## ")]
+    assert head.index("**Without an install**, [the online demo](https://contrast.mxsalata.com/contrast/)") \
+        < head.index("To install, use the three lines"), head[:300]
+    assert "The checks in the product's own pages, and the IRIS BI dashboard, need your own start." in head
+
+
+def test_the_guide_says_when_the_demos_board_names_its_recommended_action():
+    """A new demo workspace analyses its shortage when it is first opened, so until then the board's line under the
+    headline names the shortage, not the action step 1 of the route quotes."""
+    head = GUIDE[:GUIDE.index("\n## ")]
+    assert "Ask the dock about today's " in STEPS
+    assert "On the demo, the board names its recommended action once the shortage has been opened." in head
+
+
+def test_every_route_of_contrasts_api_is_written_with_its_full_path():
+    """A reader at a terminal types what the guide says: `/calendar` alone answers 404 at the gateway."""
+    named = re.findall(r"`(?:GET|POST) (/[^`]*)`", GUIDE)
+    kept = {"/fixture.json", "/parts/{partId}/next-lot"}  # the weather container's own route, and the page's own label
+    assert named and all(path.startswith("/contrast/api/v1/") or path in kept for path in named), named
+    assert "`/lots/next`" not in GUIDE
+
+
+def test_the_board_address_says_curl_follows_a_redirect_and_names_the_route_with_the_headlines_counts():
+    head = GUIDE[:GUIDE.index("\n## ")]
+    assert "add `-L` to follow it" in head, head
+    block = re.search(r"```shell\n(curl -s \"http://localhost:8080/contrast/api/v1/board[^\n]*)\n```", head)
+    assert block and "['summary']['dueNow']" in block.group(1), head
+
+
+def test_the_package_managers_test_is_given_as_a_line_to_run_with_what_its_last_lines_mean():
+    more = GUIDE[GUIDE.index("\n## What else to look at\n"):]
+    line = "echo 'zpm \"test contrast -only\"' | docker compose exec -T contrast iris session IRIS -U SC"
+    assert "```shell\n  " + line + "\n  ```" in more
+    assert "&lt;ENDOFFILE&gt; and &lt;ERRTRAP&gt;: the terminal session closing at the end of its input, not an error" in more
+    developing = (ROOT / "docs" / "DEVELOPING.md").read_text(encoding="utf-8")
+    assert line in developing
+    assert "http://localhost:8080/csp/sys/%25UnitTest.Portal.Indices.cls?Index=1&$NAMESPACE=SC" in developing
+
+
+def test_the_verified_table_holds_the_tests_that_hold_a_recorded_receipt_to_its_preview():
+    row = next(line for line in GUIDE.splitlines() if line.startswith("| Recording a receipt makes the plan its preview showed |"))
+    assert row.split(" | ")[1] == "Held by a test", row
+    for path, method in (("tests/instance/cls/Contrast/Test/Receipts.cls", "TestRecord"),
+                         ("tests/instance/cls/Contrast/Test/ReceiptCases.cls", "TestLateShipment")):
+        assert "(https://github.com/MxSalata/contrast/blob/main/" + path + ") (`" + method + "`)" in row, row
+        source = (ROOT / path).read_text(encoding="utf-8")
+        body = source[source.index("Method " + method + "()"):]
+        body = body[:body.index("\n}\n")]
+        assert '$$$AssertEquals(..Canonical(answer.change), ..Canonical(preview.change), "the change is the preview\'s")' in body
+        assert "Do ..AssertAfter(" in body, method
+
+
+def test_every_picture_with_a_dark_version_is_a_light_and_dark_pair_in_the_guides_too():
+    for name in ("docs/JUDGES.md", "docs/ARCHITECTURE.md"):
+        text = (ROOT / name).read_text(encoding="utf-8")
+        assert "<picture>" not in text and "prefers-color-scheme" not in text, name
+        lights = re.findall(r'<img src="([^"]+)-light\.png#gh-light-mode-only"([^>]*)>\n  <img src="([^"]+)-dark\.png'
+                            r'#gh-dark-mode-only" hidden([^>]*)>', text)
+        assert lights and all(light == dark and a == b for light, a, dark, b in lights), name
+        assert text.count("-dark.png") == len(lights), name
+
+
+def test_the_package_rows_proof_in_full_names_the_install_by_name_and_what_the_check_prints_last():
+    """The README's row for the package deployment has its proof and check in full here, as the other technologies do:
+    the module file, the registry the package is published to, both routes, and the commands in the order they run."""
+    assert any(line.startswith("| IPM Package Deployment |") for line in README.splitlines())
+    start = GUIDE.index(TECHNOLOGIES)
+    section = GUIDE[start:GUIDE.index("\n## ", start + 1)]
+    found = [row for row in section.split("\n\n") if row.startswith("**IPM Package Deployment.** ")]
+    assert len(found) == 1, found
+    proof, check = found[0].splitlines()
+    for said in ("[module.xml](https://github.com/MxSalata/contrast/blob/main/module.xml)",
+                 "published to the community package registry, `pm.community.intersystems.com`, as `contrast`",
+                 "[Install with IPM](https://github.com/MxSalata/contrast#install-with-ipm)",
+                 "[the route](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#with-ipm-into-an-existing-instance)"):
+        assert said in proof, said
+    order = ['`zpm "search contrast"`', '`zpm "install contrast -Dload=1"`', "`do ##class(Contrast.Setup).Verify()`",
+             "`Contrast is installed and ready`", '`zpm "test contrast -only"`']
+    places = [check.index(said) for said in order]
+    assert places == sorted(places), check

@@ -46,7 +46,8 @@ Two checks, standard library only:
      row with something to click and something to see;
    - the first screen's first fenced block is marked `shell` and holds exactly the three start
      lines: `git clone https://github.com/<repo>.git`, `cd <repo name>`, `docker compose up -d --wait` (--repo gives
-     the repository, MxSalata/contrast by default);
+     the repository, MxSalata/contrast by default); a comment line (`#`) may follow them, such as where to look next,
+     since a shell that runs the block passes over it;
    - after that block, still on the first screen, the address to open (`http://localhost:8080/contrast/`) and a link
      to the install guide (`docs/INSTALL.md`), where a start that stops is answered;
    - `./scripts/preflight.sh` is not on the first screen: the check, the port's setting and the limits it refuses
@@ -653,7 +654,10 @@ def check_contrast_readme(path, problems, repo, steps, total_words=2750, table_p
     opening = closing - len(body) - 1
     name = repo.split("/")[-1]
     wanted = [line.format(repo=repo, name=name) for line in START_LINES]
-    if [b for b in body if b.strip()] != wanted:
+    lines = [b for b in body if b.strip()]
+    while lines and lines[-1].lstrip().startswith("#"):
+        lines.pop()
+    if lines != wanted:
         problems.append("%s:%d: the start block holds %s, not the three lines %s"
                         % (path, closing - len(body), " / ".join(body) or "nothing", " / ".join(wanted)))
     if label != "shell":

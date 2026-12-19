@@ -183,6 +183,8 @@ Assertions: 37 total, 37 passed, 0 failed
 [SC|contrast]	Test SUCCESS
 ```
 
+Piped into the terminal as above, the session then prints &lt;ENDOFFILE&gt; and &lt;ERRTRAP&gt;: it closes at the end of its input, and that is not an error. The unit test portal's address it prints is the container's own; on a default start, open `http://localhost:8080/csp/sys/%25UnitTest.Portal.Indices.cls?Index=1&$NAMESPACE=SC` instead and sign in as `SuperUser`.
+
 `-only` runs the tests alone; without it the package manager installs the module again first, then runs them. An install or a start does not load the suite. Once run, its class stays in the instance until the uninstall, outside the package's own count of classes. The tests read the Friday as the start leaves it and change nothing: after a release or a receipt, those that read its figures are skipped with a line that says so, and **Reset this workspace** on the page brings the Friday back.
 
 ### A running Contrast, checked against the reference

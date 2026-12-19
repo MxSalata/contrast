@@ -27,10 +27,17 @@ docker compose up -d --wait
 What the three lines do:
 
 1. `git clone` copies the repository: the code, the built page and the package manager's installer. The contest's 17 data files (4.6 MB) are not in it: the first build downloads them from the organisers' repository at a fixed commit and checks each against `data/dataset/SHA256SUMS`. Nothing is mounted from your disk at run time; the files stay in the built image, so later starts download nothing.
-2. `cd contrast` moves into it.
-3. `docker compose up -d --wait` builds three images the first time (Contrast on top of the contest's product image, the web gateway, and weather, the recorded humidity on nginx), starts them, and returns when Contrast answers that it is ready, or with an error within seconds if the start stopped. A short-lived container, `contrast-init`, prepares the two volumes first and then exits; that is expected. The first start prepares the instance in six stages, below. On later starts each finished stage is checked and skipped, and its line reads `contrast stage <name> skipped <n>s already done, checked`; when the build has changed, the start loads the code again.
+2. `cd contrast` moves into the folder the clone made.
+3. `docker compose up -d --wait` builds three images the first time (Contrast on top of the contest's product image, the web gateway, and weather, the recorded humidity on nginx), starts them, and returns when Contrast answers that it is ready, or with an error within seconds if the start stopped. After its last `Waiting` line it may print nothing for a minute or more; that is normal. A short-lived container, `contrast-init`, prepares the two volumes first and then exits; that is expected. The first start prepares the instance in six stages, below. On later starts each finished stage is checked and skipped, and its line reads `contrast stage <name> skipped <n>s already done, checked`; when the build has changed, the start loads the code again.
 
 Then open <http://localhost:8080/contrast/>, with your port if you changed it. If the command ends with an error instead, see [If it does not start](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#if-it-does-not-start).
+
+### On Windows, on Docker Desktop, or with many CPUs
+
+- In PowerShell, to start on another port: `$env:CONTRAST_WEB_PORT=8090; docker compose up -d --wait`, then open the page on that port.
+- In PowerShell, to read the start's own lines: `findstr /B /C:"contrast "` in place of `grep "^contrast "`.
+- On Docker Desktop the start takes a few minutes.
+- More than 20 CPUs in Docker? The Community Edition's licence allows 20: put `COMPOSE_FILE=docker-compose.yml:docker-compose.cores.yml` in `.env` before the start (on Windows, `;` in place of `:`).
 
 ### The six stages of the first start
 
@@ -354,6 +361,8 @@ The same option goes with an install by name from the community package registry
 zpm "install contrast -Dload=1"
 ```
 
+An install by name needs no copy of the repository: IPM downloads the package into a folder of its own, `ipm/contrast/<version>/` in the instance's data directory, and the install reads it from there. The contest's data files are downloaded into that folder's `data/dataset/`, and the allocation engine's Python code is read from its `python/`.
+
 With the copy the first lines above made, the install on a fresh instance is:
 
 ```text
@@ -417,7 +426,7 @@ docker compose exec contrast iris session IRIS -U SC '##class(Contrast.Setup).Ve
 zpm "test contrast -only"
 ```
 
-The package manager loads the core suite from your copy (`tests/core/`) and runs it with the instance's own `%UnitTest` manager: the engine's self-test through Embedded Python and the Friday's headline figures, read from Contrast's API. It ends with `[SC|contrast]	Test SUCCESS` within seconds and changes no data. The install itself does not load the tests; `-only` keeps the package manager from installing the module again before it runs them. What each test holds: [the developer guide](https://github.com/MxSalata/contrast/blob/main/docs/DEVELOPING.md#the-core-suite-by-the-package-manager).
+The package manager loads the core suite (`tests/core/`) from your copy, or after an install by name from the package's own folder, and runs it with the instance's own `%UnitTest` manager: the engine's self-test through Embedded Python and the Friday's headline figures, read from Contrast's API. It ends with `[SC|contrast]	Test SUCCESS` within seconds and changes no data. The install itself does not load the tests; `-only` keeps the package manager from installing the module again before it runs them. What each test holds: [the developer guide](https://github.com/MxSalata/contrast/blob/main/docs/DEVELOPING.md#the-core-suite-by-the-package-manager).
 
 **To watch the stages only**, run the wait in place of the check. It starts those stages if they are still waiting, waits for them and for readiness, and prints the stage lines and a last line:
 
@@ -454,7 +463,7 @@ docker exec <container> grep contrast_viewer /usr/irissys/mgr/contrast/users.txt
 
 The administrator accounts, `SuperUser` among them, keep the passwords your instance already has: where the page says to sign in as `SuperUser`, use your own. On a fresh container of the product's image, `SuperUser` still has the image's public default password, `SYS`, and the Management Portal makes you choose a new password at the first sign-in.
 
-**To remove it**, in `SC`, run `zpm "uninstall contrast"`. It prints a line for each of its steps and ends with `contrast uninstalled; left: the custom attributes contrastDecisionRequired and contrastHumidityAlert (false now), the closed issues Contrast raised and the product's business data, the loaded snapshot included`. When the install made `SuperUser` a workflow user for the inspection tasks, the line goes on `; the workflow user SuperUser, kept without its place in Contrast's roles`. Its second step counts the decision tasks that ended with the issues it closed, whether the product ended them or the step did. A step may pause while the product finishes analysing an issue Contrast raised; its line says so and how long it waits at most. A step it cannot do stops it with a line that names what to put right; then run `zpm "uninstall contrast"` again. IPM itself stays in the instance, and so does your copy of the repository, with the data files the install downloaded into it: remove them yourself if you added them only for this. The check counts the package's own classes and the ones generated from them; the uninstall's line counts the package's own, less the class that runs the uninstall, which IPM removes after it, and with the core suite's class when the unit tests were run.
+**To remove it**, in `SC`, run `zpm "uninstall contrast"`. It prints a line for each of its steps and ends with `contrast uninstalled; left: the custom attributes contrastDecisionRequired and contrastHumidityAlert (false now), the closed issues Contrast raised and the product's business data, the loaded snapshot included`. When the install made `SuperUser` a workflow user for the inspection tasks, the line goes on `; the workflow user SuperUser, kept without its place in Contrast's roles`. Its second step counts the decision tasks that ended with the issues it closed, whether the product ended them or the step did. A step may pause while the product finishes analysing an issue Contrast raised; its line says so and how long it waits at most. A step it cannot do stops it with a line that names what to put right; then run `zpm "uninstall contrast"` again. IPM itself stays in the instance, and so does your copy of the repository, with the data files the install downloaded into it: remove them yourself if you added them only for this. After an install by name, the package's own folder stays as well, with the data files in it: `ipm/contrast/<version>/` in the instance's data directory. The check counts the package's own classes and the ones generated from them; the uninstall's line counts the package's own, less the class that runs the uninstall, which IPM removes after it, and with the core suite's class when the unit tests were run.
 
 **Humidity with IPM.** No `weather` container runs, so by default Contrast reads the package's own copy of the recording inside the instance. To read it from outside IRIS as the Docker start does, serve `data/weather/fixture.json` from any web server the instance can reach and put its address in `CONTRAST_WEATHER_REPLAY_URL`; or set `CONTRAST_WEATHER_SOURCE=live`.
 
@@ -617,4 +626,4 @@ On a host where Docker has more than 20 CPUs, the most the Community Edition's l
 | The same setup, the package published to a private copy of the registry software, then `zpm "install contrast -Dload=1"` | The install, `Verify`, and `Verify` again after the container was created anew on the same data | Ready both times |
 | A fresh container of the product's image: IPM 0.10.10 from the repository's `vendor/ipm`, the repository's folder registered with `zpm "repo"` as a filesystem package repository, then `zpm "install contrast -Dload=1"` | The install, `Verify`, the page and the board's call | Ready |
 | The same setup, the repository's tree packed as the archive a package registry serves and installed the way IPM installs a downloaded package, into the package manager's own folder for it, with `-Dload=1`; then `zpm "uninstall contrast"` | The install, `Verify`, the page and the board's call; each object the uninstall's list names, read before the install and after the uninstall | Ready; after the uninstall each read as before the install |
-| An install by name from the community package registry | Not tested yet | |
+| An install by name from the community package registry | A fresh container of the product's image, IPM from the package registry with `enable -community`, then `zpm "install contrast -Dload=1"`: the install, `Verify`, the page, the board and `zpm "test contrast -only"` | Ready |

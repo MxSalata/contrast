@@ -30,6 +30,9 @@ COPIED = (
     "tests/reference/allocation.py",
     "tests/instance/cls/Contrast/Test/Release.cls",
     "tests/instance/cls/Contrast/Test/ReleaseRoutes.cls",
+    "tests/instance/cls/Contrast/Test/Receipts.cls",
+    "tests/instance/cls/Contrast/Test/ReceiptCases.cls",
+    ".github/workflows",
     "docker-compose.yml",
     "Dockerfile",
     "src/Contrast/Engine.cls",
@@ -129,7 +132,7 @@ def fill(root):
     for theme in ("dark", "light"):
         shutil.copy2(root / "docs/images/architecture-light.png", root / ("docs/images/board-%s.png" % theme))
     workflows = root / ".github/workflows"
-    workflows.mkdir(parents=True)
+    workflows.mkdir(parents=True, exist_ok=True)
     (workflows / "instance.yml").write_text("name: Install and checks\non: push\n", encoding="utf-8")
     (root / "web/src/tour-titles.json").write_text(json.dumps(TOUR) + "\n", encoding="utf-8")
     code, out = run("check-marks.py", "--stamp", "docs/images/contrast-mark-dark.png",

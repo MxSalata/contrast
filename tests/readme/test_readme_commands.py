@@ -9,7 +9,8 @@ import json
 from readme_helpers import line_of, edit, run, tree  # noqa: F401 (tree and complete_tree are fixtures)
 
 FILES = ("README.md", "docs/JUDGES.md", "docs/INSTALL.md")
-START = ["git clone https://github.com/MxSalata/contrast.git", "cd contrast", "docker compose up -d --wait"]
+START = ["git clone https://github.com/MxSalata/contrast.git", "cd contrast", "docker compose up -d --wait",
+         "# once it ends on Healthy lines, open http://localhost:8080/contrast/"]
 
 
 def listed(root, *args):
