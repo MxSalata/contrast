@@ -578,7 +578,7 @@ d=$(printf '%s\n' "$c" | awk '$1 == "WORK" { print $2 }')
 [ -n "$d" ] && [ ! -e "$d" ] && ok "(d) the plain fixture's folder is gone" || bad "(d) the plain fixture's folder $d is left"
 # Of the images a project built, only the one Compose named after the project goes: an image the Compose file names
 # stays, and so does another project's.
-c=$(recorded CONTRAST_CHECKS_PREFIX=c50x -- 'docker() { printf "%s\n" "$*" >>"$CALLS"; case "$1 $2" in "image ls") printf "%s\n" "$STACK_PROJECT-gateway:latest" "mxsalata/contrast:0.1.0" "c50x-other-1-2-gateway:latest" ;; esac; }; plain_new /dev/null; stack_down /dev/null')
+c=$(recorded CONTRAST_CHECKS_PREFIX=c50x -- 'docker() { printf "%s\n" "$*" >>"$CALLS"; case "$1 $2" in "image ls") printf "%s\n" "$STACK_PROJECT-gateway:latest" "mxsalata/contrast:0.2.0" "c50x-other-1-2-gateway:latest" ;; esac; }; plain_new /dev/null; stack_down /dev/null')
 expect "(d) of the images the project built, stack_down removes only the one Compose named after the project" \
   "$(printf '%s\n' "$c" | grep '^image rm ' | sed -E 's/c50x-[0-9]+-[0-9]+/c50x-N-N/' | paste -sd, -)" "image rm c50x-N-N-gateway:latest"
 

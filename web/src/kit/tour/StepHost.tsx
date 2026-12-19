@@ -8,6 +8,8 @@ import { Marks } from './Marks';
 import { showMark } from './markSpots';
 import { useStepMotion } from './motion';
 import { boxOf, choosePlace, type Side } from './place';
+import { canPress, pressAsTour, schedulePress, tourIsPressing, type PressPhase } from './press';
+import { PressPointer, type ScreenPoint } from './PressPointer';
 import {
   bringIntoFreePart,
   clearNotch,
@@ -27,7 +29,7 @@ import {
 import { TourCard } from './TourCard';
 import { TourOverlay } from './TourOverlay';
 import { TryItPointer } from './TryItPointer';
-import { chapterOf, routeById, stepForRole, stepLineOf } from './types';
+import { chapterOf, routeById, stepAt, stepForRole, stepLineOf, waitedOutLine } from './types';
 
 /** A panel opening below its heading moves the page: give it a moment before scrolling. */
 const SETTLE_BEFORE_SCROLL_MS = 250;
@@ -43,6 +45,25 @@ const PLACE_LOOK_MS = 250;
 const ARROW_EDGE: Record<Side, Side> = { right: 'left', left: 'right', bottom: 'top', top: 'bottom' };
 /** A section that asks a bubble to keep clear of it (the page's own action box), unless it is what the bubble names. */
 const KEEP_CLEAR = '[data-kit-tour-keep-clear]';
+/**
+ * How long, after a press that moves the reader, the tour waits for the page to stand where the next step is before it
+ * goes on all the same (the next step then takes the reader there itself).
+ */
+const MOVE_WAIT_MS = 2000;
+
+/** The middle of an element's box on the screen. */
+function middleOf(el: Element): ScreenPoint {
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
+/** Next's press on its way: from Next to the control, where it stands, and what it presses ("Why not? on ..."). */
+interface Flight {
+  from: ScreenPoint;
+  to: ScreenPoint;
+  phase: PressPhase;
+  what: string;
+}
 
 /** What a bubble stands beside: the element the step points at inside its target, or the target itself. */
 function pointOf(target: HTMLElement, point: { name: string; up?: string } | undefined): HTMLElement {
@@ -94,12 +115,18 @@ export function StepHost({
   pressed = false,
   opened = null,
   onPressed,
+  came = null,
+  onAdvance,
 }: {
   pos: TourPosition;
   bar?: HTMLElement | null;
   pressed?: boolean;
   opened?: OpenedByPress | null;
   onPressed?: (control: string) => void;
+  /** What the last step's press was, and by whom, for this card's first line. */
+  came?: string | null;
+  /** Goes on to the next step after a press of the step's control (Next's or the reader's), saying what was pressed. */
+  onAdvance?: (came: string) => void;
 }) {
   const { tour, store, role, options } = useTourContext();
   // While the card is in a dock whose panel says what comes next there, its words and its press are the panel's, and
@@ -112,6 +139,42 @@ export function StepHost({
       ? { ...own, say: dockWords.say, press: dockWords.press ?? own.press, next: undefined }
       : own;
   const reduced = usePrefersReducedMotion();
+  // The press Next makes for the reader, while it is still to make: not once the card stands in the dock of the panel
+  // the press opens (that panel is open), nor while the section that shows it made is on the page.
+  const madeByDock = !!offered && !!step.nextPress?.opensDock;
+  const nextPress = madeByDock ? undefined : step.nextPress;
+  const [doneNow, setDoneNow] = useState(false);
+  const doneSel = nextPress?.done ?? '';
+  useEffect(() => {
+    if (!doneSel) return;
+    const look = () => setDoneNow(isShown(document.querySelector<HTMLElement>(doneSel)));
+    look();
+    const timer = window.setInterval(look, PRESS_LOOK_MS);
+    return () => window.clearInterval(timer);
+  }, [doneSel]);
+  const toPress = nextPress && !(doneSel && doneNow) ? nextPress : undefined;
+  // A step that waits holds Next for a while only: then its forward button offers "Skip this step", so a read that
+  // failed, or an answer that never comes, never holds the reader on the step.
+  // Counted afresh each time the step starts to wait.
+  const waits = !!step.wait;
+  const [waitedOutOn, setWaitedOutOn] = useState<string | null>(null);
+  const waitAtMost = options.waitAtMostMs;
+  const stepId = pos.step.id;
+  useEffect(() => {
+    if (!waits || waitAtMost === undefined) return;
+    const timer = window.setTimeout(() => setWaitedOutOn(stepId), waitAtMost);
+    return () => {
+      window.clearTimeout(timer);
+      setWaitedOutOn(null);
+    };
+  }, [waits, waitAtMost, stepId]);
+  const waitedOut = waits && waitedOutOn === stepId;
+  const [flight, setFlight] = useState<Flight | null>(null);
+  // Set once the press is made: the step goes on as soon as the page stands where the next step is.
+  const [after, setAfter] = useState<string | null>(null);
+  const cancelFlight = useRef<(() => void) | null>(null);
+  useEffect(() => () => cancelFlight.current?.(), []);
+  const goOnAfter = (cameLine: string) => setAfter((was) => was ?? cameLine);
   const [host, setHost] = useState<HTMLElement | null>(null);
   const [target, setTarget] = useState<HTMLElement | null>(null);
   const titleRef = useRef<HTMLHeadingElement | null>(null);
@@ -255,9 +318,21 @@ export function StepHost({
     );
   }, [host, floating, anchor]);
 
-  // The control the card asks the reader to press carries the halo while it is on the page; a press of it is told
-  const pressKey = step.press?.join('\n') ?? '';
-  const told = useEffectEvent((control: string) => onPressed?.(control));
+  // The control the card asks the reader to press carries the halo while it is on the page; a press of it is told. The
+  // control Next presses is one of them: the reader's own press of it is the step's press, and the tour goes on.
+  // A press the forward button alone makes is neither marked nor taken from the reader.
+  const readersPress = toPress && !toPress.forwardOnly ? toPress : undefined;
+  const pressKey = [...new Set([...(step.press ?? []), ...(readersPress?.control ?? [])])].join('\n');
+  const told = useEffectEvent((control: string, el: Element | null) => {
+    // The tour's own click, at the end of Next's press, is not the reader's.
+    if (tourIsPressing()) return;
+    onPressed?.(control);
+    if (readersPress && readersPress.control.includes(control) && el instanceof HTMLElement) {
+      cancelFlight.current?.();
+      setFlight(null);
+      goOnAfter(`You pressed ${readersPress.name}${readersPress.of?.(el) ?? ''}.`);
+    }
+  });
   useEffect(() => {
     if (!host || !pressKey) return;
     const selectors = pressKey.split('\n');
@@ -267,7 +342,10 @@ export function StepHost({
     // The press is told with the selector its control answers, so a step that names the same control knows it again.
     const onClick = (event: Event) => {
       const el = event.currentTarget;
-      told(el instanceof Element ? (selectors.find((sel) => el.matches(sel)) ?? '') : '');
+      told(
+        el instanceof Element ? (selectors.find((sel) => el.matches(sel)) ?? '') : '',
+        el as Element | null,
+      );
     };
     const leave = () => {
       if (!control) return;
@@ -304,6 +382,74 @@ export function StepHost({
     };
   }, [host, pressKey]);
 
+  // Where the next step stands: the tour goes on once the page is there, so the next step never moves the reader on
+  // from where the press took them (the app's own way to a page may lead elsewhere).
+  const nextStands = useEffectEvent((location: string | undefined) => {
+    const route = store.getState().progress.route;
+    const order = tour.order[route] ?? [];
+    const following = stepAt(tour, order[order.indexOf(pos.path) + 1]);
+    if (!following || !following.step.page || location === undefined) return true;
+    return location === following.step.page || !!following.step.alsoOn?.includes(location);
+  });
+  const advance = useEffectEvent((line: string) => {
+    if (onAdvance) onAdvance(line);
+    else store.getState().next();
+  });
+  useEffect(() => {
+    if (after === null) return;
+    if (nextStands(options.location)) {
+      advance(after);
+      return;
+    }
+    const timer = window.setTimeout(() => advance(after), MOVE_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [after, options.location]);
+
+  // Next with a press to make shows it first, then makes it; with none (or its control not on the page) it goes on.
+  const onNext = () => {
+    if (flight || after !== null) return;
+    const control = toPress
+      ? (toPress.control
+          .map((sel) => document.querySelector<HTMLElement>(sel))
+          .find((el) => isShown(el) && canPress(el, tour.writes)) ?? null)
+      : null;
+    if (!toPress || !control) {
+      store.getState().next();
+      return;
+    }
+    control.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    const what = `${toPress.name}${toPress.of?.(control) ?? ''}`;
+    const forward = document.querySelector('[data-kit-tour-card] [data-testid="kit-tour-forward"]');
+    setFlight({
+      from: forward ? middleOf(forward) : middleOf(control),
+      to: middleOf(control),
+      phase: reduced ? 'caption' : 'travel',
+      what,
+    });
+    cancelFlight.current = schedulePress({
+      reduced,
+      onPhase: (phase) => setFlight((f) => (f ? { ...f, phase } : f)),
+      press: () => {
+        cancelFlight.current = null;
+        setFlight(null);
+        if (pressAsTour(control, tour.writes)) goOnAfter(`Next pressed ${what}.`);
+      },
+    });
+  };
+  // The card's second line: the press Next is making, said under reduced motion; once a waiting step has waited its
+  // longest, what its forward button does now, in place of what it waits for; none once the press is made by the
+  // opening of its panel; the made press's own words while its section shows.
+  const nextLine =
+    flight?.phase === 'caption'
+      ? `Pressing ${flight.what}.`
+      : waitedOut && step.next
+        ? waitedOutLine(pos.last)
+        : nextPress && !toPress
+          ? nextPress.doneNext
+          : madeByDock
+            ? undefined
+            : step.next;
+
   const dock = offered ?? bar;
   const docked = !!host && !!dock;
   const form = offered ? (offered.dataset.form === 'card' ? 'card' : 'bar') : bar ? 'bar' : 'card';
@@ -316,6 +462,12 @@ export function StepHost({
     document.body.insertAdjacentElement('afterbegin', container);
     return () => container.remove();
   }, [host, bubble, container]);
+  // What the bubble stands beside carries a mark of it from the start (its ring follows after the card's entrance).
+  useLayoutEffect(() => {
+    if (!host || !bubble || !anchor) return;
+    anchor.setAttribute('data-kit-tour-beside', 'true');
+    return () => anchor.removeAttribute('data-kit-tour-beside');
+  }, [host, bubble, anchor]);
   // The bubble's place, measured again as the page scrolls (its boxes too), the window changes size, or the page moves
   // under it. A docked card in the form of a whole card (a window's) points at the window's first mark.
   const marksKey = pos.step.marks?.join('\n') ?? '';
@@ -437,7 +589,7 @@ export function StepHost({
     <TourCard
       pos={pos}
       // The second line names a press still to make: once the step's press is made, it is left out.
-      step={step.turn === 'press' && made ? { ...step, next: undefined } : step}
+      step={{ ...step, next: step.turn === 'press' && made ? undefined : nextLine }}
       overline={line ?? `${route?.overline ?? route?.label ?? 'Tour'}: ${pos.chapter.title}`}
       counted={line !== null}
       ring={ring}
@@ -450,7 +602,12 @@ export function StepHost({
       arrow={arrow}
       marks={pos.step.marks}
       onMark={(n) => showMark(pos.step.marks ?? [], n, reduced)}
-      onNext={() => store.getState().next()}
+      came={came}
+      waiting={waits}
+      waitedOut={waitedOut}
+      inDialog={!!offered && docked && !!offered.closest('[aria-modal="true"]')}
+      pressing={!!flight || after !== null}
+      onNext={onNext}
       onBack={() => store.getState().back()}
       onExit={() => store.getState().exit()}
       onRestart={() => store.getState().restart()}
@@ -483,6 +640,9 @@ export function StepHost({
       {pos.step.marks?.length && /\(\d\)/.test(step.say) ? <Marks names={pos.step.marks} /> : null}
       {options.dim && !docked && target ? <TourOverlay host={host} target={target} /> : null}
       {trying && !docked ? <TryItPointer control={trying.control} motion={trying.motion} /> : null}
+      {flight && flight.phase !== 'caption' ? (
+        <PressPointer from={flight.from} to={flight.to} phase={flight.phase} />
+      ) : null}
     </>
   );
 }

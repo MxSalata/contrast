@@ -7,6 +7,7 @@ interface Spot {
   n: number;
   x: number;
   y: number;
+  away?: 'down';
 }
 
 /**
@@ -30,7 +31,9 @@ export function Marks({ names }: { names: readonly string[] }) {
       });
       setSpots((was) =>
         was.length === next.length &&
-        was.every((s, i) => s.n === next[i].n && s.x === next[i].x && s.y === next[i].y)
+        was.every(
+          (s, i) => s.n === next[i].n && s.x === next[i].x && s.y === next[i].y && s.away === next[i].away,
+        )
           ? was
           : next,
       );
@@ -54,7 +57,13 @@ export function Marks({ names }: { names: readonly string[] }) {
   return createPortal(
     <div className="kit-tour-marks" aria-hidden>
       {spots.map((s) => (
-        <span key={s.n} className="kit-tour-mark" data-kit-tour-mark={s.n} style={{ left: s.x, top: s.y }}>
+        <span
+          key={s.n}
+          className="kit-tour-mark"
+          data-kit-tour-mark={s.n}
+          data-away={s.away}
+          style={{ left: s.x, top: s.y }}
+        >
           {s.n}
         </span>
       ))}

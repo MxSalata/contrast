@@ -22,7 +22,7 @@ On this route you will see why one order cannot be packed, weigh a fix, record a
 
 ## The route in seven steps
 
-From this table alone, the route takes about two minutes to click through once Contrast runs (worked out from the table: reading and presses, with the instance's measured waits); allow longer to check what you see. **Take the tour**, at the top right of the page, walks the same seven steps on the page itself, with the same figures. Each step points at what it names and says under the hood what runs it, in Contrast and InterSystems IRIS. The last column is optional, and each of its checks says from when it holds; you can also leave them all to the route's end and make [the checks of the finished route](https://github.com/MxSalata/contrast/blob/main/docs/JUDGES.md#check-it-in-the-products-own-pages) instead.
+From this table alone, the route takes about two minutes to click through once Contrast runs (worked out from the table: reading and presses, with the instance's measured waits); allow longer to check what you see. **Take the tour**, at the top right of the page, walks the same seven steps on the page itself, with the same figures. Each step points at what it names, shows each press Next makes before making it, and says under the hood what runs it, in Contrast and in Supply Chain Orchestrator. The last column is optional, and each of its checks says from when it holds; you can also leave them all to the route's end and make [the checks of the finished route](https://github.com/MxSalata/contrast/blob/main/docs/JUDGES.md#check-it-in-the-products-own-pages) instead.
 
 | Step | Press | Look for | Check in the product's own pages |
 |---|---|---|---|

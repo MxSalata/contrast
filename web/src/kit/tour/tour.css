@@ -264,6 +264,27 @@
     white-space: nowrap;
   }
 }
+/*
+ * In a bar narrower still (a dialog's dock on a 320 px phone, or on a phone at larger text: counted in rem, so larger
+ * text narrows it), Tour menu shows its chevron alone as well, so Back, the menu and "Skip this step" keep to the bar's
+ * width; the name stays for a screen reader.
+ */
+@container (max-width: 21rem) {
+  .kit-tour-bar .kit-tour-menu {
+    padding-inline: 12px;
+  }
+  .kit-tour-bar .kit-tour-menu .mantine-Button-section {
+    margin-inline: 0;
+  }
+  .kit-tour-bar .kit-tour-menu .mantine-Button-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 @container (min-width: 760px) {
   .kit-tour-bar-parts {
     flex-direction: row;
@@ -525,4 +546,82 @@
   .kit-tour-marks {
     display: none !important;
   }
+}
+
+/*
+ * The press Next makes, shown first (PressPointer.tsx): the pointer in the text's colour inside a halo of the page's,
+ * travelling from Next to the control, easing out; then the accent ring widening on the control and fading.
+ */
+.kit-tour-press-pointer {
+  position: fixed;
+  z-index: 400;
+  pointer-events: none;
+  margin: -2px 0 0 -6px;
+  color: var(--mantine-color-text);
+  transition-property: transform;
+  transition-timing-function: ease-out;
+}
+.kit-tour-press-pointer svg {
+  fill: var(--mantine-color-text);
+  stroke: var(--mantine-color-body);
+  stroke-width: 1.5;
+  filter: drop-shadow(0 0 2px var(--mantine-color-body));
+}
+@keyframes kit-tour-press-ripple {
+  from {
+    box-shadow: 0 0 0 0 var(--kit-tour-accent);
+    opacity: 1;
+  }
+  to {
+    box-shadow: 0 0 0 24px var(--kit-tour-accent);
+    opacity: 0;
+  }
+}
+.kit-tour-press-ripple {
+  position: fixed;
+  z-index: 399;
+  pointer-events: none;
+  width: 2px;
+  height: 2px;
+  margin: -1px 0 0 -1px;
+  border-radius: 50%;
+  animation: kit-tour-press-ripple 150ms ease-out 1 forwards;
+}
+/* What the last step's press was, at the top of the next card: quieter than its words. */
+.kit-tour-came {
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--kit-muted);
+}
+/* A mark whose section is further down its box stands at that box's foot, pointing down to it. */
+.kit-tour-mark[data-away]::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  border: 5px solid transparent;
+}
+.kit-tour-mark[data-away='down']::after {
+  top: 19px;
+  border-top-color: var(--kit-tour-accent);
+}
+@media print {
+  .kit-tour-press-pointer,
+  .kit-tour-press-ripple {
+    display: none !important;
+  }
+}
+/* A button in a card's words that brings a section of the page into view, drawn as the link it reads as. */
+.kit-tour-link {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--mantine-color-anchor);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.kit-tour-link:focus-visible {
+  outline: 2px solid var(--kit-tour-accent);
+  outline-offset: 2px;
 }

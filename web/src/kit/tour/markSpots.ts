@@ -13,23 +13,45 @@ export function markedElements(names: readonly string[]): (HTMLElement | null)[]
   return names.map((name) => document.querySelector<HTMLElement>(tourSelector(name)));
 }
 
-/** The nearest box that scrolls an element by itself (a window's content), or null for the page. */
+/**
+ * The nearest box that scrolls an element up and down by itself (a window's content), or null for the page. A box that
+ * scrolls only sideways (a wide table's) is passed over, though the browser counts it as scrolling both ways.
+ */
 function scrollBoxOf(el: HTMLElement): HTMLElement | null {
   for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
-    const o = getComputedStyle(p).overflowY;
-    if (o === 'auto' || o === 'scroll') return p;
+    const style = getComputedStyle(p);
+    const o = style.overflowY;
+    if (o !== 'auto' && o !== 'scroll') continue;
+    const sideways = style.overflowX === 'auto' || style.overflowX === 'scroll';
+    if (sideways && p.scrollHeight <= p.clientHeight) continue;
+    return p;
   }
   return null;
 }
 
+/** How far inside the edge of the box that scrolls a section its mark stands while the section is out of view. */
+const AWAY_IN_PX = 6;
+/** How far inside the left edge of that box such a mark stands. */
+const AWAY_SIDE_PX = 2;
+
+/** Where a mark stands, and, while its section is further down its box, the way to it. */
+export interface MarkSpot {
+  x: number;
+  y: number;
+  away?: 'down';
+}
+
 /**
  * Where a section's mark stands: a table's column head is marked just before its words (a head set right has them at
- * its far side), any other section over its top left corner. None while that place is scrolled out of the box that
- * scrolls the section, so a mark never floats over a window's title bar, and none while it would meet the tour's bar on
- * a phone, so a mark never stands over the card's buttons there.
+ * its far side), any other section over its top left corner. While that place is below the box that scrolls the
+ * section (a window's content), the mark stands just inside that box's foot, at its left edge, pointing down to
+ * it, so it is never off the screen; above the box, none, so it never floats over a window's title bar. None while it would meet the
+ * tour's bar on a phone, so a mark never stands over the card's buttons there.
  */
-export function spotOf(el: HTMLElement): { x: number; y: number } | null {
+export function spotOf(el: HTMLElement): MarkSpot | null {
   const box = el.getBoundingClientRect();
+  // A section not drawn (a table's head hidden in a phone's layout) has no mark.
+  if (typeof el.checkVisibility === 'function' && !el.checkVisibility()) return null;
   let x = box.left - MARK_OUT_PX;
   let y = box.top - MARK_OUT_PX;
   const range = getComputedStyle(el).display === 'table-cell' ? document.createRange() : null;
@@ -41,10 +63,21 @@ export function spotOf(el: HTMLElement): { x: number; y: number } | null {
       y = words.top + (words.height - MARK_PX) / 2;
     }
   }
+  let away: MarkSpot['away'];
   const scroller = scrollBoxOf(el);
   if (scroller) {
     const s = scroller.getBoundingClientRect();
-    if (y + MARK_PX / 2 < s.top || y + MARK_PX / 2 > s.bottom) return null;
+    // A box shorter than a mark and its way shows no mark.
+    if (s.height < MARK_PX * 2 + AWAY_IN_PX * 2) return null;
+    // Above its box, a section has no mark (a phone's sheet, whose own layout puts some heads there): only the way
+    // down is shown, to a section further down the window.
+    if (y + MARK_PX / 2 < s.top) return null;
+    if (y + MARK_PX / 2 > s.bottom) {
+      away = 'down';
+      y = s.bottom - MARK_PX - AWAY_IN_PX - 10;
+      // In the box's own left padding, so it never stands over the first words of the row at the box's foot.
+      x = Math.min(x, s.left + AWAY_SIDE_PX);
+    }
   }
   // A bar that is not drawn (a printed page) has an empty box, and meets nothing.
   const bar = document.querySelector<HTMLElement>(PHONE_BAR)?.getBoundingClientRect();
@@ -57,7 +90,7 @@ export function spotOf(el: HTMLElement): { x: number; y: number } | null {
     y < bar.bottom &&
     y + MARK_PX > bar.top;
   if (onBar) return null;
-  return { x: Math.round(x), y: Math.round(y) };
+  return away ? { x: Math.round(x), y: Math.round(y), away } : { x: Math.round(x), y: Math.round(y) };
 }
 
 /**

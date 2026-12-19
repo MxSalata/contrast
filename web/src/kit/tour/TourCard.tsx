@@ -119,7 +119,11 @@ function TourCardMenu({
   return (
     <Menu position="top" withinPortal shadow="md" opened={opened} onChange={onOpened} {...menu}>
       <Menu.Target>
-        <TourButton variant="default" rightSection={<IconChevronDown size={16} aria-hidden />}>
+        <TourButton
+          variant="default"
+          className="kit-tour-menu"
+          rightSection={<IconChevronDown size={16} aria-hidden />}
+        >
           Tour menu
         </TourButton>
       </Menu.Target>
@@ -141,8 +145,9 @@ function TourCardMenu({
         >
           Start again at step 1
         </Menu.Item>
+        {/* Closes the tour where it is, as the card's cross ("Exit tour") does: the page is the reader's again. */}
         <Menu.Item leftSection={<IconX size={16} aria-hidden />} onClick={onExit}>
-          Exit tour
+          Explore on my own
         </Menu.Item>
       </Menu.Dropdown>
     </Menu>
@@ -173,6 +178,16 @@ export interface TourCardProps extends TourCardActions {
   /** The sections the words number (the step's marks), and what a press of a mark's number in the words does. */
   marks?: readonly string[];
   onMark?: (n: number) => void;
+  /** What the last step's press was, and by whom ("Next pressed Why not? on ..."), as the card's first line. */
+  came?: string | null;
+  /** The forward button waits: the step's section is still being read or worked out (the words say so). */
+  waiting?: boolean;
+  /** The card is in a modal dialog's dock: there Escape is the dialog's, and the tour stays where it is. */
+  inDialog?: boolean;
+  /** The step has waited its longest: the forward button, still marked waiting, offers "Skip this step". */
+  waitedOut?: boolean;
+  /** Next is making its press: the forward button cannot be pressed again until it is made. */
+  pressing?: boolean;
 }
 
 /**
@@ -199,6 +214,11 @@ export function TourCard({
   arrow = null,
   marks = [],
   onMark,
+  came = null,
+  waiting = false,
+  waitedOut = false,
+  inDialog = false,
+  pressing = false,
   onNext,
   onBack,
   onExit,
@@ -241,6 +261,11 @@ export function TourCard({
       </Group>
     ) : null;
 
+  const cameLine = came ? (
+    <Text component="p" className="kit-tour-came" data-testid="kit-tour-came">
+      {came}
+    </Text>
+  ) : null;
   const yourTurn = turn ? (
     <Text component="span" className="kit-tour-turn" data-testid="kit-tour-turn">
       Your turn
@@ -269,15 +294,17 @@ export function TourCard({
           onExit={onExit}
         />
         <TourButton
-          color={turn ? undefined : 'brand'}
-          variant={turn ? 'default' : undefined}
+          color={turn || waitedOut ? undefined : 'brand'}
+          variant={turn || waitedOut ? 'default' : undefined}
           rightSection={
             pos.last ? <IconCheck size={16} aria-hidden /> : <IconArrowRight size={16} aria-hidden />
           }
           onClick={onNext}
+          disabled={(waiting && !waitedOut) || pressing}
           data-testid="kit-tour-forward"
+          data-waiting={waiting || undefined}
         >
-          {forwardLabel(pos.last, turn)}
+          {forwardLabel(pos.last, turn || waitedOut)}
         </TourButton>
       </Group>
     </Group>
@@ -302,6 +329,8 @@ export function TourCard({
           setMenuOpen(false);
           return;
         }
+        // In a modal dialog's dock Escape closes the dialog (its own key), not the tour: the card goes back to the page.
+        if (inDialog) return;
         onExit();
       }}
     >
@@ -317,6 +346,7 @@ export function TourCard({
               )}
               {yourTurn}
             </Group>
+            {cameLine}
             <Title order={2} fz={17} tabIndex={-1} ref={titleRef} className="kit-tour-title">
               {step.title}
             </Title>
@@ -354,6 +384,7 @@ export function TourCard({
           <div className="kit-tour-progress" aria-hidden>
             <div style={{ width: `${(pos.n / pos.m) * 100}%` }} />
           </div>
+          {cameLine}
           <Title order={2} fz="1rem" fw={600} tabIndex={-1} ref={titleRef} className="kit-tour-title">
             {step.title}
           </Title>

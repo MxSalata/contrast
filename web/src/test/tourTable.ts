@@ -37,7 +37,7 @@ const W = {
   decidedReleased:
     'Your decision is recorded. Contrast has not contacted the dock or the supplier: that call is still yours.',
   analysing:
-    'The options appear here once Supply Chain Orchestrator has analysed the shortage; then decide here.',
+    'Supply Chain Orchestrator is analysing the shortage. Its options appear here; then you choose one and press Decide.',
   changed: 'The evidence changed since these options were made: "Refresh" here reads the shortage again.',
   analysisFailed:
     'The analysis did not finish, so no option is here and nothing is decided: "Try again" under it asks Supply Chain Orchestrator once more.',
@@ -382,8 +382,20 @@ export const COUNTS =
  */
 export function asksFor(n: number, w: Work): boolean {
   if (n === 4) return w.decision === 'awaiting' && !w.shortageUnread && !w.shortageHeld;
-  if (n === 5) return w.toRelease && !w.planning && !w.releasesHeld;
+  // The fifth card's press, Review today's release, is made by Next (or by the reader): never the reader's turn.
+  if (n === 5) return false;
   if (n === 6) return !w.released && !w.releasesHeld;
   if (n === 7) return !w.received || w.noCounts || w.toRelease;
   return false;
+}
+
+/**
+ * What a tour card stands by: a card in the page's flow, the section just after its place; a bubble (drawn in its own
+ * container, first in the body), the element it stands beside and rings. Null for a card in neither (a panel's dock).
+ */
+export function standsBy(card: Element): Element | null {
+  const host = card.closest('.kit-tour-host');
+  if (host) return host.nextElementSibling;
+  if (card.closest('[data-kit-tour-bubble]')) return document.querySelector('[data-kit-tour-beside="true"]');
+  return null;
 }

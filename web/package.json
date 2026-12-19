@@ -1,7 +1,7 @@
 {
   "name": "contrast-web",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "The Contrast web page: which orders can be packed today, and why not the rest.",
   "engines": {

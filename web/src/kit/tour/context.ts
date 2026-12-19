@@ -7,6 +7,8 @@ import type { Tour } from './types';
 export interface TourOptions {
   /** How long a step waits for its `data-kit-tour` target before it is skipped. */
   targetWaitMs: number;
+  /** How long a step that waits holds Next before its forward button offers "Skip this step". */
+  waitAtMostMs?: number;
   /** Called with a step's `page` as the step opens, for a tour that spans pages. */
   navigate?: (to: string) => void;
   /** The current page, compared with a step's `page`: the step looks for its target only once they match. */

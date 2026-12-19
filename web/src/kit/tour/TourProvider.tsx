@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { TourContext, useTour, useTourContext, type TourContextValue } from './context';
 import { positionOf, welcomeDue, type TourPosition } from './controller';
 import { tourDock, useTourDockElement } from './dock';
-import { focusFrom, pageHeading, TARGET_WAIT_MS } from './reveal';
+import { focusFrom, pageHeading, TARGET_WAIT_MS, WAIT_AT_MOST_MS } from './reveal';
 import { StepHost } from './StepHost';
 import { createTourStorage, tourKey } from './storage';
 import { createTourStore, type TourPhase } from './store';
@@ -22,6 +22,8 @@ export interface TourProviderProps {
   storageKey?: string;
   /** How long a step waits for its section before it is skipped. Default 10 s. */
   targetWaitMs?: number;
+  /** How long a step that waits holds Next before its forward button offers "Skip this step". Default 15 s. */
+  waitAtMostMs?: number;
   /** The welcome dialog's title. */
   welcomeTitle: string;
   /** The welcome's words: what the app does, in a sentence or two. */
@@ -52,6 +54,7 @@ export function TourProvider({
   role,
   storageKey,
   targetWaitMs = TARGET_WAIT_MS,
+  waitAtMostMs = WAIT_AT_MOST_MS,
   welcomeTitle,
   welcomeIntro,
   autoWelcome = true,
@@ -68,9 +71,30 @@ export function TourProvider({
       tour,
       store,
       role,
-      options: { targetWaitMs, navigate, location, dim, welcomeTitle, welcomeIntro, finishActions },
+      options: {
+        targetWaitMs,
+        waitAtMostMs,
+        navigate,
+        location,
+        dim,
+        welcomeTitle,
+        welcomeIntro,
+        finishActions,
+      },
     }),
-    [tour, store, role, targetWaitMs, navigate, location, dim, welcomeTitle, welcomeIntro, finishActions],
+    [
+      tour,
+      store,
+      role,
+      targetWaitMs,
+      waitAtMostMs,
+      navigate,
+      location,
+      dim,
+      welcomeTitle,
+      welcomeIntro,
+      finishActions,
+    ],
   );
   return (
     <TourContext.Provider value={value}>
@@ -83,10 +107,16 @@ export function TourProvider({
 const sentence = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** One polite announcement per step change, short: the step, never the page's content. */
-function useAnnouncement(phase: TourPhase, pos: TourPosition | undefined, skipped: string | null) {
+function useAnnouncement(
+  phase: TourPhase,
+  pos: TourPosition | undefined,
+  skipped: string | null,
+  came: string | null,
+) {
   const { tour, role, store } = useTourContext();
   const [message, setMessage] = useState('');
-  const key = pos ? pos.path : '';
+  // What the last step's press was is said first, when the card says it.
+  const key = pos ? `${pos.path}\n${came ?? ''}` : '';
   const [before, setBefore] = useState({ phase, key });
   if (before.phase !== phase || before.key !== key) {
     setBefore({ phase, key });
@@ -97,7 +127,7 @@ function useAnnouncement(phase: TourPhase, pos: TourPosition | undefined, skippe
     const line = pos ? stepLineOf(routeById(tour, store.getState().progress.route), pos.n, pos.m) : null;
     if (phase === 'step' && pos)
       setMessage(
-        `${skippedNote}${line ?? `Step ${pos.n} of ${pos.m}, ${sentence(pos.chapter.title)}`}. ${stepForRole(pos.step, role).title}.`,
+        `${skippedNote}${came ? `${came} ` : ''}${line ?? `Step ${pos.n} of ${pos.m}, ${sentence(pos.chapter.title)}`}. ${stepForRole(pos.step, role).title}.`,
       );
     else if (phase === 'finished') setMessage(`${skippedNote}That is the tour.`);
     else if (phase === 'closed' && before.phase === 'step')
@@ -155,7 +185,16 @@ function TourLayer({ autoWelcome, start }: { autoWelcome: boolean; start?: strin
   const phone = useMediaQuery('(max-width: 47.99em)', false);
   const reduced = usePrefersReducedMotion();
   const pos = positionOf(tour, progress);
-  const message = useAnnouncement(phase, pos, skipped);
+  // What the last step's press was ("Next pressed ...", "You pressed ..."), for the step it led to. It goes once the
+  // reader stands on another step.
+  const [came, setCame] = useState<{ path: string; text: string } | null>(null);
+  const cameHere = came && phase === 'step' && came.path === pos?.path ? came.text : null;
+  const [cameAt, setCameAt] = useState(pos?.path);
+  if (cameAt !== pos?.path) {
+    setCameAt(pos?.path);
+    if (came && came.path !== pos?.path) setCame(null);
+  }
+  const message = useAnnouncement(phase, pos, skipped, cameHere);
   const [bar, setBar] = useState<HTMLElement | null>(null);
   // The step whose asked-for control the reader pressed: it holds while that step is the one in hand.
   const [pressedAt, setPressedAt] = useState<string | null>(null);
@@ -228,6 +267,13 @@ function TourLayer({ autoWelcome, start }: { autoWelcome: boolean; start?: strin
           onPressed={(control) => {
             setPressedAt(pos.path);
             setLastPress({ path: pos.path, control, before: tourDock.get(), dock: null });
+          }}
+          came={cameHere}
+          onAdvance={(text) => {
+            const order = tour.order[progress.route] ?? [];
+            const following = order[order.indexOf(pos.path) + 1];
+            if (following) setCame({ path: following, text });
+            store.getState().next();
           }}
         />
       ) : null}

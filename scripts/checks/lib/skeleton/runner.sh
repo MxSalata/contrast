@@ -298,7 +298,7 @@ expect "(A1) what it said" "$(cat "$WORK/health.out")" 'the start stopped: docke
 expect "(A1) exit code after a failed stage" "$CODE" 0
 running "$A" && ok "(A1) IRIS still running after the failed stage" || bad "(A1) IRIS is not running after the failed stage"
 expect "(A1) rows" "$(rows "$A" | awk '{ print $1, $2, $3 }' | paste -sd, -)" "instance done 1,ipm done 1,code done 1,data failed 1"
-expect "(A1) module and product versions on every row" "$(rows "$A" | awk '{ print $4, $5 }' | sort -u)" "0.1.0 1.7.3-202610011325"
+expect "(A1) module and product versions on every row" "$(rows "$A" | awk '{ print $4, $5 }' | sort -u)" "0.2.0 1.7.3-202610011325"
 expect "(A1) the preflight, run once by the module load" "$(val "$A" '$get(^ContrastCheck("preflight","calls"))')" 1
 expect "(A1) the kept password ends in a line end, as stage instance writes it" \
   "$(docker exec -u irisowner "$A" sh -c 'tail -c 1 /durable/contrast/admin-password.txt | od -An -c' | tr -d ' ')" '\n'

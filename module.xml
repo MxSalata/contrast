@@ -3,7 +3,7 @@
   <Document name="contrast.ZPM">
     <Module>
       <Name>contrast</Name>
-      <Version>0.1.0</Version>
+      <Version>0.2.0</Version>
       <Description>Contrast: which orders a warehouse can pack today, and why not the rest, on InterSystems Supply Chain Orchestrator 1.7.3, in namespace SC. Install with -Dload=1 on an empty instance to load the contest's data.</Description>
       <Keywords>supply chain orchestrator,warehouse,allocation,embedded python</Keywords>
       <Packaging>module</Packaging>

@@ -17,7 +17,7 @@ import {
   RECEIPT_ON_VIEW_WORDS,
   SAVING_WORDS,
 } from '@/test/tourTable';
-import { TOUR_TITLES } from '@/tour';
+import { NEXT, TOUR_TITLES } from '@/tour';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -118,7 +118,11 @@ async function tourAt(n: number, options: Parameters<typeof renderPage>[1] = {})
       },
       { timeout: WAIT },
     );
-    if (i < n) await user.click(within(shown).getByTestId('kit-tour-forward'));
+    if (i >= n) continue;
+    // A card whose Next waits (the shortage still read or analysed) is gone on from once it can be.
+    const forward = within(shown).getByTestId('kit-tour-forward');
+    await waitFor(() => expect(forward).toBeEnabled(), { timeout: WAIT });
+    await user.click(forward);
   }
   return { user, ...view };
 }
@@ -204,23 +208,84 @@ describe('the tour while the reader does what its card asks', () => {
     for (const x of s.samples.slice(0, from)) expect(x.page.decided).toBe(false);
   }, 90_000);
 
-  it('keeps the fifth card true while the review is open, and the sixth follows the approval', async () => {
-    const slow = boardReads();
-    const { user } = await tourAt(5, { answerDelayMs: slow.answerDelayMs });
-    expect(words()).toMatch(/Before anything is reserved/);
+  it('keeps the sixth card when the reader closes the review with Escape', async () => {
+    const { user } = await tourAt(5);
     await user.click(within(region('Release')).getByRole('button', { name: /^Review today's release/ }));
     await screen.findByRole('dialog', { name: 'Release review' }, { timeout: WAIT });
-    // The review reserves nothing: the card still speaks of the time before anything is reserved.
-    expect(words()).toMatch(/Before anything is reserved/);
-    expect(words()).not.toMatch(/approved/);
+    await waitFor(() => expect(words()).toMatch(/Releasing reserves the lots once/), { timeout: WAIT });
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Release review' })).toBeNull(), {
       timeout: WAIT,
     });
+    // The review reserved nothing, and the tour stays where it is: the sixth card, its press still the reader's.
+    await waitFor(() => expect(words()).toMatch(/The tour: step 6 of 7/), { timeout: WAIT });
+    expect(words()).not.toMatch(/approved/);
+  }, 90_000);
+
+  it('goes on from the sixth card in an open review by pressing Discard this preview, so the seventh stands on the page', async () => {
+    const { user, calls } = await tourAt(5);
+    // The fifth card's Next opens the review; the sixth card stands in its dock.
     await user.click(within(await card()).getByTestId('kit-tour-forward'));
+    const review = await screen.findByRole('dialog', { name: 'Release review' }, { timeout: WAIT });
+    await waitFor(() => expect(within(review).getByText('The tour: step 6 of 7')).toBeInTheDocument(), {
+      timeout: WAIT,
+    });
+    const discard = within(review).getByTestId('release-discard');
+    // Discard is not asked of the reader: it carries no mark of the tour's.
+    expect(discard).not.toHaveAttribute('data-kit-tour-try');
+    const skip = within(within(review).getByRole('region', { name: 'Tour' })).getByTestId('kit-tour-forward');
+    expect(skip).toHaveTextContent('Skip this step');
+    await user.click(skip);
+    // The press is shown, then made: the review is put away, and the seventh card stands on the page, saying so.
+    expect(await screen.findByTestId('kit-tour-press-pointer')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Release review' })).toBeNull(), {
+      timeout: WAIT,
+    });
+    const seventh = await waitFor(
+      async () => {
+        const c = await card();
+        expect(within(c).getByText('The tour: step 7 of 7')).toBeInTheDocument();
+        return c;
+      },
+      { timeout: WAIT },
+    );
+    expect(seventh.closest('[role="dialog"]')).toBeNull();
+    expect(seventh).toHaveTextContent('Next pressed Discard this preview.');
+    // Nothing was released.
+    expect(calls.some((r) => r.method === 'POST' && /\/releases$/.test(new URL(r.url).pathname))).toBe(false);
+    // Back from the seventh card is the sixth again, on the page, asking for the review.
+    await user.click(within(seventh).getByRole('button', { name: 'Back' }));
+    await waitFor(async () => expect(await card()).toHaveTextContent('The tour: step 6 of 7'), {
+      timeout: WAIT,
+    });
+    expect(screen.queryByRole('dialog', { name: 'Release review' })).toBeNull();
+    expect(await card()).toHaveTextContent(NEXT.approve);
+  }, 90_000);
+
+  it('leaves the reader on the sixth card when they press Discard this preview themselves', async () => {
+    const { user } = await tourAt(5);
+    await user.click(within(await card()).getByTestId('kit-tour-forward'));
+    const review = await screen.findByRole('dialog', { name: 'Release review' }, { timeout: WAIT });
     await waitFor(() => expect(words()).toMatch(/Releasing reserves the lots once/), { timeout: WAIT });
+    await user.click(within(review).getByTestId('release-discard'));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Release review' })).toBeNull(), {
+      timeout: WAIT,
+    });
+    await waitFor(() => expect(words()).toMatch(/The tour: step 6 of 7/), { timeout: WAIT });
+    expect(words()).not.toMatch(/step 7 of 7|Next pressed Discard/);
+  }, 90_000);
+
+  it("goes on to the sixth card on the reader's own press of Review, and the sixth follows the approval", async () => {
+    const slow = boardReads();
+    const { user } = await tourAt(5, { answerDelayMs: slow.answerDelayMs });
+    expect(words()).toMatch(/Before anything is reserved/);
     await user.click(within(region('Release')).getByRole('button', { name: /^Review today's release/ }));
     const again = await screen.findByRole('dialog', { name: 'Release review' }, { timeout: WAIT });
+    // The reader's press is the fifth card's: the tour goes on to the sixth, in the review, and says what was pressed.
+    // The review reserves nothing: nothing is said to be approved.
+    await waitFor(() => expect(words()).toMatch(/Releasing reserves the lots once/), { timeout: WAIT });
+    expect(words()).toMatch(/You pressed Review today's release\./);
+    expect(words()).not.toMatch(/approved/);
     const s = sample(() => ({
       packingList: within(region('Release')).queryAllByRole('link', { name: 'Packing list' }).length > 0,
       packing: packingWords(),

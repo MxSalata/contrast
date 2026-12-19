@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EVERY_STATE, roleOf, TOUR, TOUR_ROUTE } from '@/tour';
+import { EVERY_STATE, NOTHING_DONE, roleOf, TOUR, TOUR_ROUTE, type Work } from '@/tour';
 import { TEST_TOUR as T } from './fixtures';
 import {
   defineTour,
@@ -7,6 +7,7 @@ import {
   stepAt,
   stepForRole,
   tourMinutes,
+  waitedOutLine,
   WORD_BUDGET,
   wordCount,
   type TourDefinition,
@@ -127,6 +128,12 @@ describe('what a card asks, by role and by page', () => {
     expect(forwardLabel(true, false)).toBe('Finish');
     expect(forwardLabel(true, true)).toBe('End the tour here');
   });
+
+  it('says, once a step has waited its longest, what the forward button does in place of what Next waits for', () => {
+    expect(waitedOutLine(false)).toBe('Skip this step goes on without waiting.');
+    expect(waitedOutLine(true)).toBe('End the tour here closes it without waiting.');
+    expect(wordCount(waitedOutLine(true))).toBeLessThanOrEqual(WORD_BUDGET.next);
+  });
 });
 
 describe("Contrast's tour", () => {
@@ -143,6 +150,13 @@ describe("Contrast's tour", () => {
           const card = page ? { ...read, ...read.at![page] } : read;
           expect(wordCount(card.say), `${step.id}: ${card.say}`).toBeLessThanOrEqual(WORD_BUDGET.say);
           if (card.next) expect(wordCount(card.next), card.next).toBeLessThanOrEqual(WORD_BUDGET.next);
+          if (card.nextPress?.doneNext)
+            expect(wordCount(card.nextPress.doneNext)).toBeLessThanOrEqual(WORD_BUDGET.next);
+          // What Next says while it presses ("Pressing Why not? on this order.") keeps to the same budget.
+          if (card.nextPress)
+            expect(wordCount(`Pressing ${card.nextPress.name} on this order.`)).toBeLessThanOrEqual(
+              WORD_BUDGET.next,
+            );
         }
       }
     }
@@ -153,14 +167,14 @@ describe("Contrast's tour", () => {
     expect(first).toEqual([
       [
         'Orders take stock in queue order, due today first. Start here marks the order we follow.',
-        'Next opens Why not? on this order.',
-        "The queue is planned by Contrast's engine in Python, run inside InterSystems IRIS by Embedded Python (Contrast.Engine).",
+        'Next presses Why not? on this order.',
+        "Contrast's engine plans the queue in Python inside InterSystems IRIS (Embedded Python, Contrast.Engine), from the product's SC_Data.SalesOrder and SC_Data.ProductInventory.",
         'The API page',
       ],
       [
         'Why this order cannot be packed today: (1) what it needs, (2) what is left at its turn, (3) the shipments on the way, expected, not stock.',
-        'Next opens See the shortage.',
-        'Built again from the current plan on every open, by Contrast.Evidence and the same engine, never from a stored answer.',
+        'Next presses See the shortage.',
+        "Built again on every open by Contrast.Evidence and the same engine, from the product's SC_Data.SalesOrder and SC_Data.SupplyShipment, never from a stored answer.",
         'The API page',
       ],
       [
@@ -177,8 +191,8 @@ describe("Contrast's tour", () => {
       ],
       [
         'Before anything is reserved: the orders, baskets, units and lots, the short orders left out, and how long this preview holds.',
-        "Your turn: press Review today's release.",
-        "The preview runs the engine's release check under the workspace lock. Nothing is reserved until you release.",
+        "Next presses Review today's release.",
+        "The preview runs the engine's release check under an InterSystems IRIS lock (Contrast.Release), on the product's SC_Data.ProductInventory lots. Nothing is reserved until you release.",
         undefined,
       ],
       [
@@ -190,7 +204,7 @@ describe("Contrast's tour", () => {
       [
         'A shipment of candy canes is expected today. To record that it came, press See the shortage.',
         'Your turn: press See the shortage.',
-        'Contrast records the receipt and plans again with the same engine (Contrast.Release).',
+        "Contrast.Release checks the receipt against the product's SC_Data.SupplyShipmentLine, records it, and plans again with the same engine.",
         undefined,
       ],
     ]);
@@ -214,5 +228,72 @@ describe("Contrast's tour", () => {
       'beside',
       'beside',
     ]);
+  });
+
+  it('presses for the reader only controls that read or move, never one that writes, and names each press in line 2', () => {
+    const writes = TOUR.writes ?? [];
+    expect(writes).toEqual([
+      '[data-testid="decide-button"]',
+      '[data-testid="release-approve"]',
+      '[data-testid="receipt-record"]',
+    ]);
+    const pressed = new Set<string>();
+    for (const step of steps())
+      for (const read of roles(step))
+        for (const page of pages(read)) {
+          const card = page ? { ...read, ...read.at![page] } : read;
+          if (!card.nextPress) continue;
+          for (const control of card.nextPress.control) {
+            pressed.add(`${step.id}: ${card.nextPress.name}`);
+            expect(writes.some((w) => control.includes(w.slice(1, -1)))).toBe(false);
+          }
+          // A press the forward button alone makes (the review's Discard on going on from the sixth card) leaves the
+          // step the reader's turn and its line theirs; every other press is named in line 2 and is not their turn.
+          if (card.nextPress.forwardOnly) {
+            expect(card.turn, `${step.id}: the step stays the reader's`).toBe(true);
+            continue;
+          }
+          expect(card.next, `${step.id} names its press`).toMatch(
+            new RegExp(`^Next presses ${card.nextPress.name}`),
+          );
+          expect(card.turn, `${step.id}: a press Next makes is not the reader's turn`).not.toBe(true);
+        }
+    expect([...pressed].sort()).toEqual([
+      'approve: Discard this preview',
+      'board: Why not?',
+      "release: Review today's release",
+      'why-not: See the shortage',
+    ]);
+  });
+
+  it('keeps Next waiting on steps 3 and 4 while the shortage is planned again or analysed, and says so', () => {
+    const [, , options, decide] = steps();
+    const read = (step: TourStep, w: Partial<Work>) => stepForRole(step, roleOf({ ...NOTHING_DONE, ...w }));
+    for (const step of [options, decide]) {
+      // The view draws no shortage (still read, or its read failed): words true of both, and Next goes on, also where
+      // the list's line has no issue yet (it would read "analysing").
+      for (const w of [
+        { shortageUnread: true },
+        { shortageUnread: true, decision: 'analysing', noOptions: true },
+      ] as const) {
+        const card = read(step, w);
+        expect(card.wait, step.id).toBeFalsy();
+        expect(card.next, step.id).toBeUndefined();
+        expect(card.say).toBe(
+          'The shortage is not on the page yet: this card says what it shows once the shortage is read.',
+        );
+      }
+      expect(read(step, { shortageHeld: true }).wait, step.id).toBe(true);
+      expect(read(step, {}).wait, step.id).toBeFalsy();
+    }
+    expect(read(options, { decision: 'analysing', noOptions: true }).wait).toBe(true);
+    expect(read(decide, { decision: 'analysing', noOptions: true }).next).toBe(
+      'Next waits until the options are here.',
+    );
+    expect(read(decide, { decision: 'saving' }).wait).toBe(true);
+    expect(read(decide, { decision: 'decided' }).wait).toBeFalsy();
+    // A reader who decided by hand is never asked again.
+    expect(read(decide, { decision: 'decided' }).turn).toBe(false);
+    expect(read(decide, { decision: 'decided' }).say).toMatch(/^Your decision is recorded\./);
   });
 });

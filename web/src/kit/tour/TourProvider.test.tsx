@@ -57,7 +57,8 @@ function renderTour(props: Partial<TourProviderProps> = {}, without: string[] = 
 }
 
 const card = () => screen.findByRole('region', { name: 'Tour' });
-const stepTitle = async (name: string) => within(await card()).findByRole('heading', { name });
+const stepTitle = async (name: string, timeout?: number) =>
+  within(await card()).findByRole('heading', { name }, timeout ? { timeout } : undefined);
 
 describe('TourProvider', () => {
   it('welcomes a first visit with a choice of routes, and starts the one chosen', async () => {
@@ -236,6 +237,21 @@ describe('TourProvider', () => {
     expect(screen.getByRole('region', { name: 'Tour' })).toHaveAttribute('data-form', 'bar');
     expect(within(dock).getByRole('heading', { name: 'A one' })).toBeInTheDocument();
     expect(within(dock).getByRole('button', { name: 'Next' })).toBeInTheDocument();
+  });
+
+  it('leaves Escape to a modal dialog whose dock holds the card: the tour stays where it is', async () => {
+    renderUi(
+      <TourProvider tour={TEST_TOUR} storageKey={KEY} welcomeTitle="W" start="quick">
+        <Page />
+        <div role="dialog" aria-modal="true" aria-label="Review">
+          <TourDock />
+        </div>
+      </TourProvider>,
+    );
+    const dock = await screen.findByTestId('kit-tour-dock');
+    await waitFor(() => expect(dock).toContainElement(screen.getByRole('region', { name: 'Tour' })));
+    fireEvent.keyDown(within(dock).getByRole('heading', { name: 'A one' }), { key: 'Escape' });
+    expect(within(dock).getByRole('region', { name: 'Tour' })).toBeInTheDocument();
   });
 
   it("says the dock's own words while the card is in it, with the halo on the control they name", async () => {
@@ -510,17 +526,17 @@ describe('the Tour menu on the card', () => {
     await user.click(within(await card()).getByRole('button', { name: 'Next' }));
     await stepTitle('B one');
     await user.click(within(await card()).getByRole('button', { name: 'Tour menu' }));
-    expect(await screen.findByRole('menuitem', { name: 'Exit tour' })).toBeInTheDocument();
+    expect(await screen.findByRole('menuitem', { name: 'Explore on my own' })).toBeInTheDocument();
     await user.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('menuitem', { name: 'Exit tour' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('menuitem', { name: 'Explore on my own' })).toBeNull());
     // The card is still there, on the same step.
     expect(await stepTitle('B one')).toBeInTheDocument();
     expect(screen.getByTestId('tour-phase')).toHaveAttribute('data-phase', 'step');
     // The same with the focus inside the menu, on one of its items.
     await user.click(within(await card()).getByRole('button', { name: 'Tour menu' }));
-    (await screen.findByRole('menuitem', { name: 'Exit tour' })).focus();
+    (await screen.findByRole('menuitem', { name: 'Explore on my own' })).focus();
     await user.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('menuitem', { name: 'Exit tour' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('menuitem', { name: 'Explore on my own' })).toBeNull());
     expect(screen.getByTestId('tour-phase')).toHaveAttribute('data-phase', 'step');
     // With the menu closed, Escape on the card exits, and the step is kept.
     (await stepTitle('B one')).focus();
@@ -549,10 +565,10 @@ describe('the Tour menu on the card', () => {
     renderAsk({}, { open: true });
     await stepTitle('Look');
     await user.click(within(await card()).getByRole('button', { name: 'Tour menu' }));
-    expect(await screen.findByRole('menuitem', { name: 'Exit tour' })).toBeInTheDocument();
+    expect(await screen.findByRole('menuitem', { name: 'Explore on my own' })).toBeInTheDocument();
     expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual([
       'Start again at step 1',
-      'Exit tour',
+      'Explore on my own',
     ]);
   });
 });
@@ -1001,5 +1017,305 @@ describe('a card in the flow', () => {
     await user.click(within(await card()).getByRole('button', { name: 'Next' }));
     expect(await stepTitle('Above')).toBeInTheDocument();
     expect((await card()).style.maxWidth).toMatch(/^calc\(45rem \* var\(--mantine-scale\)\)$|^720px$/);
+  });
+});
+
+/**
+ * A tour whose first step's Next presses a control that opens a panel (the next step's section), whose third step names
+ * a control that writes, and whose last step waits.
+ */
+const PRESS_TOUR = defineTour({
+  writes: ['[data-testid="write"]'],
+  routes: [{ id: 'only', label: 'Only', finish: 'Done.' }],
+  chapters: [
+    {
+      id: 'p',
+      title: 'Presses',
+      steps: [
+        {
+          id: 'open',
+          target: 'row',
+          title: 'The row',
+          say: 'A row.',
+          next: 'Next presses Open on this row.',
+          nextPress: {
+            control: ['[data-testid="open"]'],
+            name: 'Open',
+            of: () => " on Ann's row",
+            done: '[data-kit-tour="panel"]',
+            doneNext: 'The panel is open: Next goes to it.',
+          },
+          routes: ['only'],
+        },
+        { id: 'panel', target: 'panel', title: 'The panel', say: 'The panel.', routes: ['only'] },
+        {
+          id: 'write',
+          target: 'row',
+          title: 'Write',
+          say: 'Write it.',
+          next: 'Next presses Write.',
+          nextPress: { control: ['[data-testid="write"]'], name: 'Write' },
+          routes: ['only'],
+        },
+        {
+          id: 'wait',
+          target: 'row',
+          title: 'Wait',
+          say: 'Reading.',
+          wait: true,
+          next: 'Next waits until the row is read.',
+          routes: ['only'],
+        },
+      ],
+    },
+  ],
+});
+
+/** The presses the page has heard, counted outside the page. */
+const clicks = { open: 0, write: 0 };
+
+/** The card's title once it is the one named: the card is drawn anew for each step. */
+const titleSoon = (name: string) =>
+  waitFor(() => within(screen.getByRole('region', { name: 'Tour' })).getByRole('heading', { name }), {
+    timeout: 3000,
+  });
+
+function PressPage({ opened = false }: { opened?: boolean }) {
+  const [open, setOpen] = useState(opened);
+  return (
+    <main>
+      <section data-kit-tour="row">
+        <h2>Row</h2>
+        <button
+          type="button"
+          data-testid="open"
+          onClick={() => {
+            clicks.open += 1;
+            setOpen(true);
+          }}
+        >
+          Open
+        </button>
+        <button type="button" data-testid="write" onClick={() => (clicks.write += 1)}>
+          Write
+        </button>
+      </section>
+      {open ? (
+        <section data-kit-tour="panel">
+          <h2>Panel</h2>
+        </section>
+      ) : null}
+    </main>
+  );
+}
+
+function renderPress(opened = false, waitAtMostMs?: number) {
+  clicks.open = 0;
+  clicks.write = 0;
+  renderUi(
+    <TourProvider
+      tour={PRESS_TOUR}
+      storageKey={KEY}
+      welcomeTitle="W"
+      start="only"
+      waitAtMostMs={waitAtMostMs}
+    >
+      <PressPage opened={opened} />
+    </TourProvider>,
+  );
+  return clicks;
+}
+
+const reducedMotion = () =>
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query: string) =>
+      ({
+        matches: /prefers-reduced-motion: reduce/.test(query),
+        media: query,
+        onchange: null,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+        dispatchEvent: () => false,
+      }) as MediaQueryList,
+  );
+
+describe('Next shows its press, then makes it', () => {
+  it('draws the pointer, makes the press once, goes on, and the next card says what Next pressed', async () => {
+    const user = userEvent.setup();
+    const clicks = renderPress();
+    await stepTitle('The row');
+    expect(within(await card()).getByTestId('kit-tour-next')).toHaveTextContent(
+      'Next presses Open on this row.',
+    );
+    await user.click(within(await card()).getByTestId('kit-tour-forward'));
+    expect(screen.getByTestId('kit-tour-press-pointer')).toBeInTheDocument();
+    expect(within(await card()).getByTestId('kit-tour-forward')).toBeDisabled();
+    expect(clicks.open).toBe(0);
+    expect(await titleSoon('The panel')).toBeInTheDocument();
+    expect(clicks.open).toBe(1);
+    expect(screen.queryByTestId('kit-tour-press-pointer')).toBeNull();
+    expect(within(await card()).getByTestId('kit-tour-came')).toHaveTextContent(
+      "Next pressed Open on Ann's row.",
+    );
+    expect(screen.getByText(/^Next pressed Open on Ann's row\. Step 2 of 4/)).toBeInTheDocument();
+  });
+
+  it("takes the reader's own press of the control as the step's, and says so", async () => {
+    const user = userEvent.setup();
+    const clicks = renderPress();
+    await stepTitle('The row');
+    await waitFor(() => expect(screen.getByTestId('open')).toHaveAttribute('data-kit-tour-try'));
+    await user.click(screen.getByTestId('open'));
+    expect(await titleSoon('The panel')).toBeInTheDocument();
+    expect(clicks.open).toBe(1);
+    expect(within(await card()).getByTestId('kit-tour-came')).toHaveTextContent(
+      "You pressed Open on Ann's row.",
+    );
+  });
+
+  it('under reduced motion draws no pointer: the second line says what it is pressing, then it presses', async () => {
+    reducedMotion();
+    const user = userEvent.setup();
+    const clicks = renderPress();
+    await stepTitle('The row');
+    await user.click(within(await card()).getByTestId('kit-tour-forward'));
+    expect(within(await card()).getByTestId('kit-tour-next')).toHaveTextContent(
+      "Pressing Open on Ann's row.",
+    );
+    expect(screen.queryByTestId('kit-tour-press-pointer')).toBeNull();
+    expect(await titleSoon('The panel')).toBeInTheDocument();
+    expect(clicks.open).toBe(1);
+  });
+
+  it('makes no press once Escape closes the tour while the pointer is on its way', async () => {
+    const user = userEvent.setup();
+    const clicks = renderPress();
+    await stepTitle('The row');
+    await user.click(within(await card()).getByTestId('kit-tour-forward'));
+    fireEvent.keyDown(await stepTitle('The row'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Tour' })).toBeNull());
+    await new Promise((r) => setTimeout(r, 900));
+    expect(clicks.open).toBe(0);
+    expect(screen.queryByTestId('kit-tour-press-pointer')).toBeNull();
+  });
+
+  it('goes on without a press where the press is made already, and says so instead of naming it', async () => {
+    const user = userEvent.setup();
+    const clicks = renderPress(true);
+    await stepTitle('The row');
+    await waitFor(async () =>
+      expect(within(await card()).getByTestId('kit-tour-next')).toHaveTextContent(
+        'The panel is open: Next goes to it.',
+      ),
+    );
+    await user.click(within(await card()).getByTestId('kit-tour-forward'));
+    expect(screen.queryByTestId('kit-tour-press-pointer')).toBeNull();
+    expect(await stepTitle('The panel')).toBeInTheDocument();
+    expect(clicks.open).toBe(0);
+    expect(within(await card()).queryByTestId('kit-tour-came')).toBeNull();
+  });
+
+  it("still names its press in a window's dock that the press did not open, and not in one it did", async () => {
+    const plain = defineTour({
+      ...PRESS_TOUR,
+      chapters: [{ ...PRESS_TOUR.chapters[0], steps: [PRESS_TOUR.chapters[0].steps[0]] }],
+    });
+    const opener = {
+      ...plain,
+      chapters: [
+        {
+          ...plain.chapters[0],
+          steps: [
+            {
+              ...plain.chapters[0].steps[0],
+              nextPress: { ...plain.chapters[0].steps[0].nextPress!, opensDock: true },
+            },
+          ],
+        },
+      ],
+    };
+    for (const [tour, named] of [
+      [plain, true],
+      [opener, false],
+    ] as const) {
+      const view = renderUi(
+        <TourProvider tour={tour} storageKey={KEY} welcomeTitle="W" start="only">
+          <PressPage />
+          <TourDock form="card" />
+        </TourProvider>,
+      );
+      const dock = await screen.findByTestId('kit-tour-dock');
+      await waitFor(() => expect(dock).toContainElement(screen.getByRole('region', { name: 'Tour' })));
+      if (named)
+        expect(within(dock).getByTestId('kit-tour-next')).toHaveTextContent('Next presses Open on this row.');
+      else expect(within(dock).queryByTestId('kit-tour-next')).toBeNull();
+      view.unmount();
+      localStorage.clear();
+    }
+  });
+
+  it('never presses a control that writes, and a step that waits cannot be passed by Next', async () => {
+    const user = userEvent.setup();
+    const clicks = renderPress(true);
+    await stepTitle('The row');
+    await user.click(within(await card()).getByTestId('kit-tour-forward'));
+    await stepTitle('The panel');
+    await user.click(within(await card()).getByTestId('kit-tour-forward'));
+    await stepTitle('Write');
+    await user.click(within(await card()).getByTestId('kit-tour-forward'));
+    expect(screen.queryByTestId('kit-tour-press-pointer')).toBeNull();
+    expect(await stepTitle('Wait')).toBeInTheDocument();
+    expect(clicks.write).toBe(0);
+    const forward = within(await card()).getByTestId('kit-tour-forward');
+    expect(forward).toBeDisabled();
+    expect(forward).toHaveAttribute('data-waiting', 'true');
+  });
+
+  it('lets a step that has waited its longest be passed, with the button saying so', async () => {
+    const user = userEvent.setup();
+    renderPress(true, 600);
+    await stepTitle('The row');
+    await user.click(within(await card()).getByTestId('kit-tour-forward'));
+    await stepTitle('The panel');
+    await user.click(within(await card()).getByTestId('kit-tour-forward'));
+    await stepTitle('Write');
+    await user.click(within(await card()).getByTestId('kit-tour-forward'));
+    await stepTitle('Wait');
+    const forward = () =>
+      within(screen.getByRole('region', { name: 'Tour' })).getByTestId('kit-tour-forward');
+    expect(forward()).toBeDisabled();
+    expect(forward()).toHaveTextContent('Finish');
+    // Still marked waiting, so what reads the page can tell the step's own end from its skip.
+    await waitFor(() => expect(forward()).toBeEnabled(), { timeout: 3000 });
+    expect(forward()).toHaveAttribute('data-waiting', 'true');
+    expect(forward()).toHaveTextContent('End the tour here');
+    await user.click(forward());
+    expect(await screen.findByRole('heading', { name: 'That is the tour.' })).toBeInTheDocument();
+  });
+
+  it('says on the second line what the forward button does once the step has waited its longest', async () => {
+    const user = userEvent.setup();
+    renderPress(true, 600);
+    await stepTitle('The row');
+    await user.click(within(await card()).getByTestId('kit-tour-forward'));
+    await stepTitle('The panel');
+    await user.click(within(await card()).getByTestId('kit-tour-forward'));
+    await stepTitle('Write');
+    await user.click(within(await card()).getByTestId('kit-tour-forward'));
+    await stepTitle('Wait');
+    const line = () => within(screen.getByRole('region', { name: 'Tour' })).getByTestId('kit-tour-next');
+    expect(line()).toHaveTextContent('Next waits until the row is read.');
+    await waitFor(
+      () =>
+        expect(
+          within(screen.getByRole('region', { name: 'Tour' })).getByTestId('kit-tour-forward'),
+        ).toBeEnabled(),
+      { timeout: 3000 },
+    );
+    // The line no longer says Next waits: it says what the button, now "End the tour here", does.
+    expect(line()).toHaveTextContent('End the tour here closes it without waiting.');
+    expect(screen.getByRole('region', { name: 'Tour' })).not.toHaveTextContent('Next waits');
   });
 });

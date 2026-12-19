@@ -1,13 +1,23 @@
 // The tour of the page, as data: the judges' route from the board to the packing list and the receipt, in seven steps. Their titles are
 // plain data in tour-titles.json, the one list the README's table and docs/JUDGES.md are held to; what each step says
 // under its title is here. Each step names the section it shows by its data-kit-tour name.
-import { createElement } from 'react';
+import { createElement, Fragment } from 'react';
 import { useLocation } from 'react-router';
-import { defineTour, type RoleWords, type StepAsk, type StepHood, type TourStep } from '@/kit/tour';
+import {
+  defineTour,
+  type RoleWords,
+  type StepAsk,
+  type StepHood,
+  type StepNextPress,
+  type TourStep,
+} from '@/kit/tour';
 import { API_PAGE } from '@/api/client';
 import { useHeldShortage } from '@/api/hooks';
 import type { Shortage, ShortageDetail } from '@/api/types';
 import { lineText, plainForms } from '@/panels/board/firstLine';
+import { usePacks } from '@/panels/shortage/packs';
+import { usePacksShown } from '@/panels/shortage/packsShown';
+import { PACKS_HEADING } from '@/panels/shortage/words';
 import { TASKS_PATH } from '@/routes';
 import titles from './tour-titles.json';
 
@@ -79,19 +89,22 @@ const WORKFLOW_LINK = { text: 'Workflow', href: `#${TASKS_PATH}`, newTab: true }
 
 /**
  * Under the hood, a line for each step on what runs it, each read against the class it names: Contrast.Engine imports
- * the Python engine through Embedded Python; Contrast.Evidence builds every read again from the current plan with the
- * engine; Contrast.BP.ShortageAnalysis is a BPL process that writes the issue's analysis, a scenario per option, and
- * sends the decision as a Workflow task; Contrast.Handoff.DecisionComplete sends the product's issue workflow call;
- * Contrast.Release checks a release under the workspace's lock, writes the release in one transaction, and plans again
- * after a receipt; Contrast.BP.PackingProcess sends the packing task as a Workflow task.
+ * the Python engine through Embedded Python and builds its input from the product's SC_Data.SalesOrder,
+ * SC_Data.SalesOrderLine, SC_Data.ProductInventory and SC_Data.SupplyShipment tables; Contrast.Evidence builds every
+ * read again from the current plan with the engine, and reads the order's SC_Data.SalesOrder row; Contrast.BP.ShortageAnalysis
+ * is a BPL process that writes the issue's analysis, a scenario per option, and sends the decision as a Workflow task;
+ * Contrast.Handoff.DecisionComplete sends the product's issue workflow call; Contrast.Release checks a release under the
+ * workspace's lock (an IRIS lock on ^Contrast.Lock) with the engine's release check, whose input holds the lots of
+ * SC_Data.ProductInventory, writes the release in one transaction, and checks a receipt against the shipment's lines in
+ * SC_Data.SupplyShipmentLine before it plans again; Contrast.BP.PackingProcess sends the packing task as a Workflow task.
  */
 export const HOOD: Record<string, StepHood> = {
   board: {
-    say: "The queue is planned by Contrast's engine in Python, run inside InterSystems IRIS by Embedded Python (Contrast.Engine).",
+    say: "Contrast's engine plans the queue in Python inside InterSystems IRIS (Embedded Python, Contrast.Engine), from the product's SC_Data.SalesOrder and SC_Data.ProductInventory.",
     link: API_LINK,
   },
   'why-not': {
-    say: 'Built again from the current plan on every open, by Contrast.Evidence and the same engine, never from a stored answer.',
+    say: "Built again on every open by Contrast.Evidence and the same engine, from the product's SC_Data.SalesOrder and SC_Data.SupplyShipment, never from a stored answer.",
     link: API_LINK,
   },
   options: {
@@ -102,14 +115,14 @@ export const HOOD: Record<string, StepHood> = {
     link: WORKFLOW_LINK,
   },
   release: {
-    say: "The preview runs the engine's release check under the workspace lock. Nothing is reserved until you release.",
+    say: "The preview runs the engine's release check under an InterSystems IRIS lock (Contrast.Release), on the product's SC_Data.ProductInventory lots. Nothing is reserved until you release.",
   },
   approve: {
     say: "One transaction writes the release and its reserved lots (Contrast.Release). Then Contrast's packing process sends the packing task to the product's Workflow.",
     link: WORKFLOW_LINK,
   },
   receipt: {
-    say: 'Contrast records the receipt and plans again with the same engine (Contrast.Release).',
+    say: "Contrast.Release checks the receipt against the product's SC_Data.SupplyShipmentLine, records it, and plans again with the same engine.",
   },
 };
 
@@ -121,6 +134,44 @@ export const HOOD: Record<string, StepHood> = {
 export function choiceLineOf(detail: ShortageDetail | undefined): string | null {
   const form = detail ? plainForms(detail).forms[0] : undefined;
   return form ? lineText(form) : null;
+}
+
+/**
+ * The third card's line on "How many packs are enough?", which stands below the first screen: its name, a button that
+ * brings it into view, and its two quantities side by side, from the answer the control shows (the same read, so no
+ * second request): the last with no ready order short and the first with one. Drawn only while the answer has both.
+ */
+export function packsLineOf(firstLoss: number | null | undefined): string | null {
+  if (firstLoss === null || firstLoss === undefined || firstLoss - 1 < 1) return null;
+  return `Up to ${firstLoss - 1} packs, no ready order becomes short; at ${firstLoss}, the first one does.`;
+}
+
+function PacksLine() {
+  const shown = usePacksShown();
+  const answer = usePacks(
+    shown?.episodeId ?? '',
+    shown?.planId ?? '',
+    shown?.shipmentId ?? '',
+    shown?.orderId ?? null,
+    !!shown?.asked,
+  ).data;
+  const line = shown && answer ? packsLineOf(answer.packs.firstLoss) : null;
+  if (!shown || !line) return null;
+  return createElement(
+    'p',
+    { className: 'kit-tour-aside', 'data-testid': 'tour-packs-line' },
+    createElement(
+      'button',
+      { type: 'button', className: 'kit-tour-link', onClick: () => shown.focus() },
+      PACKS_HEADING,
+    ),
+    ` ${line}`,
+  );
+}
+
+/** What the third card adds under its first line: the board's grey line, then the line on the packs. */
+function ThirdCardAside() {
+  return createElement(Fragment, null, createElement(ChoiceLine), createElement(PacksLine));
 }
 
 /** The third card's line, while the view shows the shortage and holds nothing back. */
@@ -348,7 +399,10 @@ export const RESET_OFFER = {
   press: '[data-testid="header-reset"]',
 };
 
-/** The third and fourth cards while the shortage view draws no shortage: it is being read, or could not be. */
+/**
+ * The third and fourth cards while the shortage view draws no shortage: it is being read, or could not be (its error
+ * form, with its own "Try again"). The words hold for both, and Next goes on: a read that failed never holds the tour.
+ */
 export const SHORTAGE_UNREAD_CARD =
   'The shortage is not on the page yet: this card says what it shows once the shortage is read.';
 
@@ -409,7 +463,7 @@ const SAY: Record<string, (w: Work) => string> = {
       case 'kept':
         return 'Your decision is kept in Contrast, but Supply Chain Orchestrator has not taken it: "Try again" under the options sends it once more.';
       case 'analysing':
-        return 'The options appear here once Supply Chain Orchestrator has analysed the shortage; then decide here.';
+        return 'Supply Chain Orchestrator is analysing the shortage. Its options appear here; then you choose one and press Decide.';
       case 'changed':
         return 'The evidence changed since these options were made: "Refresh" here reads the shortage again.';
       case 'failed':
@@ -482,18 +536,63 @@ const SEE_THE_SHORTAGE = `[data-kit-tour="${RECEIPT_TARGET}"] a[href*="/shortage
 const RECORD_ON_MARKED_ROW = 'tr[data-suggested] [data-testid^="record-receipt-"]';
 const BACK_TO_THE_BOARD = ['[data-testid="receipt-back-to-board"]', '[data-testid="back-to-board"]'];
 const DECIDE_BUTTON = '[data-testid="decide-button"]';
+/** The receipt form's own Record receipt, which writes the receipt. */
+const RECORD_RECEIPT = '[data-testid="receipt-record"]';
+/** The Start here row's Why not?, and the window it opens. */
+const START_WHY_NOT = '[data-kit-tour="why-not"]';
+const ORDER_WINDOW = '[data-kit-tour="evidence"]';
+/** The window's See the shortage, on the order's shortage. */
+const SEE_SHORTAGE_IN_WINDOW = `${ORDER_WINDOW} [data-testid^="see-shortage-"]`;
+
+/** The store's name of the order a control stands in, from the row's store cell, as the board shows it. */
+const storeOf = (control: HTMLElement): string =>
+  control.closest('tr')?.querySelector('.board-store-name')?.textContent?.trim() ?? '';
+
+/** The presses Next makes for the reader: each only reads or moves. */
+const PRESS_WHY_NOT: StepNextPress = {
+  control: [START_WHY_NOT],
+  name: 'Why not?',
+  of: (control) => {
+    const store = storeOf(control);
+    return store ? ` on ${store}'s order` : ' on this order';
+  },
+  done: ORDER_WINDOW,
+  doneNext: "The order's window is open: Next goes to it.",
+};
+const PRESS_SEE_SHORTAGE: StepNextPress = { control: [SEE_SHORTAGE_IN_WINDOW], name: 'See the shortage' };
+const PRESS_REVIEW: StepNextPress = {
+  control: [REVIEW_BUTTON],
+  name: "Review today's release",
+  opensDock: true,
+};
+/**
+ * Going on from the sixth card with the review still open and nothing released: Next presses the review's own Discard
+ * this preview (it writes nothing), so the seventh card stands on the page and not behind the dialog. The reader's own
+ * press of it leaves the tour on the sixth card.
+ */
+const PRESS_DISCARD: StepNextPress = {
+  control: ['[data-testid="release-discard"]'],
+  name: 'Discard this preview',
+  forwardOnly: true,
+};
 
 /**
- * Each card's second line: what Next does, or the press that is the reader's turn. Only a press the tour or the reader
- * really makes is named: Next opens the order's Why not? (the second step opens it) and the shortage view (the third
- * step's page), and moves down to the choice; the reader presses the rest.
+ * Each card's second line: what Next does, the press that is the reader's turn, or what Next waits for. Only a press the
+ * tour or the reader really makes is named: Next presses the order's Why not?, the window's See the shortage and
+ * Review today's release, showing each press first, and moves down to the choice; the reader presses the rest, and
+ * every press that writes.
  */
 export const NEXT = {
-  board: 'Next opens Why not? on this order.',
-  whyNot: 'Next opens See the shortage.',
+  board: 'Next presses Why not? on this order.',
+  whyNot: 'Next presses See the shortage.',
+  toShortage: 'Next goes to the shortage view.',
   options: 'Next moves down to the choice.',
   decide: 'Your turn: choose a card, then press Decide.',
-  review: "Your turn: press Review today's release.",
+  review: "Next presses Review today's release.",
+  waitPlan: 'Next waits until the new plan is read.',
+  waitAnalysis: 'Next waits until Supply Chain Orchestrator has analysed it.',
+  waitOptions: 'Next waits until the options are here.',
+  waitSaved: 'Next waits until the decision is saved.',
   approve: 'Your turn: press the Release button.',
   seeShortage: 'Your turn: press See the shortage.',
   record: 'Your turn: press Record receipt on the marked row.',
@@ -502,7 +601,15 @@ export const NEXT = {
 } as const;
 
 /** Every part of what a card asks, said or left out: a state's card replaces the first state's whole. */
-const NO_ASK = { turn: undefined, press: undefined, near: undefined, offer: undefined, next: undefined };
+const NO_ASK = {
+  turn: undefined,
+  press: undefined,
+  near: undefined,
+  offer: undefined,
+  next: undefined,
+  nextPress: undefined,
+  wait: undefined,
+};
 
 /** A card: its words and what it asks, and where they differ on another page, the same there. */
 type Card = StepAsk & { say: string; at?: Record<string, StepAsk & { say: string }> };
@@ -516,18 +623,39 @@ const ASK: Record<string, (w: Work) => StepAsk> = {
   // On a workspace already worked in, and not planning again, the first card offers the reset.
   board: (w) =>
     !w.planning && !w.releasesHeld && (choiceMade(w) || w.decidedBefore || w.released || w.received)
-      ? { offer: RESET_OFFER, next: NEXT.board }
-      : { next: NEXT.board },
-  'why-not': () => ({ next: NEXT.whyNot }),
-  options: (w) => (w.shortageUnread || w.shortageHeld ? {} : { next: NEXT.options }),
+      ? { offer: RESET_OFFER, next: NEXT.board, nextPress: PRESS_WHY_NOT }
+      : { next: NEXT.board, nextPress: PRESS_WHY_NOT },
+  // Next presses the window's See the shortage, which a short order's window shows; for an order not short, or one
+  // held back while the plan is read again, it goes to the shortage view.
+  'why-not': (w) =>
+    w.planning || w.orderReady
+      ? { next: NEXT.toShortage }
+      : { next: NEXT.whyNot, nextPress: PRESS_SEE_SHORTAGE },
+  // While the view plans again, or waits for its analysis, the card says so and Next waits. While it draws no shortage
+  // (still read, or its read failed) the card says only that, and Next goes on.
+  options: (w) =>
+    w.shortageUnread
+      ? {}
+      : w.shortageHeld
+        ? { wait: true, next: NEXT.waitPlan }
+        : w.noOptions && w.decision === 'analysing'
+          ? { wait: true, next: NEXT.waitAnalysis }
+          : { next: NEXT.options },
   // The choice and the press of Decide are the reader's: until one is made and no other state stands in its way. The
   // Decide button is named, so the page keeps it in view, clear of the card, once a card is chosen.
-  decide: (w) =>
-    w.decision === 'awaiting' && !w.shortageUnread && !w.shortageHeld
+  // Until the options are there, and while the reader's decision is being saved, Next waits.
+  decide: (w) => {
+    if (w.shortageUnread) return { turn: false };
+    if (w.shortageHeld) return { turn: false, wait: true, next: NEXT.waitPlan };
+    if (w.decision === 'analysing') return { turn: false, wait: true, next: NEXT.waitOptions };
+    if (w.decision === 'saving') return { turn: false, wait: true, next: NEXT.waitSaved };
+    return w.decision === 'awaiting'
       ? { turn: true, press: [DECIDE_BUTTON], next: NEXT.decide }
-      : { turn: false },
-  // The act is the press that opens the review: once it is pressed the card says Next.
-  release: (w) => (reviewWaits(w) ? { turn: 'press', press: [REVIEW_BUTTON], next: NEXT.review } : {}),
+      : { turn: false };
+  },
+  // Next presses Review today's release (it reserves nothing); the reader's own press of it does the same.
+  release: (w) =>
+    reviewWaits(w) ? { press: [REVIEW_BUTTON], nextPress: PRESS_REVIEW, next: NEXT.review } : {},
   // Once released, the card stands above the whole release box, so the release's own lines stay in view under it
   // with the Packing list they lead to.
   approve: (w) =>
@@ -535,7 +663,12 @@ const ASK: Record<string, (w: Work) => StepAsk> = {
       ? {}
       : w.released
         ? { near: 'release' }
-        : { turn: true, press: [APPROVE_BUTTON, REVIEW_BUTTON], next: NEXT.approve },
+        : {
+            turn: true,
+            press: [APPROVE_BUTTON, REVIEW_BUTTON],
+            next: NEXT.approve,
+            nextPress: PRESS_DISCARD,
+          },
   // On the board: the way to the shortage, then the release the receipt made possible, above the release box.
   receipt: (w) => {
     if (!w.received)
@@ -593,6 +726,8 @@ function sameCard(a: Card, b: Card): boolean {
     x.near === y.near &&
     x.offer === y.offer &&
     x.next === y.next &&
+    x.nextPress === y.nextPress &&
+    x.wait === y.wait &&
     sameList(x.press, y.press);
   const pages = new Set([...Object.keys(a.at ?? {}), ...Object.keys(b.at ?? {})]);
   return (
@@ -653,7 +788,7 @@ const STEPS: Step[] = [
     // In the flow above the view, so the shortage's name and its picture show under it.
     marks: ['shortage-figures', 'shortage-options', 'shortage-pick'],
     hood: HOOD.options,
-    aside: ChoiceLine,
+    aside: ThirdCardAside,
   },
   {
     id: 'decide',
@@ -692,6 +827,8 @@ const STEPS: Step[] = [
 ];
 
 export const TOUR = defineTour({
+  // The presses that write are the reader's alone: the tour never makes them.
+  writes: [DECIDE_BUTTON, APPROVE_BUTTON, RECORD_RECEIPT],
   routes: [
     {
       id: TOUR_ROUTE,

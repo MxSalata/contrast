@@ -47,7 +47,7 @@ ClassMethod Step6WebApps(root As %String) As %Status
 ClassMethod Step7Python(root As %String) As %Status
 {
 	Set sc = ..Step(7, root)
-	Set:sc ^Contrast.Config("version") = "0.1.0"
+	Set:sc ^Contrast.Config("version") = "0.2.0"
 	Quit sc
 }
 

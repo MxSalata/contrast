@@ -44,8 +44,46 @@ export interface StepAsk {
   near?: string;
   /** A line the card offers under its words while these words hold. */
   offer?: StepOffer;
-  /** The card's second line: what happens next, at most WORD_BUDGET.next words ("Next opens ..."). */
+  /** The card's second line: what happens next, at most WORD_BUDGET.next words ("Next presses ..."). */
   next?: string;
+  /** The press Next makes for the reader, shown before it is made; the reader's own press of it counts the same. */
+  nextPress?: StepNextPress;
+  /**
+   * The forward button waits (it cannot be pressed) while these words hold: the page is still reading or working out
+   * what the step is about, and the card says so. It is never pressed for the reader: the reader goes on once it can.
+   */
+  wait?: boolean;
+}
+
+/**
+ * A press Next makes for the reader, of a control that only reads or moves (never one that writes: the tour's
+ * `writes`). Next shows it first (a pointer from Next to the control, or under reduced motion a short caption), then
+ * clicks the control; the tour then goes on to the next step, once the page has moved there. A press of the same control
+ * by the reader while the step is up does the same. The next card starts with what was pressed, and by whom.
+ */
+export interface StepNextPress {
+  /** The control, CSS selectors tried in order: the first on the page that can be pressed. */
+  control: string[];
+  /** The control's name, as the page shows it: "Why not?". */
+  name: string;
+  /** Words after the name, read from the page at the press (" on Lakeview Supermarket's order"); "" for none. */
+  of?: (control: HTMLElement) => string;
+  /**
+   * A section (CSS selector) that shows the press is already made (the window it opens, open): then Next goes on
+   * without a press, and the card's second line says `doneNext` instead.
+   */
+  done?: string;
+  doneNext?: string;
+  /**
+   * The press opens a panel that offers the card its dock (a dialog): while the card stands in a panel's dock, the press
+   * is made, and Next goes on without it. Left out, a dock the step's own section offers (a window) says nothing of it.
+   */
+  opensDock?: boolean;
+  /**
+   * The press is made by the forward button only: its control is not marked for the reader, and the reader's own press
+   * of it is not the step's (a press that puts a panel away, as a review's Discard, leaves the reader on the step).
+   */
+  forwardOnly?: boolean;
 }
 
 /** The card's "Under the hood": one line on what runs the step, and one link where it can be seen. */
@@ -163,6 +201,11 @@ export interface TourRoute {
 export interface TourDefinition {
   chapters: TourChapter[];
   routes: TourRoute[];
+  /**
+   * The controls that write (CSS selectors: a decision, a release, a receipt): the tour never presses them for the
+   * reader, whatever a step names.
+   */
+  writes?: string[];
   /** Leaves a step out of every route (content not ready, a recording that lacks it). Default: every step is in. */
   enabled?: (chapter: TourChapter, step: TourStep) => boolean;
 }
@@ -260,6 +303,11 @@ export function stepForRole(step: TourStep, role: string | undefined, page?: str
 export function forwardLabel(last: boolean, turn: boolean): string {
   if (last) return turn ? 'End the tour here' : 'Finish';
   return turn ? 'Skip this step' : 'Next';
+}
+
+/** A waiting step's second line once it has waited its longest: what its forward button does now. */
+export function waitedOutLine(last: boolean): string {
+  return last ? 'End the tour here closes it without waiting.' : 'Skip this step goes on without waiting.';
 }
 
 /** A card's words counted: a mark's number, "(1)", is a button to its section, not a word. */

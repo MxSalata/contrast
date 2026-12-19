@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getShortage } from '@/api/client';
 import { renderPage } from '@/test/app';
+import { standsBy } from '@/test/tourTable';
 import { TOUR, TOUR_TITLES } from '@/tour';
 
 afterEach(() => {
@@ -221,10 +222,9 @@ describe('the tour over the same steps', () => {
           expect(target).not.toBeNull();
           const dialog = target!.closest('[role="dialog"]');
           if (dialog) expect(dialog.contains(c)).toBe(true);
-          else
-            expect(
-              (c.closest('.kit-tour-host') ?? document.querySelector('.kit-tour-host'))?.nextElementSibling,
-            ).toBe(target);
+          // A card in the flow stands just before its section; a bubble, in its own container, rings it or a row inside it.
+          else if (c.closest('[data-kit-tour-bubble]')) expect(target!.contains(standsBy(c))).toBe(true);
+          else expect(standsBy(c)).toBe(target);
           // Never inside a table: its scroll box would cut the card off and cover its buttons.
           expect(c.closest('table')).toBeNull();
         },
@@ -236,13 +236,31 @@ describe('the tour over the same steps', () => {
     await user.click(screen.getByRole('button', { name: 'Take the tour' }));
     await at(0);
     for (let n = 1; n < 6; n += 1) {
+      // Next waits while the shortage is analysed (the third and fourth cards say so): it is pressed once it can be.
+      await waitFor(async () => expect(within(await card()).getByTestId('kit-tour-forward')).toBeEnabled(), {
+        timeout: WAIT,
+      });
       await user.click(within(await card()).getByTestId('kit-tour-forward'));
       await at(n);
     }
-    // The sixth step stands by the release the person approves: first on the line that asks for it.
+    // The fifth card's Next pressed Review today's release: the sixth step stands by the Release button in the review.
+    await waitFor(async () => expect(await at(5)).toHaveTextContent('Release these 94 orders'), {
+      timeout: 12_000,
+    });
+    // With the review put away, the sixth step stands by the release the person approves: on the line that asks for it.
+    await user.click(
+      within(await screen.findByRole('dialog', { name: 'Release review' })).getByRole('button', {
+        name: 'Discard this preview',
+      }),
+    );
+    await waitFor(
+      async () => expect(await at(5)).toHaveTextContent('For this step of the tour: open Review'),
+      {
+        timeout: 12_000,
+      },
+    );
     const waiting = await at(5);
     expect(waiting).toHaveAttribute('data-kit-tour', 'release-next');
-    expect(waiting).toHaveTextContent('For this step of the tour: open Review');
     // The card stands above the button it asks the person to press, not below it.
     expect(within(waiting).getByRole('button', { name: /^Review today's release/ })).toBeInTheDocument();
     expect(window.location.hash).toBe('#/');
@@ -264,8 +282,9 @@ describe('the tour over the same steps', () => {
         const c = await card();
         expect(within(c).getByRole('heading', { name: TOUR_TITLES[5] })).toBeInTheDocument();
         expect(within(c).getByText('The tour: step 6 of 7')).toBeInTheDocument();
-        const placed = (c.closest('.kit-tour-host') ?? document.querySelector('.kit-tour-host'))
-          ?.nextElementSibling as HTMLElement;
+        // The bubble rings the whole release box.
+        expect(c.closest('[data-kit-tour-bubble]')).not.toBeNull();
+        const placed = standsBy(c) as HTMLElement;
         expect(placed).toHaveAttribute('data-kit-tour', 'release');
         const target = within(placed).getByRole('link', { name: 'Packing list' }).closest('[data-kit-tour]');
         expect(target).toHaveAttribute('data-kit-tour', 'release-next');

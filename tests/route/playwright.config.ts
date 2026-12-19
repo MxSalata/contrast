@@ -210,5 +210,24 @@ export default defineConfig({
       use: { ...devices['Desktop Firefox'], viewport: { width: 390, height: 844 }, hasTouch: true },
     },
     { name: 'phone-fit-webkit', testMatch: 'phone-fit.spec.ts', use: { ...devices['iPhone 14'] } },
+    // tour.spec.ts: Next's presses and the reader's own in the other two engines, and the tour under reduced motion.
+    {
+      name: 'tour-press-firefox',
+      testMatch: 'tour.spec.ts',
+      grep: /@press/,
+      use: { ...devices['Desktop Firefox'], viewport: { width: 1280, height: 800 } },
+    },
+    {
+      name: 'tour-press-webkit',
+      testMatch: 'tour.spec.ts',
+      grep: /@press/,
+      use: { ...devices['Desktop Safari'], viewport: { width: 1280, height: 800 } },
+    },
+    {
+      name: 'tour-reduced-motion',
+      testMatch: 'tour.spec.ts',
+      grep: /@motion/,
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' },
+    },
   ],
 });

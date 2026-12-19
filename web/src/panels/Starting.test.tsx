@@ -20,7 +20,7 @@ function answer(at: (typeof STAGES)[number], state: State, detail: string) {
   const reached = STAGES.indexOf(at);
   return {
     state: 'not_ready',
-    version: '0.1.0',
+    version: '0.2.0',
     checkedAt: '2026-12-11T12:00:00.000Z',
     stages: STAGES.map((stage, i) => ({
       stage,

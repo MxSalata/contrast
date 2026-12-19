@@ -45,7 +45,7 @@ import type { ShortageDetail } from '@/api/types';
 import { createMockApi } from '@/devmock/api';
 import { lineText, plainForms } from '@/panels/board/firstLine';
 import countsAnswer from '@/panels/shortage/packs-counts.json';
-import { asksFor, COUNTS, TOUR_TABLE } from '@/test/tourTable';
+import { asksFor, COUNTS, standsBy, TOUR_TABLE } from '@/test/tourTable';
 import { TourOffer } from '@/TourOffer';
 
 beforeAll(() => {
@@ -58,14 +58,8 @@ afterEach(() => {
 
 const steps = () => TOUR.chapters.flatMap((c) => c.steps);
 
-/**
- * Where a card stands in the page's flow: its host, just before the section it names. A bubble floats outside the
- * flow; its host stays there, empty and taking no room, before what it names.
- */
 /** A mark's number in a card's words, "(1)": a button to its section, not a figure. */
 const MARK_NUMBERS = /\(\d\)/g;
-
-const placeOf = (card: Element) => card.closest('.kit-tour-host') ?? document.querySelector('.kit-tour-host');
 
 /**
  * The headline at the route's end as the page writes it (BoardSummary's calm line): every order due now released,
@@ -278,10 +272,10 @@ describe('the tour says only what is so, in every state', () => {
         state,
         ['failed', 'kept', 'worklist'].includes(w.decision),
       ]);
-      expect([
+      expect([state, /is analysing the shortage\. Its options appear here/.test(card.decide)]).toEqual([
         state,
-        /once Supply Chain Orchestrator has analysed the shortage; then decide here/.test(card.decide),
-      ]).toEqual([state, w.decision === 'analysing']);
+        w.decision === 'analysing',
+      ]);
       // "Refresh", and no "Decide", where the page shows the evidence changed in place of the Decide row.
       expect([state, /Refresh/.test(card.decide)]).toEqual([state, w.decision === 'changed']);
       // The third: the options and their pick only while the pick line names one; else when they come, or that the
@@ -360,8 +354,8 @@ describe('the tour says only what is so, in every state', () => {
           '/',
         );
         expect([state, id, !!s.turn]).toEqual([state, id, asksFor(i + 1, w)]);
-        // A control is named only on a card that asks for its press.
-        if (s.press) expect([state, id, !!s.turn]).toEqual([state, id, true]);
+        // A control is named only on a card that asks for its press, or whose Next makes it.
+        if (s.press && !s.nextPress) expect([state, id, !!s.turn]).toEqual([state, id, true]);
         // The fourth card names the Decide button while the decision is the reader's, so the page keeps it in view.
         if (id === 'decide') expect([state, s.press]).toEqual([state, s.turn ? [DECIDE] : undefined]);
         // Three cards stand above another section than their own: the sixth above the whole release box once the
@@ -654,7 +648,7 @@ describe('the sixth step', () => {
     );
     const view = renderUi(ui('/', 'board'));
     await user.click(screen.getByRole('button', { name: 'Resume at step 6' }));
-    const placed = async () => placeOf(await card())?.nextElementSibling;
+    const placed = async () => standsBy(await card());
     // On the board the card stands above the release box, whose own lines stay in view under it.
     await waitFor(async () => expect(await placed()).toHaveAttribute('data-kit-tour', 'release'));
     expect(await card()).toHaveTextContent(
@@ -700,9 +694,9 @@ describe('the sixth step', () => {
       const c = await card();
       expect(within(c).getByRole('heading', { name: 'Release these 94 orders' })).toBeInTheDocument();
       expect(within(c).getByText('The tour: step 6 of 7')).toBeInTheDocument();
-      return placeOf(c);
+      return standsBy(c);
     };
-    expect((await host())?.nextElementSibling).toHaveTextContent('Waiting for your release');
+    expect(await host()).toHaveTextContent('Waiting for your release');
 
     for (const [stage, text] of [
       ['reviewing', 'Release these 94 orders'],
@@ -716,7 +710,7 @@ describe('the sixth step', () => {
       await act(async () => {
         screen.getByRole('button', { name: 'Moved' }).click();
       });
-      await waitFor(async () => expect((await host())?.nextElementSibling).toHaveTextContent(text));
+      await waitFor(async () => expect(await host()).toHaveTextContent(text));
     }
   });
 });
@@ -787,9 +781,7 @@ describe('the seventh step', () => {
       expect(within(c).getByText('The tour: step 7 of 7')).toBeInTheDocument();
       return c;
     };
-    await waitFor(async () =>
-      expect(placeOf(await host())?.nextElementSibling).toHaveTextContent('See the shortage'),
-    );
+    await waitFor(async () => expect(standsBy(await host())).toHaveTextContent('See the shortage'));
     expect(await host()).toHaveTextContent(
       'A shipment of candy canes is expected today. To record that it came, press See the shortage.',
     );
@@ -805,9 +797,7 @@ describe('the seventh step', () => {
     await act(async () => {
       screen.getByRole('button', { name: 'Moved' }).click();
     });
-    await waitFor(async () =>
-      expect(placeOf(await host())?.nextElementSibling).toHaveTextContent('Record receipt'),
-    );
+    await waitFor(async () => expect(standsBy(await host())).toHaveTextContent('Record receipt'));
     expect(await host()).toHaveTextContent(RECEIPT_VIEW_CARD);
     // The step opened on the board, where the reader already was, and the reader went to the view by hand: the tour
     // moved nobody.
@@ -820,7 +810,7 @@ describe('the seventh step', () => {
       screen.getByRole('button', { name: 'Moved' }).click();
     });
     const headline = screen.getByText(ROUTE_END_LINE);
-    await waitFor(async () => expect(placeOf(await host())?.nextElementSibling).toBe(headline));
+    await waitFor(async () => expect(standsBy(await host())).toBe(headline));
     await waitFor(() => expect(headline).toHaveAttribute('data-kit-tour-active', 'true'));
     expect(await host()).toHaveTextContent(RECEIPT_END_CARD);
     expect(await host()).toHaveTextContent('every order ready today is released, as the marked line says');

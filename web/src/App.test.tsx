@@ -7,6 +7,7 @@ import { TOUR_FROM_NOTE, TOUR_SEE, tourRecord } from '@/panels/shortage/receiptW
 import { setRecordedReceipt } from '@/panels/shortage/receiptStore';
 import { endReturn } from '@/routes';
 import { renderPage } from '@/test/app';
+import { standsBy } from '@/test/tourTable';
 import { HEADLINE_TARGET, RECEIPT_STEP, RECEIPT_TARGET, TOUR_ROUTE } from '@/tour';
 
 /** How long a step of the judges' route may take to answer on a busy machine; a quiet one never reaches it. */
@@ -782,9 +783,8 @@ describe("the tour's seventh step on the shortage view", () => {
     // Left at the seventh step: the header's button says so.
     await user.click(screen.getByRole('button', { name: 'Resume at step 7' }));
     const card = () => screen.findByRole('region', { name: 'Tour' });
-    const before = async () =>
-      ((await card()).closest('.kit-tour-host') ?? document.querySelector('.kit-tour-host'))
-        ?.nextElementSibling;
+    // The bubble's ringed section.
+    const before = async () => standsBy(await card());
     // Until a receipt is recorded the card stands by the shipments, whose rows each offer "Record receipt".
     await waitFor(async () => expect(await before()).toContainElement(record));
 
@@ -883,12 +883,10 @@ describe("the tour's seventh step on the shortage view", () => {
     document.removeEventListener('focusin', watch);
     // At the route's end the card stands above the board's headline, the line it speaks of.
     await waitFor(() =>
-      expect(
-        (
-          screen.getByRole('region', { name: 'Tour' }).closest('.kit-tour-host') ??
-          document.querySelector('.kit-tour-host')
-        )?.nextElementSibling,
-      ).toHaveAttribute('data-kit-tour', HEADLINE_TARGET),
+      expect(standsBy(screen.getByRole('region', { name: 'Tour' }))).toHaveAttribute(
+        'data-kit-tour',
+        HEADLINE_TARGET,
+      ),
     );
   }, 60_000);
 });

@@ -18,6 +18,11 @@ export const HEADER_ATTR = 'data-kit-header';
 export const tourSelector = (target: string) => `[${TOUR_ATTR}="${target}"]`;
 export const actionSelector = (action: string) => `[${TOUR_ACTION_ATTR}="${action}"]`;
 
+/**
+ * How long a step that waits (its words say Next waits for the page) holds its forward button before the button offers
+ * "Skip this step", so a read that never ends never holds the reader (TourProvider's `waitAtMostMs`).
+ */
+export const WAIT_AT_MOST_MS = 15_000;
 /** How long a step waits for its section to appear before it is skipped (TourProvider's `targetWaitMs`). */
 export const TARGET_WAIT_MS = 10_000;
 /** How often the page is looked at while waiting. */

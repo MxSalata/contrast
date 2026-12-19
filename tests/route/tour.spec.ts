@@ -40,12 +40,20 @@ async function wholeInView(page: Page, el: Locator): Promise<boolean> {
   return box.y >= (await headerBottom(page)) - 1 && box.y + box.height <= viewport.height + 1;
 }
 
-/** Goes on with Next (or past a step with "Skip this step") until the card's title is `name`. */
+/**
+ * Goes on with Next (or past a step with "Skip this step") until the card's title is `name`. Each press waits until
+ * Next can be pressed (it waits while the shortage is read or analysed) and then until the next card is up (Next may
+ * first show the press it makes), so no press lands on the card after.
+ */
 async function stepTo(page: Page, name: string) {
   for (let i = 0; i < 7; i++) {
-    if ((await title(page).textContent()) === name) return;
+    const was = await title(page).textContent({ timeout: 60_000 });
+    if (was === name) return;
+    // A step that waits offers "Skip this step" after a while: the walk waits for the step's own end instead.
+    await expect(forward(page)).not.toHaveAttribute('data-waiting', 'true', { timeout: 180_000 });
+    await expect(forward(page)).toBeEnabled({ timeout: 180_000 });
     await forward(page).click();
-    await page.waitForTimeout(400);
+    await expect(title(page)).not.toHaveText(was ?? '', { timeout: 60_000 });
   }
   await expect(title(page)).toHaveText(name);
 }
@@ -88,11 +96,12 @@ test('keeps its card in reach on a long page and through the Packing list and ba
   await forward(page).click();
   await expect(title(page)).toHaveText('Choose Ask the dock, then Decide');
 
-  // The fifth card asks for the review; the sixth for the Release button in it.
+  // The fifth card's press is the review's, which the reader makes here: the tour goes on to the sixth by itself, which
+  // asks for the Release button in it.
   await stepTo(page, "Review today's release");
   await page.locator('[data-kit-tour="release-today"] button').first().click();
-  await forward(page).click();
-  await expect(title(page)).toHaveText('Release these 94 orders');
+  await expect(title(page)).toHaveText('Release these 94 orders', { timeout: 30_000 });
+  await expect(card(page).getByTestId('kit-tour-came')).toHaveText("You pressed Review today's release.");
   await page.getByTestId('release-approve').click();
   const packing = page.locator('[data-kit-tour="release"] [data-testid$="-packing-list"]');
   await expect(packing).toBeVisible({ timeout: 60_000 });
@@ -241,4 +250,162 @@ test('@place the bubble stands beside what it names', async ({ page }, testInfo)
     await page.screenshot({ path: testInfo.outputPath(`tour-place-${width}x${height}.png`) });
     await card(page).getByRole('button', { name: 'Exit tour' }).click();
   }
+});
+
+/** Takes the tour from a fresh board: the workspace at its first start, the tour's own progress forgotten. */
+async function freshTour(page: Page) {
+  await page.goto(pagePath);
+  await expect(page.getByTestId('board-summary')).toBeVisible({ timeout: 120_000 });
+  await fromTheFirstStart(page);
+  await page.evaluate(() => localStorage.clear());
+  await page.goto(pagePath);
+  await expect(page.getByTestId('board-summary')).toBeVisible({ timeout: 120_000 });
+  await page.getByRole('button', { name: 'Take the tour' }).click();
+  await expect(title(page)).toHaveText('The board', { timeout: 30_000 });
+}
+
+/** The store's name on the Start here row, as the board shows it. */
+const startStore = (page: Page) =>
+  page.locator('[data-kit-tour="why-not"]').evaluate(
+    (el) => el.closest('tr')!.querySelector('.board-store-name')!.textContent!.trim(),
+  );
+
+const reducedMotion = (testInfo: { project: { use: { reducedMotion?: string | null } } }) =>
+  testInfo.project.use.reducedMotion === 'reduce';
+
+test('@press steps the route by its presses: Next shows each press, then makes it', async ({ page }, testInfo) => {
+  test.skip(reducedMotion(testInfo), 'Under reduced motion no pointer is drawn: the @motion test holds that.');
+  test.setTimeout(300_000);
+  await freshTour(page);
+  const store = await startStore(page);
+  await expect(card(page).getByTestId('kit-tour-next')).toHaveText('Next presses Why not? on this order.');
+  // Next draws the pointer first, and the window opens only after it.
+  await forward(page).click();
+  await expect(page.getByTestId('kit-tour-press-pointer')).toBeVisible();
+  await expect(forward(page)).toBeDisabled();
+  await page.screenshot({ path: testInfo.outputPath('press-step1-in-flight.png') });
+  await expect(title(page)).toHaveText(`What ${store}'s order needs`, { timeout: 30_000 });
+  await expect(page.locator('.evidence-window, [data-kit-tour="evidence"]').first()).toBeVisible();
+  await expect(card(page).getByTestId('kit-tour-came')).toHaveText(`Next pressed Why not? on ${store}'s order.`);
+  await expect(page.getByTestId('kit-tour-press-pointer')).toHaveCount(0);
+  // The second card's Next presses the window's See the shortage the same way.
+  await expect(card(page).getByTestId('kit-tour-next')).toHaveText('Next presses See the shortage.', { timeout: 30_000 });
+  await forward(page).click();
+  await expect(page.getByTestId('kit-tour-press-pointer')).toBeVisible();
+  await expect(title(page)).toHaveText('The shortage and its options', { timeout: 30_000 });
+  await expect(page).toHaveURL(/#\/shortages\//);
+  await expect(card(page).getByTestId('kit-tour-came')).toHaveText('Next pressed See the shortage.');
+  await page.screenshot({ path: testInfo.outputPath('press-step3-came.png') });
+});
+
+test("@press the person's press is the step", async ({ page }, testInfo) => {
+  test.setTimeout(300_000);
+  await freshTour(page);
+  const store = await startStore(page);
+  await page.locator('[data-kit-tour="why-not"]').click();
+  await expect(title(page)).toHaveText(`What ${store}'s order needs`, { timeout: 30_000 });
+  await expect(card(page).getByTestId('kit-tour-came')).toHaveText(`You pressed Why not? on ${store}'s order.`);
+  await page.screenshot({ path: testInfo.outputPath('own-press-step2.png') });
+  // The menu's way out leaves the page to the reader; the card's cross still says Exit tour (a phone's bar has none).
+  if (testInfo.project.name !== 'phone')
+    await expect(card(page).getByRole('button', { name: 'Exit tour' })).toBeVisible();
+  await card(page).getByRole('button', { name: 'Tour menu' }).click();
+  await page.getByRole('menuitem', { name: 'Explore on my own' }).click();
+  await expect(card(page)).toHaveCount(0);
+});
+
+test('@press decided by hand while step 3 is open: step 4 says the decision is recorded and asks for nothing', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name === 'phone', 'The desktop run holds it; the phone walks the same cards.');
+  test.setTimeout(300_000);
+  await freshTour(page);
+  await stepTo(page, 'The shortage and its options');
+  // Next waits while the shortage is read or analysed, and the card says so; it never moves on by itself.
+  const dockCard = page
+    .getByRole('radiogroup', { name: 'Options the rules produce' })
+    .getByRole('radio', { name: /^A Ask the dock/ });
+  await expect(dockCard).toBeEnabled({ timeout: 120_000 });
+  await expect(title(page)).toHaveText('The shortage and its options');
+  await dockCard.check();
+  await page.getByTestId('decide-button').click();
+  await expect(page.getByTestId('decision-area')).toContainText(/Decided \d\d:\d\d/, { timeout: 70_000 });
+  await expect(forward(page)).toBeEnabled({ timeout: 30_000 });
+  await forward(page).click();
+  await expect(title(page)).toHaveText('Choose Ask the dock, then Decide', { timeout: 30_000 });
+  await expect(card(page)).toContainText('Your decision is recorded.');
+  await expect(card(page).getByTestId('kit-tour-turn')).toHaveCount(0);
+  await expect(forward(page)).toHaveText('Next');
+  await page.screenshot({ path: testInfo.outputPath('decided-by-hand-step4.png') });
+});
+
+test('@press starts on a workspace already decided and released: each card says what is done', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name === 'phone', 'The desktop run holds it; the phone walks the same cards.');
+  test.setTimeout(360_000);
+  await page.goto(pagePath);
+  await expect(page.getByTestId('board-summary')).toBeVisible({ timeout: 120_000 });
+  await fromTheFirstStart(page);
+  await page.evaluate(() => localStorage.clear());
+  // Decided and released on the page, with the tour closed.
+  await page.goto(pagePath);
+  await expect(page.getByTestId('board-summary')).toBeVisible({ timeout: 120_000 });
+  await page.locator('[data-kit-tour="receipt-next"] a[href*="/shortages/"], a[href*="#/shortages/"]').first().click();
+  const dockCard = page
+    .getByRole('radiogroup', { name: 'Options the rules produce' })
+    .getByRole('radio', { name: /^A Ask the dock/ });
+  await expect(dockCard).toBeEnabled({ timeout: 120_000 });
+  await dockCard.check();
+  await page.getByTestId('decide-button').click();
+  await expect(page.getByTestId('decision-area')).toContainText(/Decided \d\d:\d\d/, { timeout: 70_000 });
+  await page.goto(pagePath);
+  await expect(page.getByTestId('board-summary')).toBeVisible({ timeout: 120_000 });
+  await page.locator('[data-kit-tour="release-today"] button').first().click();
+  await page.getByTestId('release-approve').click();
+  await expect(page.locator('[data-kit-tour="release"] [data-testid$="-packing-list"]')).toBeVisible({
+    timeout: 60_000,
+  });
+  // The tour, from its first step.
+  await page.getByRole('button', { name: 'Take the tour' }).click();
+  await expect(title(page)).toHaveText('The board', { timeout: 30_000 });
+  await expect(card(page).getByTestId('kit-tour-offer')).toContainText('Reset this workspace');
+  await stepTo(page, 'Choose Ask the dock, then Decide');
+  await expect(card(page)).toContainText('Your decision is recorded.', { timeout: 30_000 });
+  await expect(card(page).getByTestId('kit-tour-turn')).toHaveCount(0);
+  await stepTo(page, 'Release these 94 orders');
+  await expect(card(page)).toContainText('The lots are reserved.', { timeout: 30_000 });
+  await expect(card(page).getByTestId('kit-tour-turn')).toHaveCount(0);
+});
+
+test('@motion under reduced motion Next draws no pointer: the card says what it presses, then presses it', async ({
+  page,
+}, testInfo) => {
+  test.skip(!reducedMotion(testInfo), 'Only where the reader asks for less motion (the tour-reduced-motion project).');
+  test.setTimeout(240_000);
+  await freshTour(page);
+  const store = await startStore(page);
+  // What the page shows, in the order it shows it: any pointer, the card's caption, the order's window.
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    (window as unknown as { xSeen: string[] }).xSeen = seen;
+    const note = (what: string) => {
+      if (!seen.includes(what)) seen.push(what);
+    };
+    new MutationObserver(() => {
+      if (document.querySelector('[data-testid="kit-tour-press-pointer"]')) note('pointer');
+      const next = document.querySelector('[data-testid="kit-tour-next"]')?.textContent ?? '';
+      if (next.startsWith('Pressing ')) note(`caption: ${next}`);
+      if (document.querySelector('[data-kit-tour="evidence"]')) note('window');
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+  await forward(page).click();
+  await expect(title(page)).toHaveText(`What ${store}'s order needs`, { timeout: 30_000 });
+  await expect(card(page).getByTestId('kit-tour-came')).toHaveText(`Next pressed Why not? on ${store}'s order.`);
+  const seen = await page.evaluate(() => (window as unknown as { xSeen: string[] }).xSeen);
+  expect(seen, 'the caption, then the window; never a pointer').toEqual([
+    `caption: Pressing Why not? on ${store}'s order.`,
+    'window',
+  ]);
+  await page.screenshot({ path: testInfo.outputPath('motion-step2.png') });
 });

@@ -438,7 +438,7 @@ Method TestDatasetFetch()
 		Do $$$AssertTrue(($Length(fitted) '> 200) && ($Extract(fitted, * - 60, *) = ": install again with -Dload=1, which downloads and loads them"), "its progress line keeps the whole remedy ("_fitted_")")
 		// The folder is whole on the stage's own line, for the folder a copy in a container has and for longer ones, up
 		// to the room the line has beside the remedy.
-		For folder = "/home/irisowner/contrast-main/data/dataset/", "/usr/irissys/mgr/.modules/SC/contrast/0.1.0/data/dataset/", "/opt/a/longer/folder/than/the/usual/ones/and/still/short/of/the/line/contrast/data/dataset/" {
+		For folder = "/home/irisowner/contrast-main/data/dataset/", "/usr/irissys/mgr/.modules/SC/contrast/0.2.0/data/dataset/", "/opt/a/longer/folder/than/the/usual/ones/and/still/short/of/the/line/contrast/data/dataset/" {
 			Set said = folder_" lacks the contest's data files and -Dload=0 downloads none: install again with -Dload=1, which downloads and loads them"
 			Set brief = ##class(Contrast.Setup).Brief("data", said)
 			Do $$$AssertTrue($Extract(brief, 1, $Length(folder)) = folder, "the stage's line names the folder whole: "_brief)

@@ -68,6 +68,87 @@ describe('Marks', () => {
     }
   });
 
+  it("stands a mark whose section is further down its box just inside the box's foot, pointing down", () => {
+    // A window's content at 1280 by 800 (its box from 170 to 780): the needs in view, the shipments far below it.
+    const boxes: Record<string, [number, number, number, number]> = {
+      needs: [420, 620, 200, 30],
+      shipments: [412, 1300, 840, 200],
+      above: [412, -400, 840, 100],
+      content: [400, 170, 870, 610],
+    };
+    const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect');
+    spy.mockImplementation(function (this: Element) {
+      const name = this.classList.contains('content') ? 'content' : this.getAttribute('data-kit-tour');
+      const [x, y, w, h] = boxes[name ?? ''] ?? [0, 0, 0, 0];
+      return { x, y, left: x, top: y, width: w, height: h, right: x + w, bottom: y + h } as DOMRect;
+    });
+    // As a browser says of an element it does not draw (jsdom has no layout).
+    const had = Object.getOwnPropertyDescriptor(Element.prototype, 'checkVisibility');
+    Object.defineProperty(Element.prototype, 'checkVisibility', {
+      configurable: true,
+      value(this: HTMLElement) {
+        return this.style.display !== 'none';
+      },
+    });
+    try {
+      render(
+        <div className="content" style={{ overflowY: 'auto' }}>
+          <Page names={['needs', 'shipments', 'above']} />
+          <section data-kit-tour="hidden" style={{ display: 'none' }}>
+            hidden
+          </section>
+          <Marks names={['needs', 'shipments', 'above', 'hidden']} />
+        </div>,
+      );
+      const [needs, shipments] = drawn();
+      expect(needs).toHaveStyle({ left: '412px', top: '612px' });
+      expect(needs.dataset.away).toBeUndefined();
+      // On the screen, inside the box's foot, with room under it for its arrow down, and in the box's left padding,
+      // clear of the words that start at the section's left.
+      expect(shipments).toHaveStyle({ left: '402px', top: '744px' });
+      expect(shipments.dataset.away).toBe('down');
+      // Above its box a section has no mark, nor one the page does not draw (display none).
+      expect(drawn().map((m) => m.dataset.kitTourMark)).toEqual(['1', '2']);
+    } finally {
+      if (had) Object.defineProperty(Element.prototype, 'checkVisibility', had);
+      else delete (Element.prototype as { checkVisibility?: unknown }).checkVisibility;
+      spy.mockRestore();
+    }
+  });
+
+  it("passes over a wide table's sideways scroll box to the box that scrolls it up and down", () => {
+    const boxes: Record<string, [number, number, number, number]> = {
+      needs: [420, 1300, 200, 30],
+      wide: [412, 1290, 840, 300],
+      content: [400, 170, 870, 610],
+    };
+    const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect');
+    spy.mockImplementation(function (this: Element) {
+      const name = this.classList.contains('content')
+        ? 'content'
+        : this.classList.contains('wide')
+          ? 'wide'
+          : this.getAttribute('data-kit-tour');
+      const [x, y, w, h] = boxes[name ?? ''] ?? [0, 0, 0, 0];
+      return { x, y, left: x, top: y, width: w, height: h, right: x + w, bottom: y + h } as DOMRect;
+    });
+    try {
+      render(
+        <div className="content" style={{ overflowY: 'auto' }}>
+          <div className="wide" style={{ overflowX: 'auto', overflowY: 'auto' }}>
+            <Page names={['needs']} />
+          </div>
+          <Marks names={['needs']} />
+        </div>,
+      );
+      // Below the window's content, so at its foot pointing down; not "up" inside the table's own box.
+      expect(drawn()[0].dataset.away).toBe('down');
+      expect(drawn()[0]).toHaveStyle({ top: '744px' });
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('brings a numbered section into view as little as that takes, and pulses its mark only with motion allowed', () => {
     render(
       <>

@@ -6,7 +6,7 @@ name: contrast
 services:
   # Gives both volumes to the instance's user before the instance starts on them.
   contrast-init:
-    image: mxsalata/contrast:0.1.0
+    image: mxsalata/contrast:0.2.0
     pull_policy: build
     user: "0"
     entrypoint: ["sh", "-c"]
@@ -28,7 +28,7 @@ services:
     # Our two images carry a name and a tag of their own, the module's version, so an image of another project that
     # is called contrast is never started in their place. Built from this tree at every start, from cached layers,
     # so a start after a change runs the changed tree. Never pulled: no registry holds these images.
-    image: mxsalata/contrast:0.1.0
+    image: mxsalata/contrast:0.2.0
     pull_policy: build
     hostname: contrast
     user: irisowner
@@ -137,7 +137,7 @@ services:
       context: config/gateway
       args:
         CONTRAST_GATEWAY_IMAGE: ${CONTRAST_GATEWAY_IMAGE:-containers.intersystems.com/intersystems/webgateway:2026.1}
-    image: mxsalata/contrast-gateway:0.1.0
+    image: mxsalata/contrast-gateway:0.2.0
     pull_policy: build
     restart: unless-stopped
     # Started with the instance, not once it is healthy: the instance's first start needs the gateway. The gateway
@@ -173,7 +173,7 @@ services:
       dockerfile: config/weather/Dockerfile
       args:
         CONTRAST_WEATHER_IMAGE: ${CONTRAST_WEATHER_IMAGE:-nginx:1.30.8@sha256:755983e0e0e568e4c86297cc91485d7a6f9fb73e42d8a19cdba3eac9e8b8cfc9}
-    image: mxsalata/contrast-weather:0.1.0
+    image: mxsalata/contrast-weather:0.2.0
     pull_policy: build
     restart: unless-stopped
     # Healthy once the server answers its own health address, which is left out of the access log.

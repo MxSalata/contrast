@@ -393,10 +393,16 @@ async function walk(cell: TourCell, user: ReturnType<typeof userEvent.setup>) {
       { timeout: 15_000 },
     );
     agrees(n, cell.words[n], pageFacts(n));
+    // While the shortage is analysed the third and fourth cards say so and Next waits: it is never pressed for the
+    // reader, so the walk ends there (each later card's words in this state are held by tour.test.tsx).
+    const forward = within(c).getByTestId('kit-tour-forward');
+    if (cell.work.decision === 'analysing' && (n === 2 || n === 3)) {
+      expect(forward).toBeDisabled();
+      expect(within(c).getByTestId('kit-tour-next')).toHaveTextContent(/^Next waits until /);
+      return;
+    }
     // The forward button says what pressing it does: it skips a step whose act is still the reader's to do.
-    expect(within(c).getByTestId('kit-tour-forward')).toHaveTextContent(
-      forwardLabel(n === 6, asksFor(n + 1, cell.work)),
-    );
+    expect(forward).toHaveTextContent(forwardLabel(n === 6, asksFor(n + 1, cell.work)));
     expect(!!within(c).queryByTestId('kit-tour-turn')).toBe(asksFor(n + 1, cell.work));
     await user.click(within(c).getByTestId('kit-tour-forward'));
   }
