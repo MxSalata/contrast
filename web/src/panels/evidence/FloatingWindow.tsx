@@ -46,6 +46,19 @@ const BIG_STEP = 64;
 const SAY_AFTER_MS = 600;
 /** How long the title bar says which order the window showed before, once another order takes its place. */
 export const REPLACED_MS = 6000;
+/**
+ * Beside the tour's second card, from 64em: the window opens at the right with its left edge here, and the card, a
+ * bubble 340 px wide, stands 12 px to its left, so neither covers the other.
+ */
+export const TOUR_WINDOW_LEFT = 392;
+export const TOUR_BUBBLE = { w: 340, gap: 12 };
+/** The narrowest window (CSS pixels) that holds the window and the tour's card side by side: 64em. */
+export const TOUR_SIDE_BY_SIDE = 1024;
+
+/** Where the window stands while the tour's second card is beside it, in a browser's window `view` wide. */
+export function tourWindowLeft(view: number, tourWidth: number): number {
+  return view >= TOUR_SIDE_BY_SIDE ? Math.min(TOUR_WINDOW_LEFT, view - MIN_SIZE.w - 8) : view - tourWidth - 8;
+}
 
 /** One rule for opening, moving and resizing: inside the browser's window less EDGE a side, never under the least size. */
 export function keepInside(box: Box, view: Point): Box {
@@ -167,6 +180,9 @@ export function FloatingWindow({
     latest.current = box;
   });
   const tourWidth = Math.min(Math.max(360, size.x - 420), size.x - 16);
+  const tourLeft = tourWindowLeft(size.x, tourWidth);
+  // From 64em the tour's card is a bubble just left of the window; narrower, it keeps the left column it had.
+  const sideBySide = size.x >= TOUR_SIDE_BY_SIDE;
   // A ready or released order's answer is short: until the reader gives the window a size, it is only as tall as its
   // answer, with no empty frame under it.
   const fits = !placed && !!facts && (facts.state === 'ready' || facts.state === 'released');
@@ -488,7 +504,12 @@ export function FloatingWindow({
     : sheet
       ? undefined
       : touring
-        ? { left: size.x - tourWidth - 8, width: tourWidth, top: tourTop, height: size.y - tourTop - 16 }
+        ? {
+            left: tourLeft,
+            width: size.x - tourLeft - 8,
+            top: tourTop,
+            height: size.y - tourTop - 16,
+          }
         : fits
           ? { left: box.x, top: box.y, width: box.w, maxHeight: box.h }
           : { left: box.x, top: box.y, width: box.w, height: box.h };
@@ -567,7 +588,21 @@ export function FloatingWindow({
           {touring && (
             <div
               className="evidence-tour"
-              style={sheet ? undefined : { top: tourTop, maxHeight: `calc(100dvh - ${tourTop + 16}px)` }}
+              style={
+                sheet
+                  ? undefined
+                  : {
+                      top: tourTop,
+                      maxHeight: `calc(100dvh - ${tourTop + 16}px)`,
+                      ...(sideBySide
+                        ? {
+                            left: tourLeft - TOUR_BUBBLE.gap - TOUR_BUBBLE.w,
+                            width: TOUR_BUBBLE.w,
+                            overflow: 'visible',
+                          }
+                        : null),
+                    }
+              }
             >
               {small && <p>{W.WINDOW_MINIMISED}</p>}
               {/* Beside the window the whole card; over a sheet the short bar. On a phone the tour draws its own bar

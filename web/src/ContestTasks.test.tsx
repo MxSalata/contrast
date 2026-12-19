@@ -3,10 +3,13 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { getNextLot } from '@/api/client';
+import { cellDate } from '@/api/format';
 import { infoAgainMs, INFO_AGAIN_MS } from '@/api/hooks';
 import type { WorkspaceInfo } from '@/api/types';
 import { splitFigure } from '@/taskFigure';
 import { standInDashboardPicture } from '@/panels/strip';
+import { gate } from '@/devmock/testing';
 import { axeViolations } from '@/test/a11y';
 import { renderPage } from '@/test/app';
 
@@ -20,6 +23,9 @@ afterEach(() => {
 const BI = '/contrast/bi/viewer';
 const tasks = () => screen.getByRole('navigation', { name: 'Contest tasks' });
 const figure = (id: string) => screen.getByTestId(`contest-task-${id}-figure`).textContent;
+/** A link's name as a screen reader hears it; jsdom puts a space between the spans before the comma a browser does not. */
+const spoken = (name: string) =>
+  new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/,/g, ' ?,')}$`);
 
 describe('a figure split into its number and its words', () => {
   it('keeps every word in its order and takes the number with its unit', () => {
@@ -391,5 +397,173 @@ describe('the block of contest tasks', () => {
     await screen.findByTestId('contest-task-dashboard-figure', {}, { timeout: 20_000 });
     expect(figure('dashboard')).toBe('IRIS BI, opens a sign-in page');
     expect(figure('dashboard')).not.toContain('contrast_viewer');
+  }, 60_000);
+});
+
+describe("the contest tasks' rows state their answers", () => {
+  const WAIT = 20_000;
+  const PART = 'PART004';
+  const row = (id: string) => screen.getByTestId(`contest-task-${id}`);
+  const note = (id: string) => screen.queryByTestId(`contest-task-${id}-note`)?.textContent ?? null;
+  /** The mock's own answer to GET /lots/next for one unit of the example ingredient, as the row's words. */
+  async function lotWords() {
+    const answer = await getNextLot({ part: PART, quantity: 1 });
+    const lot = answer.lot!;
+    return {
+      number: `Lot ${lot.lotId.slice(0, 8)}`,
+      words: `expires ${cellDate(lot.expiry!).replace(/^\w+ /, '')}`,
+      partName: answer.partName,
+    };
+  }
+
+  it('names the next lot and its expiry on the row, the ingredient under its name, read from the board', async () => {
+    renderPage('#/', { humidity: 'replay', lotExample: PART });
+    await waitFor(() => expect(row('next-lot').querySelector('.app-task-num')).not.toBeNull(), {
+      timeout: WAIT,
+    });
+    const want = await lotWords();
+    // The figures come from the answer, never typed here: the first eight characters of the lot and its date.
+    expect(want.number).toMatch(/^Lot [0-9a-f]{8}$/);
+    expect(row('next-lot').querySelector('.app-task-num')?.textContent).toBe(want.number);
+    expect(row('next-lot').querySelector('.app-task-unit')?.textContent).toBe(want.words);
+    expect(figure('next-lot')).toBe(`${want.number}, ${want.words}`);
+    expect(note('next-lot')).toBe(want.partName);
+    expect(
+      screen.getByRole('link', {
+        name: spoken(`Next lot to use ${want.partName} ${want.number}, ${want.words}`),
+      }),
+    ).toBe(row('next-lot'));
+    expect(screen.getByTestId('contest-tasks')).not.toHaveTextContent('first to expire that may still ship');
+    // The row still opens the next lot's view.
+    expect(row('next-lot')).toHaveAttribute('href', '#/next-lot');
+    expect(await axeViolations(screen.getByTestId('contest-tasks'))).toEqual([]);
+  }, 60_000);
+
+  it("keeps the row's words, with no note, where the board gives no next lot", async () => {
+    renderPage('#/', { humidity: 'replay' });
+    await screen.findByTestId('contest-task-suppliers-figure', {}, { timeout: WAIT });
+    expect(figure('next-lot')).toBe('first to expire that may still ship');
+    expect(note('next-lot')).toBeNull();
+    expect(row('next-lot').querySelector('.app-task-num')).toBeNull();
+  }, 60_000);
+
+  it('says "No lot" over "may still ship" where no lot of the ingredient may ship', async () => {
+    const { api, client } = renderPage('#/', { humidity: 'replay', lotExample: PART });
+    // The board's answer as an instance gives it for an ingredient none of whose lots may ship, read again.
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url =
+        typeof input === 'string' || input instanceof URL
+          ? new URL(String(input), 'http://localhost')
+          : input.url;
+      const answer = await api.handle(new Request(url, init));
+      if (!new URL(String(url)).pathname.endsWith('/board') || answer.status !== 200) return answer;
+      const body = (await answer.json()) as { nextLot: Record<string, unknown> | null };
+      body.nextLot = { ...body.nextLot, lotId: null, expiry: null };
+      return new Response(JSON.stringify(body), { status: 200, headers: answer.headers });
+    });
+    await screen.findByTestId('contest-task-suppliers-figure', {}, { timeout: WAIT });
+    await client.refetchQueries({ queryKey: ['board'] });
+    await waitFor(() => expect(row('next-lot').querySelector('.app-task-num')?.textContent).toBe('No lot'), {
+      timeout: WAIT,
+    });
+    expect(row('next-lot').querySelector('.app-task-unit')?.textContent).toBe('may still ship');
+    expect(note('next-lot')).toBe((await getNextLot({ part: PART, quantity: 1 })).partName);
+    expect(screen.getByRole('link', { name: /^Next lot to use .+ No lot may still ship$/ })).toBe(
+      row('next-lot'),
+    );
+  }, 60_000);
+
+  it("shows no lot after the reader's own release until the board is read again, then the lot after it", async () => {
+    const user = userEvent.setup();
+    let armed = false;
+    const held = gate();
+    renderPage('#/', {
+      humidity: 'replay',
+      lotExample: PART,
+      answerDelayMs: (path, method) => (armed && method === 'GET' && path === '/board' ? held.closed : 0),
+    });
+    await waitFor(() => expect(row('next-lot').querySelector('.app-task-num')).not.toBeNull(), {
+      timeout: WAIT,
+    });
+    await user.click(
+      within(screen.getByRole('region', { name: 'Release' })).getByRole('button', {
+        name: /^Review today's release/,
+      }),
+    );
+    const review = await screen.findByRole('dialog', { name: 'Release review' }, { timeout: WAIT });
+    armed = true;
+    await user.click(within(review).getByRole('button', { name: /^Release these [\d,]+ orders$/ }));
+    await waitFor(() => expect(row('next-lot').querySelector('.app-task-num')).toBeNull(), { timeout: WAIT });
+    // Held: the row keeps its two lines and shows neither a lot nor the words it shows where the board gives none.
+    expect(row('next-lot').querySelectorAll('.app-task-figure')).toHaveLength(1);
+    expect(screen.getByTestId('contest-tasks')).not.toHaveTextContent('first to expire that may still ship');
+    expect(note('next-lot')).toBeNull();
+    held.open();
+    await waitFor(() => expect(row('next-lot').querySelector('.app-task-num')).not.toBeNull(), {
+      timeout: WAIT,
+    });
+    // Once the board answers again, the lot of the plan after the release: the call's answer read now.
+    const want = await lotWords();
+    expect(figure('next-lot')).toBe(`${want.number}, ${want.words}`);
+    expect(screen.getByTestId('contest-tasks')).not.toHaveTextContent('first to expire that may still ship');
+  }, 60_000);
+});
+
+describe("the humidity row names the spell's issue", () => {
+  const WAIT = 20_000;
+  const note = () => screen.queryByTestId('contest-task-humidity-note')?.textContent ?? null;
+  /** The page as it is, with the spell's issue in every answer that carries it (the workspace's and the status's) set to `issue`. */
+  async function withIssue(issue: { uid: string; status: string } | null) {
+    const { api, client } = renderPage('#/', { humidity: 'replay' });
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url =
+        typeof input === 'string' || input instanceof URL
+          ? new URL(String(input), 'http://localhost')
+          : input.url;
+      const answer = await api.handle(new Request(url, init));
+      const path = new URL(String(url)).pathname;
+      if (answer.status !== 200 || !/\/(workspace|weather\/status)$/.test(path)) return answer;
+      const body = (await answer.json()) as {
+        humidity?: { humidityIssue?: unknown } | null;
+        humidityIssue?: unknown;
+      };
+      if (body.humidity) body.humidity.humidityIssue = issue;
+      if ('humidityIssue' in body) body.humidityIssue = issue;
+      return new Response(JSON.stringify(body), { status: 200, headers: answer.headers });
+    });
+    await screen.findByTestId('contest-task-humidity-figure', {}, { timeout: WAIT });
+    await client.refetchQueries();
+  }
+
+  it('says "issue open" under its name while the replay\'s issue is in its workflow', async () => {
+    renderPage('#/', { humidity: 'replay' });
+    await waitFor(() => expect(note()).toBe('issue open'), { timeout: WAIT });
+    // The hours and their words stay at the right as before.
+    expect(figure('humidity')).toBe('damp spell, 11 hours (replay)');
+    expect(
+      screen.getByRole('link', { name: spoken('Humidity alerts issue open damp spell, 11 hours (replay)') }),
+    ).toBe(screen.getByTestId('contest-task-humidity'));
+    expect(await axeViolations(screen.getByTestId('contest-tasks'))).toEqual([]);
+  }, 60_000);
+
+  it('says "issue closed" once the issue is closed', async () => {
+    await withIssue({ uid: 'CONTRAST-H-closed', status: 'closed' });
+    await waitFor(() => expect(note()).toBe('issue closed'), { timeout: WAIT });
+    expect(figure('humidity')).toBe('damp spell, 11 hours (replay)');
+  }, 60_000);
+
+  it('says nothing of an issue where the spell has none', async () => {
+    await withIssue(null);
+    await waitFor(() => expect(screen.getByTestId('contest-task-humidity')).not.toHaveTextContent('issue'), {
+      timeout: WAIT,
+    });
+    expect(note()).toBeNull();
+    expect(figure('humidity')).toBe('damp spell, 11 hours (replay)');
+  }, 60_000);
+
+  it('says nothing of an issue where there are no readings yet', async () => {
+    renderPage('#/', { humidity: 'no_readings' });
+    await waitFor(() => expect(figure('humidity')).toBe('no readings yet'), { timeout: WAIT });
+    expect(note()).toBeNull();
   }, 60_000);
 });

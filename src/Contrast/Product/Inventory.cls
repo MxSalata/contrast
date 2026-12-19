@@ -1,4 +1,5 @@
-/// The product's inventory lots: reading one lot record and writing it back whole with a new reserved quantity.
+/// The product's inventory lots: reading one lot record and writing it back whole with a new reserved quantity, and
+/// creating and deleting the lot of a receipt recorded in Contrast (<class>Contrast.Handoff.ReceiptMirror</class>).
 /// <p>This class is the only code that calls <code>scdata/v1/productinventories</code>. It reaches the product at the
 /// setting <code>CONTRAST_PRODUCT_API_BASE</code>, read through <class>Contrast.Setup</class> at each call, and signs in
 /// with the production credential <code>ContrastProductAPI</code>. It reads no environment variable and holds no default
@@ -61,6 +62,24 @@ ClassMethod Write(lotUid As %String, record As %DynamicObject, correlationId As 
 	Set body = ..Copy(record)
 	Do:body.%IsDefined("issues") body.%Remove("issues")
 	Quit ..Call("PUT", ..Path(lotUid), body, correlationId, .httpStatus, .message)
+}
+
+/// Creates a lot with <code>POST scdata/v1/productinventories</code>: <var>record</var> as it is, its
+/// <code>uid</code> included, since the product makes no uid of its own. A uid the product already holds is refused
+/// with 400, not 409. <var>created</var> is the lot as the product answers it, or <code>""</code>.
+ClassMethod Create(record As %DynamicObject, correlationId As %String, Output httpStatus As %Integer, Output message As %String, Output created As %DynamicObject) As %Status
+{
+	Set created = ""
+	Set sc = ..Call("POST", "scdata/v1/productinventories", ..Copy(record), correlationId, .httpStatus, .message, .body)
+	If $$$ISOK(sc), (httpStatus >= 200), (httpStatus <= 299), $IsObject(body), body.%IsA("%DynamicObject") Set created = body
+	Quit sc
+}
+
+/// Deletes lot <var>lotUid</var> with <code>DELETE scdata/v1/productinventories/&lt;lotUid&gt;</code>. The product
+/// deletes a lot that holds a reserved quantity, and answers 404 for a lot it does not hold.
+ClassMethod Delete(lotUid As %String, correlationId As %String, Output httpStatus As %Integer, Output message As %String) As %Status
+{
+	Quit ..Call("DELETE", ..Path(lotUid), "", correlationId, .httpStatus, .message)
 }
 
 /// Sets the reserved quantity of lot <var>lotUid</var> to <var>quantity</var>, starting from <var>record</var>, the

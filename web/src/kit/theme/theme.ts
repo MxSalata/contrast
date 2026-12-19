@@ -36,7 +36,9 @@ export const themeBase: MantineThemeOverride = {
     Paper: { defaultProps: { withBorder: true, radius: 'md', shadow: 'xs' } },
     Card: { defaultProps: { withBorder: true, radius: 'md', shadow: 'xs' } },
     Badge: { defaultProps: { variant: 'light' } },
-    Tooltip: { defaultProps: { withArrow: true, openDelay: 300 } },
+    // A hint appears and goes at once, opaque from its first frame: the rest before it opens and the moment before it
+    // closes stay, but no fade, so it is never caught half see-through over the cards.
+    Tooltip: { defaultProps: { withArrow: true, openDelay: 300, transitionProps: { duration: 0 } } },
     // Forms live in modals; a stray click outside must not discard a half-filled one (Escape still closes).
     Modal: { defaultProps: { closeOnClickOutside: false, closeButtonProps: { 'aria-label': 'Close' } } },
     // Mantine's close button has no accessible name of its own; every drawer gets one here.
@@ -71,7 +73,7 @@ export function themeFor(contrast: Contrast) {
       ...themeBase.components,
       Badge: { defaultProps: { variant: 'filled' } },
       Alert: { defaultProps: { variant: 'outline' } },
-      Tooltip: { defaultProps: { withArrow: true, openDelay: 300 } },
+      Tooltip: { defaultProps: { withArrow: true, openDelay: 300, transitionProps: { duration: 0 } } },
     },
   });
 }

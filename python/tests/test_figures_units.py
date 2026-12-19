@@ -75,8 +75,8 @@ def _figures(document):
 
 def test_the_figures_hold_these_keys_and_never_the_plan(stock):
     figures = _figures(stock)
-    assert sorted(figures) == ["engineVersion", "inbound", "inputsHash", "lots", "lotsByBand", "planningDate",
-                               "rulesHash", "runOut", "stockWindow", "suppliers"]
+    assert sorted(figures) == ["engineVersion", "inbound", "inputsHash", "lots", "lotsByBand", "nextLots",
+                               "planningDate", "rulesHash", "runOut", "stockWindow", "suppliers"]
     assert (figures["planningDate"], figures["engineVersion"]) == (P, contrast_engine.ENGINE_VERSION)
 
 

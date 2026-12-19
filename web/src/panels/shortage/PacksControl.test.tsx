@@ -95,7 +95,7 @@ describe('how many packs are enough', () => {
     expect(slider()).toHaveAttribute('max', '440');
     expect(slider()).toHaveAttribute(
       'aria-valuetext',
-      `${safe} packs: ${s.ordersGained} orders become ready, none become short, net +${s.netOrders} orders.`,
+      `${safe} packs: ${s.ordersGained} orders become ready, none become short, net +${s.netOrders} orders; the last before a ready order becomes short`,
     );
     expect(box()).toHaveValue(String(safe));
     expect(screen.getByTestId('packs-value')).toHaveTextContent(/^of 440 packs$/);
@@ -194,7 +194,7 @@ describe('how many packs are enough', () => {
     const all = late.at.find((a) => a.quantity === 440)!;
     expect(slider()).toHaveAttribute(
       'aria-valuetext',
-      `440 packs: ${all.ordersGained} orders become ready, ${all.ordersLost} ready orders become short, net +${all.netOrders} orders.`,
+      `440 packs: ${all.ordersGained} orders become ready, ${all.ordersLost} ready orders become short, net +${all.netOrders} orders; all of the late 440`,
     );
     expect(
       within(figures())
@@ -243,33 +243,37 @@ describe('how many packs are enough', () => {
     expect(screen.getByRole('button', { name: '1 pack more' })).toHaveFocus();
   });
 
-  it('has four stops a reader can press, each naming its quantity and the late shipment', async () => {
+  it('has four stops a reader can press on its track, each naming its quantity and the late shipment', async () => {
     const user = userEvent.setup();
-    const { block } = await show();
+    const { block, detail } = await show();
     const fewest = late.order!.fewest;
     const loss = late.packs.firstLoss!;
     const safe = loss - 1;
     const whole = late.packs.fullQuantity;
+    const due = dueNowFreed(lateSteps)!;
+    const blocked = detail.shortage.figures.blockedOrders;
+    expect(due.freed).toBe(blocked.overdue + blocked.today);
     const stops = within(block).getByRole('group', { name: P.PACKS_STOPS_NAME });
-    // Each stop names the late shipment it is a quantity of; the first loss stands beside the last quantity before it.
-    expect(
-      within(stops)
-        .getAllByRole('button')
-        .map((b) => b.textContent),
-    ).toEqual([
-      `${fewest} of the late ${whole}: the fewest that free Lakeview Supermarket`,
+    // Each stop shows its quantity and is named for what it is, its number first, the late shipment beside it.
+    const buttons = within(stops).getAllByRole('button');
+    expect(buttons.map((b) => b.textContent)).toEqual([due.quantity, safe, loss, whole].map(String));
+    expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual([
+      `${due.quantity} of the late ${whole}: the fewest that free all ${due.freed} orders due now`,
       `${safe} of the late ${whole}: the last before a ready order becomes short`,
       `${loss}: the first that makes a ready order short`,
-      `All of the late ${whole}`,
+      `${whole}: all of the late ${whole}`,
     ]);
     const stop = (kind: string) => screen.getByTestId(`packs-stop-${kind}`);
-    // The stops stand directly above the figures they lead to.
-    expect(stops.nextElementSibling).toBe(figures());
+    // The track stands directly above the figures it leads to.
+    expect(stops.closest('.pk-control')!.nextElementSibling).toBe(figures());
     // It opens on the stop before the first loss, pressed.
     expect(stop('safe')).toHaveAttribute('aria-pressed', 'true');
-    expect(stop('fewest')).toHaveAttribute('aria-pressed', 'false');
+    expect(stop('due')).toHaveAttribute('aria-pressed', 'false');
+    // The fewest for the order marked is not on the track: the sentence about it ends on the button that goes there.
+    expect(stop('fewest')).toHaveTextContent(`Go to ${fewest} packs`);
+    expect(within(stops).queryByTestId('packs-stop-fewest')).toBeNull();
     for (const [kind, n] of [
-      ['fewest', fewest],
+      ['due', due.quantity],
       ['loss', loss],
       ['whole', whole],
       ['safe', safe],
@@ -280,6 +284,9 @@ describe('how many packs are enough', () => {
       // A stop is a button that keeps the focus, so the next one is a Tab away.
       expect(stop(kind)).toHaveFocus();
     }
+    await user.click(stop('fewest'));
+    expect(slider()).toHaveValue(String(fewest));
+    expect(buttons.filter((b) => b.getAttribute('aria-pressed') === 'true')).toEqual([]);
   });
 
   it('says at a stop what that quantity frees and costs, once the control rests there and never while it moves', async () => {
@@ -498,18 +505,28 @@ describe('how many packs are enough', () => {
   it('asks for the orders only where the figures say some are short, once the control rests, and records nothing', async () => {
     const { calls } = await show();
     const packsCalls = () => calls.filter((c) => new URL(c.url).pathname.endsWith('/packs'));
-    expect(packsCalls()).toHaveLength(1);
+    // On opening: the answer for the order marked, then the orders made short at the first loss, which the line under
+    // the figures names.
+    await waitFor(() => expect(packsCalls()).toHaveLength(2), WAIT);
     expect(new URL(packsCalls()[0].url).searchParams.get('orderId')).toBe(
       'ee05a91c-f442-4a86-847b-0d0cd7c277d9',
     );
+    expect(new URL(packsCalls()[1].url).searchParams.get('quantity')).toBe(String(late.packs.firstLoss));
     // Quantities with no order made short ask for nothing.
     for (const n of [7, 30, 119, 122]) fireEvent.change(slider(), { target: { value: String(n) } });
     await act(() => new Promise((done) => setTimeout(done, 400)));
-    expect(packsCalls()).toHaveLength(1);
+    expect(packsCalls()).toHaveLength(2);
+    // The first loss's rows come from the read made on opening.
     fireEvent.change(slider(), { target: { value: '120' } });
     await screen.findByTestId('packs-rows', {}, WAIT);
+    await act(() => new Promise((done) => setTimeout(done, 400)));
     expect(packsCalls()).toHaveLength(2);
-    expect(new URL(packsCalls()[1].url).searchParams.get('quantity')).toBe('120');
+    // Another quantity that makes one short is asked for once, at that quantity.
+    fireEvent.change(slider(), { target: { value: '121' } });
+    await waitFor(() => expect(packsCalls()).toHaveLength(3), WAIT);
+    expect(new URL(packsCalls()[2].url).searchParams.get('quantity')).toBe('121');
+    await act(() => new Promise((done) => setTimeout(done, 400)));
+    expect(packsCalls()).toHaveLength(3);
     // Only reads: moving it changes nothing anywhere.
     expect(
       calls.filter((c) => c.method !== 'GET' && new URL(c.url).pathname !== '/contrast/api/v1/workspace'),
@@ -542,10 +559,10 @@ describe('how many packs are enough', () => {
     expect(
       within(screen.getByRole('group', { name: P.PACKS_STOPS_NAME }))
         .getAllByRole('button')
-        .map((b) => b.textContent),
+        .map((b) => b.getAttribute('aria-label')),
     ).toEqual([
-      `${early.order!.fewest} of today's ${early.packs.fullQuantity}: the fewest that free Lakeview Supermarket`,
-      `All of today's ${early.packs.fullQuantity}`,
+      `${due.quantity} of today's ${early.packs.fullQuantity}: the fewest that free all ${due.freed} orders due now`,
+      `${early.packs.fullQuantity}: all of today's ${early.packs.fullQuantity}`,
     ]);
     await user.click(screen.getByTestId('packs-stop-whole'));
     const w = stepAt(early.packs.steps as PacksStep[], early.packs.fullQuantity)!;
@@ -616,7 +633,8 @@ describe('how many packs are enough', () => {
             { status: 409, headers: { 'Content-Type': 'application/json' } },
           );
         }
-        if (url.pathname.endsWith('/packs')) answers.push(200);
+        // The control's own read; the orders at the first loss are read after its answer is in.
+        if (url.pathname.endsWith('/packs') && !url.searchParams.has('quantity')) answers.push(200);
         return mock(input, init);
       });
     });
@@ -644,7 +662,8 @@ describe('how many packs are enough', () => {
             { status: 503, headers: { 'Content-Type': 'application/json', 'Retry-After': '1' } },
           );
         }
-        if (url.pathname.endsWith('/packs')) answers.push(200);
+        // The control's own read; the orders at the first loss are read after its answer is in.
+        if (url.pathname.endsWith('/packs') && !url.searchParams.has('quantity')) answers.push(200);
         return mock(input, init);
       });
     });
@@ -661,10 +680,10 @@ describe('how many packs are enough', () => {
     Element.prototype.scrollIntoView = scroll as unknown as Element['scrollIntoView'];
     try {
       await show();
-      // Under the slider's row come its stops, then its figures.
+      // The slider's stops stand on its track, and its figures come right under it.
       const control = slider().closest('.pk-control')!;
-      expect(control.nextElementSibling).toBe(screen.getByRole('group', { name: P.PACKS_STOPS_NAME }));
-      expect(control.nextElementSibling!.nextElementSibling).toBe(figures());
+      expect(control).toContainElement(screen.getByRole('group', { name: P.PACKS_STOPS_NAME }));
+      expect(control.nextElementSibling).toBe(figures());
       slider().focus();
       await waitFor(() => expect(seen).toContain(figures()));
       expect(scroll).toHaveBeenLastCalledWith({ block: 'nearest' });
@@ -1127,5 +1146,102 @@ describe('the control at the boundary: where it opens, the cost as a count', () 
       expect(lost).not.toMatch(/[-−]/);
       view.unmount();
     }
+  });
+});
+
+describe('the control drawn as a track', () => {
+  const counts = counted as unknown as {
+    packs: ShortagePacks['packs'];
+    order: ShortagePacks['order'];
+    at: ShortagePacks['at'][];
+  };
+  /** The control on the answer of a start that counts the shelf life's last day. */
+  const primeCounts = async (client: QueryClient, detail: ShortageDetail) => {
+    client.setQueryData(packsKey(episode, detail.context.planId, LATE, MARKED, null), {
+      context: detail.context,
+      packs: counts.packs,
+      order: counts.order,
+      at: counts.at.find((a) => a.quantity === counts.order!.fewest)!,
+    } satisfies ShortagePacks);
+  };
+  const READINGS = [
+    ['too soon', late.packs as unknown as ShortagePacks['packs'], undefined],
+    ['counts', counts.packs, primeCounts],
+  ] as const;
+  const group = () => screen.getByRole('group', { name: P.PACKS_STOPS_NAME });
+
+  it.each(READINGS)(
+    'marks four quantities, each a button showing its number, in order (%s)',
+    async (_, packs, prime) => {
+      const { detail } = await show(undefined, prime);
+      const due = dueNowFreed(packs.steps)!;
+      const first = packs.firstLoss!;
+      const quantities = [due.quantity, first - 1, first, packs.fullQuantity];
+      const buttons = within(group()).getAllByRole('button');
+      expect(buttons.map((b) => b.textContent)).toEqual(quantities.map(String));
+      expect([...quantities].sort((a, b) => a - b)).toEqual(quantities);
+      // Each name starts with the number it shows.
+      buttons.forEach((b, i) => expect(b).toHaveAccessibleName(new RegExp(`^${quantities[i]}( of|:)`)));
+      // It opens on the last quantity before the first loss, that button pressed.
+      expect(buttons.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false', 'false']);
+      expect(slider().getAttribute('aria-valuetext')).toMatch(
+        /; the last before a ready order becomes short$/,
+      );
+      // The captions, hidden from a reader of words (the buttons carry the words), with the answer's figures.
+      const captions = screen.getByTestId('packs-captions');
+      expect(captions).toHaveAttribute('aria-hidden', 'true');
+      const blocked = detail.shortage.figures.blockedOrders;
+      expect(due.freed).toBe(blocked.overdue + blocked.today);
+      const lost = stepAt(packs.steps, first)!.ordersLost;
+      expect([...captions.querySelectorAll('.pk-caption')].map((c) => c.textContent)).toEqual([
+        `All ${due.freed} due now ready`,
+        lost === 1 ? 'First to make a ready order short' : `First to make ${lost} ready orders short`,
+        'The whole delivery',
+      ]);
+      // A stem behind the slider at each marked quantity, hidden from a reader of words too.
+      const stems = screen.getByTestId('packs-track').querySelector('.pk-stems')!;
+      expect(stems).toHaveAttribute('aria-hidden', 'true');
+      expect([...stems.querySelectorAll('.pk-stem')].map((s) => s.getAttribute('data-quantities'))).toEqual(
+        quantities.map(String),
+      );
+      expect(screen.getByTestId('packs-track')).toHaveAttribute('data-mode', 'positioned');
+      expect(screen.queryByTestId('packs-legend')).toBeNull();
+    },
+  );
+
+  it.each(READINGS)(
+    'goes to the fewest for the order marked from the sentence about it (%s)',
+    async (_, __, prime) => {
+      const user = userEvent.setup();
+      await show(undefined, prime);
+      const order = (prime ? counts.order : late.order)!;
+      const go = screen.getByRole('button', { name: `Go to ${order.fewest} packs` });
+      expect(group()).not.toContainElement(go);
+      await user.click(go);
+      expect(box()).toHaveValue(String(order.fewest));
+      expect(go).toHaveFocus();
+      expect(slider().getAttribute('aria-valuetext')).toMatch(/; the fewest that free Lakeview Supermarket$/);
+      expect(within(group()).queryAllByRole('button', { pressed: true })).toEqual([]);
+    },
+  );
+
+  it('marks only the fewest that free the orders due now and the whole on today’s 117, with no loss caption', async () => {
+    const user = userEvent.setup();
+    const { detail } = await show();
+    const today = detail.evidence.inbound.find((s) => s.shipmentId === TODAY)!;
+    await user.click(screen.getByRole('button', { name: P.shipmentChip(today, detail) }));
+    const control = screen.getByRole('slider', {
+      name: P.packsControlName('Candy Canes (12 ct)', today.supplierName),
+    });
+    await waitFor(() => expect(control).toHaveAttribute('max', '117'), WAIT);
+    const due = dueNowFreed(early.packs.steps as PacksStep[])!;
+    expect(
+      within(group())
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual([String(due.quantity), String(early.packs.fullQuantity)]);
+    expect(
+      [...screen.getByTestId('packs-captions').querySelectorAll('.pk-caption')].map((c) => c.textContent),
+    ).toEqual([`All ${due.freed} due now ready`, 'The whole delivery']);
   });
 });

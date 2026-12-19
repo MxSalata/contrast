@@ -54,10 +54,11 @@ import { Starting } from '@/panels/Starting';
 import { StillWaiting, stillWaiting } from '@/panels/StillWaiting';
 import { ScrollTable } from '@/ScrollTable';
 import { AllDatesLine, DueCards, DueNowLine, PlanLine } from './BoardSummary';
+import { DoneTab, dueNowDone } from './DoneTab';
 import { dayName } from './firstLine';
 import { useHeadlineSlot } from './headline';
 import { foldRows } from './fold';
-import { FoldLine, OrderRow, RunOutLine, TableHead, type PackingByRelease } from './rows';
+import { FoldLine, OrderRow, RunOutLine, STATE_ICONS, TableHead, type PackingByRelease } from './rows';
 import { ReleasedBanner } from './ReleasedBanner';
 import { endRowAsked, isFirstVisitOnReturn, rowAskedWithin } from '@/routes';
 import { readStoredSelection, storeSelection } from './selection';
@@ -592,9 +593,14 @@ export function BoardPanel({
     ) : rows.length === 0 && filtering ? (
       <div data-kit-tour="board-queue" />
     ) : rows.length === 0 ? (
-      // The tour's first step stands here too once every order of the tab is released.
+      // The tour's first step stands here too once every order of the tab is released. Once every order due now is
+      // released, the Due now tab says so and gives their packing lists, rather than an empty tab.
       <div data-kit-tour="board-queue">
-        <Text py="sm">{W.NO_ORDERS_IN_TAB}</Text>
+        {tab === 'due_now' && !dates && dueNowDone(first.summary.dueNow) ? (
+          <DoneTab dueNow={first.summary.dueNow} released={first.tabs.released} onTab={chooseTab} />
+        ) : (
+          <Text py="sm">{W.NO_ORDERS_IN_TAB}</Text>
+        )}
       </div>
     ) : (
       <div ref={tableBox} data-kit-tour="board-queue">
@@ -810,6 +816,9 @@ export function BoardPanel({
                     className="board-state-filter"
                     aria-label={B.STATE_FILTER_LABEL}
                     value={stateFilter}
+                    // The state chosen wears its mark when closed: its icon and its word in its colour (board.css).
+                    leftSection={stateFilter ? STATE_ICONS[stateFilter](14) : undefined}
+                    wrapperProps={{ 'data-state': stateFilter || undefined }}
                     onChange={(e) => setStateFilter(e.currentTarget.value as OrderState | '')}
                     data={[
                       { value: '', label: B.ALL_STATES },

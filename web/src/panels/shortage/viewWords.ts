@@ -105,13 +105,6 @@ export function adviceAlone(a: { single: boolean; freed: number; dueNow: number;
   return `${a.single ? 'It frees' : 'They free'} ${dueNowFreed(a.freed, a.dueNow)}${later}, with none lost.`;
 }
 
-/**
- * Above the tiles of the shipment the view leads with: "If today's 117 packs are received (recommended by the rules)";
- * once decided, "(your decision)". `name` is the shipment as the packs control names it ("today's 117", "the late 440").
- */
-export const leadCaption = (a: { name: string; units: string; single: boolean; decided: boolean }) =>
-  `If ${a.name} ${a.units} ${a.single ? 'is' : 'are'} received (${a.decided ? 'your decision' : 'recommended by the rules'})`;
-
 /** An option card's eyebrow, in the row of its letter: why it stands where it does. */
 export const EYEBROW_HOLD = 'Changes nothing today';
 

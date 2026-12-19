@@ -89,10 +89,11 @@ test('says what to do first and leads the tiles with the shipment the rules reco
   } else await expect(action).toHaveCount(0);
   const tiles = page.getByTestId('shortage-result');
   if (ship.shipmentId !== late.shipmentId) {
-    await expect(tiles.getByTestId('result-lead-caption')).toContainText(`${count(qty(ship))} packs are received (recommended by the rules)`);
-    await expect(tiles.getByTestId('lead-all-dates')).toContainText(`+${count(e.ordersGained!)} ready`);
+    await expect(tiles.getByTestId('result-lead-caption')).toContainText(`${count(qty(ship))} packs ${ship.supplierName}, `);
+    await expect(tiles.getByTestId('result-lead-caption')).toContainText(' · recommended by the rules');
+    await expect(tiles.getByTestId('lead-gained')).toHaveText(`+${count(e.ordersGained!)}`);
     await expect(tiles.getByTestId('lead-net')).toHaveText(signed(e.ordersGained! - e.ordersLost!));
-    await expect(tiles.getByTestId('result-shown-caption')).toContainText(`${late.supplierName}' ${count(qty(late))} packs`);
+    await expect(tiles.getByTestId('result-shown-caption')).toContainText(`${count(qty(late))} packs ${late.supplierName}, `);
     const l = late.whatItFrees;
     await expect(tiles.getByTestId('result-net')).toHaveText(signed(l.ordersGained! - l.ordersLost!));
   }

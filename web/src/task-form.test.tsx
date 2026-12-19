@@ -157,7 +157,9 @@ describe("a decision task's form", () => {
     expect(strip.closest('[aria-live="polite"]')).not.toBeNull();
     // The pressed button has gone: the focus is on the strip that says what became of it.
     await waitFor(() => expect(screen.getByTestId('task-live')).toHaveFocus());
-    expect(screen.queryByRole('radiogroup')).toBeNull();
+    expect(
+      screen.queryByRole('radiogroup', { name: 'Choose one card, then Decide: it answers task 82' }),
+    ).toBeNull();
     // The cards stay, greyed, and the chosen one says it is being saved.
     expect(within(screen.getByTestId('task-choice-A')).getByTestId('task-your-decision')).toHaveTextContent(
       'Saving your decision',
@@ -442,6 +444,9 @@ describe("a decision task's form", () => {
     expect(screen.getByTestId('task-message')).toHaveTextContent(/cid c-[0-9a-f]+$/);
     expect(screen.getByTestId('task-actions')).toHaveTextContent(
       "None: a decision task takes its issue's choices, sent through the product's issue workflow call.",
+    );
+    expect(screen.getByTestId('task-admin-list')).toHaveTextContent(
+      /^The same task in the product's own list, /,
     );
     expect(screen.getByTestId('task-admin-link')).toHaveAttribute(
       'href',

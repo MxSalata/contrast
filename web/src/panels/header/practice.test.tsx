@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WorkspaceInfo } from '@/api/types';
 import * as W from '@/api/words';
-import { practiceText } from './Header';
+import { ONE_ROW_NOTICE, PRACTICE_WRAP, practiceText } from './Header';
 import { renderHeaderPage } from './test-page';
 import { LIMITS, LIMITS_LEAD, PRACTICE_LINE, PRACTICE_LINE_READ_ONLY, RESET_IDLE } from './words';
 
@@ -107,5 +107,108 @@ describe("the header's second line", () => {
       window.dispatchEvent(new Event('scroll'));
     });
     expect(header).not.toHaveAttribute('data-scrolled');
+  });
+
+  describe('where the row cannot be one row', () => {
+    /** The drawn width of each sentence, by its words, and the row's room: jsdom lays nothing out. */
+    let widths: number[] = [];
+    const ROOM = 700;
+    let restore: (() => void)[] = [];
+    const layOut = () => {
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query === ONE_ROW_NOTICE,
+        media: query,
+        onchange: null,
+        addListener: () => {},
+        removeListener: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => false,
+      }));
+      const rects = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        const at = [...(this.parentElement?.children ?? [])].indexOf(this);
+        const width = this.hasAttribute('data-sentence') ? (widths[at] ?? 0) : 0;
+        return { top: 0, bottom: 20, left: 0, right: width, width, height: 20 } as DOMRect;
+      });
+      Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+        configurable: true,
+        get(this: HTMLElement) {
+          return this.classList.contains('header-limits') ? ROOM : 0;
+        },
+      });
+      // The row's own padding and gap, which jsdom does not compute: none.
+      const real = window.getComputedStyle.bind(window);
+      const styles = vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+        const style = real(el, pseudo);
+        if (!el.classList.contains('header-limits')) return style;
+        return new Proxy(style, {
+          get: (target, key) => {
+            if (key === 'paddingLeft' || key === 'paddingRight' || key === 'columnGap') return '0px';
+            const value: unknown = Reflect.get(target, key);
+            return typeof value === 'function' ? (value as () => unknown).bind(target) : value;
+          },
+        });
+      });
+      restore.push(() => rects.mockRestore());
+      restore.push(() => styles.mockRestore());
+      restore.push(() => delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth);
+    };
+    afterEach(() => {
+      for (const undo of restore) undo();
+      restore = [];
+    });
+
+    it('wraps, with no sentence left out, in a browser that cannot measure the row', async () => {
+      vi.stubGlobal('ResizeObserver', undefined);
+      renderHeaderPage();
+      const header = await screen.findByRole('banner');
+      const line = await within(header).findByTestId('header-practice');
+      await waitFor(() => expect(line.querySelectorAll('[data-sentence]')).toHaveLength(3));
+      expect(within(header).getByTestId('header-limits')).toHaveAttribute(PRACTICE_WRAP);
+      for (const sentence of line.querySelectorAll('[data-sentence]'))
+        expect(sentence).not.toHaveAttribute('data-left-out');
+    });
+
+    it('wraps, with no sentence left out, where not even the first sentence fits beside the controls', async () => {
+      layOut();
+      widths = [ROOM, 290, 150];
+      renderHeaderPage();
+      const header = await screen.findByRole('banner');
+      const line = await within(header).findByTestId('header-practice');
+      await waitFor(() => expect(within(header).getByTestId('header-limits')).toHaveAttribute(PRACTICE_WRAP));
+      for (const sentence of line.querySelectorAll('[data-sentence]'))
+        expect(sentence).not.toHaveAttribute('data-left-out');
+    });
+
+    it('measures the row again once the web fonts are ready, and keeps the longest form that then fits', async () => {
+      layOut();
+      let ready = () => {};
+      const fonts = {
+        ready: new Promise<void>((resolve) => {
+          ready = resolve;
+        }),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      };
+      Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
+      restore.push(() => delete (document as { fonts?: unknown }).fonts);
+      // Drawn first in a wider fallback type: only the first and last sentences fit.
+      widths = [250, 360, 190];
+      renderHeaderPage();
+      const header = await screen.findByRole('banner');
+      const line = await within(header).findByTestId('header-practice');
+      await waitFor(() => expect(line.querySelectorAll('[data-left-out]')).toHaveLength(1));
+      expect(within(header).getByTestId('header-limits')).not.toHaveAttribute(PRACTICE_WRAP);
+      // The web fonts arrive, narrower: the whole line fits.
+      widths = [200, 290, 150];
+      await act(async () => {
+        ready();
+        await fonts.ready;
+      });
+      await waitFor(() => expect(line.querySelectorAll('[data-left-out]')).toHaveLength(0));
+      expect(fonts.addEventListener).toHaveBeenCalledWith('loadingdone', expect.any(Function));
+    });
   });
 });

@@ -1,0 +1,78 @@
+/* The order "Show me one" opens, under the table: one block, its lines close together, marked at its side in the short
+   state's colour, as the order it shows is one made short. */
+.sh-show-one {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-left: 3px solid var(--kit-state-short-bd);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-body);
+}
+/* Before and after: two cells side by side, an arrow between; on a phone one under the other, the arrow pointing down. */
+.one-sides {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: 10px;
+  row-gap: 4px;
+  margin: 2px 0;
+}
+.one-side {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.one-side-head {
+  color: var(--mantine-color-dimmed);
+  line-height: 1.3;
+}
+/* The state's mark and word, in the state's colour, as on the board. */
+.one-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}
+.one-state svg {
+  flex: none;
+}
+.one-line {
+  display: block;
+}
+.one-arrow {
+  align-self: center;
+  color: var(--mantine-color-dimmed);
+}
+.one-actions {
+  margin-top: 2px;
+}
+@media (max-width: 36em) {
+  .one-sides {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .one-arrow {
+    justify-self: start;
+    margin-left: 4px;
+    transform: rotate(90deg);
+  }
+}
+/* "Show those 53 orders": the nearest of them, one a line, nearest first. */
+.one-those-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.one-those {
+  margin: 0;
+  padding-left: 18px;
+  font-size: var(--mantine-font-size-sm);
+}
+.one-those-more {
+  list-style: none;
+  color: var(--mantine-color-dimmed);
+}

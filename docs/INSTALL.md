@@ -99,7 +99,7 @@ In Git Bash on Windows, which rewrites paths that start with `/`, use this inste
 MSYS_NO_PATHCONV=1 docker compose exec contrast cat /durable/contrast/admin-password.txt
 ```
 
-You need it for the instance's Management Portal, which the gateway also serves, at <http://localhost:8080/csp/sys/UtilHome.csp> (sign in as `SuperUser`); the product's worklist, which the judges' guide opens in steps 4 and 6, is a page of that portal. The board itself needs no sign-in.
+You need it for the instance's Management Portal, which the gateway also serves, at <http://localhost:8080/csp/sys/UtilHome.csp> (sign in as `SuperUser`); the product's worklist, which the judges' guide opens in steps 4 and 6, is a page of that portal, and needs only the user `contrast_worklist`, whose password the page shows beside the worklist's link on a local install. Signed in as that user, press **Logout** at the top of the worklist before you open the portal's other pages as `SuperUser`. The board itself needs no sign-in.
 
 To choose the password yourself, set `CONTRAST_ADMIN_PASSWORD` in `.env` before the first start. Then no file is kept: the password is the value in `.env`. Changing the value after the first start does not change the password, because the next start checks the finished stage and skips it. To use a new password, begin again from clean (below).
 
@@ -110,6 +110,12 @@ docker compose exec contrast grep contrast_viewer /durable/iris/mgr/contrast/use
 ```
 
 On a local install the board gives the same user and password under Dashboard in Contest tasks: press **Show the sign-in**.
+
+The product's worklist signs in as `contrast_worklist`, a user limited to the worklist, which lists the open tasks. The page shows its password under the worklist's links (**Show the sign-in**); the same file holds it (in Git Bash on Windows, put `MSYS_NO_PATHCONV=1 ` in front of it):
+
+```shell
+docker compose exec contrast grep contrast_worklist /durable/iris/mgr/contrast/users.txt
+```
 
 ### Settings
 
@@ -237,7 +243,7 @@ Contrast calls the product's REST API at `http://127.0.0.1:52773/api/SC`, the in
 CONTRAST_PRODUCT_API_BASE=http://<host>:<port>/api/SC
 ```
 
-**What it changes in the product**, so you know before you install. No class of the product is changed. The install adds the two custom fields below, Contrast's KPI definitions and Contrast's items in the production `SC.Core.BP.SCDefaultProduction`, and sets the interval of the product's issue analysis queue (`Queue Issue Analysis`, set to 2 seconds so an analysis starts within seconds). When a release reserves stock, Contrast writes the reserved quantity (`quantityReserved`) on the lots it reserves; `CONTRAST_RESERVATION_MIRROR=0` switches that off, and it stays off when the product's lots already held reserved quantities before Contrast's first start. It also makes `SuperUser` a workflow user in the inspection tasks' role, so those tasks reach the product's own Workflow inbox; the uninstall keeps that user and names it. Nothing else of the product's configuration changes.
+**What it changes in the product**, so you know before you install. No class of the product is changed. The install adds the two custom fields below, Contrast's KPI definitions and Contrast's items in the production `SC.Core.BP.SCDefaultProduction`, and sets the interval of the product's issue analysis queue (`Queue Issue Analysis`, set to 2 seconds so an analysis starts within seconds). When a release reserves stock, Contrast writes the reserved quantity (`quantityReserved`) on the lots it reserves; `CONTRAST_RESERVATION_MIRROR=0` switches that off, and it stays off when the product's lots already held reserved quantities before Contrast's first start. When a receipt is recorded in the warehouse's own workspace, Contrast adds its packs to the product's inventory as a lot whose uid starts `contrast-`, with the expiry date entered; a reset of that workspace and the uninstall remove those lots. The same switch off keeps receipts in Contrast's tables too. It also makes `SuperUser` a workflow user in the inspection tasks' role, so those tasks reach the product's own Workflow inbox; the uninstall keeps that user and names it. Nothing else of the product's configuration changes.
 
 The page and its API need no sign-in: anyone who can reach the instance's web server can decide and release. Only the IRIS BI dashboard asks for a password.
 

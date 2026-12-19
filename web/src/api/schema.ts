@@ -34,7 +34,7 @@ export type paths = {
          * Whether Contrast is ready, check by check.
          * @description Says whether Contrast can be used yet. It comes back with state ok or not_ready, what Contrast was built from, the stages of the start and seven checks, each with one sentence on what it found.
          *
-         *     Rules: 200 when every check passes, otherwise 503 with the same body (not the error format). The answer is worked out at most once every 5 seconds. The checks: data (the supplied data is loaded and counted), python (the planning engine runs inside IRIS), plan (the base workspace has a current plan), bi (the cubes, KPIs and dashboard are built), production (Supply Chain Orchestrator's production and Contrast's twelve items run), handoffs (no work for the product has failed or waits too long) and mode (the settings are valid). While a stage of the start is not done, the checks that depend on it say so; once that stage has failed, they say "stage <name> not done: " followed by the stage's own line. When the open orders in the product have changed since the plan was made, plan still passes and gives both counts; POST /plan/refresh plans them again. In demo mode the answer leaves out the figures that describe the host: the engine's file, the embedded Python's version, the licence units in use and the database's size.
+         *     Rules: 200 when every check passes, otherwise 503 with the same body (not the error format). The answer is worked out at most once every 5 seconds. The checks: data (the supplied data is loaded and counted), python (the planning engine runs inside IRIS), plan (the base workspace has a current plan), bi (the cubes, KPIs and dashboard are built), production (Supply Chain Orchestrator's production and Contrast's fourteen items run), handoffs (no work for the product has failed or waits too long) and mode (the settings are valid). While a stage of the start is not done, the checks that depend on it say so; once that stage has failed, they say "stage <name> not done: " followed by the stage's own line. When the open orders in the product have changed since the plan was made, plan still passes and gives both counts; POST /plan/refresh plans them again. In demo mode the answer leaves out the figures that describe the host: the engine's file, the embedded Python's version, the licence units in use and the database's size.
          */
         get: operations["getReady"];
         put?: never;
@@ -56,7 +56,7 @@ export type paths = {
          * The workspace: its mode, rules, AI mode, humidity and links.
          * @description Says what this workspace is and how it is set up. It comes back with mode (local for an install of your own, demo for the public demo), the scenarios offered, the rules the plan is made with, who writes proposals, the humidity status, and the addresses the page links to.
          *
-         *     Rules: ai.effectiveMode is rules unless a model is set up and switched on; a default start with no model answers effectiveMode rules, fallbackReason no_key. scenario=monday answers 404 not_found unless the install lists monday in CONTRAST_SCENARIOS. On a local install whose dashboard is linked, dashboardSignIn gives the dashboard's read-only sign-in; the demo never sends it. While the workspace is being reset (from another tab, say), the call waits for the new plan up to CONTRAST_LOCK_WAIT_SECONDS and then answers it; if the plan is still being made, it answers 503 workspace_busy.
+         *     Rules: ai.effectiveMode is rules unless a model is set up and switched on; a default start with no model answers effectiveMode rules, fallbackReason no_key. scenario=monday answers 404 not_found unless the install lists monday in CONTRAST_SCENARIOS. On a local install whose dashboard is linked, dashboardSignIn gives the dashboard's read-only sign-in, and where the worklist is linked, worklistSignIn gives the worklist's own; the demo never sends either. While the workspace is being reset (from another tab, say), the call waits for the new plan up to CONTRAST_LOCK_WAIT_SECONDS and then answers it; if the plan is still being made, it answers 503 workspace_busy.
          */
         get: operations["getWorkspace"];
         put?: never;
@@ -463,6 +463,64 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/releases/{releaseId}/picks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The picks of one release, with what is left to pick.
+         * @description Lists what has been picked from a release's packing list. It comes back with how many of the release's lines are picked, the same for each order in queue order, and every pick with its time, undone ones too. tryRefused names lots a scan of this list refuses, each with the code a scanner would send, so the refusals can be tried without a scanner.
+         *
+         *     Rules: a line is one lot for one order, as the release's orders list their picks. tryRefused holds at most two lots, none of them the release's: first a free lot that may ship but expires after the release's earliest lot of the same ingredient with a line left to pick (earlier_lot_first), then a lot the shelf-life rule passes over (may_not_ship), each where one is found; which lots they are can change with the reading of the shelf life's last day and as lines are picked. A cancelled release's picks are still read. An id from before the last reset answers 409 generation_ended.
+         */
+        get: operations["listPicks"];
+        put?: never;
+        /**
+         * Record one scan of a packing list: a pick, or the reason it is refused.
+         * @description Records that one line of a release's packing list was picked, from a scan or a typed lot. It comes back with the pick or the reason the scan is refused, and with how many lines of the order and of the release are picked.
+         *
+         *     Changes: one line of the list reads picked: the first line, in queue order, that takes from the lot scanned and is not picked yet. Stock, reservations and the plan do not change. The scan goes through Supply Chain Orchestrator's production, as a message from the business service Contrast.BS.PickScanner to the business operation Contrast.BO.PickRecorder, so each scan is a session of the product's message trace; trace names that session, with the address of its visual trace on a local install.
+         *
+         *     Undo: POST /releases/{releaseId}/picks/{pickId}/undo with the pickId of the answer.
+         *
+         *     Rules: code is the lot as the packing list prints it (its first 8 characters), the whole lot id, or the three words releaseId, partId and lotId separated by spaces. A refusal comes back with result refused and a reason, tested in this order: another_release (a three-word code of another release's list), unknown_code, ambiguous_code, already_picked (every line of that lot is picked), may_not_ship (the shelf-life rule passes the lot over for the ship date), earlier_lot_first (a lot of the same ingredient that expires earlier still has a line to pick: useLot names it), not_in_release, part_not_in_release. A cancelled release answers 409 invalid_state. While Supply Chain Orchestrator's production is stopped: 503 production_stopped.
+         */
+        post: operations["recordPick"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/releases/{releaseId}/picks/{pickId}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo one pick.
+         * @description Takes back one pick of a release's packing list, as when a scan ticked the wrong line. It comes back with the pick, now undone, and how many lines are picked.
+         *
+         *     Changes: the pick reads undone; it is kept, with the time it was undone. Stock, reservations and the plan do not change. The undo goes through the production as a scan does.
+         *
+         *     Undo: scan the same lot again with POST /releases/{releaseId}/picks; the same line is picked again when it is the first not picked.
+         *
+         *     Rules: the body is none or {}. A pick already undone comes back with result refused and reason not_picked. A pickId that is not this release's answers 404 not_found. While the production is stopped: 503 production_stopped.
+         */
+        post: operations["undoPick"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/shortages": {
         parameters: {
             query?: never;
@@ -808,7 +866,7 @@ export type paths = {
          * Record a dock receipt and make the plan again.
          * @description Records that a shipment arrived and plans the orders again with it. It comes back with the receipt, the new plan's id and the change order by order, the same figures the preview gave.
          *
-         *     Changes: the packs entered count as stock in this workspace's plan, a new plan becomes current, and the shortages are looked at again. Only this workspace's plan changes: the lots and shipments in Supply Chain Orchestrator stay as they are. A shipment is received once: a line recorded with less than its shipped quantity leaves the rest no longer expected in this workspace.
+         *     Changes: the packs entered count as stock in this workspace's plan, a new plan becomes current, and the shortages are looked at again. Only this workspace's plan changes. In the warehouse's own workspace, with CONTRAST_RESERVATION_MIRROR on, each line is also added to Supply Chain Orchestrator's inventory as a lot whose uid starts contrast- (productWrite says so): the plan leaves those lots out, since it counts the receipt itself, and POST /workspace/reset takes them out again. In any other workspace the lots and shipments in Supply Chain Orchestrator stay as they are. A shipment is received once: a line recorded with less than its shipped quantity leaves the rest no longer expected in this workspace.
          *
          *     Undo: only POST /workspace/reset (returns the workspace to the first start; the ids of shortages, decisions, releases and plans change).
          *
@@ -946,7 +1004,7 @@ export type paths = {
          * What Supply Chain Orchestrator holds now of this workspace's work, one group at a time, read only.
          * @description Reads, live from the product, one group of the records Contrast keeps there, so they can be seen without a sign-in to the product's own pages. kpis: the KPI definitions whose name starts Contrast, each with the value the product works out now and, for a percentage, the two counts it is worked out from. issues: this workspace's decision issues in its current generation, each read from the product's issue API with its status, what raised it, its latest analysis's status and its decision task. tasks: this workspace's tasks in the product's worklist, open and completed in the last 24 hours, each under its own subject there. lots: the lots this workspace's releases reserved in the product's inventory, their count and units, beside Contrast's own reservations on the product's lots.
          *
-         *     Rules: each group is read only when asked, and nothing is written. readFrom names the product's own calls or tables the group was read from. The answer is 200 whatever the product did: failure is null when the group was read, no_answer when the product did not answer within 5 seconds (one product call that gets no answer ends the group's reads), refused when it answered with an error (httpStatus says which; for issues, refused when no issue's read gave its record and one was answered with an error; the product's 500 while it analyses a newly raised issue, and its 404 for an issue it does not hold yet, are not, and that issue reads with no record until a read a minute later), and not_read when the read failed in Contrast; the group's own member is then null, or holds what was read. Only the base workspace writes the product's reserved quantities, so lots reads mirrored false with why practice in a visitor's workspace, and why off on an install that writes none. A group that is not kpis, issues, tasks or lots answers 404 not_found.
+         *     Rules: each group is read only when asked, and nothing is written. readFrom names the product's own calls or tables the group was read from. The answer is 200 whatever the product did: failure is null when the group was read, no_answer when the product did not answer within 5 seconds (one product call that gets no answer ends the group's reads), refused when it answered with an error (httpStatus says which; for issues, refused when no issue's read gave its record and one was answered with an error; the product's 500 while it analyses a newly raised issue, and its 404 for an issue it does not hold yet, are not, and that issue reads with no record until a read a minute later), and not_read when the read failed in Contrast; the group's own member is then null, or holds what was read. Only the base workspace writes the product's reserved quantities, so lots reads mirrored false with why practice in a visitor's workspace, and why off on an install that writes none; receipts, the lots Contrast added for the workspace's receipts, reads the same way. A group that is not kpis, issues, tasks, lots or receipts answers 404 not_found.
          */
         get: operations["getProductHeld"];
         put?: never;
@@ -1339,6 +1397,17 @@ export type components = {
             /** @description The date the order's ingredients must keep until: its ship date for planning plus the shelf life. */
             expiryBoundary: components["schemas"]["Date"];
         };
+        /** @description The next lot of the workspace's example ingredient, as the plan stored it when it was published. */
+        BoardNextLot: {
+            /** @description The ingredient links.lotApiExample names. */
+            partId: components["schemas"]["PartId"];
+            /** @description The ingredient's name. */
+            partName: string;
+            /** @description The lot to ship from first: the one that may ship and expires soonest; null when no lot of the ingredient may ship. */
+            lotId: string | null;
+            /** @description When that lot expires; null exactly when lotId is null. */
+            expiry: components["schemas"]["SuppliedDateTime"] | null;
+        };
         /** @description Where the usable units of one short part run out in the queue, as the plan stored it. */
         RunOut: {
             /** @description The short ingredient. */
@@ -1439,6 +1508,8 @@ export type components = {
             figures: components["schemas"]["Figure"][];
             /** @description Always sent: one item per short part, in part id order, or null until the plan stores it. */
             runOut: components["schemas"]["RunOut"][] | null;
+            /** @description The lot GET /lots/next names first for one unit of the workspace's example ingredient (links.lotApiExample) on the planning date, under the reading in force, as the plan stored it; lotId and expiry null where no lot of it may ship; null where the data does not hold that ingredient or the plan was stored before it was kept. */
+            nextLot: components["schemas"]["BoardNextLot"] | null;
         };
         /** @description What a checked receipt of one shipment would change in the plan. It is given for every shipment on its way. When one answer holds more than 12 shipments, 12 are calculated (the overdue ones first, then by promised date, then by id); the others have computed false and their counts null, and the page says "not calculated: more than 12 shipments". On a shortage's answer, an effect still being calculated after a receipt has calculating true instead. */
         ConditionalEffect: {
@@ -1977,6 +2048,160 @@ export type components = {
             context: components["schemas"]["Context"];
             /** @description The release. */
             release: components["schemas"]["Release"];
+        };
+        /** @description One scan of a packing list. */
+        PickScan: {
+            /** @description The lot as the packing list prints it (its first 8 characters), the whole lot id, or releaseId, partId and lotId separated by spaces. */
+            code: string;
+            /**
+             * @description page for the packing list's own scan bar; api, the default, for any other caller, such as a handheld scanner.
+             * @enum {string}
+             */
+            source?: "page" | "api";
+        };
+        /** @description One line of a packing list scanned as picked, or a pick undone since. */
+        PickRecord: {
+            /** @description The pick's id, for its undo. */
+            pickId: string;
+            /** @description The order the line is for. */
+            orderId: components["schemas"]["Uuid"];
+            /** @description The order's place in the queue. */
+            position: number | null;
+            /** @description The store's name. */
+            customerName: string | null;
+            /** @description The lot the line takes from. */
+            lotId: string;
+            /** @description The ingredient. */
+            partId: components["schemas"]["PartId"];
+            /** @description The ingredient's name. */
+            partName: string;
+            /** @description The units of the line, as the release reserved them. */
+            quantity: number;
+            /**
+             * @description picked, or undone once its undo was recorded.
+             * @enum {string}
+             */
+            state: "picked" | "undone";
+            /**
+             * @description Where the scan came from.
+             * @enum {string}
+             */
+            source: "page" | "api";
+            /** @description When the line was last picked. */
+            pickedAt: components["schemas"]["Instant"];
+            /** @description When the pick was undone; null while it stands. */
+            undoneAt: components["schemas"]["Instant"] | null;
+        };
+        /** @description How many lines are picked. */
+        PickCount: {
+            /** @description The lines: one per lot of each order. */
+            lines: number;
+            /** @description How many of them are picked now. */
+            picked: number;
+        };
+        /** @description How many lines of one order are picked. */
+        PickOrderCount: {
+            /** @description The order. */
+            orderId: components["schemas"]["Uuid"];
+            /** @description The order's place in the queue. */
+            position: number;
+            /** @description The order's lines: one per lot. */
+            lines: number;
+            /** @description How many of them are picked now. */
+            picked: number;
+        };
+        /** @description A lot a refused scan names. */
+        PickLot: {
+            /** @description The lot's whole id. */
+            lotId: string;
+            /** @description The ingredient the lot holds. */
+            partId: components["schemas"]["PartId"];
+            /** @description The ingredient's name. */
+            partName: string;
+            /** @description The day the lot expires; null where it was not read. */
+            expiry: components["schemas"]["Date"] | null;
+            /** @description What the next-lot rule does with the lot, as GET /parts/{partId}/next-lot gives it, such as candidate, expired or shelf_life_too_short; null where it was not asked. */
+            status: string | null;
+        };
+        /** @description The answer to one scan or one undo. */
+        PickAnswer: {
+            context: components["schemas"]["Context"];
+            /**
+             * @description picked or undone when the scan or undo was recorded; refused when nothing was recorded.
+             * @enum {string}
+             */
+            result: "picked" | "undone" | "refused";
+            /**
+             * @description Why nothing was recorded; null when something was.
+             * @enum {string|null}
+             */
+            reason: "unknown_code" | "ambiguous_code" | "another_release" | "already_picked" | "may_not_ship" | "earlier_lot_first" | "not_in_release" | "part_not_in_release" | "not_picked" | null;
+            /** @description The outcome in one or two sentences. */
+            message: string;
+            /** @description The pick recorded or undone, or the one refused as undone already; null for a refused scan. */
+            pick: components["schemas"]["PickRecord"] | null;
+            /** @description The pick's order and how many of its lines are picked; null with no pick. */
+            order: components["schemas"]["PickOrderCount"] | null;
+            /** @description How many of the release's lines are picked. */
+            release: components["schemas"]["PickCount"];
+            /** @description The lot a refused scan names; null for a code that names none and when something was recorded. */
+            lot: components["schemas"]["PickLot"] | null;
+            /** @description With earlier_lot_first: the release's lot of the same ingredient to pick first. Otherwise null. */
+            useLot: components["schemas"]["PickLot"] | null;
+            /** @description With may_not_ship and earlier_lot_first: the shelf-life rule the lot was read under. Otherwise null. */
+            rule: {
+                /** @description The ship date the lot is read for: the planning date. */
+                shipDate: components["schemas"]["Date"];
+                /** @description The date a lot must keep until to ship. */
+                boundary: components["schemas"]["Date"];
+                /** @description How many days an ingredient must still keep after the ship date. */
+                shelfLifeDays: number;
+                /** @description The reading of the shelf life's last day in force. */
+                shelfLifeLastDay: components["schemas"]["LastDayReading"];
+            } | null;
+            /** @description The session of the product's message trace that carried this scan or undo. */
+            trace: components["schemas"]["PickTrace"];
+        };
+        /** @description Where one scan or undo is found in Supply Chain Orchestrator's production. */
+        PickTrace: {
+            /** @description The session of the message trace: the request from Contrast.BS.PickScanner to Contrast.BO.PickRecorder and its response. */
+            sessionId: number;
+            /** @description The product's visual trace of that session on a local install (its Management Portal sign-in comes first), such as /csp/sc/EnsPortal.VisualTrace.zen?SESSIONID=295&$NAMESPACE=SC; null on the demo, where a visitor has no sign-in. */
+            href: string | null;
+        };
+        /** @description A lot a scan of the list refuses, to try a refusal without a scanner. */
+        PickTry: {
+            /** @description The code a scanner sends for the lot: releaseId, partId and lotId separated by spaces. */
+            code: string;
+            /** @description The lot's whole id. */
+            lotId: string;
+            /** @description The ingredient the lot holds. */
+            partId: components["schemas"]["PartId"];
+            /** @description The ingredient's name. */
+            partName: string;
+            /** @description The day the lot expires. */
+            expiry: components["schemas"]["Date"] | null;
+            /**
+             * @description The reason its scan is refused with.
+             * @enum {string}
+             */
+            reason: "earlier_lot_first" | "may_not_ship";
+        };
+        /** @description The picks of one release. */
+        Picks: {
+            context: components["schemas"]["Context"];
+            /** @description The release. */
+            releaseId: string;
+            /** @description The release's lines: one per lot of each order. */
+            lines: number;
+            /** @description How many of them are picked now. */
+            picked: number;
+            /** @description Each order of the release in queue order, with how many of its lines are picked. */
+            orders: components["schemas"]["PickOrderCount"][];
+            /** @description Every pick of the release, undone ones too, in the order they were first made. */
+            picks: components["schemas"]["PickRecord"][];
+            /** @description At most two lots outside the release whose scan is refused: a later lot first, then one that may not ship, each where one is found. */
+            tryRefused: components["schemas"]["PickTry"][];
         };
         /** @description The release just made. */
         ReleaseCreated: {
@@ -2646,6 +2871,16 @@ export type components = {
                 /** @description That user's password on this install. */
                 password: string;
             };
+            /** @description On a local install whose worklist is linked (links.worklist), the sign-in of the worklist's own account, contrast_worklist, with the password the first start generated for it, so the board can show it beside the link. Left out on the demo, always, and wherever the password cannot be read. The account holds the role Contrast_WorklistRole alone, with the one resource %Ens_Portal:U: the worklist lists the open tasks, and a task's contents, the production, the messages and the SQL page refuse it. */
+            worklistSignIn?: {
+                /**
+                 * @description The worklist's own user.
+                 * @constant
+                 */
+                userName: "contrast_worklist";
+                /** @description That user's password on this install. */
+                password: string;
+            };
             /** @description Addresses the page links to. */
             links: {
                 /** @description A next-lot call that works on this install. */
@@ -2752,7 +2987,7 @@ export type components = {
                 kpis?: number;
                 /** @description Check production: true while Supply Chain Orchestrator's production runs, else false. Check handoffs: the hand-offs running over all workspaces, a whole number. */
                 running?: boolean | number;
-                /** @description Check production: how many of Contrast's twelve production items are running. */
+                /** @description Check production: how many of Contrast's fourteen production items are running. */
                 itemsRunning?: number;
                 /** @description Check production: the interval of the product's analysis queue, in seconds; null when it cannot be read. */
                 analysisIntervalSeconds?: number | null;
@@ -3084,6 +3319,12 @@ export type components = {
                     partId: components["schemas"]["PartId"];
                     /** @description Its name. */
                     partName: string;
+                    /** @description The units of it the order needs. */
+                    needed: number;
+                    /** @description The units of it left for the order when its turn comes in the queue, with the units received. */
+                    availableAtTurn: number;
+                    /** @description The units of it the order misses: needed less availableAtTurn. */
+                    shortfall: number;
                     /** @description The orders the units make ready that come earlier in the queue and take this ingredient, nearest first, at most 50. */
                     takenBy: {
                         /** @description How many such orders there are. */
@@ -3226,6 +3467,14 @@ export type components = {
             change: components["schemas"]["ReceiptChange"];
             /** @description The effect cached for the basis plan, which assumes packs that keep long enough for every order; null when none is cached. Shown beside change only when the figures differ. */
             conditionalEffect: null | components["schemas"]["ConditionalEffect"];
+            productWrite: components["schemas"]["ProductWrite"];
+        };
+        /** @description Whether recording this receipt also adds each line to Supply Chain Orchestrator's inventory as a lot. writes is true only in the warehouse's own workspace with CONTRAST_RESERVATION_MIRROR on; why is then null, else practice (any other workspace, whose receipts stay in Contrast) or off (the installation writes none). */
+        ProductWrite: {
+            /** @description True when the receipt's lots are added to the product's inventory. */
+            writes: boolean;
+            /** @description Why they are not: practice or off; null when they are. */
+            why: null | ("practice" | "off");
         };
         /** @description One entered line with what its date suits. waitingOrders: the basis plan's orders with a blocker of the part; suitedOrders and suitedDueNow: of them, those whose expiry boundary is on or before expiryDate; gainedUsingLot: the orders gained whose picks take this line's lot; unitsPicked: the units of the lot the new plan picks; earliestBoundary and everyOrderFrom: the earliest and the latest expiry boundary of the waiting orders, null when none waits; expiredOnArrival: expiryDate is before the planning date, so no order can use the packs. */
         ReceiptPreviewLine: {
@@ -3347,6 +3596,7 @@ export type components = {
             previousPlanId: string;
             /** @description What the receipt changes in the plan, order by order. */
             change: components["schemas"]["ReceiptChange"];
+            productWrite: components["schemas"]["ProductWrite"];
         };
         /** @description The product's own record of a decision issue, read only: its issue, the issue's latest analysis and the decision task, with only the fields below copied and the product's texts as stored. Field names and values are the product's; a field the product does not give reads null. */
         ProductRecord: {
@@ -3717,7 +3967,7 @@ export type components = {
              * @description The group read.
              * @enum {string}
              */
-            group: "kpis" | "issues" | "tasks" | "lots";
+            group: "kpis" | "issues" | "tasks" | "lots" | "receipts";
             /** @description The product's own calls or tables the group was read from, in the product's spelling. */
             readFrom: string[];
             /**
@@ -3862,13 +4112,54 @@ export type components = {
                     /** @description Its reserved quantity in the product. */
                     quantityReserved: number;
                 }[];
-                /** @description Contrast's own active reservations in the current generation on lots the product holds. A received lot is Contrast's own record, never a lot of the product, so it is not counted here. */
+                /** @description Contrast's own active reservations in the current generation on lots the product holds: a supplied lot by its uid, a received lot once Contrast has added it to the product's inventory, by its product uid (contrast- and the lot id with a hyphen for its dot). */
                 contrast: {
                     /** @description The lots Contrast's own reservations hold. */
                     lots: number;
                     /** @description The units they hold. */
                     units: number;
                 };
+            };
+            /** @description The group receipts: the lots Contrast added to the product's inventory for the receipts recorded in the workspace, read from SC_Data.ProductInventory, with where each write stands from Contrast_Data.Handoff. */
+            receipts?: null | {
+                /** @description Whether this workspace's receipts are added to the product's inventory. */
+                mirrored: boolean;
+                /**
+                 * @description Why not: practice for a visitor's workspace, off for an install that writes none.
+                 * @enum {string|null}
+                 */
+                why: "practice" | "off" | null;
+                /** @description The lots of this workspace's receipts the product holds now. */
+                lots: number;
+                /** @description The sum of their quantity. */
+                units: number;
+                /** @description Each lot the product holds or the current generation's receipts want. */
+                items: {
+                    /** @description The lot's uid in the product: contrast- and Contrast's lot id with a hyphen for its dot. */
+                    uid: string;
+                    /** @description The ingredient the lot holds. */
+                    productId: string;
+                    /** @description The ingredient's name in the product. */
+                    partName: string;
+                    /** @description The lot's quantity: the product's, or the receipt line's while it is being added. */
+                    quantity: number;
+                    /**
+                     * Format: date
+                     * @description The lot's expiry date.
+                     */
+                    expiryDate: string;
+                    /** @description Its reserved quantity: the product's, or Contrast's while it is being added. */
+                    reserved: number;
+                    /**
+                     * @description written: the product holds it as the receipt wants; adding: not yet; removing: a reset took the receipt out of the plan and the product still holds the lot; failed: the last write of a lot still to add failed.
+                     * @enum {string}
+                     */
+                    state: "written" | "adding" | "removing" | "failed";
+                    /** @description For failed, what the product or Contrast answered; null otherwise. */
+                    message: string | null;
+                    /** @description For failed, whether Contrast tries the write again; false otherwise. */
+                    again: boolean;
+                }[];
             };
             context: components["schemas"]["Context"];
         };
@@ -5320,7 +5611,13 @@ export interface operations {
                      *           "position": 89,
                      *           "usableUnits": 70
                      *         }
-                     *       ]
+                     *       ],
+                     *       "nextLot": {
+                     *         "partId": "PART004",
+                     *         "partName": "Gingerbread Cookies (10 ct)",
+                     *         "lotId": "7c6c1fec-05e8-4c04-864c-c1be8d6d942e",
+                     *         "expiry": "2027-01-04T16:46:00"
+                     *       }
                      *     }
                      */
                     "application/json": components["schemas"]["BoardResponse"];
@@ -7529,6 +7826,294 @@ export interface operations {
             503: components["responses"]["Unavailable"];
         };
     };
+    listPicks: {
+        parameters: {
+            query?: {
+                /** @description Which prepared day to read: friday (the default) or monday; on the public demo also base, the shared workspace. monday answers 404 not_found unless the install offers it; base on an install of your own answers 400 bad_request. */
+                scenario?: components["parameters"]["ScenarioGet"];
+            };
+            header?: {
+                /** @description An id of your own for this request: 8 to 64 letters, digits, dots, underscores or hyphens. The answer and the instance's log carry it; one is made when none is sent. */
+                "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
+                /** @description The ETag of an earlier answer. While nothing has changed the call answers 304 with no body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /**
+                 * @description A release's id, from POST /releases or GET /releases. There is none until orders are released; the first of a first start is rel-1-1.
+                 * @example rel-1-1
+                 */
+                releaseId: components["parameters"]["ReleaseId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The picks. The example is the first release of a first start after one scan, cut to three of its 94 orders. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETagBody"];
+                    "X-Correlation-Id": components["headers"]["XCorrelationId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "context": {
+                     *         "workspaceId": "base",
+                     *         "kind": "base",
+                     *         "scenario": "friday",
+                     *         "state": "active",
+                     *         "generation": 1,
+                     *         "revision": 1,
+                     *         "planId": "pl-1-2",
+                     *         "planRevision": 2,
+                     *         "planningDate": "2026-12-11",
+                     *         "rulesHash": "9f2c4a7e0b1d3c5f6a8e9d0c1b2a3f4e5d6c7b8a9f0e1d2c3b4a5f6e7d8c9b0a",
+                     *         "snapshotId": "crunchco-2026-12-11",
+                     *         "readOnly": false,
+                     *         "expiresAt": null
+                     *       },
+                     *       "releaseId": "rel-1-1",
+                     *       "lines": 534,
+                     *       "picked": 1,
+                     *       "orders": [
+                     *         {
+                     *           "orderId": "6b5b39c2-515d-4611-a47b-e6fb13c4052d",
+                     *           "position": 1,
+                     *           "lines": 5,
+                     *           "picked": 1
+                     *         },
+                     *         {
+                     *           "orderId": "ad061191-222e-43c2-9e75-a5d703dac452",
+                     *           "position": 2,
+                     *           "lines": 7,
+                     *           "picked": 0
+                     *         },
+                     *         {
+                     *           "orderId": "bd761a44-c58b-4fd0-9861-26de811d52f4",
+                     *           "position": 3,
+                     *           "lines": 5,
+                     *           "picked": 0
+                     *         }
+                     *       ],
+                     *       "picks": [
+                     *         {
+                     *           "pickId": "pi-1",
+                     *           "orderId": "6b5b39c2-515d-4611-a47b-e6fb13c4052d",
+                     *           "position": 1,
+                     *           "customerName": "Hearthside Gifts",
+                     *           "lotId": "111f92ef-a269-4ef6-8e60-475015b0d418",
+                     *           "partId": "PART003",
+                     *           "partName": "Butter Sugar Cookies (12 ct)",
+                     *           "quantity": 2,
+                     *           "state": "picked",
+                     *           "source": "api",
+                     *           "pickedAt": "2026-12-18T19:00:00Z",
+                     *           "undoneAt": null
+                     *         }
+                     *       ],
+                     *       "tryRefused": [
+                     *         {
+                     *           "code": "rel-1-1 PART016 c6556972-5662-48dc-944a-6d19e3ad777a",
+                     *           "lotId": "c6556972-5662-48dc-944a-6d19e3ad777a",
+                     *           "partId": "PART016",
+                     *           "partName": "Gift Basket & Wrap Set",
+                     *           "expiry": "2027-01-29",
+                     *           "reason": "earlier_lot_first"
+                     *         },
+                     *         {
+                     *           "code": "rel-1-1 PART016 e8df585d-7a65-4cfa-8c0c-ad79a49d7bdd",
+                     *           "lotId": "e8df585d-7a65-4cfa-8c0c-ad79a49d7bdd",
+                     *           "partId": "PART016",
+                     *           "partName": "Gift Basket & Wrap Set",
+                     *           "expiry": "2026-11-30",
+                     *           "reason": "may_not_ship"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Picks"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequestRead"];
+            401: components["responses"]["VisitorRequired"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["ConflictRead"];
+            410: components["responses"]["Gone"];
+            429: components["responses"]["TooMany"];
+            500: components["responses"]["ServerError"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    recordPick: {
+        parameters: {
+            query?: {
+                /** @description Which prepared day to work on: friday (the default) or monday. monday answers 404 not_found unless the install offers it. base, the shared workspace of the public demo, cannot be changed: 403 read_only on the demo, 400 bad_request on an install of your own. */
+                scenario?: components["parameters"]["Scenario"];
+            };
+            header: {
+                /** @description Send the value 1 with every call that changes something. Without it the call answers 403 csrf. */
+                "X-Contrast-Request": components["parameters"]["ContrastRequest"];
+                /** @description A new UUID (version 4, lower case) for each change. The same request sent again with the same key gets the first answer again and changes nothing twice; only a success is kept for its key. Without it the call answers 400 idempotency_key_required. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description The workspace's generation you believe current. When the workspace was reset since, the call answers 409 generation_ended, so a change is never made on a workspace other than the one you read. */
+                "X-Contrast-Generation"?: components["parameters"]["Generation"];
+                /** @description An id of your own for this request: 8 to 64 letters, digits, dots, underscores or hyphens. The answer and the instance's log carry it; one is made when none is sent. */
+                "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
+            };
+            path: {
+                /**
+                 * @description A release's id, from POST /releases or GET /releases. There is none until orders are released; the first of a first start is rel-1-1.
+                 * @example rel-1-1
+                 */
+                releaseId: components["parameters"]["ReleaseId"];
+            };
+            cookie?: never;
+        };
+        /** @description The code scanned or typed: the lot as the packing list's Lot column shows it, from GET /releases/{releaseId}. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickScan"];
+            };
+        };
+        responses: {
+            /** @description The pick, or the reason the scan is refused. The example is the first line of the first release of a first start. */
+            200: {
+                headers: {
+                    "X-Correlation-Id": components["headers"]["XCorrelationId"];
+                    "Idempotency-Replayed": components["headers"]["IdempotencyReplayed"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "context": {
+                     *         "workspaceId": "base",
+                     *         "kind": "base",
+                     *         "scenario": "friday",
+                     *         "state": "active",
+                     *         "generation": 1,
+                     *         "revision": 1,
+                     *         "planId": "pl-1-2",
+                     *         "planRevision": 2,
+                     *         "planningDate": "2026-12-11",
+                     *         "rulesHash": "9f2c4a7e0b1d3c5f6a8e9d0c1b2a3f4e5d6c7b8a9f0e1d2c3b4a5f6e7d8c9b0a",
+                     *         "snapshotId": "crunchco-2026-12-11",
+                     *         "readOnly": false,
+                     *         "expiresAt": null
+                     *       },
+                     *       "result": "picked",
+                     *       "reason": null,
+                     *       "message": "Picked 2 from lot 111f92ef: Butter Sugar Cookies (12 ct) for queue 1, Hearthside Gifts (1 of 5 lines).",
+                     *       "pick": {
+                     *         "pickId": "pi-1",
+                     *         "orderId": "6b5b39c2-515d-4611-a47b-e6fb13c4052d",
+                     *         "position": 1,
+                     *         "customerName": "Hearthside Gifts",
+                     *         "lotId": "111f92ef-a269-4ef6-8e60-475015b0d418",
+                     *         "partId": "PART003",
+                     *         "partName": "Butter Sugar Cookies (12 ct)",
+                     *         "quantity": 2,
+                     *         "state": "picked",
+                     *         "source": "api",
+                     *         "pickedAt": "2026-12-18T19:00:00Z",
+                     *         "undoneAt": null
+                     *       },
+                     *       "order": {
+                     *         "orderId": "6b5b39c2-515d-4611-a47b-e6fb13c4052d",
+                     *         "position": 1,
+                     *         "lines": 5,
+                     *         "picked": 1
+                     *       },
+                     *       "release": {
+                     *         "lines": 534,
+                     *         "picked": 1
+                     *       },
+                     *       "lot": null,
+                     *       "useLot": null,
+                     *       "rule": null,
+                     *       "trace": {
+                     *         "sessionId": 295,
+                     *         "href": "/csp/sc/EnsPortal.VisualTrace.zen?SESSIONID=295&$NAMESPACE=SC"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["PickAnswer"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["VisitorRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            410: components["responses"]["Gone"];
+            413: components["responses"]["TooLarge"];
+            429: components["responses"]["TooMany"];
+            500: components["responses"]["ServerError"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    undoPick: {
+        parameters: {
+            query?: {
+                /** @description Which prepared day to work on: friday (the default) or monday. monday answers 404 not_found unless the install offers it. base, the shared workspace of the public demo, cannot be changed: 403 read_only on the demo, 400 bad_request on an install of your own. */
+                scenario?: components["parameters"]["Scenario"];
+            };
+            header: {
+                /** @description Send the value 1 with every call that changes something. Without it the call answers 403 csrf. */
+                "X-Contrast-Request": components["parameters"]["ContrastRequest"];
+                /** @description A new UUID (version 4, lower case) for each change. The same request sent again with the same key gets the first answer again and changes nothing twice; only a success is kept for its key. Without it the call answers 400 idempotency_key_required. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description The workspace's generation you believe current. When the workspace was reset since, the call answers 409 generation_ended, so a change is never made on a workspace other than the one you read. */
+                "X-Contrast-Generation"?: components["parameters"]["Generation"];
+                /** @description An id of your own for this request: 8 to 64 letters, digits, dots, underscores or hyphens. The answer and the instance's log carry it; one is made when none is sent. */
+                "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
+            };
+            path: {
+                /**
+                 * @description A release's id, from POST /releases or GET /releases. There is none until orders are released; the first of a first start is rel-1-1.
+                 * @example rel-1-1
+                 */
+                releaseId: components["parameters"]["ReleaseId"];
+                /**
+                 * @description A pick's id, from POST /releases/{releaseId}/picks or GET /releases/{releaseId}/picks.
+                 * @example pi-1
+                 */
+                pickId: string;
+            };
+            cookie?: never;
+        };
+        /** @description No body, or {}. */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Empty"];
+            };
+        };
+        responses: {
+            /** @description The pick undone, or refused when it was undone already. */
+            200: {
+                headers: {
+                    "X-Correlation-Id": components["headers"]["XCorrelationId"];
+                    "Idempotency-Replayed": components["headers"]["IdempotencyReplayed"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PickAnswer"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["VisitorRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            410: components["responses"]["Gone"];
+            429: components["responses"]["TooMany"];
+            500: components["responses"]["ServerError"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
     listShortages: {
         parameters: {
             query?: {
@@ -8132,8 +8717,11 @@ export interface operations {
                      *               "remainingBaskets": 1,
                      *               "shortOf": [
                      *                 {
+                     *                   "availableAtTurn": 2,
+                     *                   "needed": 3,
                      *                   "partId": "PART004",
                      *                   "partName": "Gingerbread Cookies (10 ct)",
+                     *                   "shortfall": 1,
                      *                   "takenBy": {
                      *                     "more": 33,
                      *                     "orders": [
@@ -9312,6 +9900,10 @@ export interface operations {
                      *         "netBaskets": 121,
                      *         "basis": "verified_receipt_with_expiry",
                      *         "lostByPart": []
+                     *       },
+                     *       "productWrite": {
+                     *         "writes": false,
+                     *         "why": "practice"
                      *       }
                      *     }
                      */
@@ -9517,6 +10109,10 @@ export interface operations {
                      *           "opened": [],
                      *           "closed": []
                      *         }
+                     *       },
+                     *       "productWrite": {
+                     *         "writes": false,
+                     *         "why": "practice"
                      *       }
                      *     }
                      */
@@ -10080,10 +10676,10 @@ export interface operations {
             };
             path: {
                 /**
-                 * @description Which group, such as kpis: one of kpis, issues, tasks and lots.
+                 * @description Which group, such as kpis: one of kpis, issues, tasks, lots and receipts.
                  * @example kpis
                  */
-                group: "kpis" | "issues" | "tasks" | "lots";
+                group: "kpis" | "issues" | "tasks" | "lots" | "receipts";
             };
             cookie?: never;
         };
@@ -10158,7 +10754,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "code": "not_found",
-                     *       "message": "There is no group by that name: the groups are kpis, issues, tasks and lots.",
+                     *       "message": "There is no group by that name: the groups are kpis, issues, tasks, lots and receipts.",
                      *       "correlationId": "c-649bfba4c4980405e9cde346"
                      *     }
                      */

@@ -1,0 +1,23 @@
+/* The date cell: the date on one line, the overdue words in a heavier weight and the page's own text colour. */
+.board-due {
+  white-space: nowrap;
+}
+.board-due[data-when='overdue'] .board-due-words {
+  font-weight: 600;
+}
+@media (max-width: 36em) {
+  /* On a phone's card the overdue words name themselves: the card drops its "Due" label before them. */
+  .app-board tbody tr[data-order-id] > .board-col-date[data-label][data-when='overdue']::before {
+    content: none;
+  }
+}
+@media (min-width: 68em) {
+  /* Beside the right column the date column is as wide as its heading: an overdue date there takes two lines, its
+     words over its day and month, so showing the overdue orders neither widens the column nor heightens a row. */
+  .app-home:has(> .app-evidence) .board-due[data-when='overdue'] .board-due-words {
+    display: block;
+  }
+  .app-home:has(> .app-evidence) .board-due[data-when='overdue'] .board-due-dot {
+    display: none;
+  }
+}

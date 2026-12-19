@@ -359,14 +359,19 @@ def test_the_lot_answer_and_the_allocation_call_the_one_lot_function():
     next_lots_node = function_node("lots.py", "next_lots")
     # The allocation's pass is _allocation, which allocation() and allocation_without_turns() both run.
     allocation_node = function_node("allocate.py", "_allocation")
-    entry_node = function_node("__init__.py", "_next_lots")
+    # The entry point and the figures' next lots both reach the lot function through _next_lots_of.
+    entry_node = function_node("__init__.py", "_next_lots_of")
+    assert (None, "_next_lots_of") in called_names(function_node("__init__.py", "_next_lots"))
+    assert (None, "_next_lots_of") in called_names(function_node("__init__.py", "_first_lots"))
     # The lot answer examines the lots once, as the allocation does at each order's turn.
     assert called_names(next_lots_node).count((None, "examine")) == 1
     assert ("lots", "examine") in called_names(allocation_node)
     assert ("lots", "next_lots") in called_names(entry_node)
     assert not [name for name in called_names(entry_node) if name[1] == "examine"]
     for module, node in (("lots.py next_lots", next_lots_node), ("allocate.py allocation", allocation_node),
-                         ("__init__.py _next_lots", entry_node)):
+                         ("__init__.py _next_lots", function_node("__init__.py", "_next_lots")),
+                         ("__init__.py _next_lots_of", entry_node), ("__init__.py _first_lots",
+                                                                     function_node("__init__.py", "_first_lots"))):
         own = sorted({name for _, name in called_names(node)} & OWN_LOT_TESTS)
         assert not own, module + " tests a lot itself: " + repr(own)
         tested = sorted(compared_fields(node) & LOT_FIELDS_TESTED)

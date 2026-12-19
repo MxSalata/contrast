@@ -95,6 +95,12 @@ test('opens with the answer to its heading, follows the keyboard and its number 
     (r) => new URL(r.url()).pathname.endsWith('/packs') && new URL(r.url()).searchParams.has('orderId'),
     { timeout: 150_000 },
   );
+  // The orders at the first loss: the page reads them as the view opens, to name the order made short under the
+  // figures, and the rows below come from the same answer.
+  const atLoss = page.waitForResponse(
+    (r) => new URL(r.url()).pathname.endsWith('/packs') && new URL(r.url()).searchParams.has('quantity'),
+    { timeout: 150_000 },
+  );
   await page.goto(`./#/shortages/${episodeId}`);
   const answer = (await (await first).json()) as Answer;
   const detail = (await (await page.request.get(SHORTAGE)).json()) as {
@@ -140,7 +146,7 @@ test('opens with the answer to its heading, follows the keyboard and its number 
   await expect(block.getByTestId('packs-value')).toHaveText(`of ${full} packs`);
   await expect(slider).toHaveAttribute(
     'aria-valuetext',
-    `${opening} packs: ${at0.ordersGained} ${at0.ordersGained === 1 ? 'order becomes' : 'orders become'} ready, none become short, net +${at0.netOrders} ${at0.netOrders === 1 ? 'order' : 'orders'}.`,
+    `${opening} packs: ${at0.ordersGained} ${at0.ordersGained === 1 ? 'order becomes' : 'orders become'} ready, none become short, net +${at0.netOrders} ${at0.netOrders === 1 ? 'order' : 'orders'}; the last before a ready order becomes short`,
   );
   await expect(block.getByTestId('packs-stop-safe')).toHaveAttribute('aria-pressed', 'true');
   await expect(block.getByTestId('packs-figures')).toContainText('Become short00 baskets');
@@ -174,7 +180,8 @@ test('opens with the answer to its heading, follows the keyboard and its number 
     const before = document.createElement('button');
     before.textContent = 'before';
     before.dataset.probe = '1';
-    el.closest('[data-testid="packs"]')!.prepend(before);
+    // Right before the slider: the marks on its track come before it in the order of the keys.
+    el.before(before);
     before.focus();
   });
   await page.keyboard.press('Tab');
@@ -204,10 +211,6 @@ test('opens with the answer to its heading, follows the keyboard and its number 
 
   // The first quantity that costs a ready order, typed in the number box: its figures, and its row naming the earlier
   // orders that take what it needs; another order of the store named is said to be another, the one named still freed.
-  const atLoss = page.waitForResponse(
-    (r) => new URL(r.url()).pathname.endsWith('/packs') && new URL(r.url()).searchParams.get('quantity') === String(packs.firstLoss),
-    { timeout: 60_000 },
-  );
   await box.fill(String(packs.firstLoss));
   await expect(slider).toHaveValue(String(packs.firstLoss));
   const s = stepAt(packs.steps, packs.firstLoss);
@@ -218,6 +221,7 @@ test('opens with the answer to its heading, follows the keyboard and its number 
   await expect(block.getByTestId('packs-figures')).not.toContainText('-');
   await expect(block.getByTestId('packs-figures')).toContainText(`Net+${s.netOrders}`);
   const lossAnswer = (await (await atLoss).json()) as Answer;
+  expect(lossAnswer.at.quantity).toBe(packs.firstLoss);
   const lost = lossAnswer.at.lost.orders[0];
   const row = block.getByTestId(`packs-lost-${lost.position}`);
   const another = lost.customerName === STORE && lost.orderId !== order.orderId;
@@ -259,7 +263,7 @@ test('opens with the answer to its heading, follows the keyboard and its number 
   const w = stepAt(packs.steps, full);
   await expect(slider).toHaveAttribute(
     'aria-valuetext',
-    `${full} packs: ${w.ordersGained} orders become ready, ${w.ordersLost} ready orders become short, net +${w.netOrders} orders.`,
+    `${full} packs: ${w.ordersGained} orders become ready, ${w.ordersLost} ready orders become short, net +${w.netOrders} orders; all of the late ${full}`,
   );
   await expect(block.getByTestId('packs-figures')).toContainText(
     `Become ready+${w.ordersGained}+${w.basketsGained} baskets${w.gainedDueNow > 0 ? ` · ${w.gainedDueNow} due now` : ''}`,
@@ -273,17 +277,21 @@ test('opens with the answer to its heading, follows the keyboard and its number 
     'Orders ahead of it in the queue that this receipt makes ready now take the ',
   );
 
-  // The four stops, each a button with its quantity in its words, each naming the late shipment it is a quantity of,
-  // the first loss beside the last quantity before it; at each, once the control rests, one sentence says what that
-  // quantity frees and costs.
+  // The four stops on the track, each a button showing its quantity and named for what it is, the late shipment it is
+  // a quantity of beside it, the first loss beside the last quantity before it; at each, once the control rests, one
+  // sentence says what that quantity frees and costs. The fewest for the order marked is the button that ends the
+  // sentence about it.
   const safe = packs.firstLoss - 1;
   const stops = block.getByRole('group', { name: 'Go to a quantity' }).getByRole('button');
-  await expect(stops).toHaveText([
-    `${fewest} of the late ${full}: the fewest that free ${STORE}`,
+  await expect(stops).toHaveText([dueFrom, safe, packs.firstLoss, full].map(String));
+  const names = [
+    `${dueFrom} of the late ${full}: the fewest that free all ${blocked} orders due now`,
     `${safe} of the late ${full}: the last before a ready order becomes short`,
     `${packs.firstLoss}: the first that makes a ready order short`,
-    `All of the late ${full}`,
-  ]);
+    `${full}: all of the late ${full}`,
+  ];
+  for (const [i, name] of names.entries()) await expect(stops.nth(i)).toHaveAccessibleName(name);
+  await expect(block.getByTestId('packs-stop-fewest')).toHaveText(`Go to ${fewest} packs`);
   const said = block.getByTestId('packs-said');
   const at = stepAt(packs.steps, safe);
   const next = stepAt(packs.steps, safe + 1);
@@ -471,10 +479,11 @@ test('opens from the board on the last quantity before the first loss', async ({
   await expect(block.getByTestId('packs-stop-safe')).toHaveAttribute('aria-pressed', 'true');
 });
 
-// Show me one, on the late shipment's tile of a fresh start: pressed, it opens one real order that receiving the whole
-// shipment would make short, the first of the shortage's own list, with what it needs and what is left at its turn as
-// its evidence gives them, and the orders the shipment makes ready that take it first, as the packs answer at the full
-// quantity gives them; its two reads start on the press. Then the stop at the first loss finds one ready order made
+// Show me one, under the late shipment's count in the table of a fresh start: pressed, it opens one real order that
+// receiving the whole shipment would make short, the first of the shortage's own list, as before and after: "Now",
+// ready, with what it needs and what is left at its turn as its evidence gives them; "With all 440 packs received",
+// short, with what it misses and what is left at its turn; then the orders the shipment makes ready that take it first,
+// both as the packs answer at the full quantity gives them; its two reads start on the press. Then the stop at the first loss finds one ready order made
 // short. Every figure is read from the route's own answers, so the test holds under either reading of the 21st day.
 test('shows one ready order the late shipment makes short, and the first loss at its stop', async ({ page }) => {
   test.setTimeout(240_000);
@@ -523,26 +532,37 @@ test('shows one ready order the late shipment makes short, and the first loss at
   await button.click();
   await expect(button).toHaveAttribute('aria-expanded', 'true');
   const panel = page.getByTestId('show-one');
-  await expect(panel.getByTestId('show-one-order')).toContainText(`${one.customerName}, queue ${one.position}, due `);
+  await expect(panel.getByTestId('show-one-order')).toContainText(`${one.customerName} · queue ${one.position} · due `);
   expect(late.whatItFrees.lostOrders.orders.map((o) => o.customerName)).toContain(one.customerName);
   // Before: as the order's evidence gives it.
   const evidence = (await (await page.request.get(`api/v1/orders/${one.orderId}/evidence`)).json()) as {
     parts: { partId: string; needed: number; availableAtTurn: number }[];
   };
   const needs = evidence.parts.find((p) => p.partId === part.partId)!;
+  const left = needs.availableAtTurn === 0 ? 'None are' : `${needs.availableAtTurn} (is|are)`;
+  await expect(panel.getByTestId('show-one-now')).toContainText('NowReady');
   await expect(panel.getByTestId('show-one-before')).toHaveText(
-    new RegExp(`^It needs ${needs.needed} packs? of gingerbread cookies; ${needs.availableAtTurn} (is|are) left at its turn\\.$`),
+    new RegExp(`^Needs ${needs.needed} packs? of gingerbread cookies\\. ${left} left at its turn\\.$`),
     { timeout: 60_000 },
   );
   // After: as the packs answer at the full quantity gives it.
   const at = (await (
     await page.request.get(`${SHORTAGE}/packs?shipmentId=${answer.packs.shipmentId}&quantity=${full}`, { timeout: 120_000 })
-  ).json()) as { at: { lost: { orders: { orderId: string; shortOf: { partId: string; takenBy: { total: number; orders: { customerName: string; position: number }[] } }[] }[] } } };
-  const taken = at.at.lost.orders.find((o) => o.orderId === one.orderId)!.shortOf.find((p) => p.partId === part.partId)!.takenBy;
+  ).json()) as { at: { lost: { orders: { orderId: string; shortOf: { partId: string; needed: number; availableAtTurn: number; shortfall: number; takenBy: { total: number; orders: { customerName: string; position: number }[] } }[] }[] } } };
+  const lacking = at.at.lost.orders.find((o) => o.orderId === one.orderId)!.shortOf.find((p) => p.partId === part.partId)!;
+  const taken = lacking.takenBy;
+  expect(lacking.shortfall, 'what it misses is what it needs less what is left at its turn').toBe(lacking.needed - lacking.availableAtTurn);
+  expect(lacking.shortfall).toBeGreaterThanOrEqual(1);
+  await expect(panel.getByTestId('show-one-with-all')).toContainText(`With all ${full} packs receivedShort`);
+  const leftAfter = lacking.availableAtTurn === 0 ? 'None are' : `${lacking.availableAtTurn} ${lacking.availableAtTurn === 1 ? 'is' : 'are'}`;
   await expect(panel.getByTestId('show-one-after')).toHaveText(
-    `With all ${full} packs received: short of gingerbread cookies. ${taken.total} orders the packs make ready come earlier in the queue and take it first, the nearest ${taken.orders[0].customerName} (queue ${taken.orders[0].position}).`,
+    `Missing ${lacking.shortfall} ${lacking.shortfall === 1 ? 'pack' : 'packs'} of gingerbread cookies. ${leftAfter} left at its turn.`,
     { timeout: 120_000 },
   );
+  await expect(panel.getByTestId('show-one-takers')).toHaveText(
+    `${taken.total} orders the packs make ready come earlier in the queue and take the gingerbread cookies first, the nearest ${taken.orders[0].customerName} (queue ${taken.orders[0].position}).`,
+  );
+  await expect(panel).toHaveAttribute('aria-busy', 'false');
   await expect(panel.getByTestId('show-one-why')).toContainText(
     `These ${late.whatItFrees.ordersLost} were ready: the packs make orders earlier in the queue ready, and those take the gingerbread cookies first. Counted over all `,
   );

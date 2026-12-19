@@ -2,14 +2,16 @@
 
 A stand-in for the API serves the five answers the script reads, with the Friday's figures under one reading of the
 shelf life's last day. With the right figures the script passes on every line; with any one figure changed it fails
-on that line alone, ends on FAIL and exits 1; with no installation at the address it fails with one line that says
-so. The expected side is the reference calculation over data/dataset/, which the script runs itself.
+on that line alone, ends on FAIL and exits 1; with no installation at the address, an answer of another shape or a
+python3 older than 3.10 it fails with one line that says so, never a traceback. The expected side is the reference calculation over data/dataset/, which the script runs itself.
 """
 
 import http.server
 import json
+import os
 import pathlib
 import subprocess
+import sys
 import threading
 
 import pytest
@@ -168,3 +170,63 @@ def test_no_installation_at_the_address_fails_with_one_line():
     assert run.returncode == 1 and lines[-1] == "FAIL", (run.returncode, lines)
     assert len(lines) == 2 and lines[0].startswith("verify: GET /lots/next?part=PART004&quantity=1 gave no answer")
     assert lines[0].endswith("at %s: check the address and that Contrast is ready, then run this again" % stand_in.address)
+
+
+def ends_on_one_fail_line(run):
+    """The script's end when it cannot read the figures: exit 1, one line that says why, the last line FAIL, and no
+    traceback anywhere."""
+    lines = run.stdout.splitlines()
+    assert run.returncode == 1, (run.returncode, lines, run.stderr)
+    assert lines[-1] == "FAIL", lines
+    said = [line for line in lines if line.startswith("verify:")]
+    assert len(said) == 1, lines
+    assert "Traceback" not in run.stdout and "Traceback" not in run.stderr, run.stderr
+    return said[0]
+
+
+def verify_run(table, env=None):
+    stand_in = StandIn(table)
+    try:
+        return subprocess.run(["bash", str(SCRIPT), stand_in.address], capture_output=True, text=True, timeout=300,
+                              check=False, env=env), stand_in.address
+    finally:
+        stand_in.close()
+
+
+def test_a_board_without_its_summary_fails_on_one_line_that_names_the_answer():
+    table = answers("too_soon", FRIDAY["too_soon"], LOTS)
+    del table["/board"]["summary"]
+    run, address = verify_run(table)
+    said = ends_on_one_fail_line(run)
+    assert said == ("verify: an answer at %s does not hold what this script reads (KeyError: 'summary'): run the script "
+                    "from the same version of Contrast as the running one" % address)
+
+
+def test_packs_with_no_steps_listed_fail_on_one_line_that_names_the_answer():
+    table = answers("too_soon", FRIDAY["too_soon"], LOTS)
+    table["/shortages/" + EPISODE + "/packs"]["packs"]["steps"] = None
+    run, address = verify_run(table)
+    said = ends_on_one_fail_line(run)
+    assert said.startswith("verify: an answer at %s does not hold what this script reads (TypeError: " % address)
+    assert said.endswith("): run the script from the same version of Contrast as the running one")
+
+
+def test_a_python_older_than_3_10_is_named_before_anything_runs(tmp_path):
+    # A python3 on the path that answers as 3.9.18 would: the real interpreter with its version made to read 3.9.18,
+    # for the one command the script asks its version with. Anything else it is asked to run fails, so a script that
+    # went on to its figures would show it.
+    stand_in_python = tmp_path / "python3"
+    stand_in_python.write_text(
+        "#!%s\n"
+        "import sys\n"
+        "args = [arg for arg in sys.argv[1:] if arg != '-I']\n"
+        "if args[:1] != ['-c']:\n"
+        "    raise SystemExit('Traceback (most recent call last): this python3 runs only -c')\n"
+        "sys.version_info = (3, 9, 18, 'final', 0)\n"
+        "sys.argv = ['-c'] + args[2:]\n"
+        "exec(compile(args[1], '<string>', 'exec'))\n" % sys.executable)
+    stand_in_python.chmod(0o755)
+    env = dict(os.environ, PATH="%s:%s" % (tmp_path, os.environ.get("PATH", "")))
+    run, _ = verify_run(answers("too_soon", FRIDAY["too_soon"], LOTS), env=env)
+    said = ends_on_one_fail_line(run)
+    assert said == ("verify: python3 is 3.9.18; this needs Python 3.10 or later: install it, then run this again")

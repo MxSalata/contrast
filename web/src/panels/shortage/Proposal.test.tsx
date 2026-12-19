@@ -194,7 +194,7 @@ describe('the proposal block', () => {
 
   it.each([
     ['no_key', 'rules', null, 'Ranked by rules'],
-    ['switched_off', 'rules', null, 'Ranked by rules: switched off'],
+    ['switched_off', 'rules', null, 'Ranked by rules: no language model is asked here'],
     ['budget_spent', 'rules', null, "Ranked by rules: the day's AI budget is spent"],
     ['timeout', 'live', 'openai', 'Ranked by rules: the model did not answer in time'],
     ['provider_error', 'live', 'openai', "Ranked by rules: the model's provider answered with an error"],

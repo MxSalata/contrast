@@ -195,7 +195,7 @@ export const SEE_HUMIDITY = 'See the humidity alert';
 export const OPEN_PACKING_LIST = 'Open the packing list of this release';
 
 /** The foot of the list: the same tasks in the product's own list, which an administrator opens. */
-export const ADMIN_LIST_LEAD = "For a developer: the same tasks in the product's administrator list, ";
+export const ADMIN_LIST_LEAD = "For a developer: the same tasks in the product's own list, ";
 export const ADMIN_LIST_LINK = "the Management Portal's Workflow Worklist";
 
 /** A decision task's form: the choices of its issue, each a button that answers the task. */
@@ -269,7 +269,7 @@ export const HOLDS_MESSAGE = 'Message';
 export const HOLDS_ACTIONS = 'Its own actions';
 export const NO_OWN_ACTIONS =
   "None: a decision task takes its issue's choices, sent through the product's issue workflow call.";
-export const ADMIN_LIST_FOLD = "The same task in the product's administrator list, ";
+export const ADMIN_LIST_FOLD = "The same task in the product's own list, ";
 
 /**
  * A packing task's form: the release in four figures, its totals by ingredient, then the task's own two actions. A

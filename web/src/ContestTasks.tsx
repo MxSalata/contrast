@@ -3,7 +3,9 @@
 // contest's own name for the task and one figure from an answer the page already holds, or what the task answers;
 // each opens its task. The four rows are always drawn, in the same order and at the same height, so nothing moves as
 // the answers arrive; a row whose task has nothing to open yet is not a link and says why in its second line.
-// Nothing here sends a request of its own.
+// The next lot's row states the lot the board's answer names for the workspace's example ingredient (the plan stores
+// it, so the row agrees with GET /lots/next and the start's task line), and the humidity row says whether the issue
+// the damp spell raised is open. Nothing here sends a request of its own.
 import { Button, Paper, Title } from '@mantine/core';
 import { IconChevronDown, IconChevronRight, IconExternalLink } from '@tabler/icons-react';
 import { useId, useState, type ReactNode } from 'react';
@@ -17,7 +19,21 @@ import { OPENS_NEW_TAB } from '@/panels/shortage/words';
 import { DASHBOARD_PATH, SUPPLIERS_PATH, useBoardFigures, useDashboardTarget } from '@/panels/strip';
 import { SignInLine, type ProductAccount, type ViewerSignIn } from '@/SignInLine';
 import { splitFigure } from '@/taskFigure';
-import { dashboardSignInAs, HIDE_SIGN_IN, SHOW_SIGN_IN } from '@/contestTasksWords';
+import { expiryDate, shortLot } from '@/panels/nextlot/words';
+import {
+  dashboardSignInAs,
+  expiresOn,
+  HIDE_SIGN_IN,
+  ISSUE_CLOSED,
+  ISSUE_OPEN,
+  lotNamed,
+  MAY_STILL_SHIP,
+  NO_LOT,
+  SHOW_SIGN_IN,
+} from '@/contestTasksWords';
+
+/** A row's answer given whole: its number over its words, and what a screen reader hears between them. */
+type Answer = { number: string; words: string; join: string };
 
 function Task({
   testId,
@@ -25,6 +41,8 @@ function Task({
   newTab = false,
   name,
   figure,
+  answer,
+  note,
   signIn,
   credentials,
 }: {
@@ -34,6 +52,13 @@ function Task({
   newTab?: boolean;
   name: string;
   figure: ReactNode;
+  /**
+   * The row's answer at its right end, in place of the figure: given whole, or 'held' while the plan is made again
+   * (the row keeps its two lines and shows no value, never the figure's words in between).
+   */
+  answer?: Answer | 'held';
+  /** The second line under the name, beside a value at the right end; never split, since a name may hold a number. */
+  note?: string | null;
   /** A row that opens one of the product's own pages: the account its sign-in page asks for, said under the row. */
   signIn?: ProductAccount;
   /** The dashboard's read-only sign-in, under its row behind "Show the sign-in" when the workspace's answer carries it. */
@@ -48,8 +73,15 @@ function Task({
   const lineDrawn = !!(signIn && newTab) && (!folded || signInShown);
   // A figure that holds a number stands at the row's right end, the number large over its words; the words keep
   // their order for a reader of words. A figure of words only stays the row's second line.
-  const split = typeof figure === 'string' ? splitFigure(figure) : null;
-  const value = split ? (
+  const given = answer && answer !== 'held' ? answer : null;
+  const split = answer === undefined && typeof figure === 'string' ? splitFigure(figure) : null;
+  const value = given ? (
+    <span className="app-task-figure app-task-value" data-testid={`${testId}-figure`}>
+      <span className="app-task-num">{given.number}</span>
+      <span className="app-hidden">{given.join}</span>
+      <span className="app-task-unit app-task-unit-all">{given.words}</span>
+    </span>
+  ) : split ? (
     <span className="app-task-figure app-task-value" data-testid={`${testId}-figure`}>
       {split.before ? (
         <>
@@ -61,8 +93,17 @@ function Task({
       <span className={`app-task-unit${split.before ? '' : ' app-task-unit-all'}`}>{split.after}</span>
     </span>
   ) : null;
-  // The second line keeps its room while its figure is to come.
-  const second = value ? null : (
+  // The second line keeps its room while its figure is to come, and while the answer is held. Beside a value it is the
+  // row's note, when there is one.
+  const second = value ? (
+    note ? (
+      <span className="app-task-figure app-task-note" data-testid={`${testId}-note`}>
+        {note}
+      </span>
+    ) : null
+  ) : answer === 'held' ? (
+    <span className="app-task-figure">{'\u00a0'}</span>
+  ) : (
     <span className="app-task-figure" data-testid={figure ? `${testId}-figure` : undefined}>
       {figure || '\u00a0'}
     </span>
@@ -164,6 +205,26 @@ function dashboardRow(
   return { href: null, newTab: false, figure: W.DASHBOARD_BEING_BUILT };
 }
 
+/**
+ * The next lot's row: the lot the board's newest answer names for the workspace's example ingredient, with the
+ * ingredient's name under the row's name; "No lot" where none of it may still ship; held while the plan is made again
+ * after the reader's own change; and the row's words where the board gives no lot (not read yet, failed, or a plan
+ * stored before it was kept).
+ */
+function nextLotRow(board: ReturnType<typeof useBoardFigures>): {
+  answer: Answer | 'held' | undefined;
+  note: string | null;
+} {
+  if (board.state === 'held') return { answer: 'held', note: null };
+  const lot = board.state === 'ready' ? board.nextLot : null;
+  if (!lot) return { answer: undefined, note: null };
+  const answer =
+    lot.lotId && lot.expiry
+      ? { number: lotNamed(shortLot(lot.lotId)), words: expiresOn(expiryDate(lot.expiry)), join: ', ' }
+      : { number: NO_LOT, words: MAY_STILL_SHIP, join: ' ' };
+  return { answer, note: lot.partName };
+}
+
 /** The four rows, always in the same order; each a link once its task has something to open. */
 export function ContestTasks() {
   const headingId = useId();
@@ -178,6 +239,10 @@ export function ContestTasks() {
       : null;
   // No readings yet: the weather service has not reported, or reported none.
   const noReadings = !!info.data && (!humidity || chipState(humidity) === 'none');
+  const nextLot = nextLotRow(board);
+  // The issue the damp spell raised in Supply Chain Orchestrator, said under the row's name beside its hours.
+  const issue = !noReadings && humidity?.humidityIssue ? humidity.humidityIssue : null;
+  const issueNote = issue ? (issue.status === 'closed' ? ISSUE_CLOSED : ISSUE_OPEN) : null;
   return (
     <Paper
       withBorder
@@ -202,6 +267,8 @@ export function ContestTasks() {
             href={NEXT_LOT_PATH}
             name={W.CONTEST_TASK_WORDS.nextLot}
             figure={W.NEXT_LOT_ANSWERS}
+            answer={nextLot.answer}
+            note={nextLot.note}
           />
           <Task
             testId="contest-task-humidity"
@@ -210,6 +277,7 @@ export function ContestTasks() {
             figure={
               noReadings ? W.NO_READINGS_YET : humidity && timeZone ? chipFigure(humidity, timeZone) : null
             }
+            note={issueNote}
           />
           <Task
             testId="contest-task-dashboard"

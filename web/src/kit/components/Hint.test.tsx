@@ -107,4 +107,60 @@ describe('the one explanation on hover', () => {
     fireEvent.mouseLeave(target);
     await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
   });
+
+  it('opens on a mouse and on focus, never on a touch, where it is told a tap only presses the element', async () => {
+    renderUi(
+      <>
+        <Hint label={LABEL} touch={false} testId="mouse-only">
+          <button type="button" data-testid="box">
+            Due now
+          </button>
+        </Hint>
+        <Hint label={LABEL} testId="tapped">
+          <span data-testid="pill">Short</span>
+        </Hint>
+      </>,
+    );
+    const touch = (el: HTMLElement) => {
+      // jsdom has no PointerEvent: a mouse event that says it came from a finger, as a phone's tap begins.
+      const down = new MouseEvent('pointerdown', { bubbles: true });
+      Object.defineProperty(down, 'pointerType', { value: 'touch' });
+      fireEvent(el, down);
+      fireEvent.mouseEnter(el);
+    };
+    touch(screen.getByTestId('pill'));
+    expect(await screen.findByTestId('tapped')).toHaveTextContent(LABEL);
+    const box = screen.getByTestId('box');
+    touch(box);
+    await new Promise((done) => setTimeout(done, 450));
+    expect(screen.queryByTestId('mouse-only')).toBeNull();
+    fireEvent.mouseLeave(box);
+    const down = new MouseEvent('pointerdown', { bubbles: true });
+    Object.defineProperty(down, 'pointerType', { value: 'mouse' });
+    fireEvent(box, down);
+    fireEvent.mouseEnter(box);
+    expect(await screen.findByTestId('mouse-only')).toHaveTextContent(LABEL);
+  });
+
+  it('stands where it is told against the element, its arrow at that edge', async () => {
+    renderUi(
+      <>
+        <Hint label={LABEL} position="top-end" testId="at-end">
+          <span data-testid="end">Short</span>
+        </Hint>
+        <Hint label={LABEL} testId="centred">
+          <span data-testid="centre">Ready</span>
+        </Hint>
+      </>,
+    );
+    fireEvent.mouseEnter(screen.getByTestId('end'));
+    const atEnd = await screen.findByTestId('at-end');
+    // Mantine draws the arrow of an "-end" placement from the right edge, and a centred one from its left.
+    const arrowOf = (tip: HTMLElement) => tip.lastElementChild as HTMLElement;
+    await waitFor(() => expect(arrowOf(atEnd).style.right).not.toBe(''));
+    fireEvent.mouseEnter(screen.getByTestId('centre'));
+    const centred = await screen.findByTestId('centred');
+    await waitFor(() => expect(arrowOf(centred).style.left).not.toBe(''));
+    expect(arrowOf(centred).style.right).toBe('');
+  });
 });

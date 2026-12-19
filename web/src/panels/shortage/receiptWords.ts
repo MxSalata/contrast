@@ -509,7 +509,7 @@ export function dueNowLead(c: Pick<ReceiptChange, 'gainedDueNow' | 'after'>): st
  * "Recorded at 10:42 GMT: 117 packs of candy canes, expiring Sun 31 Dec 2028. The plan was made again ..." The receipt's
  * and the plan's ids are under it, behind "Details".
  */
-export function recordedLine(receipt: ReceiptView, c: ReceiptChange, time: string): string {
+export function recordedLine(receipt: ReceiptView, c: ReceiptChange, time: string, writes = false): string {
   const what =
     receipt.lines.length === 1
       ? `${quantityWithUnit(receipt.lines[0].quantity, receipt.lines[0].partName)}, expiring ${cellDate(receipt.lines[0].expiryDate)}`
@@ -527,9 +527,23 @@ export function recordedLine(receipt: ReceiptView, c: ReceiptChange, time: strin
         : `and ${count(c.ordersLost)} that were ready became short`;
   return (
     `Recorded at ${time}: ${what}. The plan was made again: ${gained}, ${lost}. ` +
-    'Recorded for planning in this workspace only: nothing is released, and no lot or shipment record in Supply Chain Orchestrator changes.'
+    (writes ? addingLine(receipt.lines.length) : RECORDED_HERE_ONLY)
   );
 }
+
+/** The recorded line's last sentence where the receipt stays in this workspace's plan. */
+export const RECORDED_HERE_ONLY =
+  'Recorded for planning in this workspace only: nothing is released, and no lot or shipment record in Supply Chain Orchestrator changes.';
+/** Its last sentence where Contrast adds the receipt's lines to the product's inventory, one lot each. */
+export const addingLine = (lines: number) =>
+  `Nothing is released. Contrast is adding the packs to Supply Chain Orchestrator's inventory as ${lines === 1 ? 'a lot' : 'lots'}.`;
+/** In the receipt's preview, where recording also adds its lines to the product's inventory. */
+export const ADDS_TO_PRODUCT =
+  "Recording also adds these packs to Supply Chain Orchestrator's inventory as a lot. A reset of this workspace takes the lot out again.";
+export const addsToProduct = (lines: number) =>
+  lines === 1
+    ? ADDS_TO_PRODUCT
+    : "Recording also adds these packs to Supply Chain Orchestrator's inventory, one lot for each line. A reset of this workspace takes the lots out again.";
 
 /**
  * One received line: "Prairie Crunch Snacks, 117 packs of candy canes, expiring Sun 31 Dec 2028, received Fri 11 Dec

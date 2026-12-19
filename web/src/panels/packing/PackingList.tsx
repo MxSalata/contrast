@@ -2,7 +2,18 @@
 // comes from the release's own answer (GET /releases/{releaseId}): its totals, its totals by ingredient and each
 // order in queue order with its picks; the rules line is the workspace's. Off the printed page: where the packing
 // stands, the packing start, the cancel and Print.
-import { Alert, Anchor, Button, Group, Loader, Paper, Stack, Text, Title } from '@mantine/core';
+import {
+  Alert,
+  Anchor,
+  Button,
+  Group,
+  Loader,
+  Paper,
+  Stack,
+  Text,
+  Title,
+  VisuallyHidden,
+} from '@mantine/core';
 import { IconAlertTriangle, IconArrowLeft, IconPrinter } from '@tabler/icons-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMediaQuery } from '@mantine/hooks';
@@ -23,6 +34,7 @@ import {
   useWorkspaceInfo,
 } from '@/api/hooks';
 import { useHeldLine } from '@/api/ownChange';
+import { standingPicks, usePicks } from '@/api/picks';
 import { ReadAgain } from '@/panels/ReadAgain';
 import { TaskNamed } from '@/panels/TaskNamed';
 import type { Release } from '@/api/types';
@@ -36,6 +48,9 @@ import { CancelReleaseDialog } from './CancelReleaseDialog';
 import { orderHeading, partNames, partRows, shortId, type PartCell } from './manifest';
 import { SendAgain } from './SendAgain';
 import { PackingStart } from './PackingStart';
+import { OrderProgress, PickedMark, ScanBar } from './ScanBar';
+import * as S from './scanWords';
+import { LotCodes } from './LotCodes';
 import { useStartUnderWay } from './startState';
 import * as P from './words';
 import './packing.css';
@@ -264,11 +279,16 @@ function Sheet({
   const wide = useMediaQuery(WIDE_SCREEN, false);
   const columns = wide ? orderColumns(orders, ORDER_COLUMNS_WIDE) : [orders];
   const day = cellDate(release.planningDate);
+  // What is picked, from the scans: the release's own read of its picks, set again by each scan's answer.
+  const picks = usePicks(release.releaseId);
+  const standing = standingPicks(picks.data);
+  const progress = new Map((picks.data?.orders ?? []).map((o) => [o.orderId, o]));
   useFocusHeading();
   return (
     <section className="packing-list" aria-labelledby="packing-heading" data-testid="packing-list">
       <Back />
       <Controls release={release} timeZone={timeZone} readFailed={readFailed} />
+      <ScanBar release={release} />
 
       <Paper withBorder radius="md" className="packing-sheet">
         <header className="packing-head">
@@ -397,11 +417,16 @@ function Sheet({
                               {line}
                             </span>
                           ))}
+                          <OrderProgress
+                            picked={progress.get(o.orderId)?.picked ?? 0}
+                            lines={progress.get(o.orderId)?.lines ?? o.picks.length}
+                          />
                         </th>
                       </tr>
                       {o.picks.map((k, i) => {
                         const part = names.get(k.partId) ?? k.partId;
                         const lot = shortId(k.lotId);
+                        const pickedLine = standing.get(`${o.orderId} ${k.lotId}`);
                         return (
                           <tr
                             key={`${k.partId}-${k.lotId}-${i}`}
@@ -413,9 +438,21 @@ function Sheet({
                               <code className="packing-lot">{lot}</code>
                             </td>
                             <td className="packing-num">{count(k.quantity)}</td>
-                            <td className="packing-num">
+                            <td
+                              className="packing-num packing-picked-cell"
+                              data-pick-line={`${o.orderId} ${k.lotId}`}
+                            >
+                              {/* A scanned line shows its tick and time on screen; on paper every line keeps the box. */}
+                              {pickedLine ? (
+                                <PickedMark pick={pickedLine} timeZone={timeZone} />
+                              ) : (
+                                <VisuallyHidden>{S.NOT_PICKED}</VisuallyHidden>
+                              )}
                               {/* A box drawn to tick with a pen on paper: no control, so the keyboard passes it by. */}
-                              <span className="packing-tick" aria-hidden="true" />
+                              <span
+                                className={pickedLine ? 'packing-tick packing-tick-picked' : 'packing-tick'}
+                                aria-hidden="true"
+                              />
                             </td>
                           </tr>
                         );
@@ -431,7 +468,11 @@ function Sheet({
         <footer className="packing-footer" data-testid="packing-footer">
           <p>{W.NO_POSTING}</p>
           <p>{W.NO_PACKING_RECORD}</p>
+          <p className="packing-noprint" data-testid="packing-scan-note">
+            {S.RECORD_ONLY}
+          </p>
         </footer>
+        <LotCodes release={release} />
       </Paper>
     </section>
   );

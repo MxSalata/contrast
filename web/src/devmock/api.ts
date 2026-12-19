@@ -68,7 +68,14 @@ import {
   type RefOrder,
   type Reference,
 } from './reference';
-import { receiptCase, receiptReference, type ReceiptCase, type RefChangeOrder } from './receipts';
+import {
+  productWriteOf,
+  receiptCase,
+  receiptReference,
+  receiptsHeldOf,
+  type ReceiptCase,
+  type RefChangeOrder,
+} from './receipts';
 import { humidityDecisionTask, inspectionTask, packingTask, shortageDecisionTask, taskList } from './tasks';
 import { asAnswered, inspectionAnswers } from './inspection';
 
@@ -185,6 +192,11 @@ export interface MockOptions {
    */
   viewerPassword?: string;
   /**
+   * The password GET /workspace gives in `worklistSignIn` beside a linked worklist on a local install; none (the
+   * default) leaves the field out, as an installation does when it cannot read the password.
+   */
+  worklistPassword?: string;
+  /**
    * The address of Supply Chain Orchestrator's worklist that GET /workspace gives in `links.worklist`; null (the
    * default) when it gives none, as on the demo.
    */
@@ -275,8 +287,20 @@ export interface MockOptions {
    * own route answers 500). Default: every group is read.
    */
   productHeld?: Partial<
-    Record<'kpis' | 'issues' | 'tasks' | 'lots', 'no_answer' | 'refused' | 'not_read' | 'error'>
+    Record<'kpis' | 'issues' | 'tasks' | 'lots' | 'receipts', 'no_answer' | 'refused' | 'not_read' | 'error'>
   >;
+  /**
+   * Whether a receipt's lots are added to Supply Chain Orchestrator's inventory, as the warehouse's own installation
+   * with the switch on does: true (each lot written), or the state every lot shows (`adding`, `removing`, `failed`).
+   * Default: an installation that writes none.
+   */
+  receiptsInProduct?: boolean | 'adding' | 'removing' | 'failed';
+  /**
+   * The workspace's example ingredient for the next lot (a part id such as `PART004`): links.lotApiExample names its
+   * call, and GET /board gives its next lot as an instance stores it with the plan. Default: none, as before the
+   * board gave one (links.lotApiExample '' and nextLot null).
+   */
+  lotExample?: string;
 }
 
 /** Why a decision was asked for again, as GET /shortages/{episodeId} says it. */
@@ -738,6 +762,7 @@ export function createMockApi(options: MockOptions = {}) {
   const names = new Map(ref.parts.map((p) => [p.part, p.name]));
   const released = new Map<string, string>();
   const releases: Release[] = [];
+  const picks = createMockPicks();
   const previews = new Map<string, { orderIds: string[]; expiresAt: number; used: boolean }>();
   let revision = 0;
   let operations = 0;
@@ -1274,6 +1299,7 @@ export function createMockApi(options: MockOptions = {}) {
       },
       figures: figures(),
       runOut: runOut(),
+      nextLot: boardNextLot(options.lotExample ? nextLot(options.lotExample, 1, null) : null),
     };
     return json(200, answer, cid);
   }
@@ -2244,6 +2270,7 @@ export function createMockApi(options: MockOptions = {}) {
         }),
       change: changeOf(found),
       conditionalEffect: table && table.computed ? table : null,
+      productWrite: productWriteOf(!!options.receiptsInProduct, workspace),
     };
     return json(200, answer, cid);
   }
@@ -2367,7 +2394,14 @@ export function createMockApi(options: MockOptions = {}) {
       cid,
     );
     record('plan_published', { type: 'plan', id: planId }, { cause: 'receipt', previousPlanId }, cid);
-    return { context: context(), receipt: view, planId, previousPlanId, change };
+    return {
+      context: context(),
+      receipt: view,
+      planId,
+      previousPlanId,
+      change,
+      productWrite: productWriteOf(!!options.receiptsInProduct, workspace),
+    };
   }
 
   /**
@@ -3599,7 +3633,7 @@ export function createMockApi(options: MockOptions = {}) {
       parts: ref.parts.map((p) => ({ partId: p.part, partName: p.name })),
       // links.worklist waits for the workspace route's description; the page reads it when present.
       links: {
-        lotApiExample: '',
+        lotApiExample: lotApiExampleOf(options.lotExample),
         biDashboard: options.biDashboard ?? null,
         worklist: options.worklist ?? null,
       },
@@ -3610,6 +3644,7 @@ export function createMockApi(options: MockOptions = {}) {
       ...(workspace === 'base' && options.biDashboard && options.viewerPassword
         ? { dashboardSignIn: { userName: 'contrast_viewer', password: options.viewerPassword } }
         : {}),
+      ...worklistSignInOf(workspace, options),
     } as unknown as WorkspaceInfo;
   }
 
@@ -3835,6 +3870,24 @@ export function createMockApi(options: MockOptions = {}) {
         cid,
       );
     }
+    const pk = /^\/releases\/([^/]+)\/picks(?:\/([^/]+)\/undo)?$/.exec(path);
+    if (pk) {
+      const r = releases.find((x) => x.releaseId === decodeURIComponent(pk[1]));
+      const lots = [...ref.partLots.values()].flat();
+      const run = () => {
+        const out = picks.route(r, pk[2] ? decodeURIComponent(pk[2]) : null, method, body, {
+          at: iso(now()),
+          productionStopped,
+          lots,
+          partName: (id) => names.get(id) ?? id,
+          nextLot: (id) => nextLot(id, 1, null),
+        });
+        return 'error' in out
+          ? error(out.error[0], out.error[1], out.error[2], cid, out.error[3])
+          : json(200, { context: context(), ...out.body }, cid);
+      };
+      return method === 'POST' ? keyed(request, path, body, cid, run) : run();
+    }
     const rel = /^\/releases\/([^/]+)(\/cancel|\/packing\/start|\/packing\/send)?$/.exec(path);
     if (rel) {
       const id = decodeURIComponent(rel[1]);
@@ -3924,12 +3977,12 @@ export function createMockApi(options: MockOptions = {}) {
     }
     const held = /^\/product-held\/([^/]+)$/.exec(path);
     if (held && method === 'GET') {
-      const group = decodeURIComponent(held[1]) as 'kpis' | 'issues' | 'tasks' | 'lots';
-      if (!['kpis', 'issues', 'tasks', 'lots'].includes(group))
+      const group = decodeURIComponent(held[1]) as 'kpis' | 'issues' | 'tasks' | 'lots' | 'receipts';
+      if (!['kpis', 'issues', 'tasks', 'lots', 'receipts'].includes(group))
         return error(
           404,
           'not_found',
-          'There is no group by that name: the groups are kpis, issues, tasks and lots.',
+          'There is no group by that name: the groups are kpis, issues, tasks, lots and receipts.',
           cid,
         );
       const fails = options.productHeld?.[group];
@@ -3939,6 +3992,7 @@ export function createMockApi(options: MockOptions = {}) {
         issues: ['GET scdata/v1/issues/{uid}'],
         tasks: ['EnsLib_Workflow.TaskResponse'],
         lots: ['SC_Data.ProductInventory'],
+        receipts: ['SC_Data.ProductInventory'],
       }[group];
       const answer: Record<string, unknown> = { group, readFrom, readAt: iso(now()), failure: null };
       // Refused issue reads still list each issue, with the record kept from an earlier read and no HTTP status, as
@@ -3963,6 +4017,8 @@ export function createMockApi(options: MockOptions = {}) {
       const waiting = episodes.filter(
         (e) => e.issueState !== 'decided' && e.issueState !== 'cancelled',
       ).length;
+      if (group === 'receipts')
+        answer.receipts = receiptsHeldOf(options.receiptsInProduct, workspace, receipts);
       if (group === 'kpis')
         answer.kpis = {
           items: [
@@ -4243,3 +4299,409 @@ export function createMockApi(options: MockOptions = {}) {
 }
 
 export type MockApi = ReturnType<typeof createMockApi>;
+
+/**
+ * As an installation answers GET /workspace: the worklist's own sign-in on a local install whose worklist is linked,
+ * and never on the demo.
+ */
+function worklistSignInOf(workspace: string, options: MockOptions) {
+  return workspace === 'base' && options.worklist && options.worklistPassword
+    ? { worklistSignIn: { userName: 'contrast_worklist', password: options.worklistPassword } }
+    : {};
+}
+
+/**
+ * The picks of the mock's releases, as POST /releases/{releaseId}/picks, GET /releases/{releaseId}/picks and
+ * POST /releases/{releaseId}/picks/{pickId}/undo answer them: the instance's rule on the release's own lines, the
+ * lots of the development data and the mock's next-lot answer. A pick changes nothing else.
+ */
+export function createMockPicks() {
+  type Row = {
+    pickId: string;
+    releaseId: string;
+    orderId: string;
+    lotId: string;
+    partId: string;
+    quantity: number;
+    state: 'picked' | 'undone';
+    source: 'page' | 'api';
+    pickedAt: string;
+    undoneAt: string | null;
+  };
+  type Line = {
+    position: number;
+    orderId: string;
+    customerName: string;
+    partId: string;
+    lotId: string;
+    quantity: number;
+    expiry: string;
+  };
+  type Lot = { lotId: string; partId: string; expiry: string | null; status: string };
+  type Use = {
+    at: string;
+    productionStopped: boolean;
+    lots: { lotId: string; partId: string }[];
+    partName: (partId: string) => string;
+    nextLot: (partId: string) => {
+      candidates: Lot[];
+      skipped: Lot[];
+      boundary: string;
+      shipDate: string;
+      shelfLifeDays: number;
+    } | null;
+  };
+  type Out = { body: object } | { error: [number, string, string, object?] };
+  const rows: Row[] = [];
+  let n = 0;
+  /** The sessions of the message trace, one per scan or undo. */
+  let session = 1186;
+  const trace = () => {
+    session += 1;
+    return {
+      sessionId: session,
+      href: `/csp/sc/EnsPortal.VisualTrace.zen?SESSIONID=${session}&$NAMESPACE=SC`,
+    };
+  };
+  /** Lots outside the release whose scan is refused, chosen as the instance chooses them. */
+  const tryRefused = (r: Release, use: Use) => {
+    const lines = linesOf(r);
+    const inRelease = new Set(lines.map((l) => l.lotId));
+    const first = new Map<string, Line>();
+    const left = new Map<string, number>();
+    for (const l of lines) {
+      if (standing(r, l)) continue;
+      const f = first.get(l.partId);
+      if (!f || f.expiry > l.expiry) first.set(l.partId, l);
+      left.set(`${l.partId} ${l.lotId}`, (left.get(`${l.partId} ${l.lotId}`) ?? 0) + 1);
+    }
+    const parts = [...first.keys()]
+      .map((p) => ({ p, k: left.get(`${p} ${first.get(p)!.lotId}`) ?? 0 }))
+      .sort((a, b) => b.k - a.k || a.p.localeCompare(b.p))
+      .slice(0, 4);
+    const out: { later?: object; noship?: object } = {};
+    for (const { p } of parts) {
+      const next = use.nextLot(p);
+      for (const [list, lots] of [
+        ['candidates', next?.candidates ?? []],
+        ['skipped', next?.skipped ?? []],
+      ] as const) {
+        for (const lot of lots) {
+          if (inRelease.has(lot.lotId)) continue;
+          const expiry = lot.expiry ? lot.expiry.slice(0, 10) : null;
+          const view = (reason: string) => ({
+            code: `${r.releaseId} ${p} ${lot.lotId}`,
+            lotId: lot.lotId,
+            partId: p,
+            partName: use.partName(p),
+            expiry,
+            reason,
+          });
+          if (lot.status === 'expired' || lot.status === 'shelf_life_too_short')
+            out.noship ??= view('may_not_ship');
+          else if (list === 'candidates' && expiry !== null && expiry > first.get(p)!.expiry)
+            out.later ??= view('earlier_lot_first');
+        }
+      }
+      if (out.later && out.noship) break;
+    }
+    return [out.later, out.noship].filter(Boolean);
+  };
+
+  const linesOf = (r: Release): Line[] =>
+    [...(r.orders ?? [])]
+      .sort((a, b) => a.position - b.position)
+      .flatMap((o) =>
+        o.picks.map((k) => ({
+          position: o.position,
+          orderId: o.orderId,
+          customerName: o.customerName,
+          partId: k.partId,
+          lotId: k.lotId,
+          quantity: k.quantity,
+          expiry: k.expiry.slice(0, 10),
+        })),
+      );
+  const standing = (r: Release, l: Line) =>
+    rows.find(
+      (x) =>
+        x.releaseId === r.releaseId && x.orderId === l.orderId && x.lotId === l.lotId && x.state === 'picked',
+    );
+  const view = (row: Row, lines: Line[], use: Use) => {
+    const l = lines.find((x) => x.orderId === row.orderId && x.lotId === row.lotId);
+    return {
+      ...row,
+      position: l?.position ?? null,
+      customerName: l?.customerName ?? null,
+      partName: use.partName(row.partId),
+    };
+  };
+  const answer = (
+    r: Release,
+    result: string,
+    reason: string | null,
+    message: string,
+    row: Row | null,
+    use: Use,
+    extra: object = {},
+  ) => {
+    const lines = linesOf(r);
+    const of = (orderId?: string) => lines.filter((l) => orderId === undefined || l.orderId === orderId);
+    const done = (ls: Line[]) => ls.filter((l) => standing(r, l)).length;
+    return {
+      result,
+      reason,
+      message,
+      pick: row ? view(row, lines, use) : null,
+      order: row
+        ? {
+            orderId: row.orderId,
+            position: lines.find((l) => l.orderId === row.orderId)?.position ?? 0,
+            lines: of(row.orderId).length,
+            picked: done(of(row.orderId)),
+          }
+        : null,
+      release: { lines: lines.length, picked: done(lines) },
+      lot: null,
+      useLot: null,
+      rule: null,
+      trace: trace(),
+      ...extra,
+    };
+  };
+  const lotView = (
+    lotId: string,
+    partId: string,
+    use: Use,
+    expiry: string | null,
+    status: string | null = null,
+  ) => ({
+    lotId,
+    partId,
+    partName: use.partName(partId),
+    expiry,
+    status,
+  });
+
+  function scan(r: Release, code: string, source: 'page' | 'api', use: Use): object {
+    const lines = linesOf(r);
+    const words = code.trim().split(/\s+/);
+    let typed = code.trim();
+    if (words.length === 3) {
+      if (words[0] !== r.releaseId)
+        return answer(
+          r,
+          'refused',
+          'another_release',
+          `Not picked. This code is from release ${words[0]}'s list.`,
+          null,
+          use,
+        );
+      typed = words[2];
+    }
+    typed = typed.toLowerCase();
+    const found = new Map<string, string>();
+    for (const l of lines) if (l.lotId.toLowerCase().startsWith(typed)) found.set(l.lotId, l.partId);
+    for (const l of use.lots) if (l.lotId.toLowerCase().startsWith(typed)) found.set(l.lotId, l.partId);
+    if (found.size === 0)
+      return answer(
+        r,
+        'refused',
+        'unknown_code',
+        `Not picked. No lot ${typed} is known. Type the lot as the Lot column shows it.`,
+        null,
+        use,
+      );
+    if (found.size > 1)
+      return answer(
+        r,
+        'refused',
+        'ambiguous_code',
+        `Not picked. More than one lot starts with ${typed}. Type the whole lot.`,
+        null,
+        use,
+      );
+    const [lotId, partId] = [...found][0];
+    const ofLot = lines.filter((l) => l.lotId === lotId);
+    const first = ofLot.find((l) => !standing(r, l));
+    if (first) {
+      let row = rows.find(
+        (x) => x.releaseId === r.releaseId && x.orderId === first.orderId && x.lotId === lotId,
+      );
+      if (!row) {
+        n += 1;
+        row = {
+          pickId: `pi-${n}`,
+          releaseId: r.releaseId,
+          orderId: first.orderId,
+          lotId,
+          partId,
+          quantity: first.quantity,
+          state: 'picked',
+          source,
+          pickedAt: use.at,
+          undoneAt: null,
+        };
+        rows.push(row);
+      }
+      Object.assign(row, { state: 'picked', source, pickedAt: use.at, undoneAt: null });
+      return answer(r, 'picked', null, `Picked ${first.quantity} from lot ${lotId.slice(0, 8)}.`, row, use);
+    }
+    if (ofLot.length > 0)
+      return answer(
+        r,
+        'refused',
+        'already_picked',
+        `Not picked. Every line that takes from lot ${lotId.slice(0, 8)} is picked.`,
+        null,
+        use,
+        {
+          lot: lotView(lotId, partId, use, ofLot[0].expiry),
+        },
+      );
+    if (!lines.some((l) => l.partId === partId))
+      return answer(
+        r,
+        'refused',
+        'part_not_in_release',
+        `Not picked. No line of this release takes ${use.partName(partId)}.`,
+        null,
+        use,
+        {
+          lot: lotView(lotId, partId, use, null),
+        },
+      );
+    const next = use.nextLot(partId);
+    const lot = [...(next?.candidates ?? []), ...(next?.skipped ?? [])].find((x) => x.lotId === lotId);
+    const expiry = lot?.expiry ? lot.expiry.slice(0, 10) : null;
+    const rule = next
+      ? {
+          shipDate: next.shipDate.slice(0, 10),
+          boundary: next.boundary.slice(0, 10),
+          shelfLifeDays: next.shelfLifeDays,
+          shelfLifeLastDay: 'too_soon',
+        }
+      : null;
+    if (lot && (lot.status === 'expired' || lot.status === 'shelf_life_too_short'))
+      return answer(
+        r,
+        'refused',
+        'may_not_ship',
+        `Not picked. Lot ${lotId.slice(0, 8)} may not ship.`,
+        null,
+        use,
+        {
+          lot: lotView(lotId, partId, use, expiry, lot.status),
+          rule,
+        },
+      );
+    const left = lines
+      .filter((l) => l.partId === partId && !standing(r, l))
+      .sort((a, b) => a.expiry.localeCompare(b.expiry));
+    if (left.length > 0 && expiry !== null && expiry > left[0].expiry)
+      return answer(
+        r,
+        'refused',
+        'earlier_lot_first',
+        `Not picked. Use lot ${left[0].lotId.slice(0, 8)} first.`,
+        null,
+        use,
+        {
+          lot: lotView(lotId, partId, use, expiry, lot?.status ?? null),
+          useLot: lotView(left[0].lotId, partId, use, left[0].expiry),
+          rule,
+        },
+      );
+    return answer(
+      r,
+      'refused',
+      'not_in_release',
+      `Not picked. Lot ${lotId.slice(0, 8)} is not in this release.`,
+      null,
+      use,
+      {
+        lot: lotView(lotId, partId, use, expiry, lot?.status ?? null),
+      },
+    );
+  }
+
+  return {
+    route(r: Release | undefined, pickId: string | null, method: string, body: unknown, use: Use): Out {
+      if (!r) return { error: [404, 'not_found', 'There is no release by that name in this workspace.'] };
+      if (method === 'GET' && pickId === null) {
+        const lines = linesOf(r);
+        const orders = [...new Set(lines.map((l) => l.orderId))].map((orderId) => {
+          const ls = lines.filter((l) => l.orderId === orderId);
+          return {
+            orderId,
+            position: ls[0].position,
+            lines: ls.length,
+            picked: ls.filter((l) => standing(r, l)).length,
+          };
+        });
+        return {
+          body: {
+            releaseId: r.releaseId,
+            lines: lines.length,
+            picked: lines.filter((l) => standing(r, l)).length,
+            orders,
+            picks: rows.filter((x) => x.releaseId === r.releaseId).map((x) => view(x, lines, use)),
+            tryRefused: tryRefused(r, use),
+          },
+        };
+      }
+      if (method !== 'POST') return { error: [405, 'method_not_allowed', 'This call takes POST.'] };
+      if (use.productionStopped)
+        return { error: [503, 'production_stopped', 'The production is stopped; try again once it runs.'] };
+      if (r.state === 'cancelled')
+        return {
+          error: [
+            409,
+            'invalid_state',
+            'This release was cancelled, so nothing on its list can be picked.',
+            { state: 'cancelled', allowed: ['released'] },
+          ],
+        };
+      if (pickId !== null) {
+        const row = rows.find((x) => x.releaseId === r.releaseId && x.pickId === pickId);
+        if (!row) return { error: [404, 'not_found', "There is no pick by that id on this release's list."] };
+        if (row.state === 'undone')
+          return {
+            body: answer(r, 'refused', 'not_picked', 'Not undone: this pick was undone already.', row, use),
+          };
+        Object.assign(row, { state: 'undone', undoneAt: use.at });
+        return { body: answer(r, 'undone', null, `Pick undone: lot ${row.lotId.slice(0, 8)}.`, row, use) };
+      }
+      const b = (body ?? {}) as { code?: unknown; source?: unknown };
+      if (typeof b.code !== 'string' || b.code.trim() === '')
+        return { error: [400, 'bad_request', 'The code is missing.', { field: 'code', reason: 'missing' }] };
+      return { body: scan(r, b.code, b.source === 'page' ? 'page' : 'api', use) };
+    },
+  };
+}
+
+/** The board's nextLot, as the plan stores it: the ingredient, and the lot its next-lot answer takes first. */
+export interface BoardNextLot {
+  partId: string;
+  partName: string;
+  lotId: string | null;
+  expiry: string | null;
+}
+
+/**
+ * The board's nextLot from the mock's own answer to GET /lots/next for one unit of the example ingredient on the
+ * planning date: its first lot, or null lot and expiry where no lot may ship; null where there is no answer.
+ */
+export function boardNextLot(answer: NextLotResponse | null): BoardNextLot | null {
+  if (!answer) return null;
+  return {
+    partId: answer.partId,
+    partName: answer.partName,
+    lotId: answer.lot?.lotId ?? null,
+    expiry: answer.lot?.expiry ?? null,
+  };
+}
+
+/** links.lotApiExample for the option lotExample: the call for one unit of that ingredient, '' when none is named. */
+export const lotApiExampleOf = (partId = ''): string =>
+  partId ? `/contrast/api/v1/lots/next?part=${partId}&quantity=1` : '';

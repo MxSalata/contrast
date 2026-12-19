@@ -1,6 +1,7 @@
 // Checks the committed build in web/dist/: it holds nothing of the development mock, loads nothing from another
 // origin, its style sheets hold only ASCII (a gateway that serves them without naming UTF-8 would garble any other
-// character), and its index.html carries the page's policy, title and language. The API page in web/dist/api-docs/
+// character), its index.html carries the page's policy, title and language, and no script stands beside the page's
+// own but those the page loads on demand by name (ON_DEMAND). The API page in web/dist/api-docs/
 // carries the strict policy (no inline style or script, no evaluation), its language and a title, loads its one
 // script and one style sheet by relative addresses, and holds no inline style and no evaluated code.
 //
@@ -40,14 +41,32 @@ const outsideAscii = (text) =>
       ),
     );
 
+// The scripts the page loads only when a view needs them, each by its name: the QR codes of the packing page's lots,
+// which never come with the first screen.
+const ON_DEMAND = [/^assets[\\/]qr-[\w-]+\.js$/];
+
+/**
+ * What is wrong with the script <rel> under assets/, or null: the page is one script, and the only other scripts are
+ * those of ON_DEMAND that the page's own script <pageCode> loads by their file name. Any other is a chunk the page
+ * does not need, the mock's included.
+ */
+const chunkProblem = (rel, pageCode) => {
+  if (/^assets[\\/]index-[\w-]+\.js$/.test(rel)) return null;
+  const name = rel.split(/[\\/]/).pop();
+  if (ON_DEMAND.some((r) => r.test(rel)) && pageCode.includes(name)) return null;
+  return `${rel}: a script beside the page's own`;
+};
+const pageScript = files.find((f) => /^assets[\\/]index-[\w-]+\.js$/.test(relative(dist, f)));
+const pageCode = pageScript ? readFileSync(pageScript, 'utf8') : '';
+
 const found = { code: 0, data: 0, chunk: 0 };
 const problems = [];
 for (const file of files) {
   const rel = relative(dist, file);
-  // The page is one script; any other script is a chunk the page does not need, the mock's included.
-  if (/\.js$/.test(rel) && rel.startsWith('assets') && !/^assets[\\/]index-[\w-]+\.js$/.test(rel)) {
+  const chunk = /\.js$/.test(rel) && rel.startsWith('assets') ? chunkProblem(rel, pageCode) : null;
+  if (chunk) {
     found.chunk += 1;
-    problems.push(`${rel}: a script beside the page's own`);
+    problems.push(chunk);
   }
   if (!/\.(js|css|html|svg)$/.test(file)) continue;
   const text = readFileSync(file, 'utf8');
@@ -133,6 +152,17 @@ if (selfTest) {
     console.error('the check of the style sheets does not find a character outside ASCII');
     process.exit(1);
   }
+  // A script beside the page's own passes only when it is one the page loads on demand by name.
+  if (
+    chunkProblem('assets/qr-a1B2.js', 'import("./qr-a1B2.js")') !== null ||
+    chunkProblem('assets/qr-a1B2.js', 'import("./index-c3D4.js")') === null ||
+    chunkProblem('assets/api-a1B2.js', 'import("./api-a1B2.js")') === null
+  ) {
+    console.error(
+      'the check of the scripts beside the page lets through one the page does not load on demand',
+    );
+    process.exit(1);
+  }
   // On a build of the mock, the check must find the mock's code, its data and its separate script, each on its own.
   const missed = Object.entries(found)
     .filter(([, n]) => n === 0)
@@ -151,4 +181,6 @@ if (problems.length) {
   console.error(problems.join('\n'));
   process.exit(1);
 }
-console.log(`web/dist: ${files.length} files, the API page among them, no mock, nothing from another origin`);
+console.log(
+  `web/dist: ${files.length} files, the API page among them, no mock, nothing from another origin, and no script beside the page's own but those it loads on demand`,
+);

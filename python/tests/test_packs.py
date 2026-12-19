@@ -304,6 +304,25 @@ def test_each_order_made_short_names_the_earlier_orders_that_take_its_ingredient
         assert all(entry["position"] < order["position"] for entry in taken["orders"])
 
 
+
+@pytest.mark.parametrize("quantity", [120, 440])
+def test_each_order_made_short_says_what_it_misses(quantity):
+    # Every order the packs make short says, for each ingredient it lacks, what it needs of it, what is left at its
+    # turn and what it misses, each the reference's own for that order in the plan with the packs received.
+    answer = at(OVERDUE_CANES, quantity)
+    rows = reference_rows(OVERDUE_CANES, quantity)
+    lost = nonempty(answer["lost"]["orders"], "the orders made short")
+    for order in lost:
+        blockers = {blocker["part"]: blocker for blocker in rows[order["orderId"]]["blockers"]}
+        assert [short["partId"] for short in order["shortOf"]] == list(blockers)
+        for short in order["shortOf"]:
+            assert set(short) == {"partId", "partName", "needed", "availableAtTurn", "shortfall", "takenBy"}
+            figures = (short["needed"], short["availableAtTurn"], short["shortfall"])
+            assert all(type(figure) is int for figure in figures), figures
+            assert short["shortfall"] == short["needed"] - short["availableAtTurn"] >= 1
+            mine = blockers[short["partId"]]
+            assert figures == (mine["needed"], mine["availableAtTurn"], mine["shortfall"])
+
 def test_the_list_limit_cuts_every_list_and_counts_the_rest():
     answer = at(OVERDUE_CANES, 440, listLimit=2)
     whole = reference_frees(OVERDUE_CANES)

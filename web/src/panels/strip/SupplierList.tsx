@@ -27,6 +27,8 @@ export function SupplierList({ opened, onClose, board, timeZone, onRetry }: Supp
       size="min(1080px, calc(100vw - 32px))"
       centered
       returnFocus
+      // A view to read, with no form in it: a press on the dimmed page closes it by its own Close.
+      closeOnClickOutside
       data-testid="supplier-list"
     >
       <Modal.Overlay />

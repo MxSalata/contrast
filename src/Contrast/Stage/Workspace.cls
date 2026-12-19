@@ -391,7 +391,7 @@ ClassMethod LastDay(value As %String) As %String
 /// off, so nothing of ours ever writes over reservations we did not make. Written inside the caller's transaction.
 ClassMethod Mirror() As %Status
 {
-	Set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT COUNT(*) AS n FROM SC_Data.ProductInventory WHERE quantityReserved IS NOT NULL AND quantityReserved <> 0")
+	Set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT COUNT(*) AS n FROM SC_Data.ProductInventory WHERE quantityReserved IS NOT NULL AND quantityReserved <> 0 AND "_##class(Contrast.Handoff.ReceiptMirror).NotOurs())
 	If rs.%SQLCODE < 0 Quit $$$ERROR($$$SQLError, rs.%SQLCODE, rs.%Message)
 	Set reserved = $Select(rs.%Next(): +rs.%Get("n"), 1: 0)
 	Set ^Contrast.Config("reservationMirrorOff") = (reserved > 0)

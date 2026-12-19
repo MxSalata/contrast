@@ -1,7 +1,14 @@
 import { test, expect, type APIRequestContext, type Locator, type Page, type Response } from '@playwright/test';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { FIRST_LINES, FIRST_SCREEN_CONTROLS, SIGN_IN, START_HERE, TASK_SECOND_LINE, forRole, unitsName, viewerSignInWith } from './page-words';
+import { FIRST_LINES, FIRST_SCREEN_CONTROLS, SIGN_IN, START_HERE, TASK_ANSWERS, TASK_SECOND_LINE, drawnText, dueCellText, forRole, unitsName, viewerSignInWith } from './page-words';
+
+/**
+ * Under the worklist's link on a local install, which gives the worklist's own user: the line that names it, then the
+ * control that unfolds its password (the page's words in web/src/signInWords.ts and web/src/contestTasksWords.ts).
+ */
+const WORKLIST_SIGN_IN =
+  "Opens the product's sign-in page: sign in as contrast_worklist, a user limited to the worklist, which lists the open tasks.Show the sign-in";
 
 /** The dashboard row's second line on an installation: what it opens, and that a sign-in page comes first. */
 const DASHBOARD_BI = 'IRIS BI, opens a sign-in page';
@@ -350,7 +357,7 @@ test('start here', async ({ browser, baseURL }, testInfo) => {
       await expect(row.getByRole('cell', { name: String(demo.position), exact: true })).toBeVisible();
       await expect(row).toContainText(demo.customerName);
       await expect(row.getByRole('cell', { name: String(demo.remainingBaskets), exact: true })).toBeVisible();
-      await expect(row).toContainText(cellDate(demo.committed));
+      expect(await row.getByTestId(`due-${demo.position}`).evaluate(drawnText)).toBe(dueCellText(demo.committed, ref.board.planningDate, false));
       await expect(row).toContainText('Short');
       await expect(row).toContainText('See the shortage');
 
@@ -439,7 +446,9 @@ test('after release', async ({ page }, testInfo) => {
   expect(releasedBody.page.total, 'released orders listed').toBe(after.releasedOrders);
   expect(releasedBody.context.planId, 'one plan on the board').toBe(body.context.planId);
   const banner = page.getByTestId('released-banner');
-  await expect(banner.getByText('The release does not post production or shipment.', { exact: true })).toBeVisible();
+  // The sentence leads its line; on a local install whose reservations are mirrored the link to the product's reserved
+  // lots follows it on the same line.
+  await expect(banner.getByText(/^The release does not post production or shipment\.( See the reserved lots in Supply Chain Orchestrator now.*)?$/)).toBeVisible();
   const lines = banner.locator('[data-testid^="released-line-"]');
   await expect(lines.first()).toBeVisible();
   for (const line of await lines.all()) {
@@ -455,12 +464,12 @@ test('after release', async ({ page }, testInfo) => {
     await expect(words).toHaveText(
       new RegExp(
         `^(Creating the packing task in Supply Chain Orchestrator\\.|Packing task \\S+ is open in Supply Chain Orchestrator's worklist` +
-          `( \\(opens a new tab\\))?(, for [^.]+)?\\.(\\s?${escape(SIGN_IN.administrator)})?|Packing task open( \\(task \\S+\\))?\\.|Packing started \\d\\d:\\d\\d \\S+\\.)$`,
+          `( \\(opens a new tab\\))?(, for [^.]+)?\\.(\\s?${escape(WORKLIST_SIGN_IN)})?|Packing task open( \\(task \\S+\\))?\\.|Packing started \\d\\d:\\d\\d \\S+\\.)$`,
       ),
     );
     // A worklist that is a link is followed by the line that says the product's page asks for its own sign-in.
     if ((await words.getByTestId('released-worklist').count()) === 1) {
-      await expect(words.getByTestId('released-worklist-sign-in')).toHaveText(SIGN_IN.administrator);
+      await expect(words.getByTestId('released-worklist-sign-in')).toHaveText(WORKLIST_SIGN_IN);
     } else {
       await expect(words.getByTestId('released-worklist-sign-in')).toHaveCount(0);
     }
@@ -479,7 +488,7 @@ test('after release', async ({ page }, testInfo) => {
     }
     if (task?.state === 'open' && task.workflowTask?.role && /is open in/.test((await words.textContent()) ?? '')) {
       await expect(words, `the role that holds the packing task of ${releaseId}`).toHaveText(
-        new RegExp(`worklist( \\(opens a new tab\\))?${escape(forRole(task.workflowTask.role))}\\.(\\s?${escape(SIGN_IN.administrator)})?$`),
+        new RegExp(`worklist( \\(opens a new tab\\))?${escape(forRole(task.workflowTask.role))}\\.(\\s?${escape(WORKLIST_SIGN_IN)})?$`),
         { timeout: 30_000 },
       );
     }
@@ -840,7 +849,7 @@ test('contest tasks', async ({ page }, testInfo) => {
     `${tenthsPercent(list!.all.lateCommitted.tenths)} late against the promised date`,
   );
   await expect(task('next-lot')).toContainText('Next lot to use');
-  await expect(task('next-lot').getByTestId('contest-task-next-lot-figure')).toHaveText(TASK_SECOND_LINE.nextLot);
+  await expect(task('next-lot').getByTestId('contest-task-next-lot-figure')).toHaveText(await nextLotFigure(page.request, workspace));
   await expect(task('humidity')).toContainText('Humidity alerts');
   await expect(task('dashboard')).toContainText('Dashboard');
   const withReadings = await humidityRow();
@@ -982,3 +991,19 @@ test('finds', async ({ page }, testInfo) => {
   expect(found, 'orders of Lakeview Supermarket due now').toBeGreaterThan(0);
   for (const row of await rows.all()) await expect(row).toContainText('Lakeview Supermarket');
 });
+
+/**
+ * The next lot's row as the page draws it from the board's answer: the lot GET /lots/next names first for one unit of
+ * the workspace's example ingredient (links.lotApiExample), "Lot" and its first eight characters, then its expiry;
+ * "No lot" where none may ship; the row's words where the workspace names no example.
+ */
+async function nextLotFigure(request: APIRequestContext, workspace: { links: { lotApiExample: string } }): Promise<string> {
+  const part = new URL(workspace.links.lotApiExample || 'http://x/', 'http://x').searchParams.get('part');
+  if (!part) return TASK_SECOND_LINE.nextLot;
+  const answer = await request.get(`api/v1/lots/next?part=${encodeURIComponent(part)}&quantity=1`);
+  expect(answer.status(), 'GET /lots/next for the example ingredient answers').toBe(200);
+  const lot = (await answer.json()).lot as { lotId: string; expiry: string } | null;
+  return lot
+    ? `${TASK_ANSWERS.lotNamed(lot.lotId)}, ${TASK_ANSWERS.expiresOn(lot.expiry)}`
+    : `${TASK_ANSWERS.noLot} ${TASK_ANSWERS.mayStillShip}`;
+}

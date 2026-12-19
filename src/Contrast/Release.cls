@@ -236,6 +236,8 @@ ClassMethod Approve(ws As %DynamicObject, body As %DynamicObject, Output answer 
 				Set lot = $Order(lots(lot), 1, kind)
 				Quit:lot=""
 				If kind = "supplied" Do ##class(Contrast.Handoff).Enqueue(workspaceId, generation, "reservation_mirror", "product_lot", $Extract(lot, 2, *), {}, cid)
+				// A received lot's whole record, its reserved quantity with it, is written by the one kind that owns it.
+				If kind = "receipt" Do ##class(Contrast.Handoff).Enqueue(workspaceId, generation, "receipt_mirror", "product_lot", ##class(Contrast.Handoff.ReceiptMirror).ProductUid($Extract(lot, 2, *)), {}, cid)
 			}
 		}
 
@@ -447,14 +449,15 @@ ClassMethod Cancel(ws As %DynamicObject, releaseId As %String, body As %DynamicO
 			While orders.%GetNext(.key, .order) {
 				Set picks = order.picks.%GetIterator()
 				While picks.%GetNext(.k, .pick) {
-					If pick.lotKind = "supplied" Set lots(" "_pick.lotId) = ""
+					If (pick.lotKind = "supplied") || (pick.lotKind = "receipt") Set lots(" "_pick.lotId) = pick.lotKind
 				}
 			}
 			Set lot = ""
 			For {
-				Set lot = $Order(lots(lot))
+				Set lot = $Order(lots(lot), 1, kind)
 				Quit:lot=""
-				Do ##class(Contrast.Handoff).Enqueue(workspaceId, generation, "reservation_mirror", "product_lot", $Extract(lot, 2, *), {}, cid)
+				If kind = "supplied" Do ##class(Contrast.Handoff).Enqueue(workspaceId, generation, "reservation_mirror", "product_lot", $Extract(lot, 2, *), {}, cid)
+				If kind = "receipt" Do ##class(Contrast.Handoff).Enqueue(workspaceId, generation, "receipt_mirror", "product_lot", ##class(Contrast.Handoff.ReceiptMirror).ProductUid($Extract(lot, 2, *)), {}, cid)
 			}
 		}
 
@@ -1033,7 +1036,7 @@ ClassMethod TestReceipt(workspaceId As %String, shipmentId As %String, lines As 
 /// preview with the receipt <method>NextReceiptId</method> names, received on the planning date
 /// (<method>ReceiptPreview</method> of <class>Contrast.Engine</class>); then the lock is released. It takes no key and
 /// stores nothing: no receipt, no plan, no cached effect. <var>answer</var> is <code>{context, basis, shipment, lines,
-/// change, conditionalEffect}</code>; <code>basedOnPlanId</code> in the body is not read.
+/// change, conditionalEffect, productWrite}</code> (<method>ProductWrite</method>); <code>basedOnPlanId</code> in the body is not read.
 ClassMethod PreviewReceipt(ws As %DynamicObject, body As %DynamicObject, Output answer As %DynamicObject) As %Status
 {
 	Set answer = "", entry = $TLevel, locked = 0, sc = $$$OK, workspaceId = ws.workspaceId
@@ -1045,6 +1048,7 @@ ClassMethod PreviewReceipt(ws As %DynamicObject, body As %DynamicObject, Output 
 		Do ..UnderLock(ws, generation)
 		$$$ThrowOnError(..CheckReceipt(workspaceId, generation, body.shipmentId, body.lines, .checked))
 		Set answer = ##class(Contrast.Engine).ReceiptPreview(workspaceId, generation, ..ReceiptRequest(workspaceId, generation, body))
+		Do answer.%Set("productWrite", ..ProductWrite(ws.kind))
 	} Catch ex {
 		Set sc = ex.AsStatus(), answer = ""
 	}
@@ -1067,7 +1071,8 @@ ClassMethod PreviewReceipt(ws As %DynamicObject, body As %DynamicObject, Output 
 /// and the shortage step) and the answer stored for the key. Any refusal or failure rolls everything back and stores
 /// nothing for the key. It releases nothing. Once the lock is released, the effects of the other shipments of each
 /// part whose decision issue the receipt raised are computed by a job of their own (<method>EffectsAfter</method>).
-/// <p><var>answer</var> is <code>{context, receipt, planId, previousPlanId, change}</code>. <var>answered</var> is 1
+/// <p><var>answer</var> is <code>{context, receipt, planId, previousPlanId, change, productWrite}</code>; in the base
+/// workspace, with the switch on, each line's lot is queued to be added to the product's inventory (<method>RecordReceipt</method>). <var>answered</var> is 1
 /// when a stored answer was sent; the route then writes nothing. The milliseconds from the lock to the commit are
 /// written to the log as <code>receipt_timed</code>, with the share of each step.</p>
 ClassMethod Receive(ws As %DynamicObject, body As %DynamicObject, Output answer As %DynamicObject, Output answered As %Boolean) As %Status
@@ -1117,6 +1122,7 @@ ClassMethod Receive(ws As %DynamicObject, body As %DynamicObject, Output answer 
 		Do answer.%Set("planId", planId)
 		Do answer.%Set("previousPlanId", previousPlanId)
 		Do answer.%Set("change", preview.change)
+		Do answer.%Set("productWrite", ..ProductWrite(ws.kind))
 		$$$ThrowOnError(##class(Contrast.Workspace).Remember(201, answer))
 		TCommit
 		Set committed = 1
@@ -1134,6 +1140,18 @@ ClassMethod Receive(ws As %DynamicObject, body As %DynamicObject, Output answer 
 	If locked Do ##class(Contrast.Workspace).Unlock(workspaceId)
 	If $Get(committed) Do ..EffectsAfter(workspaceId, generation, planId, deferred, cid)
 	Quit sc
+}
+
+/// Whether recording a receipt in a workspace of kind <var>workspaceKind</var> also adds its lots to the product's
+/// inventory (<class>Contrast.Handoff.ReceiptMirror</class>): <code>{writes, why}</code>, with <code>writes</code> true
+/// and <code>why</code> null in the base workspace while the switch is on; otherwise <code>writes</code> false and
+/// <code>why</code> <code>practice</code> for any other workspace, or <code>off</code> when the switch is off.
+ClassMethod ProductWrite(workspaceKind As %String) As %DynamicObject
+{
+	Set why = $Select(workspaceKind '= "base": "practice", '##class(Contrast.Handoff.ReceiptMirror).On(): "off", 1: "")
+	Set answer = {}
+	Do answer.%Set("writes", (why = ""), "boolean"), answer.%Set("why", why, $Select(why = "": "null", 1: "string"))
+	Quit answer
 }
 
 /// A receipt of the workspace as the API's <code>ReceiptView</code>: its id, kind, shipment and the supplier's name,
@@ -1273,7 +1291,8 @@ ClassMethod NextReceiptId(workspaceId As %String, generation As %Integer) As %St
 
 /// Records a checked dock receipt (<var>checked</var> from <method>CheckReceipt</method>), inside the caller's
 /// transaction and under its workspace lock: the receipt <method>NextReceiptId</method> names, received on the
-/// planning date in force, a line per part whose lot is <code>&lt;receiptId&gt;.&lt;partId&gt;</code>, the workspace's
+/// planning date in force, a line per part whose lot is <code>&lt;receiptId&gt;.&lt;partId&gt;</code> (in the base workspace with a
+/// <code>receipt_mirror</code> hand-off for each, which adds the lot to the product), the workspace's
 /// revision plus 1, the audit event <code>receipt_recorded</code> by <var>actor</var>, and the next plan published.
 /// <var>receiptId</var> and <var>planId</var> are the new receipt's and the new plan's; <var>steps</var> the
 /// milliseconds of the rows (<code>rowsMs</code>), of making the plan (<code>planMs</code>) and of its publication with
@@ -1291,9 +1310,9 @@ ClassMethod RecordReceipt(workspaceId As %String, generation As %Integer, shipme
 		If ($Get(^||Contrast.Request("locked")) '= workspaceId) || ($TLevel = 0) {
 			$$$ThrowStatus(##class(Contrast.Engine).Error("server_error", , "a receipt is recorded only under the workspace lock and inside a transaction"))
 		}
-		Set rs = ..Rows("SELECT planningDate FROM Contrast_Data.Workspace WHERE id = ?", workspaceId)
+		Set rs = ..Rows("SELECT planningDate, kind FROM Contrast_Data.Workspace WHERE id = ?", workspaceId)
 		If 'rs.%Next() $$$ThrowStatus(##class(Contrast.Engine).Error("server_error", , "the workspace row could not be read under the lock"))
-		Set planningDate = rs.%GetData(1)
+		Set planningDate = rs.%GetData(1), kind = rs.%GetData(2)
 		// Set, not $Increment, so a rolled-back receipt gives its number back; the lock keeps it ours alone.
 		Set receiptId = ..NextReceiptId(workspaceId, generation)
 		Set ^Contrast.Seq(workspaceId, generation, "rc") = $Piece(receiptId, "-", 3)
@@ -1309,6 +1328,8 @@ ClassMethod RecordReceipt(workspaceId As %String, generation As %Integer, shipme
 			Set one.partId = line.partId, one.shipmentLineId = line.shipmentLineId, one.lotId = receiptId_"."_line.partId
 			Set one.quantity = line.quantity, one.expiryDate = $ZDateH(line.expiryDate, 3)
 			$$$ThrowOnError(one.%Save())
+			// In the warehouse's own workspace the received lot is added to the product's inventory after the commit.
+			If kind = "base" Do ##class(Contrast.Handoff).Enqueue(workspaceId, generation, "receipt_mirror", "product_lot", ##class(Contrast.Handoff.ReceiptMirror).ProductUid(one.lotId), {}, correlationId)
 		}
 		&sql(UPDATE Contrast_Data.Workspace SET revision = revision + 1 WHERE id = :workspaceId)
 		If (SQLCODE '= 0) || (%ROWCOUNT '= 1) $$$ThrowStatus(##class(Contrast.Engine).Error("server_error", , "the workspace row was not updated: SQLCODE "_SQLCODE))
@@ -1845,7 +1866,7 @@ ClassMethod CheckLots(workspaceId As %String, generation As %Integer, ByRef lots
 		If kind = "receipt" {
 			Set rs = ..Rows("SELECT quantity FROM Contrast_Data.ReceiptLine WHERE workspaceId = ? AND generation = ? AND lotId = ?", workspaceId, generation, lotId)
 		} Else {
-			Set rs = ..Rows("SELECT quantity FROM SC_Data.ProductInventory WHERE uid = ?", lotId)
+			Set rs = ..Rows("SELECT quantity FROM SC_Data.ProductInventory WHERE uid = ? AND "_##class(Contrast.Handoff.ReceiptMirror).NotOurs(), lotId)
 		}
 		Set held = $Select(rs.%Next(): +rs.%GetData(1), 1: 0)
 		Set rs = ..Rows("SELECT SUM(quantity) FROM Contrast_Data.Reservation WHERE workspaceId = ? AND generation = ? AND lotId = ? AND state = 'active'", workspaceId, generation, lotId)
@@ -2085,7 +2106,7 @@ ClassMethod Names(workspaceId As %String, generation As %Integer, Output names) 
 	While rs.%Next() {
 		Set names("part", " "_rs.%GetData(1)) = rs.%GetData(2)
 	}
-	Set rs = ..Rows("SELECT uid, expirationDate FROM SC_Data.ProductInventory")
+	Set rs = ..Rows("SELECT uid, expirationDate FROM SC_Data.ProductInventory WHERE "_##class(Contrast.Handoff.ReceiptMirror).NotOurs())
 	While rs.%Next() {
 		Set expiry = rs.%GetData(2)
 		If expiry '= "" Set names("lot", " "_rs.%GetData(1)) = $Translate($Extract(expiry, 1, 19), " ", "T")

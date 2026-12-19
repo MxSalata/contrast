@@ -848,7 +848,7 @@ test('puts the options directly under the tiles and keeps their words whole, at 
           picks: [...document.querySelectorAll('.sh-option .mantine-Badge-label')].map(
             (l) => l.scrollWidth <= l.clientWidth + 0.5,
           ),
-          parts: [...document.querySelectorAll('.sh-result-part')].map((p) => p.getClientRects().length),
+          parts: [...document.querySelectorAll('[data-testid="shortage-result"] .cmp-fig')].map((p) => p.getClientRects().length),
           pills: [...document.querySelectorAll('.sh-inbound .sh-status .mantine-Badge-label')].map(lines),
           // "+6 more": neither the button nor a box inside it clips its words.
           moreClipped: (() => {
@@ -1146,7 +1146,7 @@ test('keeps Show me one and the order it opens inside the column', async ({ page
         const result = r('[data-testid="shortage-result"]');
         const one = r('[data-testid="show-one"]');
         const opener = document.querySelector('[aria-controls][aria-expanded="true"]')!;
-        const tile = opener.closest('.sh-result-tile')!.getBoundingClientRect();
+        const tile = opener.closest('td')!.getBoundingClientRect();
         const b = opener.getBoundingClientRect();
         return {
           inside: one.left >= result.left - 0.5 && one.right <= result.right + 0.5,
@@ -1158,7 +1158,7 @@ test('keeps Show me one and the order it opens inside the column', async ({ page
       const at = `at ${width} px, ${scheme}`;
       expect(m.inside, `the order inside the column ${at}`).toBe(true);
       expect(m.below, `the order under the tiles ${at}`).toBe(true);
-      expect(m.buttonInTile, `Show me one inside its tile ${at}`).toBe(true);
+      expect(m.buttonInTile, `Show me one inside its cell ${at}`).toBe(true);
       expect(m.overflow, `no sideways scroll ${at}`).toBeLessThanOrEqual(0);
     }
   }
@@ -1195,6 +1195,90 @@ test('keeps the boundary on one line and lands its link with the first loss and 
       await expect(page.getByTestId('packs-figures'), `the figures in view ${at}`).toBeInViewport({ ratio: 1 });
       const header = await page.evaluate(() => document.querySelector('header')?.getBoundingClientRect().bottom ?? 0);
       expect((await page.getByTestId('packs-heading').boundingBox())!.y, `under the header ${at}`).toBeGreaterThanOrEqual(header - 1);
+    }
+  }
+});
+
+// The header's second line with larger text, from 900 px: one row in one of its three forms, or the line on a row of its
+// own and the controls under it, never past the bar's edge or over itself.
+test("keeps the header's second line inside the bar with larger text, as one row or wrapped under its line", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'Measured at desk sizes in Chromium.');
+  test.setTimeout(180_000);
+  const whole = 'Demonstration on sample data. Nothing you press reaches a real warehouse. Reset puts it all back.';
+  const forms = [whole, 'Demonstration on sample data. Reset puts it all back.', 'Demonstration on sample data.'];
+  // The text as a reader who asks the browser for larger text has it: the root's size at 150%.
+  await page.addInitScript(() => {
+    document.addEventListener('DOMContentLoaded', () => {
+      const style = document.createElement('style');
+      style.textContent = 'html { font-size: 150% !important; }';
+      document.head.append(style);
+    });
+  });
+  for (const width of [920, 960, 1000]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(pagePath);
+    await expect(page.getByTestId('header-reset')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('header-practice')).toHaveText(whole);
+    const row = await page.evaluate(async () => {
+      await document.fonts.ready;
+      // Two frames, so the row has been measured and drawn again in the form it has room for.
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const bar = document.querySelector<HTMLElement>('[data-testid="header-limits"]')!;
+      const line = bar.querySelector<HTMLElement>('[data-testid="header-practice"]')!;
+      const sentences = [...line.querySelectorAll<HTMLElement>('[data-sentence]')].filter(
+        (el) => getComputedStyle(el).visibility !== 'hidden',
+      );
+      const controls = [
+        bar.querySelector('[data-testid="header-limits-control"]')!,
+        ...bar.querySelectorAll('.header-scheme'),
+        ...bar.querySelectorAll('.header-workspace > *'),
+      ];
+      // Every box drawn on the row: each line of each sentence shown, and each control.
+      const boxes = [
+        ...sentences.flatMap((el, i) => [...el.getClientRects()].map((box) => ({ name: `sentence ${i + 1}`, box }))),
+        ...controls.map((el) => ({
+          name: el.getAttribute('data-testid') ?? el.querySelector('[data-testid]')?.getAttribute('data-testid') ?? el.className,
+          box: el.getBoundingClientRect(),
+        })),
+      ].filter((drawn) => drawn.box.width > 0 && drawn.box.height > 0);
+      const over: string[] = [];
+      for (let i = 0; i < boxes.length; i += 1)
+        for (let j = i + 1; j < boxes.length; j += 1) {
+          const [a, b] = [boxes[i].box, boxes[j].box];
+          if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1)
+            over.push(`${boxes[i].name} over ${boxes[j].name}`);
+        }
+      const limits = bar.querySelector('[data-testid="header-limits-control"]')!.getBoundingClientRect();
+      const lineBox = line.getBoundingClientRect();
+      const top = Math.max(...boxes.map((drawn) => drawn.box.top));
+      const bottom = Math.min(...boxes.map((drawn) => drawn.box.bottom));
+      return {
+        wrapped: bar.hasAttribute('data-practice-wrap'),
+        words: sentences.map((el) => el.textContent).join(''),
+        over,
+        // The line's words all drawn: no sentence shown runs past the line's end, where the line would cut it off.
+        cut: Math.max(0, ...sentences.flatMap((el) => [...el.getClientRects()].map((box) => box.right))) - lineBox.right,
+        shared: bottom - top,
+        controlsUnder: limits.top - lineBox.bottom,
+        right: Math.max(...boxes.map((drawn) => drawn.box.right)) - bar.getBoundingClientRect().right,
+        barRight: bar.getBoundingClientRect().right - window.innerWidth,
+        sideways: document.documentElement.scrollWidth - window.innerWidth,
+      };
+    });
+    const at = `at ${width} px with the text at 150%`;
+    expect(row.over, `no two items of the second line overlap ${at}`).toEqual([]);
+    expect(row.right, `nothing of the second line past its right end ${at}`).toBeLessThanOrEqual(0);
+    expect(row.barRight, `the second line inside the window ${at}`).toBeLessThanOrEqual(0);
+    expect(row.sideways, `no sideways scroll of the page ${at}`).toBeLessThanOrEqual(0);
+    expect(row.cut, `no word of the practice line cut off ${at}`).toBeLessThanOrEqual(1);
+    if (row.wrapped) {
+      expect(row.words, `the whole line on its own row ${at}`).toBe(whole);
+      expect(row.controlsUnder, `"Limits" under the line ${at}`).toBeGreaterThanOrEqual(-1);
+    } else {
+      expect(forms, `the practice line ${at} is one of its three forms`).toContain(row.words);
+      expect(row.shared, `the practice line and the controls on one row ${at}`).toBeGreaterThan(8);
     }
   }
 });

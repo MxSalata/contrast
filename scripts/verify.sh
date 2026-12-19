@@ -22,6 +22,12 @@ ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 ADDRESS=${1:-http://localhost:${CONTRAST_WEB_PORT:-8080}}
 
 command -v python3 >/dev/null 2>&1 || { echo "verify: python3 was not found: install Python 3.10 or later, then run this again"; echo FAIL; exit 1; }
+# The figures are worked out by Python 3.10 or later: an older python3 is named before any of it runs.
+if ! version=$(python3 -I -c 'import sys; print("%d.%d.%d" % tuple(sys.version_info[:3])); sys.exit(sys.version_info < (3, 10))' 2>/dev/null); then
+  echo "verify: python3 is ${version:-of a version it would not say}; this needs Python 3.10 or later: install it, then run this again"
+  echo FAIL
+  exit 1
+fi
 if ! ls "$ROOT"/data/dataset/*.csv >/dev/null 2>&1; then
   python3 -I "$ROOT/python/contrast_dataset/fetch.py" "$ROOT/data/dataset" --route hand >/dev/null || {
     echo "verify: the contest's data files could not be downloaded into data/dataset: run python3 -I python/contrast_dataset/fetch.py data/dataset --route hand, then this again"
@@ -134,12 +140,20 @@ def expected(reading, late, recommended):
 
 def main():
     try:
-        a = actual()
-        e = expected(a["reading"], a["late"], a["recommended"])
+        return compare()
     except Unread as error:
         print("verify: %s at %s: check the address and that Contrast is ready, then run this again" % (error, ADDRESS))
-        print("FAIL")
-        return 1
+    except (KeyError, TypeError, IndexError, ValueError) as error:
+        # An answer of another shape than the one this script reads: a script and an installation of two versions.
+        print("verify: an answer at %s does not hold what this script reads (%s: %s): run the script from the same "
+              "version of Contrast as the running one" % (ADDRESS, type(error).__name__, error))
+    print("FAIL")
+    return 1
+
+
+def compare():
+    a = actual()
+    e = expected(a["reading"], a["late"], a["recommended"])
     print("Contrast at %s, shelf life's last day: %s (%s); reference: tests/reference/allocation.py over data/dataset"
           % (ADDRESS, a["reading"], READINGS[a["reading"]]))
     late = "the late delivery (%s, %s packs of candy canes)" % (a["late"][:8], e["lateFull"])

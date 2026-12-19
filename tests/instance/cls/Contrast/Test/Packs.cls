@@ -205,6 +205,26 @@ Method TestOneQuantityNamesWhoTakesTheIngredient()
 	If $IsObject(none) Do $$$AssertEquals(..Figures(none.at)_" "_none.at.gained.total_" "_none.at.lost.total, "0,0,0,0,0,0,0 0 0", "no packs: nothing made ready or short")
 }
 
+/// Each order the packs make short says, for the ingredient it lacks, what it needs of it, what is left of it at its turn
+/// and what it misses: at 120 packs, under the reading in force, the one order made short misses at least one unit, and
+/// what it misses is what it needs less what is left at its turn.
+Method TestEachOrderMadeShortSaysWhatItMisses()
+{
+	If '..FirstStart() Quit
+	Set answer = ..Read(..#LATE, "&quantity=120")
+	If '$IsObject(answer) Quit
+	Set orders = answer.at.lost.orders
+	If '$$$AssertEquals(orders.%Size(), 1, "one order made short at 120 packs") Quit
+	If '$$$AssertEquals(orders.%Get(0).shortOf.%Size(), 1, "short of one ingredient") Quit
+	Set short = orders.%Get(0).shortOf.%Get(0), whole = 1
+	For key = "needed", "availableAtTurn", "shortfall" {
+		Set whole = whole && (short.%GetTypeOf(key) = "number") && (short.%Get(key) = (short.%Get(key) \ 1)) && (short.%Get(key) >= 0)
+	}
+	Do $$$AssertTrue(whole, "what it needs, what is left at its turn and what it misses are whole numbers: "_short.%ToJSON())
+	Do $$$AssertTrue(short.shortfall >= 1, "it misses at least one unit: "_short.shortfall)
+	Do $$$AssertEquals(short.shortfall, short.needed - short.availableAtTurn, "what it misses is what it needs less what is left at its turn")
+}
+
 /// The sweep is kept under the plan: the first call stores it under the plan's node of the effect cache, beside the
 /// shipments' effects and never read as one, and a second call answers the same figures from it.
 Method TestKeptUnderThePlan()

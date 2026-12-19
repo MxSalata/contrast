@@ -1,4 +1,15 @@
-import { ActionIcon, Button, Group, Menu, Paper, Stack, Text, Title } from '@mantine/core';
+import {
+  ActionIcon,
+  Anchor,
+  Button,
+  Group,
+  Menu,
+  Paper,
+  Stack,
+  Text,
+  Title,
+  VisuallyHidden,
+} from '@mantine/core';
 import {
   IconArrowDown,
   IconArrowLeft,
@@ -10,12 +21,73 @@ import {
   IconRotate,
   IconX,
 } from '@tabler/icons-react';
-import { useEffect, useState, type RefObject } from 'react';
+import { Fragment, useEffect, useState, type ReactNode, type RefObject } from 'react';
 import type { TourPosition } from './controller';
 import { bringToHand, pressers, toTry, tryControl, type Motion } from './motion';
-import { useMenuHandOver } from './reveal';
+import { tourSelector, useMenuHandOver } from './reveal';
 import { TourButton } from './TourButton';
+import type { Side } from './place';
 import { forwardLabel, type TourStep } from './types';
+
+/** Where "Under the hood" is open by itself: a window at least this wide and this high; folded elsewhere. */
+export const HOOD_OPEN_QUERY = '(min-width: 48em) and (min-height: 700px)';
+
+/**
+ * A card's first line with each mark's number, "(1)", as a button that shows its section: the words around them stay
+ * as they are. A number with no mark of that number stays words.
+ */
+function withMarks(say: string, marks: readonly string[], onMark?: (n: number) => void): ReactNode {
+  if (!marks.length || !onMark) return say;
+  return say.split(/(\(\d\))/).map((piece, i) => {
+    const n = /^\((\d)\)$/.exec(piece)?.[1];
+    const name = n ? marks[Number(n) - 1] : undefined;
+    if (!name || !document.querySelector(tourSelector(name))) return <Fragment key={i}>{piece}</Fragment>;
+    return (
+      <button
+        key={i}
+        type="button"
+        className="kit-tour-mark-ref"
+        data-kit-tour-mark-ref={n}
+        onClick={() => onMark(Number(n))}
+      >
+        ({n})
+      </button>
+    );
+  });
+}
+
+/** The card's "Under the hood": folded or open, with its one link. */
+function Hood({ step }: { step: TourStep }) {
+  const [open] = useState(
+    () => typeof window !== 'undefined' && !!window.matchMedia?.(HOOD_OPEN_QUERY).matches,
+  );
+  if (!step.hood) return null;
+  const { say, link } = step.hood;
+  return (
+    <details className="kit-tour-hood" open={open} data-testid="kit-tour-hood">
+      <summary>Under the hood</summary>
+      <Text fz="sm" className="kit-tour-hood-say">
+        {say}
+        {link ? (
+          <>
+            {' '}
+            {/* Underlined, so the link is told from its sentence by more than its colour. */}
+            <Anchor
+              href={link.href}
+              fz="sm"
+              underline="always"
+              target={link.newTab ? '_blank' : undefined}
+              rel={link.newTab ? 'noopener' : undefined}
+            >
+              {link.text}
+              {link.newTab ? <VisuallyHidden> (opens a new tab)</VisuallyHidden> : null}
+            </Anchor>
+          </>
+        ) : null}
+      </Text>
+    </details>
+  );
+}
 
 /** What the card does when pressed: the store's moves, passed in so the card itself holds no state of the tour's. */
 export interface TourCardActions {
@@ -96,6 +168,11 @@ export interface TourCardProps extends TourCardActions {
   chapters?: number;
   reduced: boolean;
   titleRef: RefObject<HTMLHeadingElement | null>;
+  /** A bubble's arrow: the side of the card it stands on and how far along that edge. No notch is drawn with it. */
+  arrow?: { side: Side; at: number } | null;
+  /** The sections the words number (the step's marks), and what a press of a mark's number in the words does. */
+  marks?: readonly string[];
+  onMark?: (n: number) => void;
 }
 
 /**
@@ -119,6 +196,9 @@ export function TourCard({
   chapters = 2,
   reduced,
   titleRef,
+  arrow = null,
+  marks = [],
+  onMark,
   onNext,
   onBack,
   onExit,
@@ -208,6 +288,7 @@ export function TourCard({
       role="region"
       aria-label="Tour"
       withBorder
+      radius="md"
       shadow={docked ? 'lg' : 'sm'}
       p={bar ? 'sm' : 'md'}
       maw={bar ? undefined : 720}
@@ -240,9 +321,15 @@ export function TourCard({
               {step.title}
             </Title>
             <Text fz={15} className="kit-tour-say">
-              {step.say}
+              {withMarks(step.say, marks, onMark)}
             </Text>
+            {step.next ? (
+              <Text fz={14} className="kit-tour-next" data-testid="kit-tour-next">
+                {step.next}
+              </Text>
+            ) : null}
             {offer}
+            <Hood step={step} />
           </div>
           {buttons}
         </div>
@@ -267,12 +354,20 @@ export function TourCard({
           <div className="kit-tour-progress" aria-hidden>
             <div style={{ width: `${(pos.n / pos.m) * 100}%` }} />
           </div>
-          <Title order={2} fz={22} tabIndex={-1} ref={titleRef} className="kit-tour-title">
+          <Title order={2} fz="1rem" fw={600} tabIndex={-1} ref={titleRef} className="kit-tour-title">
             {step.title}
           </Title>
-          <Text fz={18} className="kit-tour-say">
-            {step.say}
+          {/* The words at the size of the page's table text (0.9rem), so the card reads as the rows beside it do. */}
+          <Text fz="0.9rem" className="kit-tour-say">
+            {withMarks(step.say, marks, onMark)}
           </Text>
+          {step.aside ? <step.aside /> : null}
+          {step.next ? (
+            <Text fz="0.9rem" className="kit-tour-next" data-testid="kit-tour-next">
+              {step.next}
+            </Text>
+          ) : null}
+          <Hood step={step} />
           {offer}
           {step.tryIt && present.tryIt ? (
             <div>
@@ -310,7 +405,14 @@ export function TourCard({
           {buttons}
         </Stack>
       )}
-      {docked ? null : (
+      {arrow ? (
+        <div
+          className="kit-tour-arrow"
+          data-side={arrow.side}
+          style={{ ['--kit-tour-arrow-at' as string]: `${Math.round(arrow.at)}px` }}
+          aria-hidden
+        />
+      ) : docked ? null : (
         <div className="kit-tour-pointer kit-tour-notch" data-kit-motion={ring} aria-hidden>
           <IconArrowDown size={20} />
         </div>

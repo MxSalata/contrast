@@ -1,4 +1,4 @@
-import { Tooltip } from '@mantine/core';
+import { Tooltip, type TooltipProps } from '@mantine/core';
 import { cloneElement, useId, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { HINT_EVENTS } from '@/kit/theme';
@@ -23,6 +23,10 @@ interface HintProps {
   describes?: boolean;
   /** Put on the tooltip itself. */
   testId?: string;
+  /** Where the tooltip stands against the element: above it, centred, unless a mark at a row's end needs its edge. */
+  position?: TooltipProps['position'];
+  /** False where a tap must only press the element: the tooltip then opens on a mouse or a pen and on focus. */
+  touch?: boolean;
 }
 
 /**
@@ -48,7 +52,15 @@ const HINT_TEXTS_ID = 'kit-hint-texts';
  * reader reads it however the element is reached and the element's own text stays its own. No element carries the
  * browser's native title for an explanation: that one opens only on hover, after a long wait, in the browser's style.
  */
-export function Hint({ label, children, focusable = true, describes = true, testId }: HintProps) {
+export function Hint({
+  label,
+  children,
+  focusable = true,
+  describes = true,
+  testId,
+  position,
+  touch = true,
+}: HintProps) {
   const id = useId();
   // The tree stays the same with or without an explanation, so an element whose state gains one is not drawn anew.
   const explained = !!label;
@@ -62,7 +74,8 @@ export function Hint({ label, children, focusable = true, describes = true, test
       <Tooltip
         label={label ?? ''}
         disabled={!explained}
-        events={HINT_EVENTS}
+        events={touch ? HINT_EVENTS : { ...HINT_EVENTS, touch: false }}
+        position={position}
         openDelay={HINT_OPEN_DELAY}
         closeDelay={HINT_CLOSE_DELAY}
         multiline
@@ -82,5 +95,19 @@ export function Hint({ label, children, focusable = true, describes = true, test
             hintTexts(),
           )}
     </>
+  );
+}
+
+/**
+ * A text that describes an element without being drawn: the hidden copy an explanation leaves, for an element that
+ * names it in its own `aria-describedby` (a due box, whose explanations stand on the marks inside it).
+ */
+export function HiddenText({ id, text }: { id: string; text: string }) {
+  if (typeof document === 'undefined') return null;
+  return createPortal(
+    <span id={id} hidden data-kit-hint-text="">
+      {text}
+    </span>,
+    hintTexts(),
   );
 }

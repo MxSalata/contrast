@@ -87,15 +87,6 @@ describe("the words of the shortage view's frame", () => {
     expect(V.jumpShipments(11)).toBe('Shipments (11)');
   });
 
-  it('captions the tiles of the shipment the view leads with', () => {
-    expect(V.leadCaption({ name: "today's 117", units: 'packs', single: false, decided: false })).toBe(
-      "If today's 117 packs are received (recommended by the rules)",
-    );
-    expect(V.leadCaption({ name: 'the late 440', units: 'packs', single: false, decided: true })).toBe(
-      'If the late 440 packs are received (your decision)',
-    );
-  });
-
   it("gives an option card's dates, or how late it is with the supplier's share on time", () => {
     expect(V.optionDates({ expected: 'today', promised: 'Sun 13 Dec', late: 0, onTime: null })).toBe(
       'Expected today · promised Sun 13 Dec',

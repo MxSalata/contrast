@@ -1,0 +1,200 @@
+/*
+ * The page on a phone. Under 36em nothing a reader needs is cut off by a box that hides its overflow, and nothing
+ * scrolls sideways without the line that says so: a row of choices or tabs wraps, a button keeps its width, a line of
+ * links wraps, a one-line chip takes two lines. Every rule is inside a phone query, so a wider screen draws as before.
+ * Each selector is :root before the whole selector it overrides, so it wins whichever stylesheet loads later, and it
+ * sets the property itself.
+ */
+
+/* Workflow: the filter by role. Its choices wrap as whole pills, each at least 44 px high; the chosen one is drawn on
+   the control's raised surface with a border in the text's colour, so it shows without the sliding mark, which is
+   hidden here with the lines between the choices. The box no longer hides what runs past it, nor the focus ring. */
+@media (max-width: 36em) {
+  :root .tasks-tools .mantine-SegmentedControl-root {
+    flex-wrap: wrap;
+    gap: 6px;
+    max-width: 100%;
+    overflow: visible;
+  }
+  :root .tasks-tools .mantine-SegmentedControl-control {
+    flex: 0 1 auto;
+  }
+  :root .tasks-tools .mantine-SegmentedControl-control::before,
+  :root .tasks-tools .mantine-SegmentedControl-indicator {
+    display: none;
+  }
+  :root .tasks-tools .mantine-SegmentedControl-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding-block: 6px;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    border: 1px solid var(--mantine-color-default-border);
+  }
+  :root .tasks-tools .mantine-SegmentedControl-label[data-active] {
+    background-color: var(--sc-color, var(--mantine-color-default));
+    border-color: var(--mantine-color-text);
+  }
+  :root .tasks-tools .mantine-SegmentedControl-innerLabel {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+  :root .tasks-count {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 36em) and (forced-colors: active) {
+  :root .tasks-tools .mantine-SegmentedControl-label {
+    border-color: CanvasText;
+  }
+  :root .tasks-tools .mantine-SegmentedControl-label[data-active] {
+    border-width: 2px;
+  }
+}
+
+/* Board: the four tabs as two rows of two bordered cells, each whole and 44 px high, the chosen one marked along its
+   own bottom edge; the list's long line under them is hidden. The fold's "Show them" keeps its width, and goes under
+   the words where they need the line. */
+@media (max-width: 36em) {
+  :root .board-tabs-row > .mantine-Tabs-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    flex: 1 1 100%;
+    overflow: visible;
+  }
+  :root .board-tabs-row > .mantine-Tabs-list::before {
+    display: none;
+  }
+  :root .board-tabs .mantine-Tabs-tab {
+    justify-content: center;
+    min-height: 44px;
+    margin: 0;
+    border: 1px solid var(--mantine-color-default-border);
+    border-radius: var(--mantine-radius-sm);
+  }
+  :root .board-tabs .mantine-Tabs-tab[data-active] {
+    border-color: var(--mantine-color-default-border);
+    border-bottom: 2px solid var(--mantine-color-text);
+  }
+  :root .board-fold-content {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  :root .board-fold-content .board-fold-words {
+    min-width: 0;
+    white-space: normal;
+  }
+  :root .board-fold-content .mantine-Button-root {
+    flex: none;
+  }
+}
+
+/* Shortage view: the line of jumps wraps, each link whole on its line and 44 px high; the dots between become space. */
+@media (max-width: 36em) {
+  :root .sh-jumps {
+    flex-wrap: wrap;
+    column-gap: 16px;
+    row-gap: 0;
+    white-space: normal;
+    overflow-x: visible;
+  }
+  :root .sh-jumps > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    white-space: nowrap;
+  }
+  :root .sh-jumps .sh-jumps-sep {
+    display: none;
+  }
+}
+
+/* Release review: the time left reads in full over two lines inside a rounded box. */
+@media (max-width: 36em) {
+  :root .release-review-expires {
+    flex: 0 1 auto;
+    height: auto;
+    max-width: 100%;
+    padding-block: 6px;
+    line-height: 1.3;
+    white-space: normal;
+    border-radius: var(--mantine-radius-md);
+  }
+  :root .release-review-expires .mantine-Badge-label {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+}
+
+/* Workflow's list and a task's page: a task's row wraps inside the list's rounded box, its state staying on one line
+   in its pill, a task's facts stand one under the other, so a long name of a fact does not push its value past the
+   screen, and a long record id breaks. */
+@media (max-width: 36em) {
+  :root .tasks-row,
+  :root .tasks-row-line {
+    flex-wrap: wrap;
+  }
+  :root .tasks-row-side {
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  :root .tasks-row-state {
+    flex-wrap: wrap;
+  }
+  :root .tasks-row-side,
+  :root .tasks-row-side :not(.tasks-state) {
+    white-space: normal;
+  }
+  :root .tasks-row > *,
+  :root .tasks-row-line > * {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: break-word;
+  }
+  :root .task-facts {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+  }
+  :root .task-facts dd {
+    margin-bottom: 8px;
+  }
+  :root .id-details {
+    min-width: 0;
+    max-width: 100%;
+  }
+  :root .id-details-list li {
+    overflow-wrap: break-word;
+  }
+}
+
+/* The board's buttons that name a release: their words wrap inside the button rather than run past the screen. */
+@media (max-width: 36em) {
+  :root [data-testid='review-today'],
+  :root [data-testid='selection-bar-review'] {
+    height: auto;
+    min-height: 44px;
+    max-width: 100%;
+    padding-block: 6px;
+  }
+  :root [data-testid='review-today'] .mantine-Button-label,
+  :root [data-testid='selection-bar-review'] .mantine-Button-label {
+    height: auto;
+    overflow: visible;
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+/* The header's Limits list: never wider than the screen, so its lines wrap inside it and the page keeps its width. */
+@media (max-width: 36em) {
+  :root .mantine-Popover-dropdown[data-testid='header-limits-list'] {
+    max-width: calc(100vw - 16px);
+  }
+}

@@ -154,3 +154,26 @@ describe('the style sheets', () => {
     expect(board).not.toMatch(/\n\.board-card-state \{[^}]*background/);
   });
 });
+
+describe('the figures of a due box', () => {
+  it("puts each state's count in a span of its own, leaving the state's words as they were", async () => {
+    renderPage();
+    const box = await screen.findByTestId('due-card-later', {}, { timeout: 20_000 });
+    const states = [...box.querySelectorAll<HTMLElement>('.board-card-states > .board-card-state')];
+    expect(states.length).toBeGreaterThan(0);
+    for (const s of states) {
+      const counts = [...s.querySelectorAll('.board-card-count')];
+      expect(counts).toHaveLength(1);
+      const figure = Number(counts[0].textContent!.replace(/,/g, ''));
+      const words = W.cardStates[s.dataset.state as keyof typeof W.cardStates](figure);
+      // The count is the words' own figure, and the words stay whole: "88 short · ".
+      expect(words.startsWith(counts[0].textContent!)).toBe(true);
+      expect(s.textContent).toBe(`${words} · `);
+    }
+    // The ready count and what it is out of stand in one span, so the line breaks only before the state.
+    const ratio = within(box).getByTestId('due-card-later-headline').querySelector('.board-card-ratio');
+    expect(ratio).not.toBeNull();
+    expect([...ratio!.querySelectorAll('.board-card-num')]).toHaveLength(2);
+    expect(ratio!.textContent).toMatch(/^\d[\d,]* of \d[\d,]*$/);
+  });
+});

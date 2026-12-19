@@ -7,7 +7,7 @@
 /// <code>GET /orders/{orderId}/evidence</code> answers "Why not?" for one order, <code>GET /parts/{partId}</code> shows
 /// one ingredient, and <code>GET /lots/next</code> names the next lot to use for an ingredient.
 /// <p>Everything it answers is read from what the current plan stored: its <code>PlanLine</code> rows, its four
-/// <code>BoardFigure</code> rows and the run-out positions on its <code>PlanRun</code> row, the workspace's shortage episodes and packing tasks, and the customer and product
+/// <code>BoardFigure</code> rows and the run-out positions and next lots on its <code>PlanRun</code> row, the workspace's shortage episodes and packing tasks, and the customer and product
 /// names of the product's own records, so a store and an ingredient show by name. It computes no plan figure of its
 /// own. The answer is workspace data (<code>private, no-cache</code>, a tag of the plan, the revision and the body, <code>304</code> on a
 /// matching <code>If-None-Match</code>).</p>
@@ -52,7 +52,9 @@ Parameter FIRSTDAY = -672045;
 /// <code>GET /board</code>. Query: <code>scenario</code>, <code>tab</code> (default <code>due_now</code>),
 /// <code>state</code>, <code>blockedBy</code> (a part id), <code>around</code> (an order id: the page that holds it,
 /// starting two rows before it), <code>limit</code> (1 to 504, default 100) and <code>cursor</code>.
-/// <p>Answers <code>200 {"context", "summary", "tabs", "items", "page", "figures", "runOut"}</code>; <code>400
+/// <p>Answers <code>200 {"context", "summary", "tabs", "items", "page", "figures", "runOut", "nextLot"}</code>
+/// (<code>nextLot</code>: the next lot of the workspace's example ingredient as the plan stored it, see
+/// <method>BoardNextLot</method>); <code>400
 /// bad_request</code> for a parameter that is not valid, a cursor this workspace did not mint, or <code>around</code>
 /// with <code>cursor</code>; <code>409 plan_changed</code> for a cursor of a plan that is no longer current, with
 /// <code>details.currentPlanId</code>; <code>503 not_ready</code> while the data, the engine or the plan is not ready;
@@ -523,6 +525,9 @@ ClassMethod Answer(ws As %DynamicObject, context As %DynamicObject, ByRef query)
 	// never worked out here.
 	Set runOut = ..RunOut(workspaceId, planId, .product)
 	If $IsObject(runOut) { Do answer.%Set("runOut", runOut) } Else { Do answer.%Set("runOut", "", "null") }
+	// The next lot of the workspace's example ingredient: the lot the plan stored for it, never worked out here.
+	Set nextLot = ..BoardNextLot(workspaceId, planId, .product)
+	If $IsObject(nextLot) { Do answer.%Set("nextLot", nextLot) } Else { Do answer.%Set("nextLot", "", "null") }
 	Quit answer
 }
 
@@ -554,6 +559,37 @@ ClassMethod RunOut(workspaceId As %String, planId As %String, ByRef product) As 
 		Do out.%Push(item)
 	}
 	Quit out
+}
+
+/// The board's <code>nextLot</code>: the lot <code>GET /lots/next</code> names first for one unit of the workspace's
+/// example ingredient (the part of <code>links.lotApiExample</code>, <parameter>Contrast.API.Workspace:LOTAPIEXAMPLE</parameter>)
+/// on the planning date, as plan <var>planId</var> stored it when it was published, under the reading of the shelf
+/// life's last day in force then: <code>{partId, partName, lotId, expiry}</code>, the name joined from the product's
+/// record, the expiry written <code>YYYY-MM-DDThh:mm:ss</code>, and <code>lotId</code> and <code>expiry</code> null
+/// where no lot of the ingredient may ship. "" when the plan stored no next lots or none for that ingredient, which
+/// the answer gives as null. It computes nothing.
+ClassMethod BoardNextLot(workspaceId As %String, planId As %String, ByRef product) As %DynamicObject
+{
+	Set part = $Piece($Piece(##class(Contrast.API.Workspace).#LOTAPIEXAMPLE, "part=", 2), "&", 1)
+	If part = "" Quit ""
+	Set rs = ..Rows("SELECT nextLots FROM Contrast_Data.PlanRun WHERE workspaceId = ? AND id = ?", workspaceId, planId)
+	Set stored = $Select(rs.%Next(): rs.%GetData(1), 1: "")
+	Do ..Ended(rs)
+	If stored = "" Quit ""
+	Set lots = ##class(%DynamicObject).%FromJSON(stored)
+	Set type = lots.%GetTypeOf(part)
+	If (type '= "object") && (type '= "null") Quit ""
+	Set answer = {}
+	Do answer.%Set("partId", part, "string")
+	Do answer.%Set("partName", $Get(product(" "_part), part), "string")
+	Set lot = $Select(type = "object": lots.%Get(part), 1: "")
+	If $IsObject(lot) && (lot.%GetTypeOf("lotId") = "string") && (lot.%GetTypeOf("expiry") = "string") {
+		Do answer.%Set("lotId", lot.lotId, "string")
+		Do answer.%Set("expiry", ##class(Contrast.Evidence).Supplied(lot.expiry), "string")
+	} Else {
+		Do answer.%Set("lotId", "", "null"), answer.%Set("expiry", "", "null")
+	}
+	Quit answer
 }
 
 /// The summary of the plan by state and due group, and the four tab counts in <var>tabs</var>, from the plan's rows.

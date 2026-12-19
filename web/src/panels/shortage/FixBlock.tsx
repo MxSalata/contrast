@@ -1,9 +1,7 @@
 import { Anchor, Box, Group, Loader, Text, VisuallyHidden } from '@mantine/core';
 import {
-  IconArrowRight,
   IconAlertTriangle,
   IconBolt,
-  IconChevronDown,
   IconChevronRight,
   IconCircle,
   IconCircleCheck,
@@ -14,8 +12,7 @@ import {
   IconUser,
 } from '@tabler/icons-react';
 import { useEffect, useId, useState, type ReactNode } from 'react';
-import { actionTime, count, quantityWithUnit, sentenceDate, unitsName } from '@/api/format';
-import { keys, useBoardAnswerHeld, useBoardAnsweredOnce } from '@/api/hooks';
+import { actionTime, quantityWithUnit, sentenceDate } from '@/api/format';
 import {
   issueTimesOf,
   lostByPartOf,
@@ -36,13 +33,12 @@ import { PacksControl } from './PacksControl';
 import { controlShipment } from './packsWords';
 import { ProductRecordPanel } from './ProductRecord';
 import * as C from './recordWords';
-import { gainedDueNowOf, inboundStatusInSentence, lostDueNowOf } from './inbound';
-import * as A from './actionWords';
+import { gainedDueNowOf, inboundStatusInSentence } from './inbound';
 import { actionSentence, actionShipment, leadOf } from './proposal';
 import * as V from './viewWords';
 import * as P from './words';
-import { ShowOne, useShowOnBoard } from './ShowOne';
-import * as O from './showOneWords';
+import { ResultTiles } from './Compare';
+import { useShowOnBoard } from './ShowOne';
 import { Situation } from './Situation';
 
 /** Seconds the analysing step stands before it says how the product starts an analysis. */
@@ -497,231 +493,7 @@ export function ProductSteps({
   );
 }
 
-/** Whether a shipment's effect lists a ready order it makes short and what that order lacks, so one can be shown. */
-export const canShowOne = (ship: InboundView): boolean => {
-  const first = ship.whatItFrees.lostOrders?.orders[0];
-  return !!first && (first.shortOf.length > 0 || (lostByPartOf(ship.whatItFrees)?.length ?? 0) > 0);
-};
-
-/**
- * Above the tiles of the shipment the view leads with: "If today's 117 packs are received (recommended by the rules)",
- * the shipment named as the packs control names it.
- */
-function leadCaptionOf(detail: ShortageDetail, ship: InboundView, decided: boolean): string {
-  const qty = ship.lines
-    .filter((l) => l.partId === detail.shortage.partId)
-    .reduce((n, l) => n + l.quantity, 0);
-  const unit = unitsName(detail.shortage.partName);
-  return V.leadCaption({
-    name: controlShipment(detail, ship),
-    units: qty === 1 && unit === 'packs' ? 'pack' : unit,
-    single: qty === 1,
-    decided,
-  });
-}
-
-/**
- * The two tiles of one shipment: the orders due now that are ready before and after, and gained, lost and net. Where it
- * makes ready orders short, their count carries the page's warning colour, and "Show me one" under it opens one of them
- * under the tiles.
- */
-function ShipmentTiles({
-  ship,
-  readyNow,
-  waiting,
-  testIds,
-  showOne,
-}: {
-  ship: InboundView;
-  readyNow: number | null;
-  /** The board has not answered yet: the tile of the orders due now keeps its place, with a mark that it waits. */
-  waiting: boolean;
-  testIds: { dueNow: string; allDates: string; net: string };
-  showOne: { open: boolean; panelId: string; onToggle: () => void } | null;
-}) {
-  const e = ship.whatItFrees;
-  if (!e.computed || e.ordersGained === null || e.ordersLost === null) return null;
-  const freed = gainedDueNowOf(ship);
-  const lostDueNow = lostDueNowOf(ship);
-  // After the receipt: the orders due now that are ready, with those it makes ready and without those it makes short.
-  const readyAfter =
-    freed !== null && lostDueNow !== null && readyNow !== null ? readyNow + freed - lostDueNow : null;
-  return (
-    <div className="sh-result-tiles" role="group" aria-label={P.RESULT_NAME}>
-      {readyNow !== null && readyAfter !== null ? (
-        <div className="sh-result-tile sh-result-tile-due" data-testid={testIds.dueNow}>
-          <span className="sh-result-label">{P.RESULT_DUE_NOW}</span>
-          <span className="sh-result-figure" aria-label={P.resultDueNowName(readyNow, readyAfter)}>
-            <span className="sh-result-num">{count(readyNow)}</span>
-            <IconArrowRight size={22} aria-hidden className="sh-result-arrow" />
-            <span className="sh-result-num">{count(readyAfter)}</span>
-          </span>
-        </div>
-      ) : waiting && freed !== null && lostDueNow !== null ? (
-        <div
-          className="sh-result-tile sh-result-tile-due"
-          data-testid={`${testIds.dueNow}-wait`}
-          aria-busy="true"
-        >
-          <span className="sh-result-label">{P.RESULT_DUE_NOW}</span>
-          <span className="sh-result-figure">
-            <span className="sh-result-num sh-result-wait" aria-hidden>
-              …
-            </span>
-            <VisuallyHidden>{P.RESULT_DUE_NOW_WAITING}</VisuallyHidden>
-          </span>
-        </div>
-      ) : null}
-      {/* Gained, lost and net, each figure kept with its words, so a line breaks only between them. */}
-      <div className="sh-result-tile" data-testid={testIds.allDates}>
-        <span className="sh-result-label">{P.RESULT_ALL_DATES}</span>
-        <span className="sh-result-figure">
-          <span className="sh-result-part">
-            <span className="sh-result-num state-word" data-state="ready">
-              {P.resultGain(e.ordersGained)}
-            </span>{' '}
-            {P.RESULT_READY},
-          </span>{' '}
-          <span className="sh-result-part">
-            <span className="sh-result-num state-word" data-state={e.ordersLost > 0 ? 'short' : undefined}>
-              {e.ordersLost > 0 ? (
-                <IconAlertTriangle size={20} aria-hidden className="sh-result-warn" />
-              ) : null}
-              {P.resultLost(e.ordersLost)}
-            </span>{' '}
-            {P.resultLostWords(e.ordersLost)},
-          </span>{' '}
-          <span className="sh-result-part">
-            {P.RESULT_NET}{' '}
-            <span className="sh-result-num" data-testid={testIds.net}>
-              {P.resultNet(e.ordersGained - e.ordersLost)}
-            </span>
-          </span>
-        </span>
-        {showOne && e.ordersLost > 0 && canShowOne(ship) ? (
-          <Anchor
-            component="button"
-            type="button"
-            size="sm"
-            fw={600}
-            className="sh-inline-button sh-show-one-open"
-            aria-expanded={showOne.open}
-            aria-controls={showOne.panelId}
-            aria-label={O.showMeOneName(e.ordersLost)}
-            onClick={showOne.onToggle}
-            data-testid={`${testIds.allDates}-show-one`}
-          >
-            {O.SHOW_ME_ONE}
-            <IconChevronDown
-              size={14}
-              aria-hidden
-              className="sh-show-one-chevron"
-              style={{ transform: showOne.open ? 'rotate(180deg)' : undefined }}
-            />
-          </Anchor>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
-/**
- * The result of a receipt, first under the heading, every figure the shipment's own effect as the picture and the
- * paragraph under them give it; the count before is the board's, of the same plan. Where the rules put another
- * shipment first (or the decision in force names one) than the one picked in the picture, both shipments show their
- * tiles, the one led with first, each under a line that names it: the largest figures on the view are never only
- * those of a shipment the rules do not recommend. With one shipment, its two tiles and the line that names it under
- * them.
- */
-export function ResultTiles({ detail, ship }: { detail: ShortageDetail; ship: InboundView }) {
-  const board = useBoardAnswerHeld(keys.board('due_now'));
-  const samePlan = board?.context.planId === detail.context.planId;
-  const readyNow = samePlan ? board!.summary.dueNow.ready.orders : null;
-  // Until the board first answers, the tile of the orders due now stands empty rather than missing, so that its answer
-  // moves nothing under the tiles.
-  const waiting = !useBoardAnsweredOnce();
-  const lead = leadOf(detail);
-  const leadShip = lead?.ship && lead.ship.whatItFrees.computed ? lead.ship : null;
-  const shown = { dueNow: 'result-due-now', allDates: 'result-all-dates', net: 'result-net' };
-  const e = ship.whatItFrees;
-  // "Show me one": the shipment whose order is open, kept with the shipment picked in the picture, so that picking
-  // another shipment, or pressing the other tile's button, closes it. The tiles are drawn afresh for each shipment
-  // picked (their key), so picking the first one back finds it closed.
-  const panelId = useId();
-  const [one, setOne] = useState<{ picked: string; open: string } | null>(null);
-  const openFor = one && one.picked === ship.shipmentId ? one.open : null;
-  const showOneOf = (s: InboundView) => ({
-    open: openFor === s.shipmentId,
-    panelId,
-    onToggle: () => setOne(openFor === s.shipmentId ? null : { picked: ship.shipmentId, open: s.shipmentId }),
-  });
-  const openShip = openFor
-    ? (detail.evidence.inbound.find((s) => s.shipmentId === openFor && canShowOne(s)) ?? null)
-    : null;
-  const panel = openShip ? (
-    <ShowOne
-      id={panelId}
-      detail={detail}
-      ship={openShip}
-      openOrders={samePlan ? board!.summary.openOrders : null}
-    />
-  ) : null;
-  if (!leadShip || leadShip.shipmentId === ship.shipmentId) {
-    if (!e.computed || e.ordersGained === null || e.ordersLost === null) return null;
-    const qty = ship.lines
-      .filter((l) => l.partId === detail.shortage.partId)
-      .reduce((n, l) => n + l.quantity, 0);
-    return (
-      <Box className="sh-result" data-testid="shortage-result">
-        <ShipmentTiles
-          ship={ship}
-          readyNow={readyNow}
-          waiting={waiting}
-          testIds={shown}
-          showOne={showOneOf(ship)}
-        />
-        <Text size="sm" className="sh-result-basis" data-testid="result-basis">
-          {P.resultBasis(quantityWithUnit(qty, detail.shortage.partName), ship.supplierName)}
-        </Text>
-        {panel}
-      </Box>
-    );
-  }
-  return (
-    <Box className="sh-result sh-result-two" data-testid="shortage-result">
-      <div className="sh-result-row sh-result-lead" data-testid="result-lead">
-        <Text size="sm" fw={600} className="sh-result-caption" data-testid="result-lead-caption">
-          {leadCaptionOf(detail, leadShip, lead!.decided)}
-        </Text>
-        <ShipmentTiles
-          ship={leadShip}
-          readyNow={readyNow}
-          waiting={waiting}
-          testIds={{ dueNow: 'lead-due-now', allDates: 'lead-all-dates', net: 'lead-net' }}
-          showOne={showOneOf(leadShip)}
-        />
-      </div>
-      {e.computed && e.ordersGained !== null && e.ordersLost !== null ? (
-        <div className="sh-result-row" data-testid="result-shown">
-          <Text size="sm" fw={600} className="sh-result-caption" data-testid="result-shown-caption">
-            {A.shownCaption(actionShipment(detail, ship))}
-          </Text>
-          <ShipmentTiles
-            ship={ship}
-            readyNow={readyNow}
-            waiting={waiting}
-            testIds={shown}
-            showOne={showOneOf(ship)}
-          />
-        </div>
-      ) : null}
-      <Text size="sm" className="sh-result-basis" data-testid="result-basis">
-        {A.BOTH_BASIS}
-      </Text>
-      {panel}
-    </Box>
-  );
-}
+export { ResultTiles, canShowOne } from './Compare';
 
 /**
  * Why the rules recommend the shipment they do, where the view's own shipment would make more orders ready in all: said

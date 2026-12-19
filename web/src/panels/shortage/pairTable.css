@@ -1,0 +1,86 @@
+/* The last quantity before the first ready order becomes short beside the first that makes one short, under the
+   control's figures: a small table with no outer box, its caption on one line at a desk's width, its figures written
+   and coloured as the tiles write them (the ready state's text where some become ready, the short state's where some
+   become short, beside the warning mark), then one line naming the order made short. Nothing in it moves while the
+   control does. */
+.pk-pair {
+  margin-top: 8px;
+}
+.pk-pair-table {
+  inline-size: min(100%, 35rem);
+  border-collapse: collapse;
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.pk-pair-table caption {
+  caption-side: top;
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: 2px;
+}
+.pk-pair-table th,
+.pk-pair-table td {
+  padding: 4px 12px;
+  text-align: right;
+}
+.pk-pair-table tr > :first-child {
+  padding-inline-start: 0;
+  text-align: left;
+}
+.pk-pair-table thead th {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--mantine-color-dimmed);
+  vertical-align: bottom;
+}
+.pk-pair-table thead tr {
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+.pk-pair-table tbody tr + tr {
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+.pk-pair-table tbody th,
+.pk-pair-table tbody td {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pk-pair-table td[data-state='ready'] {
+  color: var(--kit-state-ready-text);
+}
+.pk-pair-table td[data-state='short'] {
+  color: var(--kit-state-short-text);
+}
+.pk-pair-mark {
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+/* The line keeps one line's room while the order it names is read. */
+.pk-pair-line {
+  margin-top: 4px;
+  min-height: calc(var(--mantine-font-size-sm) * 1.55);
+}
+/* More contrast: the rules in ink. */
+:root[data-kit-contrast='high'] .pk-pair-table thead tr,
+:root[data-kit-contrast='high'] .pk-pair-table tbody tr + tr {
+  border-color: var(--mantine-color-text);
+}
+/* Forced colours: the rules and the figures in the system's text colour; the mark stays beside the figure. */
+@media (forced-colors: active) {
+  .pk-pair-table thead tr,
+  .pk-pair-table tbody tr + tr {
+    border-color: CanvasText;
+  }
+  .pk-pair-table td[data-state] {
+    color: CanvasText;
+  }
+}
+@media (max-width: 36em) {
+  .pk-pair-table th,
+  .pk-pair-table td {
+    padding: 4px 6px;
+  }
+  .pk-pair-table tr > :first-child {
+    padding-inline-start: 0;
+  }
+}

@@ -269,8 +269,9 @@ def at(reading, base_run, checked):
     "label", "labelText", <the seven figures>, "lostByPart", "gained", "lost"}: lostByPart as the receipt preview's,
     with part names; gained the orders made ready (due now first, then by queue position) and lost those made short
     (by queue position), each list {"total", "orders", "more"} cut at listLimit, each order as the receipt preview
-    names it; each lost order also has "takenBy" per part it is short of (_takers), the orders this quantity makes
-    ready earlier in the queue that take that part. Raises as full_units() does, and PacksRequestError for a
+    names it; each lost order also has, per part it is short of, what it needs of the part ("needed"), what is left of
+    it at its turn ("availableAtTurn") and what it misses ("shortfall"), the blocker of the run with the units received,
+    and "takenBy" (_takers), the orders this quantity makes ready earlier in the queue that take that part. Raises as full_units() does, and PacksRequestError for a
     quantity above the shipment's units of the part.
     """
     shipment_id, part_id, quantity = checked["shipmentId"], checked["partId"], checked["quantity"]
@@ -291,7 +292,10 @@ def at(reading, base_run, checked):
     for before, after in comparison.lost[:limit]:
         entry = names.reference(before, after)
         takers = _takers(before, after, comparison.gained, limit, taker)
-        for item, short in zip(takers, entry["shortOf"]):
+        # shortOf, the takers and the blockers are all in the order of the run's blockers.
+        for item, short, blocker in zip(takers, entry["shortOf"], after["blockers"]):
+            short.update(needed=blocker["needed"], availableAtTurn=blocker["availableAtTurn"],
+                         shortfall=blocker["shortfall"])
             short["takenBy"] = item["takenBy"]
         lost_orders.append(entry)
     result = {"shipmentId": shipment_id, "partId": part_id, "quantity": quantity, "fullQuantity": full,

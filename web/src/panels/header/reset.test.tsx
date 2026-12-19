@@ -48,7 +48,7 @@ describe('the reset of a workspace', () => {
     expect(dialog).toHaveTextContent(RESET_CONFIRM_BODY);
     // It names everything a reset removes, receipts among them, and what the product keeps.
     expect(within(dialog).getByTestId('header-reset-body')).toHaveTextContent(
-      'Releases, reservations, receipts and decisions made here are removed, and the plan is calculated again from the snapshot.',
+      'Releases, reservations, receipts and decisions made here are removed: the workspace goes back to the snapshot, and its plan is calculated again.',
     );
     expect(within(dialog).getByTestId('header-reset-product')).toHaveTextContent(
       'Supply Chain Orchestrator keeps the earlier issues and tasks, closed.',

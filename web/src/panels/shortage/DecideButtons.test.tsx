@@ -56,7 +56,7 @@ describe('the Decide button after a press', () => {
     ).toBeEnabled();
   });
 
-  it("says in the decided line's title that its time is the real time in the warehouse's zone", async () => {
+  it("says in the decided line's title that its time is the real time in the warehouse's zone, then what asks for a new decision", async () => {
     mockApi({ startState: 'decided' });
     const d = await getShortage('se-1-PART001-1');
     renderUi(
@@ -65,7 +65,7 @@ describe('the Decide button after a press', () => {
       </QueryClientProvider>,
     );
     expect(screen.getByTestId('decided-line')).toHaveAccessibleDescription(
-      "The real time in the warehouse's time zone; the plan is for the snapshot's day.",
+      "The real time in the warehouse's time zone; the plan is for the snapshot's day. A new decision is asked for after a receipt, the next day's review or a change in the evidence.",
     );
   });
 });

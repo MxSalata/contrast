@@ -1584,8 +1584,10 @@ ClassMethod Decide(workspaceId As %String, generation As %Integer, episodeId As 
 /// (<method>Raise</method>), simulated where the profile simulates a visitor's issues
 /// (<code>CONTRAST_VISITOR_ISSUES=simulated</code>), and <code>decision_issue_raised</code> is audited. A limit reached
 /// is refused with <code>quota_exceeded</code> and writes nothing. The base workspace with no row is a fault
-/// (<code>server_error</code>), never a raise.
-ClassMethod Analyse(workspaceId As %String, generation As %Integer, episodeId As %String, correlationId As %String, Output operation As %DynamicObject) As %Status
+/// (<code>server_error</code>), never a raise. With <var>input</var>, the plan's input of the workspace's current plan,
+/// the options are read from that input alone and no bundle is built (<method>RaiseAhead</method>, which asks while the
+/// workspace is made or reset); the product's analysis sets them from the evidence all the same.
+ClassMethod Analyse(workspaceId As %String, generation As %Integer, episodeId As %String, correlationId As %String, Output operation As %DynamicObject, input As %String = "") As %Status
 {
 	Set operation = "", sc = $$$OK
 	Set sc = ..UnderLock(workspaceId)
@@ -1615,7 +1617,7 @@ ClassMethod Analyse(workspaceId As %String, generation As %Integer, episodeId As
 				$$$ThrowOnError(##class(Contrast.Workspace).Quota(ws, "analyses", utcDate))
 			}
 			// The workspace object read above is never saved: the limits may have set its counters since.
-			Do ..Raise(workspace, episode, correlationId, ..Now(), , , simulated)
+			Do ..Raise(workspace, episode, correlationId, ..Now(), input, (input '= ""), simulated)
 			// The row is written: it counts among the open issues itself from here on.
 			If 'simulated Do ##class(Contrast.Workspace).OpenIssueWritten()
 			Set row = ..Load("Contrast.Data.DecisionIssue", workspaceId, episode.lastDecisionIssueId)
@@ -1631,6 +1633,141 @@ ClassMethod Analyse(workspaceId As %String, generation As %Integer, episodeId As
 		Set sc = ex.AsStatus()
 	}
 	Quit sc
+}
+
+/// Starts the analysis of a visitor's workspace while it is made or reset, before its answer is sent, so the board's
+/// first read finds each shortage that wants a decision already being analysed, as the base workspace's is. It acts only
+/// on the demo (<code>CONTRAST_DEMO=1</code>) with <code>CONTRAST_MAX_ANALYSES_AHEAD</code> 1 or more
+/// (<method>AheadBound</method>), for a visitor's workspace, under the workspace's lock and inside the caller's open
+/// transaction; anywhere else it does nothing. Room is kept for the analyses asked on the page
+/// (<method>AheadRoom</method>); without room nothing is written. Otherwise each shortage of generation
+/// <var>generation</var> in <code>decision_required</code> with no decision issue at its evidence revision goes through
+/// <method>Analyse</method> with the plan's input <var>input</var>: the same limits, in the same order, and the same
+/// raise and audit. Its writes are a level of their own inside the caller's transaction: a limit reached or a fault rolls
+/// back that level alone, so the workspace is made or reset as it would be without it. Nothing here calls the product:
+/// the raise hand-off is delivered once the caller has committed.
+/// <p>The outcome is kept for the checks under <code>^IRIS.Temp.ContrastAnalysisAhead($Namespace, workspaceId,
+/// generation)</code> as <code>$ListBuild(outcome, detail, milliseconds)</code>, outside every transaction:
+/// <code>raised</code> (the decision issues' ids, comma separated), <code>none</code> (no shortage wants a decision),
+/// <code>no_room</code> (what holds the room), <code>refused</code> (the limit reached) or <code>failed</code> (the
+/// error's text). Each outcome but <code>raised</code> and <code>none</code> writes one log line, code
+/// <code>analysis_ahead</code>. It never throws, and leaves <code>$TLevel</code> as it found it.</p>
+ClassMethod RaiseAhead(workspaceId As %String, generation As %Integer, input As %String, correlationId As %String)
+{
+	Set entry = $TLevel, started = $ZHorolog, mark = $Name(^IRIS.Temp.ContrastAnalysisAhead($Namespace, workspaceId, generation))
+	Set said = "no analysis was started ahead for workspace "_workspaceId_": "
+	Try {
+		If ##class(Contrast.Setup).Setting("CONTRAST_DEMO") '= "1" Quit
+		Set bound = ..AheadBound()
+		If bound < 1 Quit
+		If (entry = 0) || ($Get(^||Contrast.Request("locked")) '= workspaceId) Quit
+		Set workspace = ..Load("Contrast.Data.Workspace", workspaceId)
+		If '$IsObject(workspace) || (workspace.kind '= "visitor") Quit
+		Kill @mark
+		If '..AheadRoom(workspaceId, bound, .why) {
+			Set @mark = $ListBuild("no_room", why, ..Millis(started))
+			Do ##class(Contrast.Log).Write("info", "analysis_ahead", said_why, correlationId, workspaceId, generation)
+			Quit
+		}
+		// The shortages that want a decision and have no issue at their evidence yet, in part id order.
+		Set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT id, evidenceRevision FROM Contrast_Data.ShortageEpisode WHERE workspaceId = ? AND generation = ? AND state = 'decision_required' ORDER BY partId", workspaceId, generation)
+		If rs.%SQLCODE < 0 $$$ThrowStatus(##class(Contrast.Engine).Error("server_error", , "the shortages were not read: SQLCODE "_rs.%SQLCODE))
+		Set episodes = ""
+		While rs.%Next() {
+			If '##class(Contrast.Data.DecisionIssue).WsGenEpisodeIdEvidenceRevisionSubjectKindIdxExists(workspaceId, generation, rs.%GetData(1), rs.%GetData(2), "shortage") Set episodes = episodes_$ListBuild(rs.%GetData(1))
+		}
+		If episodes = "" {
+			Set @mark = $ListBuild("none", "", ..Millis(started))
+			Quit
+		}
+		Set raised = "", sc = $$$OK
+		TStart
+		Try {
+			Set p = 0
+			While $ListNext(episodes, p, episodeId) {
+				Set sc = ..Analyse(workspaceId, generation, episodeId, correlationId, .operation, input)
+				Quit:$$$ISERR(sc)
+				Set raised = raised_$Select(raised = "": "", 1: ",")_..Load("Contrast.Data.ShortageEpisode", workspaceId, episodeId).lastDecisionIssueId
+			}
+		} Catch inner {
+			Set sc = inner.AsStatus()
+		}
+		If $$$ISOK(sc) {
+			TCommit
+			Set @mark = $ListBuild("raised", raised, ..Millis(started))
+			Quit
+		}
+		// A limit reached or a fault: this level's writes go, and the caller's stay as they were.
+		While $TLevel > (entry + 1) { TRollback 1 }
+		If $TLevel > entry TRollback 1
+		If ##class(Contrast.Engine).ErrorCode(sc, .details) = "quota_exceeded" {
+			Set limit = $Select($IsObject(details): details.limit, 1: "")
+			Set @mark = $ListBuild("refused", limit, ..Millis(started))
+			Do ##class(Contrast.Log).Write("info", "analysis_ahead", said_"limit "_limit_" reached", correlationId, workspaceId, generation)
+		} Else {
+			Set text = $Extract($System.Status.GetErrorText(sc), 1, 200)
+			Set @mark = $ListBuild("failed", text, ..Millis(started))
+			Do ##class(Contrast.Log).Write("warn", "analysis_ahead", said_text, correlationId, workspaceId, generation)
+		}
+	} Catch ex {
+		While $TLevel > entry { TRollback 1 }
+		Set text = $Extract(ex.DisplayString(), 1, 200)
+		Set @mark = $ListBuild("failed", text, ..Millis(started))
+		Do ##class(Contrast.Log).Write("warn", "analysis_ahead", said_text, correlationId, workspaceId, generation)
+	}
+}
+
+/// <code>CONTRAST_MAX_ANALYSES_AHEAD</code> as a whole number: how many visitors' analyses may be under way for a
+/// workspace's creation or reset to start one more (<method>RaiseAhead</method>). Anything but a whole number counts as 0,
+/// which starts none.
+ClassMethod AheadBound() As %Integer
+{
+	Set value = ##class(Contrast.Setup).Setting("CONTRAST_MAX_ANALYSES_AHEAD")
+	Quit $Select($Match(value, "\d{1,9}"): +value, 1: 0)
+}
+
+/// Whether <method>RaiseAhead</method> has room to start an analysis for workspace <var>workspaceId</var>, read without
+/// a lock: fewer than <var>bound</var> visitors' decision issues are <code>raising</code> or <code>analysing</code> (in
+/// their workspaces' current generations, not simulated), so the product's queue stays short; fewer than half of
+/// <code>open_issues</code> and of the day's <code>daily_issues</code> are taken; and the visitor's address holds fewer
+/// than half of its own share of each (<method>Contrast.Workspace:AddressShare</method>). The other half of every pool
+/// is kept for the analyses visitors ask for on the page. <var>why</var> says what holds the room, in the log's words.
+ClassMethod AheadRoom(workspaceId As %String, bound As %Integer, Output why As %String) As %Boolean [ Private ]
+{
+	Set why = ""
+	Set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT COUNT(*) FROM Contrast_Data.DecisionIssue d, Contrast_Data.Workspace w WHERE w.kind = 'visitor' AND d.workspaceId = w.id AND d.generation = w.generation AND d.simulated = 0 AND d.state IN ('raising', 'analysing')")
+	Set busy = $Select(rs.%Next(): +rs.%GetData(1), 1: 0)
+	If busy >= bound {
+		Set why = busy_" visitors' analyses are under way, the most CONTRAST_MAX_ANALYSES_AHEAD allows"
+		Quit 0
+	}
+	Set utcDate = $ZDate($ZTimeStamp, 3)
+	Set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT v.sourceHash FROM Contrast_Data.Visitor v, Contrast_Data.Workspace w WHERE w.id = ? AND v.visitorId = w.visitorId", workspaceId)
+	Set address = $Select(rs.%Next(): rs.%GetData(1), 1: "")
+	For limit = "open_issues", "daily_issues" {
+		Set value = +##class(Contrast.Setup).Setting($Select(limit = "open_issues": "CONTRAST_MAX_OPEN_VISITOR_ISSUES", 1: "CONTRAST_MAX_VISITOR_ISSUES_PER_DAY"))
+		Set words = $Select(limit = "open_issues": "open issues", 1: "of today's issues")
+		Set count = ##class(Contrast.Workspace).SharedCount(limit, utcDate)
+		If count >= (value \ 2) {
+			Set why = count_" of "_value_" "_words_" are taken, half are kept for analyses asked on the page"
+			Quit
+		}
+		Continue:address=""
+		Set share = ##class(Contrast.Workspace).AddressShare(value)
+		Set count = ##class(Contrast.Workspace).SharedCount(limit, utcDate, address)
+		If count >= (share \ 2) {
+			Set why = "its address holds "_count_" of its share of "_share_" "_words_", half are kept for analyses asked on the page"
+			Quit
+		}
+	}
+	Quit (why = "")
+}
+
+/// The whole milliseconds since <var>started</var>, a <code>$ZHorolog</code> of today or, past midnight, of yesterday.
+ClassMethod Millis(started As %Numeric) As %Integer [ Private ]
+{
+	Set ms = (($ZHorolog - started) * 1000) \ 1
+	Quit $Select(ms < 0: ms + 86400000, 1: ms)
 }
 
 /// The API's <code>Shortage</code> of one episode, and with <var>withEvidence</var> 1 its <code>evidence</code>, each

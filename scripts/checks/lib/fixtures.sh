@@ -3,7 +3,8 @@
 # is up and its wait was met; 1 when making it failed or the wait was not met; 3 when the harness does not make it yet.
 # "The pinned image" is our image built on the pinned product image here: the docker-compose.yml of the tree.
 # F2 is F1 after the release of the orders due now, made through the routes; F5 a demo install with two visitors, and
-# F5-max3 the same with room for three visitors at most; F1-nofigure F1 whose stored humidity figure was taken away;
+# F5-max3 the same with room for three visitors at most, and F5-ahead the same with each new or reset visitor's workspace
+# analysed as it is made (CONTRAST_MAX_ANALYSES_AHEAD=4); F1-nofigure F1 whose stored humidity figure was taken away;
 # F7-badload a first start that stage data stops, before any base workspace is made; F7-monday a first start whose
 # scenarios leave friday out, which stage workspace refuses; F0-bare F1 whose base workspace
 # was then taken away with everything written for it, so its stages up to data are done and it holds no base workspace.
@@ -36,7 +37,7 @@ fixture_modifiers_known() {
 fixture_known() {
   fixture_modifiers_known "$1" || return 1
   case $(fixture_code "$1") in
-    F0|F1|F7|F7-readme|F7-died|F0-changed|F1-changed|F1-restart|F1-nofigure|F7-badload|F7-monday|F0-bare|F2|F5|F5-max3|F9|F9-rules|F9-budget0|F1-key|F1-lastday|F10|F11|plain-failat|F8-after-AC-55) return 0 ;;
+    F0|F1|F7|F7-readme|F7-died|F0-changed|F1-changed|F1-restart|F1-nofigure|F7-badload|F7-monday|F0-bare|F2|F5|F5-max3|F5-ahead|F9|F9-rules|F9-budget0|F1-key|F1-lastday|F10|F11|plain-failat|F8-after-AC-55) return 0 ;;
     *) plain_known "$(fixture_code "$1")" ;;
   esac
 }
@@ -122,6 +123,8 @@ fixture_start() {
       fixture_visitors "$log" "" ;;
     F5-max3)       # the same with CONTRAST_MAX_VISITORS=3
       fixture_visitors "$log" 3 ;;
+    F5-ahead)      # the same with CONTRAST_MAX_ANALYSES_AHEAD=4: a visitor's workspace has its shortage analysed as it is made
+      fixture_visitors "$log" "" 4 ;;
     F9|F9-rules|F9-budget0|F1-key)   # the model's settings: the live branch on the stub, and its variants
       fixture_ai "$log" "$code" ;;
     F1-lastday)    # F1 started with CONTRAST_SHELF_LIFE_LAST_DAY=counts, the other reading: a lot expiring on the
@@ -520,25 +523,27 @@ OS
   [ "$state" = open ] || { echo "the packing task of $rel is ${state:-unread} after one pass, not open: its packing_task_create hand-off was not delivered" >>"$log"; return 1; }
 }
 
-# F5 and F5-max3: a fresh demo install (CONTRAST_DEMO=1) in test mode, ready, then two visitors made through POST /workspace,
+# F5, F5-max3 and F5-ahead: a fresh demo install (CONTRAST_DEMO=1) in test mode, ready, then two visitors made through POST /workspace,
 # each with a cookie jar of its own in the fixture's work folder on the machine that runs run.sh (removed with the
 # fixture). The tests find the two visitors in visitors.json beside the jars (fixture_visitors_file): instance.sh copies
 # it into the container and route.sh mounts it for the specs. The tests' fixtures
 # run with a raised limit of new visitors per address, so they do not fail on each other's visitors, and say so here; the
-# shipped limit of ten an hour is proved by a row of its own. MAX, when given, is CONTRAST_MAX_VISITORS. A demo start
+# shipped limit of ten an hour is proved by a row of its own. MAX, when given, is CONTRAST_MAX_VISITORS, and AHEAD, when
+# given, CONTRAST_MAX_ANALYSES_AHEAD, so the two visitors' workspaces are made with their analysis started. A demo start
 # reads a visitor's address only from the X-Forwarded-For header the edge writes, and makes no visitor without one; F5
 # has no edge, so each POST /workspace carries that header itself, visitor N from FIXTURE_VISITOR_ADDRESS_PREFIX plus N
 # (addresses kept for documentation, never a real client's).
 FIXTURE_VISITORS_PER_ADDRESS_HOUR=1000
 FIXTURE_VISITOR_ADDRESS_PREFIX=198.51.100.1
 fixture_visitors() {
-  local log=$1 max=$2 i code ws kind seen=""
+  local log=$1 max=$2 ahead=${3:-} i code ws kind seen=""
   have python3 || { echo "python3 not found: the routes' answers are read as JSON" >>"$log"; return 1; }
   STACK_TEST_MODE=1; echo "test mode: CONTRAST_TEST_MODE=1" >>"$log"
-  echo "demo mode: CONTRAST_DEMO=1; visitor limit raised for the tests: CONTRAST_NEW_VISITORS_PER_ADDRESS_HOUR=$FIXTURE_VISITORS_PER_ADDRESS_HOUR (shipped: ten an hour)${max:+; CONTRAST_MAX_VISITORS=$max}" >>"$log"
+  echo "demo mode: CONTRAST_DEMO=1; visitor limit raised for the tests: CONTRAST_NEW_VISITORS_PER_ADDRESS_HOUR=$FIXTURE_VISITORS_PER_ADDRESS_HOUR (shipped: ten an hour)${max:+; CONTRAST_MAX_VISITORS=$max}${ahead:+; analysis started as a workspace is made: CONTRAST_MAX_ANALYSES_AHEAD=$ahead}" >>"$log"
   STACK_WORK=$(mktemp -d); stack_live_drop "$STACK_PROJECT"; stack_live_add
   ( export CONTRAST_DEMO=1 CONTRAST_NEW_VISITORS_PER_ADDRESS_HOUR=$FIXTURE_VISITORS_PER_ADDRESS_HOUR
     [ -z "$max" ] || export CONTRAST_MAX_VISITORS="$max"
+    [ -z "$ahead" ] || export CONTRAST_MAX_ANALYSES_AHEAD="$ahead"
     stack_up "$log" ) && stack_wait_ready "$log" || return 1
   for i in 1 2; do
     code=$(fixture_http POST /workspace '' "$log" "$STACK_WORK/visitor-$i.json" "" "$STACK_WORK/visitor-$i.cookies" \
@@ -551,14 +556,15 @@ fixture_visitors() {
     seen=$ws
   done
   echo "cookie jars of the two visitors: $STACK_WORK/visitor-1.cookies, $STACK_WORK/visitor-2.cookies" >>"$log"
-  fixture_visitors_file "$STACK_WORK" >"$STACK_WORK/visitors.json" 2>>"$log" ||
+  fixture_visitors_file "$STACK_WORK" "$ahead" >"$STACK_WORK/visitors.json" 2>>"$log" ||
     { echo "visitors.json could not be written from the visitors' answers and cookie jars" >>"$log"; return 1; }
   echo "visitors.json for the tests: $STACK_WORK/visitors.json (workspaces $(json_field "$STACK_WORK/visitors.json" visitors.0.workspaceId), $(json_field "$STACK_WORK/visitors.json" visitors.1.workspaceId))" >>"$log"
 }
 
-# fixture_visitors_file DIR: the two visitors as the tests read them, from DIR's visitor-N.json and visitor-N.cookies, in
-# the order they were made: {"visitors": [{"workspaceId": "...", "cookies": [{"name": "...", "value": "..."}]}, ...]}.
-# A visitor with no cookie in its jar fails it.
+# fixture_visitors_file DIR [AHEAD]: the two visitors as the tests read them, from DIR's visitor-N.json and
+# visitor-N.cookies, in the order they were made: {"visitors": [{"workspaceId": "...", "cookies": [{"name": "...",
+# "value": "..."}]}, ...]}, with "analysesAhead": AHEAD when AHEAD is given (F5-ahead's setting, for the specs that read
+# it). A visitor with no cookie in its jar fails it.
 fixture_visitors_file() {
   python3 -I -c '
 import json, os, sys
@@ -577,7 +583,10 @@ for i in (1, 2):
     if not cookies:
         sys.exit("visitor %d has no cookie in its jar" % i)
     out.append({"workspaceId": ws, "cookies": cookies})
-print(json.dumps({"visitors": out}, indent=1))' "$1"
+doc = {"visitors": out}
+if len(sys.argv) > 2 and sys.argv[2]:
+    doc["analysesAhead"] = int(sys.argv[2])
+print(json.dumps(doc, indent=1))' "$1" "${2:-}"
 }
 
 # fixture_visitors_json: the visitors.json of the fixture in use, when it has one.

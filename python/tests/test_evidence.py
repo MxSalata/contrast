@@ -82,7 +82,7 @@ EFFECT_FIELDS = {"shipmentId", "label", "labelText", "hypotheticalLots", "comput
 LOST_BY_PART_FIELDS = {"partId", "orders", "baskets"}
 FACT_FRAME = {"factId", "type"}
 FIGURES_KEYS = {"planningDate", "engineVersion", "rulesHash", "inputsHash", "stockWindow", "lots", "lotsByBand",
-                "suppliers", "inbound", "runOut"}
+                "suppliers", "inbound", "runOut", "nextLots"}
 # The options of a shortage decision, in their fixed order, with the letter each keeps.
 OPTIONS = (("ask_dock", "A"), ("chase_supplier", "B"), ("hold_review", "C"))
 # The sentence every conditional effect carries, word for word.

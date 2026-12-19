@@ -44,6 +44,7 @@ import { TourContext } from '@/kit/tour/context';
 import { TourOffer } from '@/TourOffer';
 import { practiceStep, type PracticeStep } from './practiceFit';
 import { ResetControl, ResetTime } from './Reset';
+import { SchemeSwitch } from './SchemeSwitch';
 import {
   API_LINK,
   CHIP_TITLES,
@@ -379,25 +380,43 @@ export const practiceText = (info: WorkspaceInfo) =>
 export const ONE_ROW_NOTICE = '(min-width: 56.25em)';
 
 /**
+ * The mark the second line's row carries where it cannot be one row: where not even the practice line's first sentence
+ * fits beside the controls (larger text, or a zoom), or in a browser that cannot measure the row. Under it the row
+ * takes the form it has below 900 px (header.css): the line on a row of its own with its words wrapping, the controls
+ * on the next, so nothing runs past the row's edge.
+ */
+export const PRACTICE_WRAP = 'data-practice-wrap';
+
+/**
  * How much of the practice line the second line's row has room for, measured on the row as it is drawn: whenever
- * the row or the workspace's line changes size, the widths of the three sentences are set against the room left
- * beside the icon, "Limits" and the workspace's line. A sentence left out stays in the document, out of sight and
- * out of the reading order, so it can still be measured.
+ * the row or the workspace's line changes size, and again once the web fonts have arrived (they can be narrower or
+ * wider than the type drawn before them), the widths of the three sentences are set against the room left beside the
+ * icon, "Limits", the colour scheme's switch and the workspace's line. A sentence left out stays in the document, out
+ * of sight and out of the reading order, so it can still be measured. The row is always measured in its one-row form:
+ * where it wraps, the mark is lifted for the reading and set again in the same task, on the element itself, so nothing
+ * is drawn in between.
  */
 function usePracticeStep(row: RefObject<HTMLDivElement | null>, text: string | null): PracticeStep {
   const [step, setStep] = useState<PracticeStep>(0);
   useLayoutEffect(() => {
     const el = row.current;
-    if (!el || !text || typeof ResizeObserver === 'undefined') return;
+    if (!el || !text) return;
+    if (typeof ResizeObserver === 'undefined') {
+      // Never measured, so never cut: the row wraps as it does on a narrow screen.
+      el.setAttribute(PRACTICE_WRAP, '');
+      return () => el.removeAttribute(PRACTICE_WRAP);
+    }
     const line = el.querySelector<HTMLElement>('.app-limits-text');
     if (!line) return;
     const measure = () => {
+      el.removeAttribute(PRACTICE_WRAP);
       if (!window.matchMedia(ONE_ROW_NOTICE).matches) {
         setStep(0);
         return;
       }
       const style = getComputedStyle(el);
-      const room = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      const room =
+        el.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0);
       const gap = parseFloat(style.columnGap) || 0;
       let beside = 0;
       for (const child of el.children) {
@@ -407,14 +426,30 @@ function usePracticeStep(row: RefObject<HTMLDivElement | null>, text: string | n
       const widths = [...line.querySelectorAll<HTMLElement>('[data-sentence]')].map(
         (sentence) => sentence.getBoundingClientRect().width,
       );
-      setStep(practiceStep(room - beside, widths));
+      const next = practiceStep(room - beside, widths);
+      if (next === 'wrap') el.setAttribute(PRACTICE_WRAP, '');
+      setStep(next);
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     const workspace = el.querySelector('.header-workspace');
     if (workspace) observer.observe(workspace);
-    return () => observer.disconnect();
+    for (const scheme of el.querySelectorAll('.header-scheme')) observer.observe(scheme);
+    // The web fonts: measured again once they are ready, and after each later load.
+    const fonts: FontFaceSet | undefined = 'fonts' in document ? document.fonts : undefined;
+    let live = true;
+    const again = () => {
+      if (live) measure();
+    };
+    fonts?.ready.then(again, () => undefined);
+    fonts?.addEventListener('loadingdone', again);
+    return () => {
+      live = false;
+      observer.disconnect();
+      fonts?.removeEventListener('loadingdone', again);
+      el.removeAttribute(PRACTICE_WRAP);
+    };
   }, [row, text]);
   return step;
 }
@@ -424,10 +459,12 @@ function usePracticeStep(row: RefObject<HTMLDivElement | null>, text: string | n
  * where the window is too narrow for them. `step` says how many are left out.
  */
 function PracticeLine({ info, step }: { info: WorkspaceInfo; step: PracticeStep }) {
+  // A row that wraps has room for the whole line, on a row of its own.
+  const out = step === 'wrap' ? 0 : step;
   const sentences = [
     { words: PRACTICE_FIRST, out: false },
-    { words: PRACTICE_MIDDLE, out: step >= 1 },
-    ...(info.context.readOnly ? [] : [{ words: PRACTICE_LAST, out: step >= 2 }]),
+    { words: PRACTICE_MIDDLE, out: out >= 1 },
+    ...(info.context.readOnly ? [] : [{ words: PRACTICE_LAST, out: out >= 2 }]),
   ];
   return (
     <>
@@ -764,6 +801,7 @@ export function Header({ workflow, humidity, drawer }: HeaderProps = {}) {
           {info.data ? <PracticeLine info={info.data} step={step} /> : null}
         </Text>
         <LimitsControl />
+        <SchemeSwitch />
         <WorkspaceLine context={ready} info={info.data} drawer={drawer} onUse={() => fold.setOpen(false)} />
       </Box>
     </header>

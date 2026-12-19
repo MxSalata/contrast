@@ -144,8 +144,10 @@ ClassMethod Compute(mode As %String, folder As %String, sums As %String, files A
     tables = {}
     for f in files:
         cols = columns.get(f["table"], ["uid"])
+        # The lots Contrast added for its own receipts are not the supplied file's rows.
+        where = (" WHERE " + iris.cls("Contrast.Handoff.ReceiptMirror").NotOurs("")) if f["table"] == "ProductInventory" else ""
         query = "SELECT " + ", ".join("CAST(%s AS VARCHAR(4000))" % c for c in cols) + \
-                " FROM SC_Data." + f["table"] + " ORDER BY ID"
+                " FROM SC_Data." + f["table"] + where + " ORDER BY ID"
         tables[f["table"]] = [dict(zip(cols, (text(v) for v in row))) for row in iris.sql.exec(query)]
 
     planning = settings["CONTRAST_PLANNING_DATE"]

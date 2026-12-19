@@ -22,7 +22,7 @@ const CHIP_SENTENCE = {
     'A lot is used for an order only if it expires more than this many days after the order ships; a lot that expires on the last of those days is too close to expiry.',
 } as const;
 const RESET_BODY =
-  'Releases, reservations, receipts and decisions made here are removed, and the plan is calculated again from the snapshot.';
+  'Releases, reservations, receipts and decisions made here are removed: the workspace goes back to the snapshot, and its plan is calculated again.';
 const RESET_PRODUCT = 'Supply Chain Orchestrator keeps the earlier issues and tasks, closed.';
 
 async function lastDayInForce(page: Page): Promise<'counts' | 'too_soon'> {
@@ -159,7 +159,7 @@ test('header more', async ({ page }, testInfo) => {
 const FACT_SENTENCE: Record<string, string> = {
   snapshot: 'The plan is calculated from the supplied data as it stood on this day; nothing after it is known.',
   priority: 'Orders take the stock one after another, in this order of priority.',
-  mode: "Shortage options are ranked by Contrast's own rules; no AI model is asked.",
+  mode: "Shortage options are ranked by Contrast's own rules; no language model is asked.",
 };
 const PRIORITY_SENTENCE =
   'Priority is committed ship date, then date placed. The start can set it to requested ship date, then date placed, instead.';

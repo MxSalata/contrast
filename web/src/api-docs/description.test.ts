@@ -68,7 +68,7 @@ group('the API description, for a caller who has never seen Contrast', () => {
 
   it('says of every call that changes something what it changes and how to undo it', () => {
     const changes = model.operations.filter((o) => o.method !== 'get');
-    expect(changes).toHaveLength(16);
+    expect(changes).toHaveLength(18);
     for (const op of changes) {
       const paragraphs = paragraphsOf(op.description);
       expect(
@@ -167,7 +167,7 @@ group('the API description, for a caller who has never seen Contrast', () => {
           '{"$ref":"#/components/responses/ConflictRead"}',
         );
     }
-    expect(reads).toBe(26);
+    expect(reads).toBe(27);
     // A change keeps the answers of a change.
     const decide = paths['/shortages/{episodeId}/decide'].post.responses as Record<string, Obj>;
     expect(decide['400'].$ref).toBe('#/components/responses/BadRequest');

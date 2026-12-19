@@ -1,9 +1,9 @@
-// The words of "Show me one": one ready order a shipment would make short, opened from the tile that counts them, with
-// what it needs and what is left at its turn now, what it lacks once the shipment is in, and who takes it first. Every
-// figure comes from an answer; nothing here holds one.
+// The words of "Show me one": one ready order a shipment would make short, opened from the cell that counts them, as
+// before and after: what it needs and what is left at its turn now, what it lacks once the shipment is in, and who takes
+// it first. Every figure comes from an answer; nothing here holds one.
 import { count, dateOf, quantityWithUnit, shortDate, shortPartName, unitsName } from '@/api/format';
 
-/** The button after the count of ready orders made short, on the tile. */
+/** The button under the count of ready orders made short, in the table. */
 export const SHOW_ME_ONE = 'Show me one';
 /** The button's name for a reader of words: "Show me one of the 9 ready orders made short". */
 export const showMeOneName = (lost: number) =>
@@ -13,19 +13,8 @@ export const showMeOneName = (lost: number) =>
 /** What the panel is, for a reader of words: "One ready order the late 440 would make short". */
 export const showOneName = (shipment: string) => `One ready order ${shipment} would make short`;
 
-/** The order, at once from the shortage's answer: "Hilltop General Store, queue 250, due Thu 24 Dec: ready now." */
-export const showOneOrder = (store: string, position: number, committedShipDate: string) =>
-  `${store}, queue ${count(position)}, due ${shortDate(dateOf(committedShipDate))}: ready now.`;
-
 /** While the order's evidence is read. */
 export const SHOW_ONE_COUNTING = 'Counting over all open orders…';
-/**
- * Before the shipment, from the order's evidence: "It needs 2 packs of gingerbread cookies; 64 are left at its turn."
- * The units left are those that could still be used when its turn came in the queue.
- */
-export const showOneBefore = (needed: number, partName: string, left: number) =>
-  `It needs ${quantityWithUnit(needed, partName)}; ${left === 0 ? 'none are' : `${count(left)} ${left === 1 ? 'is' : 'are'}`} left at its turn.`;
-
 /** While the orders the whole shipment makes short are read. */
 export const SHOW_ONE_CHECKING = 'Checking the queue…';
 
@@ -33,34 +22,6 @@ export const SHOW_ONE_CHECKING = 'Checking the queue…';
 const deliveryOf = (receivedPart: string) =>
   unitsName(receivedPart) === 'packs' ? 'the packs' : 'the delivery';
 const makes = (receivedPart: string) => (unitsName(receivedPart) === 'packs' ? 'make' : 'makes');
-
-/**
- * After the whole shipment, from its answer at the full quantity: "With all 440 packs received: short of gingerbread
- * cookies. 53 orders the packs make ready come earlier in the queue and take it first, the nearest Riverbend Pharmacy
- * (queue 241)." With one taker it names that one; with none, only what it lacks.
- */
-export function showOneAfter(p: {
-  full: number;
-  /** The ingredient the shipment carries, for its unit. */
-  receivedPart: string;
-  /** The ingredient the order lacks once the shipment is in. */
-  partName: string;
-  takenBy: { total: number; orders: { customerName: string; position: number }[] } | null;
-}): string {
-  const unit = unitsName(p.receivedPart);
-  const all = `With all ${count(p.full)}${unit ? ` ${p.full === 1 && unit === 'packs' ? 'pack' : unit}` : ''} received`;
-  const head = `${all}: short of ${shortPartName(p.partName, false)}.`;
-  const t = p.takenBy;
-  if (!t || t.total === 0) return head;
-  const who = deliveryOf(p.receivedPart);
-  const near = t.orders[0];
-  if (t.total === 1)
-    return near
-      ? `${head} 1 order ${who} ${makes(p.receivedPart)} ready comes earlier in the queue and takes it first: ${near.customerName} (queue ${count(near.position)}).`
-      : `${head} 1 order ${who} ${makes(p.receivedPart)} ready comes earlier in the queue and takes it first.`;
-  const first = `${head} ${count(t.total)} orders ${who} ${makes(p.receivedPart)} ready come earlier in the queue and take it first`;
-  return near ? `${first}, the nearest ${near.customerName} (queue ${count(near.position)}).` : `${first}.`;
-}
 
 /**
  * Why ready orders become short, and over which orders that is counted: "These 9 were ready: the packs make orders
@@ -92,3 +53,63 @@ export const showOneQueue = (partName: string | null) =>
 
 /** Where a read fails. */
 export const SHOW_ONE_NOT_READ = 'This could not be read.';
+
+// The order as before and after: its head, then two cells side by side, "Now" and "With all 440 packs received".
+
+/** The card's head: "Hilltop General Store · queue 250 · due Thu 24 Dec". */
+export const showOneHead = (store: string, position: number, committedShipDate: string) =>
+  `${store} · queue ${count(position)} · due ${shortDate(dateOf(committedShipDate))}`;
+
+/** The first cell's head. */
+export const ONE_NOW = 'Now';
+
+/** The second cell's head: "With all 440 packs received", "With all 1 pack received", "With all 30 toffee received". */
+export function oneWithAll(full: number, receivedPart: string): string {
+  const unit = unitsName(receivedPart);
+  return `With all ${count(full)}${unit ? ` ${full === 1 && unit === 'packs' ? 'pack' : unit}` : ''} received`;
+}
+
+/** What the order needs of the ingredient, from its evidence: "Needs 2 packs of gingerbread cookies." */
+export const oneNeeds = (needed: number, partName: string) => `Needs ${quantityWithUnit(needed, partName)}.`;
+
+/** What is left of it when the order's turn comes: "64 are left at its turn.", "1 is left ...", "None are left ...". */
+export const oneLeft = (left: number) =>
+  left === 0 ? 'None are left at its turn.' : `${count(left)} ${left === 1 ? 'is' : 'are'} left at its turn.`;
+
+/** Once the whole shipment is in, what the order misses: "Missing 2 packs of gingerbread cookies." */
+export const oneMissing = (shortfall: number, partName: string) =>
+  `Missing ${quantityWithUnit(shortfall, partName)}.`;
+
+/** Once the whole shipment is in, where the answer gives no quantity: "Lacks gingerbread cookies." */
+export const oneLacks = (partName: string) => `Lacks ${shortPartName(partName, false)}.`;
+
+/**
+ * Under the two cells, from the packs answer at the full quantity: "53 orders the packs make ready come earlier in the
+ * queue and take the gingerbread cookies first, the nearest Riverbend Pharmacy (queue 241)." With one taker it names
+ * that one; with none it says nothing.
+ */
+export function oneTakers(p: {
+  receivedPart: string;
+  partName: string;
+  takenBy: { total: number; orders: { customerName: string; position: number }[] } | null;
+}): string | null {
+  const t = p.takenBy;
+  if (!t || t.total === 0) return null;
+  const who = deliveryOf(p.receivedPart);
+  const what = `the ${shortPartName(p.partName, false)}`;
+  const near = t.orders[0];
+  if (t.total === 1)
+    return near
+      ? `1 order ${who} ${makes(p.receivedPart)} ready comes earlier in the queue and takes ${what} first: ${near.customerName} (queue ${count(near.position)}).`
+      : `1 order ${who} ${makes(p.receivedPart)} ready comes earlier in the queue and takes ${what} first.`;
+  const first = `${count(t.total)} orders ${who} ${makes(p.receivedPart)} ready come earlier in the queue and take ${what} first`;
+  return near ? `${first}, the nearest ${near.customerName} (queue ${count(near.position)}).` : `${first}.`;
+}
+
+/** The button that lists the orders taking the ingredient first: "Show those 53 orders"; for one, "Show that order". */
+export const showThose = (total: number) =>
+  total === 1 ? 'Show that order' : `Show those ${count(total)} orders`;
+/** How many of them the list shows at most, nearest first. */
+export const THOSE_SHOWN = 10;
+/** One of them: "Riverbend Pharmacy, queue 241". */
+export const thoseItem = (store: string, position: number) => `${store}, queue ${count(position)}`;

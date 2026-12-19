@@ -11,7 +11,7 @@ Property generation As %Integer [ Required ];
 
 Property id As %String(MAXLEN = 32) [ Required ];
 
-Property kind As %String(MAXLEN = 24, VALUELIST = ",packing_task_create,packing_task_start,packing_task_cancel,reservation_mirror,decision_flag_sync,decision_issue_raise,decision_complete,decision_task_cancel,humidity_flag_sync,humidity_issue_raise") [ Required ];
+Property kind As %String(MAXLEN = 24, VALUELIST = ",packing_task_create,packing_task_start,packing_task_cancel,reservation_mirror,decision_flag_sync,decision_issue_raise,decision_complete,decision_task_cancel,humidity_flag_sync,humidity_issue_raise,receipt_mirror") [ Required ];
 
 Property state As %String(MAXLEN = 10, VALUELIST = ",queued,running,delivered,failed,cancelled") [ Required ];
 

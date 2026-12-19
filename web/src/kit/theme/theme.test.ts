@@ -130,6 +130,17 @@ describe('the contrast modes', () => {
   });
 });
 
+describe('hints', () => {
+  it('appear and go without a fade, in both contrast modes, keeping the rest before they open', () => {
+    for (const t of [theme, themeFor('high')]) {
+      expect(t.components?.Tooltip?.defaultProps).toMatchObject({ openDelay: 300 });
+      expect((t.components?.Tooltip?.defaultProps as { transitionProps?: unknown }).transitionProps).toEqual({
+        duration: 0,
+      });
+    }
+  });
+});
+
 describe('the category palette', () => {
   it('knows its keys and no other', () => {
     expect(names.every(isCategoryKey)).toBe(true);

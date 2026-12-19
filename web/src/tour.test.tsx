@@ -39,7 +39,12 @@ import {
   RESET_OFFER,
   roleOf,
   type Work,
+  choiceLineOf,
 } from '@/tour';
+import type { ShortageDetail } from '@/api/types';
+import { createMockApi } from '@/devmock/api';
+import { lineText, plainForms } from '@/panels/board/firstLine';
+import countsAnswer from '@/panels/shortage/packs-counts.json';
 import { asksFor, COUNTS, TOUR_TABLE } from '@/test/tourTable';
 import { TourOffer } from '@/TourOffer';
 
@@ -52,6 +57,15 @@ afterEach(() => {
 });
 
 const steps = () => TOUR.chapters.flatMap((c) => c.steps);
+
+/**
+ * Where a card stands in the page's flow: its host, just before the section it names. A bubble floats outside the
+ * flow; its host stays there, empty and taking no room, before what it names.
+ */
+/** A mark's number in a card's words, "(1)": a button to its section, not a figure. */
+const MARK_NUMBERS = /\(\d\)/g;
+
+const placeOf = (card: Element) => card.closest('.kit-tour-host') ?? document.querySelector('.kit-tour-host');
 
 /**
  * The headline at the route's end as the page writes it (BoardSummary's calm line): every order due now released,
@@ -110,7 +124,7 @@ describe("the tour's data", () => {
     }
     // The second names the control that opens its window, so the tour can open it when the board shows none.
     expect(steps().map((s) => s.open)).toEqual([undefined, 'why-not', ...Array(5).fill(undefined)]);
-    for (const s of steps()) expect(s.say).not.toMatch(/\d/);
+    for (const s of steps()) expect(s.say.replace(MARK_NUMBERS, '')).not.toMatch(/\d/);
     // On a first visit nothing is decided: the decision's card asks for the decision, and says nothing is recorded.
     expect(steps().find((s) => s.id === 'decide')?.say).toBe(
       'Choose a card, then press Decide under the cards. Contrast does not contact the dock or the supplier: that call is yours. Nothing is released.',
@@ -272,7 +286,7 @@ describe('the tour says only what is so, in every state', () => {
       expect([state, /Refresh/.test(card.decide)]).toEqual([state, w.decision === 'changed']);
       // The third: the options and their pick only while the pick line names one; else when they come, or that the
       // analysis did not finish and "Try again".
-      expect([state, /options the rules produce and their pick/.test(card.options)]).toEqual([
+      expect([state, /the options the rules produce, \(3\) their pick/.test(card.options)]).toEqual([
         state,
         !w.noOptions,
       ]);
@@ -399,7 +413,7 @@ describe('the tour says only what is so, in every state', () => {
       expect([state, there.turn, there.near]).toEqual([state, true, undefined]);
       expect([state, !!there.press]).toEqual([state, w.received || !w.planning]);
       expect(wordCount(there.say)).toBeLessThanOrEqual(WORD_BUDGET.say);
-      expect(there.say).not.toMatch(/\d/);
+      expect(there.say.replace(MARK_NUMBERS, '')).not.toMatch(/\d/);
     }
   });
 
@@ -408,7 +422,7 @@ describe('the tour says only what is so, in every state', () => {
       for (const s of steps()) {
         const words = stepForRole(s, roleOf(w));
         expect(wordCount(words.say)).toBeLessThanOrEqual(WORD_BUDGET.say);
-        expect(words.say).not.toMatch(/\d/);
+        expect(words.say.replace(MARK_NUMBERS, '')).not.toMatch(/\d/);
         expect(words.title).toBe(s.title);
         if (words.offer) {
           expect(wordCount(words.offer.say)).toBeLessThanOrEqual(WORD_BUDGET.offer);
@@ -457,9 +471,7 @@ describe('the tour says only what is so, in every state', () => {
     expect(reset).toHaveBeenCalledTimes(1);
     // Once reset, nothing is done here: the first card's own words, and no offer.
     view.rerender(ui(roleOf(TOUR_TABLE[0].work)));
-    await waitFor(async () =>
-      expect(await card()).toHaveTextContent('Every open order in its turn to take stock'),
-    );
+    await waitFor(async () => expect(await card()).toHaveTextContent('Orders take stock in queue order'));
     expect(within(await card()).queryByTestId('kit-tour-offer')).toBeNull();
   });
 });
@@ -642,7 +654,7 @@ describe('the sixth step', () => {
     );
     const view = renderUi(ui('/', 'board'));
     await user.click(screen.getByRole('button', { name: 'Resume at step 6' }));
-    const placed = async () => (await card()).closest('.kit-tour-host')?.nextElementSibling;
+    const placed = async () => placeOf(await card())?.nextElementSibling;
     // On the board the card stands above the release box, whose own lines stay in view under it.
     await waitFor(async () => expect(await placed()).toHaveAttribute('data-kit-tour', 'release'));
     expect(await card()).toHaveTextContent(
@@ -661,8 +673,8 @@ describe('the sixth step', () => {
       within(await card()).getByRole('heading', { name: 'Release these 94 orders' }),
     ).toBeInTheDocument();
     expect(within(await card()).getByTestId('kit-tour-forward')).toHaveTextContent('Next');
-    expect(visited.filter((to) => to !== '/')).toEqual([]);
-    expect(visited).toHaveLength(1);
+    // The step opened on its own page, and the person went to the Packing list by hand: the tour moved nobody.
+    expect(visited).toEqual([]);
     // Back on the board, the card is there again, above the release.
     view.rerender(ui('/', 'board'));
     await waitFor(async () => expect(await placed()).toHaveAttribute('data-kit-tour', 'release'));
@@ -688,7 +700,7 @@ describe('the sixth step', () => {
       const c = await card();
       expect(within(c).getByRole('heading', { name: 'Release these 94 orders' })).toBeInTheDocument();
       expect(within(c).getByText('The tour: step 6 of 7')).toBeInTheDocument();
-      return c.closest('.kit-tour-host');
+      return placeOf(c);
     };
     expect((await host())?.nextElementSibling).toHaveTextContent('Waiting for your release');
 
@@ -776,9 +788,7 @@ describe('the seventh step', () => {
       return c;
     };
     await waitFor(async () =>
-      expect((await host()).closest('.kit-tour-host')?.nextElementSibling).toHaveTextContent(
-        'See the shortage',
-      ),
+      expect(placeOf(await host())?.nextElementSibling).toHaveTextContent('See the shortage'),
     );
     expect(await host()).toHaveTextContent(
       'A shipment of candy canes is expected today. To record that it came, press See the shortage.',
@@ -796,13 +806,12 @@ describe('the seventh step', () => {
       screen.getByRole('button', { name: 'Moved' }).click();
     });
     await waitFor(async () =>
-      expect((await host()).closest('.kit-tour-host')?.nextElementSibling).toHaveTextContent(
-        'Record receipt',
-      ),
+      expect(placeOf(await host())?.nextElementSibling).toHaveTextContent('Record receipt'),
     );
     expect(await host()).toHaveTextContent(RECEIPT_VIEW_CARD);
-    expect(visited.filter((to) => to !== '/')).toEqual([]);
-    expect(visited.filter((to) => to === '/')).toHaveLength(1);
+    // The step opened on the board, where the reader already was, and the reader went to the view by hand: the tour
+    // moved nobody.
+    expect(visited).toEqual([]);
 
     // Recorded, and back on the board with every order released: the card says so, stands above the headline it
     // speaks of and marks it.
@@ -811,9 +820,7 @@ describe('the seventh step', () => {
       screen.getByRole('button', { name: 'Moved' }).click();
     });
     const headline = screen.getByText(ROUTE_END_LINE);
-    await waitFor(async () =>
-      expect((await host()).closest('.kit-tour-host')?.nextElementSibling).toBe(headline),
-    );
+    await waitFor(async () => expect(placeOf(await host())?.nextElementSibling).toBe(headline));
     await waitFor(() => expect(headline).toHaveAttribute('data-kit-tour-active', 'true'));
     expect(await host()).toHaveTextContent(RECEIPT_END_CARD);
     expect(await host()).toHaveTextContent('every order ready today is released, as the marked line says');
@@ -825,5 +832,66 @@ describe('the seventh step', () => {
     expect(
       await screen.findByText('You followed the route from the board to the last release.'),
     ).toBeInTheDocument();
+  });
+});
+
+describe('the third card', () => {
+  /** The shortage's answer as the instance gives it (the development data's, from the default reference). */
+  async function shortageAnswer(): Promise<ShortageDetail> {
+    const api = createMockApi();
+    const get = async (path: string) =>
+      (await api.handle(new Request(`http://localhost/contrast/api/v1${path}`))).json();
+    const list = (await get('/shortages')) as { items: { episodeId: string }[] };
+    return (await get(`/shortages/${encodeURIComponent(list.items[0].episodeId)}`)) as ShortageDetail;
+  }
+
+  /**
+   * The same answer under the other reading of the 21st day: the late shipment's effect as that reading's packs answer
+   * gives it at its full quantity, every other figure as it was.
+   */
+  function underTheOtherReading(detail: ShortageDetail): ShortageDetail {
+    const step = countsAnswer.packs.steps.find(
+      (s) => s.from <= countsAnswer.packs.fullQuantity && countsAnswer.packs.fullQuantity <= s.to,
+    )!;
+    const late = (ship: ShortageDetail['evidence']['inbound'][number]) => ({
+      ...ship,
+      whatItFrees: { ...ship.whatItFrees, ordersGained: step.ordersGained, ordersLost: step.ordersLost },
+    });
+    return {
+      ...detail,
+      evidence: {
+        ...detail.evidence,
+        inbound: detail.evidence.inbound.map((ship) => (ship.pastCommitted ? late(ship) : ship)),
+      },
+    };
+  }
+
+  it("says under its first line exactly the board's grey line for the answer, under either reading, and no other figure", async () => {
+    const answer = await shortageAnswer();
+    for (const detail of [answer, underTheOtherReading(answer)]) {
+      const line = choiceLineOf(detail);
+      expect(line).toBe(lineText(plainForms(detail).forms[0]));
+      const late = detail.evidence.inbound.find((s) => s.pastCommitted)!.whatItFrees;
+      expect(line).toContain(`free ${late.ordersGained}`);
+      if (late.ordersLost) expect(line).toContain(`lose ${late.ordersLost} ready orders`);
+    }
+    // The two readings' lines differ only where their figures do.
+    expect(choiceLineOf(answer)).not.toBe(choiceLineOf(underTheOtherReading(answer)));
+  });
+
+  it('says nothing more where the answer gives no delivery its effect', async () => {
+    const answer = await shortageAnswer();
+    const none = {
+      ...answer,
+      evidence: {
+        ...answer.evidence,
+        inbound: answer.evidence.inbound.map((s) => ({
+          ...s,
+          whatItFrees: { ...s.whatItFrees, computed: false },
+        })),
+      },
+    };
+    expect(choiceLineOf(none)).toBeNull();
+    expect(choiceLineOf(undefined)).toBeNull();
   });
 });

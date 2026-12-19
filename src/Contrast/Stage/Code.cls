@@ -38,6 +38,9 @@ Parameter SERVICEROLE = "Contrast_ServiceRole";
 /// The role of a person who reads the warehouse dashboard, beside the user <code>contrast_viewer</code>.
 Parameter VIEWERROLE = "Contrast_ViewerRole";
 
+/// The role of a person who reads the product's worklist, beside the user <code>contrast_worklist</code>.
+Parameter WORKLISTROLE = "Contrast_WorklistRole";
+
 /// The production credential our server signs in to the product with.
 Parameter CREDENTIAL = "ContrastProductAPI";
 
@@ -330,7 +333,10 @@ ClassMethod Step7Python(root As %String) As %Status
 /// answers 401. A call that needs more runs in the production instead. <code>contrast_service</code> holds the product's own API roles
 /// for the calls our server makes: data model, records, and analytics (KPIs and issues). The two workflow users hold
 /// no role: nobody signs in as them, and our server acts in their name. The viewer role reads the dashboard and opens
-/// its pivots in the Analyzer; it holds no <code>%DeepSee_AnalyzerEdit</code>, which saving a pivot asks for.</p>
+/// its pivots in the Analyzer; it holds no <code>%DeepSee_AnalyzerEdit</code>, which saving a pivot asks for. The
+/// worklist role holds <code>%Ens_Portal:U</code> alone, the least the product's worklist page signs in with: the page
+/// lists every open task (its query has no user filter), while a task's contents, the production, the messages, the
+/// SQL page and the dialog that completes or reassigns a task each ask for a resource it does not hold.</p>
 ClassMethod RoleTable(Output roles, Output users)
 {
 	Kill roles, users
@@ -340,6 +346,8 @@ ClassMethod RoleTable(Output roles, Output users)
 	Set users("contrast_sam") = $ListBuild("", "Contrast: workflow user for decision and inspection tasks; nobody signs in as it", "Sam (Contrast)")
 	Set users("contrast_packer") = $ListBuild("", "Contrast: workflow user for packing tasks; nobody signs in as it", "Packer (Contrast)")
 	Set users("contrast_viewer") = $ListBuild(..#VIEWERROLE, "Contrast: signs in to the warehouse dashboard at /contrast/bi/", "Dashboard viewer (Contrast)")
+	Set roles(..#WORKLISTROLE) = $ListBuild("Contrast: lists the open tasks on the product's worklist page", "%Ens_Portal:U")
+	Set users("contrast_worklist") = $ListBuild(..#WORKLISTROLE, "Contrast: signs in to the product's worklist, which lists the open tasks", "Worklist reader (Contrast)")
 }
 
 /// The SQL privileges of the service role, each <code>$ListBuild(privileges, object)</code>. A request through the API
@@ -542,6 +550,19 @@ ClassMethod ViewerPassword() As %String
 	Set password = ""
 	Try {
 		If $$$ISOK(..Passwords(.all)) Set password = $Get(all("contrast_viewer"))
+	} Catch {
+		Set password = ""
+	}
+	Quit password
+}
+
+/// The password of the worklist's user <code>contrast_worklist</code> as <method>UsersFile</method> keeps it, for the
+/// board of a local install to show beside the worklist's link; "" when the file or its line cannot be read.
+ClassMethod WorklistPassword() As %String
+{
+	Set password = ""
+	Try {
+		If $$$ISOK(..Passwords(.all)) Set password = $Get(all("contrast_worklist"))
 	} Catch {
 		Set password = ""
 	}

@@ -132,10 +132,10 @@ describe('the list of workflow tasks', () => {
     expect(await screen.findByTestId('tasks-empty', {}, { timeout: WAIT })).toHaveTextContent(SIMULATED);
   }, 60_000);
 
-  it("links to the product's administrator list at its foot on an installation that gives its address", async () => {
+  it("links to the product's own list at its foot on an installation that gives its address", async () => {
     renderPage('#/tasks', { worklist: '/csp/healthshare/sc/EnsPortal.WFWorklist.zen' });
     const foot = await screen.findByTestId('tasks-admin-list', {}, { timeout: WAIT });
-    expect(foot).toHaveTextContent(/^For a developer: the same tasks in the product's administrator list, /);
+    expect(foot).toHaveTextContent(/^For a developer: the same tasks in the product's own list, /);
     const link = within(foot).getByRole('link', { name: /the Management Portal's Workflow Worklist/ });
     expect(link).toHaveAttribute('href', '/csp/healthshare/sc/EnsPortal.WFWorklist.zen');
     expect(link).toHaveAttribute('target', '_blank');

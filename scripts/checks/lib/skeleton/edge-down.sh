@@ -13,6 +13,7 @@
 #   the same address with ?reload=off: the same page without the reload, exactly as written below;
 #   a file of the page (a script, a style) and the API: the plain sentence "The demo is not answering just now: try
 #     again in a minute." alone, as plain text, with Retry-After: 30 and Cache-Control: no-store, and no reload.
+# The browser's icon at the root answers 302 to the page's icon, /contrast/favicon.svg, whatever the gateway does.
 # The edge's limits of their own, per address: the routes that work a plan out (the packs read, the plan refresh, the
 # release and receipt previews) share one, making a workspace has a stricter one, and the API's other routes count
 # under neither; a request over a limit answers 429 with the edge's line.
@@ -138,6 +139,12 @@ check "GET /contrast/assets/index.css (a style of the page)" edge /contrast/asse
 check "GET /contrast/api/v1/health/live (the API)" edge /contrast/api/v1/health/live "$TEXT" "$SENTENCE" "Retry-After: 30" "Cache-Control: no-store"
 check "GET /contrast/ from an address the edge cannot read" tunnel /contrast/ "$TEXT" "$UNTRACED"
 check "GET /contrast/api/v1/health/live from an address the edge cannot read" tunnel /contrast/api/v1/health/live "$TEXT" "$UNTRACED"
+
+# The browser's icon at the root, which a browser asks for by itself, is the edge's own answer whether or not the
+# gateway answers: a relative redirect to the page's icon.
+icon=$(docker exec "$NAME-client" curl -s -m 10 -D - -o /dev/null "http://edge/favicon.ico" 2>/dev/null | tr -d '\r')
+expect "GET /favicon.ico (the browser's icon at the root)" \
+  "$(printf '%s\n' "$icon" | head -1 | awk '{ print $2 }') $(printf '%s\n' "$icon" | sed -n 's/^[Ll]ocation: //p')" "302 /contrast/favicon.svg"
 
 # The limits of their own, per address. The routes that work a plan out share one (30 a minute, 10 more at once) and
 # the route that makes a workspace has a stricter one (10 a minute, 10 more at once); each other route counts only

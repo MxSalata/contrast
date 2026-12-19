@@ -138,7 +138,7 @@ describe('the rest of the list', () => {
     const user = userEvent.setup();
     page(release.releaseId);
     const again = await screen.findByRole('button', { name: 'Try again' }, { timeout: 20_000 });
-    expect(screen.getByRole('alert')).toHaveTextContent('Contrast is not answering yet');
+    expect(screen.getByRole('alert')).toHaveTextContent('Contrast is not answering just now');
     down = false;
     await user.click(again);
     expect(await screen.findByTestId('packing-totals', {}, { timeout: 20_000 })).toBeInTheDocument();

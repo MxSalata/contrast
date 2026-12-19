@@ -84,9 +84,9 @@ it('stands under its closed heading on every opening, opens from it, and keeps t
   expect(fold.open).toBe(false);
   // The result stays in view above the closed picture.
   expect(screen.getByTestId('shortage-result')).toBeVisible();
-  expect(screen.getByTestId('result-all-dates')).toHaveTextContent(
-    /^All dates\+\d+ ready, \d+ become short, net \+\d+/,
-  );
+  expect(screen.getByTestId('result-gained')).toHaveTextContent(/^\+\d+$/);
+  expect(screen.getByTestId('result-lost').querySelector('.cmp-fig')).toHaveTextContent(/^\d+$/);
+  expect(screen.getByTestId('result-net')).toHaveTextContent(/^\+\d+$/);
   await user.click(screen.getByTestId('fold-stock-summary'));
   expect(fold.open).toBe(true);
   expect(screen.getByRole('img')).toBeVisible();
@@ -351,17 +351,14 @@ it('takes the orders due now that the receipt makes short off the count after it
   };
   const { detail, unmount } = await show((d) => lostDueNow(d, 0));
   const tile = screen.getByTestId('result-due-now');
-  const figures = tile.querySelectorAll('.sh-result-num');
+  const figures = tile.querySelectorAll('.cmp-num');
   const [before, after] = [...figures].map((n) => Number(n.textContent));
   // The count after adds the orders due now the receipt makes ready and takes off the one due now it makes short.
   expect(after).toBe(before + firstLateShipment(detail)!.whatItFrees.gainedDueNow! - 1);
-  expect(tile.querySelector('.sh-result-figure')).toHaveAttribute(
-    'aria-label',
-    P.resultDueNowName(before, after),
-  );
+  expect(tile).toHaveTextContent(P.resultDueNowName(before, after));
   unmount();
   // With orders the list leaves out, the page cannot tell how many of them are due now: no count after the receipt.
   await show((d) => lostDueNow(d, 1));
-  expect(screen.getByTestId('result-all-dates')).toBeVisible();
+  expect(screen.getByTestId('result-lost')).toBeVisible();
   expect(screen.queryByTestId('result-due-now')).toBeNull();
 });

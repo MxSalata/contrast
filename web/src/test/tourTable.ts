@@ -4,8 +4,7 @@ import type { MockOptions } from '@/devmock/api';
 import type { Work } from '@/tour';
 
 const W = {
-  boardFirst:
-    'Every open order in its turn to take stock, due today first. Start here marks the order this tour follows.',
+  boardFirst: 'Orders take stock in queue order, due today first. Start here marks the order we follow.',
   boardDecided:
     'A decision is already made here, so this tour shows what is on the page now, from the board to the last release.',
   boardReceivedAfter:
@@ -17,10 +16,10 @@ const W = {
   boardBoth:
     "A decision is already made and today's orders are released here, so this tour shows what is on the page now.",
   whyNot:
-    'Why this order cannot be packed today: what it needs, what is left at its turn, and the shipments on the way, expected, not stock.',
+    'Why this order cannot be packed today: (1) what it needs, (2) what is left at its turn, (3) the shipments on the way, expected, not stock.',
   notShort: 'This order is not short now: the panel shows what it needs and the lots it takes at its turn.',
   options:
-    'The shortage, the options the rules produce and their pick, and both sides of a fix: the orders freed and the orders left short.',
+    '(1) What each delivery frees and leaves short, (2) the options the rules produce, (3) their pick.',
   optionsToCome:
     "The shortage is here; its options and the rules' pick appear once Supply Chain Orchestrator has analysed it.",
   optionsNotShown:

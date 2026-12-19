@@ -31,7 +31,7 @@ Parameter ANSWERKEEPMINUTES = 60;
 /// The tables whose rows belong to one workspace, by its <code>workspaceId</code>: every table of ours but
 /// <code>Workspace</code>, <code>Visitor</code>, <code>WeatherObservation</code>, <code>ExposureEpisode</code> and
 /// <code>InstallStage</code>.
-Parameter WORKSPACETABLES = "AiRecord,AuditEvent,BoardFigure,DecisionIssue,Handoff,LotEligibility,Operation,PackingTask,PlanLine,PlanRun,Preview,Receipt,ReceiptLine,Release,RequestKey,Reservation,ShortageEpisode,ShortageState";
+Parameter WORKSPACETABLES = "AiRecord,AuditEvent,BoardFigure,DecisionIssue,Handoff,LotEligibility,Operation,PackingTask,PlanLine,PlanRun,Preview,Receipt,ReceiptLine,Release,RequestKey,Reservation,ShortageEpisode,ShortageState,Pick";
 
 /// The tables whose rows of an ended generation the base and Monday workspaces remove; they keep the rest as history.
 Parameter HISTORYTABLES = "PlanLine,Preview,RequestKey,Operation";

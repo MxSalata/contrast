@@ -27,7 +27,7 @@ export const pickLine = (part: string, lot: string, quantity: number) =>
 /** The box that says what releasing does; the sentence in the middle is the shared "does not post" sentence. */
 export const APPROVING = 'Releasing';
 export const APPROVING_RESERVES =
-  'reserves these lots and asks Supply Chain Orchestrator for one packing task.';
+  'reserves these lots in one committed transaction and asks Supply Chain Orchestrator for one packing task.';
 /** In the dialog before the release: until when it can be undone, as the packing list offers it. */
 export const CANCEL_UNTIL_STARTED = 'You can cancel a release until packing is marked started.';
 export const CHECKED_AGAIN =

@@ -3,10 +3,12 @@ import { resolve } from 'node:path';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ProductHeldTask, TaskList } from '@/api/types';
+import type { ProductHeld, ProductHeldTask, TaskList } from '@/api/types';
 import type { MockOptions } from '@/devmock/api';
 import { axeViolations } from '@/test/a11y';
 import { renderPage } from '@/test/app';
+import { renderUi } from '@/test/render';
+import { RECEIPTS_AGAIN_MS, ReceivedLots, receiptsAgainMs } from './ProductHeldWindow';
 import * as P from './words';
 
 afterEach(() => {
@@ -33,6 +35,8 @@ describe('In Supply Chain Orchestrator now', () => {
     const { calls } = renderPage('#/');
     const line = await screen.findByTestId('product-held-open');
     expect(line).toHaveTextContent(`${P.LINE}${P.LINE_SUB}`);
+    // Its second line names the five groups it opens to, the received lots among them.
+    expect(P.LINE_SUB).toBe('Its own KPIs, issues, tasks and lots, read live');
     expect(line.closest('.app-tasks-cell')).not.toBeNull();
     await screen.findByTestId('board-summary');
     expect(heldCalls(calls)).toEqual([]);
@@ -43,7 +47,7 @@ describe('In Supply Chain Orchestrator now', () => {
       heldCalls(calls)
         .map((r) => new URL(r.url).pathname.split('/').pop())
         .sort(),
-    ).toEqual(['issues', 'kpis', 'lots', 'tasks']);
+    ).toEqual(['issues', 'kpis', 'lots', 'receipts', 'tasks']);
     expect(heldCalls(calls).every((r) => r.method === 'GET')).toBe(true);
   });
 
@@ -142,7 +146,7 @@ describe('In Supply Chain Orchestrator now', () => {
     await waitFor(() => expect(within(window).getByTestId('product-held-again')).toBeEnabled());
     const before = heldCalls(calls).length;
     await user.click(within(window).getByTestId('product-held-again'));
-    await waitFor(() => expect(heldCalls(calls).length).toBe(before + 4));
+    await waitFor(() => expect(heldCalls(calls).length).toBe(before + 5));
     await user.click(within(window).getByRole('button', { name: P.CLOSE }));
     await waitFor(() => expect(screen.queryByTestId('product-held-intro')).toBeNull());
     await waitFor(() => expect(line).toHaveFocus());
@@ -485,5 +489,109 @@ describe('In Supply Chain Orchestrator now, in the minutes after a start or a re
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('the lots received at the dock', () => {
+  type Receipts = NonNullable<ProductHeld['receipts']>;
+  type Item = Receipts['items'][number];
+  const item = (change: Partial<Item> = {}): Item => ({
+    uid: 'contrast-rc-1-1-PART001',
+    productId: 'PART001',
+    partName: 'Candy Canes (12 ct)',
+    quantity: 117,
+    expiryDate: '2028-12-31',
+    reserved: 8,
+    state: 'written',
+    message: null,
+    again: false,
+    ...change,
+  });
+  const answer = (receipts: Partial<Receipts>): ProductHeld =>
+    ({
+      group: 'receipts',
+      readFrom: ['SC_Data.ProductInventory'],
+      readAt: '2026-12-11T15:00:00Z',
+      failure: null,
+      receipts: { mirrored: true, why: null, lots: 1, units: 117, items: [item()], ...receipts },
+    }) as unknown as ProductHeld;
+  const shown = (a: ProductHeld) => {
+    const view = renderUi(<ReceivedLots answer={a} summaryId="summary" />);
+    return { ...view, text: document.body.textContent };
+  };
+
+  it("words each state of a received lot, from the answer's figures", () => {
+    const row = 'contrast-rc-1-1-PART001 PART001 · 117 units · expires Sun 31 Dec 2028 · 8 reserved';
+    let view = shown(answer({}));
+    expect(screen.getByTestId('product-held-receipts-line')).toHaveTextContent(
+      '1 received lot holds 117 units.',
+    );
+    expect(screen.getByTestId('product-held-receipts-line')).toHaveAttribute('id', 'summary');
+    expect(screen.getByTestId('product-held-receipt-contrast-rc-1-1-PART001')).toHaveTextContent(
+      `${row}${P.IN_ITS_INVENTORY}`,
+    );
+    expect(P.IN_ITS_INVENTORY).toBe('In its inventory');
+    view.unmount();
+    view = shown(answer({ lots: 0, units: 0, items: [item({ state: 'adding' })] }));
+    expect(screen.getByTestId('product-held-receipt-state')).toHaveTextContent(
+      'Being added: Supply Chain Orchestrator does not hold this lot yet.',
+    );
+    view.unmount();
+    view = shown(answer({ items: [item({ state: 'removing' })] }));
+    expect(screen.getByTestId('product-held-receipt-state')).toHaveTextContent(
+      'Being removed: a reset took this receipt out of the plan.',
+    );
+    view.unmount();
+    view = shown(
+      answer({ lots: 0, units: 0, items: [item({ state: 'failed', message: '503 Busy', again: true })] }),
+    );
+    expect(screen.getByTestId('product-held-receipt-state')).toHaveTextContent(
+      'Not added yet: 503 Busy. Contrast tries again.',
+    );
+    view.unmount();
+    view = shown(
+      answer({ lots: 0, units: 0, items: [item({ state: 'failed', message: '503 Busy', again: false })] }),
+    );
+    expect(screen.getByTestId('product-held-receipt-state')).toHaveTextContent('Not added: 503 Busy.');
+    view.unmount();
+    view = shown(answer({ lots: 0, units: 0, items: [] }));
+    expect(screen.getByTestId('product-held-receipts-line')).toHaveTextContent(
+      "No lot of this workspace's receipts is in Supply Chain Orchestrator.",
+    );
+    view.unmount();
+    view = shown(answer({ mirrored: false, why: 'practice', lots: 0, units: 0, items: [] }));
+    expect(document.body).toHaveTextContent(
+      "Receipts in a practice workspace stay in Contrast: only the warehouse's own workspace adds lots to Supply Chain Orchestrator.",
+    );
+    view.unmount();
+    view = shown(answer({ mirrored: false, why: 'off', lots: 0, units: 0, items: [] }));
+    expect(document.body).toHaveTextContent(
+      'This installation does not write receipts to Supply Chain Orchestrator.',
+    );
+    view.unmount();
+  });
+
+  it('is read again every 10 seconds while a lot is being added or removed, and not otherwise', () => {
+    expect(RECEIPTS_AGAIN_MS).toBe(10_000);
+    expect(receiptsAgainMs(answer({ items: [item({ state: 'adding' })] }))).toBe(10_000);
+    expect(receiptsAgainMs(answer({ items: [item(), item({ uid: 'b', state: 'removing' })] }))).toBe(10_000);
+    expect(receiptsAgainMs(answer({ items: [item()] }))).toBe(false);
+    expect(receiptsAgainMs(answer({ items: [item({ state: 'failed', message: 'x', again: true })] }))).toBe(
+      false,
+    );
+    expect(receiptsAgainMs(answer({ items: [] }))).toBe(false);
+    expect(receiptsAgainMs(undefined)).toBe(false);
+  });
+
+  it('keeps the state words in one polite live region, and an equal read leaves their text as it was', () => {
+    const first = answer({ items: [item({ state: 'adding' })] });
+    const view = renderUi(<ReceivedLots answer={first} summaryId="summary" />);
+    const rows = screen.getByTestId('product-held-receipts-rows');
+    expect(rows).toHaveAttribute('aria-live', 'polite');
+    const words = screen.getByTestId('product-held-receipt-state').firstChild;
+    view.rerender(<ReceivedLots answer={structuredClone(first)} summaryId="summary" />);
+    expect(screen.getByTestId('product-held-receipt-state').firstChild).toBe(words);
+    view.rerender(<ReceivedLots answer={answer({ items: [item()] })} summaryId="summary" />);
+    expect(screen.getByTestId('product-held-receipt-state')).toHaveTextContent(P.IN_ITS_INVENTORY);
   });
 });

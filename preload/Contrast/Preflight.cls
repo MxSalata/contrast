@@ -201,12 +201,12 @@ ClassMethod WebApps() As %String [ Private ]
 	Quit out
 }
 
-/// Each of the twelve items Contrast adds to the product's production that exists must carry our marker at the start
+/// Each of the fourteen items Contrast adds to the product's production that exists must carry our marker at the start
 /// of its comment. The product's own Queue Issue Analysis is not ours and is not looked at.
 ClassMethod Items() As %String [ Private ]
 {
 	Set out = ""
-	Set names = $ListBuild("Contrast.BP.ShortageAnalysis", "Contrast.BP.HumidityAnalysis", "Contrast.BP.PackingProcess", "Contrast.BP.InspectionProcess", "ContrastDecisions", "ContrastPacking", "ContrastInspection", "ContrastInspectors", "Contrast.BS.PackingSender", "Contrast.BS.HandoffWorker", "Contrast.BS.WeatherService", "Contrast.BS.Housekeeping")
+	Set names = $ListBuild("Contrast.BP.ShortageAnalysis", "Contrast.BP.HumidityAnalysis", "Contrast.BP.PackingProcess", "Contrast.BP.InspectionProcess", "ContrastDecisions", "ContrastPacking", "ContrastInspection", "ContrastInspectors", "Contrast.BS.PackingSender", "Contrast.BS.PickScanner", "Contrast.BO.PickRecorder", "Contrast.BS.HandoffWorker", "Contrast.BS.WeatherService", "Contrast.BS.Housekeeping")
 	Set production = ##class(Ens.Config.Production).%OpenId(..#PRODUCTION)
 	Quit:'$IsObject(production) ""
 	For i = 1:1:production.Items.Count() {

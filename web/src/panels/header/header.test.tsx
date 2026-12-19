@@ -82,6 +82,8 @@ describe('the header on the Friday snapshot (AC-16)', () => {
             ? CHIP_TITLES['shelf-life-too-soon']
             : CHIP_TITLES[id];
       expect(button).toHaveAccessibleDescription(hint);
+      // Rules mode names what is not asked as the options' own chip and How this was calculated do.
+      if (id === 'mode') expect(hint).toContain('no language model is asked');
       if (id === 'priority') continue;
       // One sentence, with no figure in it: the chip itself carries the workspace's figures.
       expect(hint).toMatch(/^[A-Z][^.]*\.$/);

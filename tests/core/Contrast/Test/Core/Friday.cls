@@ -155,19 +155,36 @@ ClassMethod LostAt(packs As %DynamicObject, quantity As %Integer) As %Integer
 }
 
 /// A GET of <var>path</var> under the API's address on the instance's web server, which must answer 200 with JSON;
-/// the first read of a delivery's packs can take tens of seconds, so it waits up to three minutes.
+/// the first read of a delivery's packs can take tens of seconds, so it waits up to three minutes. The request is made
+/// by <method>Request</method>, so an https address is reached over TLS with the server's name checked; where the
+/// install's client configuration cannot verify a server, the test fails with the reason instead of sending anything.
 Method Get(path As %String, Output answer As %DynamicObject) As %Boolean
 {
 	Set answer = "", base = ..Base()
-	Set request = ##class(%Net.HttpRequest).%New()
-	Set request.Server = $Piece($Piece(base, "/", 3), ":", 1)
-	If $Piece($Piece(base, "/", 3), ":", 2) '= "" Set request.Port = $Piece($Piece(base, "/", 3), ":", 2)
+	Set request = ..Request(base, .root, .why)
+	If '$$$AssertTrue($IsObject(request), "a request can be made to "_base_$Select(why'="": ": "_why, 1: "")) Quit 0
 	Set request.Timeout = 180
-	Set sc = request.Get("/"_$Piece(base, "/", 4, *)_path)
+	Set sc = request.Get(root_path)
 	If '$$$AssertStatusOK(sc, "GET "_path_" is answered at "_base) Quit 0
 	If '$$$AssertEquals(request.HttpResponse.StatusCode, 200, "GET "_path_" answers 200") Quit 0
 	Set answer = {}.%FromJSON(request.HttpResponse.Data)
 	Quit 1
+}
+
+/// A request to the server of the address <var>base</var> (such as http://localhost:52773/contrast/api/v1), with
+/// <var>path</var> set to the address's path (/contrast/api/v1). The port is the address's own, else 443 for https and
+/// 80 for http. For https the request is a secure one through <method>Contrast.Product.Issues.Secure</method>, the
+/// product clients' own way to TLS, which checks the server's name against its certificate; where the install's client
+/// configuration cannot verify a server, the answer is "" and <var>why</var> says what is missing.
+ClassMethod Request(base As %String, Output path As %String, Output why As %String) As %Net.HttpRequest
+{
+	Set why = "", scheme = $ZConvert($Piece(base, ":", 1), "L"), host = $Piece(base, "/", 3)
+	Set path = "/"_$Piece(base, "/", 4, *)
+	Set request = ##class(%Net.HttpRequest).%New()
+	Set request.Server = $Piece(host, ":", 1)
+	Set request.Port = $Select($Piece(host, ":", 2) '= "": $Piece(host, ":", 2), scheme = "https": 443, 1: 80)
+	If scheme = "https", '##class(Contrast.Product.Issues).Secure(request, .why) Quit ""
+	Quit request
 }
 
 /// The address of Contrast's API as this instance reaches its own web server: the address it calls the product's

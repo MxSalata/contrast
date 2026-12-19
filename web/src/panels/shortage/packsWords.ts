@@ -2,6 +2,8 @@
 // leads to the packs control with its best fact. Every figure comes from the answer; nothing here holds one.
 import { count, dateOf, shortDate, shortPartName, unitsName } from '@/api/format';
 import type { InboundView, ShortageDetail } from '@/api/types';
+import type { TrackKind } from './packsTrack';
+import { packsStopLoss, packsStopSafe } from './words';
 
 /** The earlier orders that take an ingredient an order made short needs, as the answer lists them, nearest first. */
 export type Taken = { total: number; orders: { position: number; customerName: string }[]; more: number };
@@ -200,3 +202,97 @@ export const lostFigure = (n: number) => count(n);
 export const lostBaskets = (n: number) => `${count(n)} ${n === 1 ? 'basket' : 'baskets'}`;
 /** Under the control: what moving it does and does not do. */
 export const PACKS_EXPLORING = 'Exploring quantities records nothing and does not split a delivery.';
+
+// The track of the control: the quantities marked on it, each a button named for what it is, with a caption under it,
+// or in a legend under the track where the captions do not fit side by side. Every figure is the answer's.
+
+/**
+ * The caption under the fewest packs that free the orders due now: "All 3 due now ready", "The order due now ready",
+ * "2 of 3 due now ready" where it frees only some of them.
+ */
+export function dueCaption(freed: number, shortDueNow: number): string {
+  if (freed === shortDueNow)
+    return shortDueNow === 1 ? 'The order due now ready' : `All ${count(freed)} due now ready`;
+  if (freed < shortDueNow) return `${count(freed)} of ${count(shortDueNow)} due now ready`;
+  return `${count(freed)} due now ready`;
+}
+/** The caption beside the first quantity that makes a ready order short: "First to make a ready order short". */
+export const lossCaption = (lost: number) =>
+  lost === 1 ? 'First to make a ready order short' : `First to make ${count(lost)} ready orders short`;
+/** The caption under the whole shipment. */
+export const WHOLE_CAPTION = 'The whole delivery';
+/** A line of the legend, where the captions do not fit under the track: "8: all 3 due now ready". */
+export const legendLine = (quantity: number, caption: string) =>
+  `${count(quantity)}: ${caption.charAt(0).toLowerCase()}${caption.slice(1)}`;
+
+/** What the fewest that free the orders due now do, for a reader of words: "the fewest that free all 3 orders due now". */
+export function duePhrase(freed: number, shortDueNow: number): string {
+  if (freed === shortDueNow)
+    return shortDueNow === 1
+      ? 'the fewest that free the order due now'
+      : `the fewest that free all ${count(freed)} orders due now`;
+  if (freed < shortDueNow)
+    return `the fewest that free ${count(freed)} of the ${count(shortDueNow)} orders due now`;
+  return `the fewest that free ${count(freed)} ${freed === 1 ? 'order' : 'orders'} due now`;
+}
+/** What the last quantity before a loss is, for a reader of words. */
+export const SAFE_PHRASE = 'the last before a ready order becomes short';
+/** What the first loss is, for a reader of words. */
+export const LOSS_PHRASE = 'the first that makes a ready order short';
+/** What the whole shipment is, for a reader of words: "all of the late 440". */
+export const wholePhrase = (shipment: string) => `all of ${shipment}`;
+/** What the fewest that free the order marked on the board are: "the fewest that free Lakeview Supermarket". */
+export const fewestPhrase = (store: string) => `the fewest that free ${store}`;
+
+/**
+ * What a marked quantity is, for a reader of words: each kind that lands on it, said in turn. "the last before a ready
+ * order becomes short".
+ */
+export function stopPhrase(
+  kinds: TrackKind[],
+  shipment: string,
+  due: { freed?: number; shortDueNow?: number } | null,
+): string {
+  return kinds
+    .map((k) =>
+      k === 'due'
+        ? duePhrase(due?.freed ?? 0, due?.shortDueNow ?? 0)
+        : k === 'safe'
+          ? SAFE_PHRASE
+          : k === 'loss'
+            ? LOSS_PHRASE
+            : wholePhrase(shipment),
+    )
+    .join('; ');
+}
+
+/**
+ * A mark's button, named for a reader of words, its visible number first: "8 of the late 440: the fewest that free all 3
+ * orders due now", "119 of the late 440: the last before a ready order becomes short", "120: the first that makes a
+ * ready order short", "440: all of the late 440". Where two land on one quantity, the second is said after the first.
+ */
+export function stopName(
+  quantity: number,
+  kinds: TrackKind[],
+  shipment: string,
+  due: { freed?: number; shortDueNow?: number } | null,
+): string {
+  if (kinds.length === 1 && kinds[0] === 'safe') return packsStopSafe(quantity, shipment);
+  if (kinds.length === 1 && kinds[0] === 'loss') return packsStopLoss(quantity);
+  const head =
+    kinds[0] === 'due' || kinds[0] === 'safe' ? `${count(quantity)} of ${shipment}` : count(quantity);
+  return `${head}: ${stopPhrase(kinds, shipment, due)}`;
+}
+
+/** The button at the end of the sentence about the order marked on the board: "Go to 6 packs". */
+export const goTo = (quantity: number, partName: string) => {
+  const unit = unitsName(partName) || 'units';
+  return `Go to ${count(quantity)} ${unit === 'packs' && quantity === 1 ? 'pack' : unit}`;
+};
+
+/**
+ * The slider's value text at a marked quantity: its figures, then what the quantity is. "119 packs: 58 orders become
+ * ready, none become short, net +58 orders; the last before a ready order becomes short".
+ */
+export const valueTextAt = (figures: string, phrase: string | null) =>
+  phrase ? `${figures.replace(/\.$/, '')}; ${phrase}` : figures;

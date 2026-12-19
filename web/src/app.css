@@ -903,10 +903,23 @@ button.board-start:focus-visible {
 .app-sign-in-toggle[aria-expanded='true'] .app-sign-in-chevron {
   transform: rotate(180deg);
 }
-/* On a phone the line under a shortage takes two lines once its figures are in (one is too narrow for both deliveries):
-   that room is kept from the first paint, as one line is at a desk, so the board under it does not move when they come. */
-@media (max-width: 36em) {
-  .app-shortage-trade {
-    min-height: calc(0.8125rem * 1.45 * 2);
+/* The worklist's own sign-in under its link: "Show the sign-in", then Show and Copy beside the password, each at least
+   24 px high, and 44 px where the main pointer is a finger. */
+.app-sign-in-worklist .app-sign-in-toggle,
+.app-sign-in-worklist .app-sign-in-password .mantine-Button-root {
+  min-height: 24px;
+}
+.app-sign-in-worklist .app-sign-in-box {
+  display: block;
+}
+/* Room above and below "Show the sign-in" for its focus ring (a 2 px offset and a 2 px line, 3 px at higher contrast),
+   so the ring never sits on the sentence above or the one below. */
+.app-sign-in-worklist .app-sign-in-toggle {
+  margin-block: 5px;
+}
+@media (pointer: coarse) {
+  .app-sign-in-worklist .app-sign-in-toggle,
+  .app-sign-in-worklist .app-sign-in-password .mantine-Button-root {
+    min-height: 44px;
   }
 }

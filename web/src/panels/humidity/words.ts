@@ -132,6 +132,10 @@ export const MEASURES: Record<string, string> = { relative_humidity_2m: 'outdoor
 export const fetchedOn = (date: string) => `Fetched ${date}.`;
 /** After the source line when the recording was read from the package itself (an install by the package manager). */
 export const READ_FROM_PACKAGE = "Read from the package's own copy of the recording.";
+/** Under the source line: how the readings come in, and what a read that fails does. */
+export const FEED_HOW =
+  "The readings come in through an Interoperability business service that Contrast adds to Supply Chain Orchestrator's production: it reads the weather feed over HTTP and stores each hour's reading.";
+export const FEED_FAILS = 'A read that fails stores nothing, and the next one tries again.';
 
 /** The replay's own check: what its file expects against what the answer found. */
 const COUNT_WORDS = ['none', 'one', 'two'];

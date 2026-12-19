@@ -71,7 +71,8 @@ Method TestPreview()
 	Set planId = ..Ws("currentPlanId"), planRevision = ..Ws("planRevision"), revision = ..Ws("revision")
 	Set status = ..Http("POST", "/receipts/preview", ..Body(), , , .answer)
 	If '$$$AssertEquals(status, 200, "the preview answers 200 ("_..Text(answer)_")") Quit
-	Do $$$AssertEquals(..Keys(answer), "context,basis,shipment,lines,change,conditionalEffect", "the answer's fields, in their order")
+	Do $$$AssertEquals(..Keys(answer), "context,basis,shipment,lines,change,conditionalEffect,productWrite", "the answer's fields, in their order")
+	Do $$$AssertEquals(answer.productWrite.%ToJSON(), ##class(Contrast.Release).ProductWrite("base").%ToJSON(), "productWrite says whether the lot is added, as the switch has it")
 	Do $$$AssertEquals(answer.context.planId, planId, "the context names the current plan")
 	Do $$$AssertEquals(answer.basis.planId_" "_answer.basis.planRevision_" "_answer.basis.workspaceRevision, planId_" "_planRevision_" "_revision, "the basis is the plan and the revisions it ran on")
 
@@ -154,7 +155,8 @@ Method TestRecord()
 	Set status = ..Http("POST", "/receipts", ..Body(, , previousPlanId), key, , .answer, .headers, .text)
 	If '$$$AssertEquals(status, 201, "the record answers 201 ("_..Text(answer)_")") Quit
 	Do $$$AssertEquals($Get(headers("LOCATION")), "", "no Location header")
-	Do $$$AssertEquals(..Keys(answer), "context,receipt,planId,previousPlanId,change", "the answer's fields, in their order")
+	Do $$$AssertEquals(..Keys(answer), "context,receipt,planId,previousPlanId,change,productWrite", "the answer's fields, in their order")
+	Do $$$AssertEquals(answer.productWrite.%ToJSON(), ##class(Contrast.Release).ProductWrite("base").%ToJSON(), "and its record says the same")
 
 	Set receipt = answer.receipt, receiptId = receipt.receiptId
 	Do $$$AssertTrue($Match(receiptId, "rc-"_generation_"-[1-9][0-9]*"), "the receipt id has its form: "_receiptId)

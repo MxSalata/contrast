@@ -79,5 +79,136 @@ export default defineConfig({
       use: { ...devices['Desktop Firefox'], viewport: { width: 390, height: 844 }, hasTouch: true },
     },
     { name: 'selection-bar-phone-webkit', testMatch: 'selection-bar.spec.ts', use: { ...devices['iPhone 14'] } },
+    // accessibility.spec.ts: the colour scheme's switch, more contrast and a release by the keyboard, in the other two engines.
+    {
+      name: 'accessibility-firefox',
+      testMatch: 'accessibility.spec.ts',
+      use: { ...devices['Desktop Firefox'], viewport: { width: 1280, height: 800 } },
+    },
+    {
+      name: 'accessibility-webkit',
+      testMatch: 'accessibility.spec.ts',
+      use: { ...devices['Desktop Safari'], viewport: { width: 1280, height: 800 } },
+    },
+    // The date cell counted from the snapshot's day (due-dates.spec.ts) in the other two engines, and on WebKit's phone.
+    {
+      name: 'due-dates-firefox',
+      testMatch: 'due-dates.spec.ts',
+      use: { ...devices['Desktop Firefox'], viewport: { width: 1280, height: 800 } },
+    },
+    {
+      name: 'due-dates-webkit',
+      testMatch: 'due-dates.spec.ts',
+      use: { ...devices['Desktop Safari'], viewport: { width: 1280, height: 800 } },
+    },
+    { name: 'due-dates-phone-webkit', testMatch: 'due-dates.spec.ts', use: { ...devices['iPhone 14'] } },
+    // The page's frame before the workspace answers (first-frame.spec.ts) in the other two engines; each test sets its sizes.
+    { name: 'first-frame-firefox', testMatch: 'first-frame.spec.ts', use: { ...devices['Desktop Firefox'], viewport: { width: 1280, height: 800 } } },
+    { name: 'first-frame-webkit', testMatch: 'first-frame.spec.ts', use: { ...devices['Desktop Safari'], viewport: { width: 1280, height: 800 } } },
+    // The Due now tab at the route's end (route-end.spec.ts) in the other two engines; each test sets its size.
+    { name: 'route-end-firefox', testMatch: 'route-end.spec.ts', use: { ...devices['Desktop Firefox'], viewport: { width: 1280, height: 800 } } },
+    { name: 'route-end-webkit', testMatch: 'route-end.spec.ts', use: { ...devices['Desktop Safari'], viewport: { width: 1280, height: 800 } } },
+    // packs-track.spec.ts: the track's marks where each engine's own slider puts their quantities.
+    {
+      name: 'packs-track-firefox',
+      testMatch: 'packs-track.spec.ts',
+      use: { ...devices['Desktop Firefox'], viewport: { width: 1280, height: 800 } },
+    },
+    {
+      name: 'packs-track-webkit',
+      testMatch: 'packs-track.spec.ts',
+      use: { ...devices['Desktop Safari'], viewport: { width: 1280, height: 800 } },
+    },
+    // decision.spec.ts and hints.spec.ts in the other two engines: after a decision, the one line and the solid button; hints opaque.
+    {
+      name: 'after-decide-firefox',
+      testMatch: ['decision.spec.ts', 'hints.spec.ts'],
+      use: { ...devices['Desktop Firefox'], viewport: { width: 1280, height: 800 } },
+    },
+    {
+      name: 'after-decide-webkit',
+      testMatch: ['decision.spec.ts', 'hints.spec.ts'],
+      use: { ...devices['Desktop Safari'], viewport: { width: 1280, height: 800 } },
+    },
+    // tour.spec.ts: the tour's card beside what it names, in the other two engines.
+    {
+      name: 'tour-firefox',
+      testMatch: 'tour.spec.ts',
+      grep: /@place/,
+      use: { ...devices['Desktop Firefox'], viewport: { width: 1280, height: 800 } },
+    },
+    {
+      name: 'tour-webkit',
+      testMatch: 'tour.spec.ts',
+      grep: /@place/,
+      use: { ...devices['Desktop Safari'], viewport: { width: 1280, height: 800 } },
+    },
+    // The states' marks that explain themselves (marks.spec.ts) and a press outside what is open (outside-press.spec.ts) in the other two engines; each test sets its sizes.
+    { name: 'marks-firefox', testMatch: 'marks.spec.ts', use: { ...devices['Desktop Firefox'], viewport: { width: 1280, height: 800 } } },
+    { name: 'marks-webkit', testMatch: 'marks.spec.ts', use: { ...devices['Desktop Safari'], viewport: { width: 1280, height: 800 } } },
+    { name: 'outside-press-firefox', testMatch: 'outside-press.spec.ts', use: { ...devices['Desktop Firefox'], viewport: { width: 1280, height: 800 } } },
+    { name: 'outside-press-webkit', testMatch: 'outside-press.spec.ts', use: { ...devices['Desktop Safari'], viewport: { width: 1280, height: 800 } } },
+    // compare.spec.ts: the deliveries compared in one table, its figures whole and lined up, in the other two engines.
+    {
+      name: 'compare-firefox',
+      testMatch: 'compare.spec.ts',
+      use: { ...devices['Desktop Firefox'], viewport: { width: 1280, height: 800 } },
+    },
+    {
+      name: 'compare-webkit',
+      testMatch: 'compare.spec.ts',
+      use: { ...devices['Desktop Safari'], viewport: { width: 1280, height: 800 } },
+    },
+    // Scan to pick on the packing list (scan-pick.spec.ts) in the other two engines, at the desktop size.
+    {
+      name: 'scan-pick-firefox',
+      testMatch: 'scan-pick.spec.ts',
+      use: { ...devices['Desktop Firefox'], viewport: { width: 1280, height: 800 } },
+    },
+    {
+      name: 'scan-pick-webkit',
+      testMatch: 'scan-pick.spec.ts',
+      use: { ...devices['Desktop Safari'], viewport: { width: 1280, height: 800 } },
+    },
+    // packs-pair.spec.ts: the last quantity before the first loss beside the first loss, in view after "Compare".
+    {
+      name: 'packs-pair-firefox',
+      testMatch: 'packs-pair.spec.ts',
+      use: { ...devices['Desktop Firefox'], viewport: { width: 1280, height: 800 } },
+    },
+    {
+      name: 'packs-pair-webkit',
+      testMatch: 'packs-pair.spec.ts',
+      use: { ...devices['Desktop Safari'], viewport: { width: 1280, height: 800 } },
+    },
+    // The contest tasks' rows that state their answers (tasks-answers.spec.ts) in the other two engines.
+    {
+      name: 'tasks-answers-firefox',
+      testMatch: 'tasks-answers.spec.ts',
+      use: { ...devices['Desktop Firefox'], viewport: { width: 1280, height: 800 } },
+    },
+    {
+      name: 'tasks-answers-webkit',
+      testMatch: 'tasks-answers.spec.ts',
+      use: { ...devices['Desktop Safari'], viewport: { width: 1280, height: 800 } },
+    },
+    // The demo's first screen of a new visitor (demo-first-screen.spec.ts) in the other two engines, at the desk's size.
+    { name: 'demo-first-screen-firefox', testMatch: 'demo-first-screen.spec.ts', use: { ...devices['Desktop Firefox'], viewport: { width: 1280, height: 800 } } },
+    { name: 'demo-first-screen-webkit', testMatch: 'demo-first-screen.spec.ts', use: { ...devices['Desktop Safari'], viewport: { width: 1280, height: 800 } } },
+    // The first screen on a phone (phone-first-screen.spec.ts) in the other two engines: Firefox with a mouse, WebKit's phone.
+    {
+      name: 'phone-first-screen-firefox',
+      testMatch: 'phone-first-screen.spec.ts',
+      use: { ...devices['Desktop Firefox'], viewport: { width: 390, height: 844 } },
+    },
+    { name: 'phone-first-screen-webkit', testMatch: 'phone-first-screen.spec.ts', use: { ...devices['iPhone 14'] } },
+    // phone-fit.spec.ts: every page and state on a phone, in the three engines; each test sets its widths.
+    { name: 'phone-fit-chromium', testMatch: 'phone-fit.spec.ts', use: { ...devices['Pixel 7'] } },
+    {
+      name: 'phone-fit-firefox',
+      testMatch: 'phone-fit.spec.ts',
+      use: { ...devices['Desktop Firefox'], viewport: { width: 390, height: 844 }, hasTouch: true },
+    },
+    { name: 'phone-fit-webkit', testMatch: 'phone-fit.spec.ts', use: { ...devices['iPhone 14'] } },
   ],
 });

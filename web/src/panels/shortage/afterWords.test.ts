@@ -1,6 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import * as A from './actionWords';
-import { decisionSaved, issueDetail, receiptDetail, stillShortLater, zonedDecided } from './afterWords';
+import {
+  NEXT_DECISION,
+  NOTHING_SENT_OR_RELEASED,
+  decidedHint,
+  decisionSaved,
+  issueDetail,
+  nextAct,
+  receiptDetail,
+  recordReceiptOf,
+  sameShipmentDock,
+  sameShipmentSupplier,
+  stillShortLater,
+  zonedDecided,
+} from './afterWords';
+import { ACTION_TIME_TITLE } from '@/api/words';
 import * as P from './words';
 
 describe('the shortage view after an act settles', () => {
@@ -79,5 +93,44 @@ describe('the expiry a figure of an undelivered shipment assumes, said beside it
       P.packsBasis('Candy Canes (12 ct)', false),
     ])
       expect(s).not.toContain('after a verified receipt');
+  });
+});
+
+describe('after a decision, the one line and the solid button', () => {
+  it('names the act each option leaves to the reader, then what the decision did not do', () => {
+    expect(nextAct('ask_dock')).toBe('Next: ask the dock yourself.');
+    expect(nextAct('chase_supplier')).toBe('Next: ask the supplier yourself.');
+    expect(nextAct('hold_review')).toBe('Next: review again tomorrow.');
+    expect(NOTHING_SENT_OR_RELEASED).toBe('The decision sent no message and released no order.');
+  });
+
+  it('speaks of the decision only, so the line stays true once orders are released through Contrast', () => {
+    expect(NOTHING_SENT_OR_RELEASED).toMatch(/^The decision /);
+    expect(NOTHING_SENT_OR_RELEASED).not.toMatch(/Contrast/);
+  });
+
+  it('names the receipt as the packs control names the shipment, with its unit', () => {
+    expect(recordReceiptOf("today's 117", 'packs', 117)).toBe("Record receipt of today's 117 packs");
+    expect(recordReceiptOf('the late 440', 'packs', 440)).toBe('Record receipt of the late 440 packs');
+    expect(recordReceiptOf("Prairie Crunch Snacks' 117", 'packs', 117)).toBe(
+      "Record receipt of Prairie Crunch Snacks' 117 packs",
+    );
+    expect(recordReceiptOf("today's 1", 'packs', 1)).toBe("Record receipt of today's 1 pack");
+    expect(recordReceiptOf("today's 1,200", 'toffee', 1200)).toBe("Record receipt of today's 1,200 toffee");
+  });
+
+  it("puts what asks for the next decision in the Decided line's explanation, after what its time is", () => {
+    expect(decidedHint).toBe(`${ACTION_TIME_TITLE} ${NEXT_DECISION}`);
+    expect(decidedHint).toBe(
+      "The real time in the warehouse's time zone; the plan is for the snapshot's day. A new decision is asked for after a receipt, the next day's review or a change in the evidence.",
+    );
+  });
+});
+
+describe('two options about one shipment', () => {
+  it('say what each act is: the dock first, because it may be in; the supplier if it is not', () => {
+    expect(sameShipmentDock('2 days late')).toBe('2 days late: may already be at the dock');
+    expect(sameShipmentSupplier(67)).toBe('If not at the dock: ask for a date · 67% on time');
+    expect(sameShipmentSupplier(null)).toBe('If not at the dock: ask for a date');
   });
 });

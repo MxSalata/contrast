@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useEffect } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderPage } from '@/test/app';
 import { renderUi } from '@/test/render';
@@ -19,8 +20,8 @@ import {
   resized,
 } from './FloatingWindow';
 import { reference } from '@/devmock/reference';
-import { TourProvider } from '@/kit/tour';
-import { TOUR } from '@/tour';
+import { TourProvider, useTour } from '@/kit/tour';
+import { TOUR, TOUR_ROUTE } from '@/tour';
 
 /** The window's name: the store, its queue position and its state, as its row shows them. */
 const TITLE = /^Lakeview Supermarket · queue \d+ · Short$/;
@@ -975,4 +976,53 @@ it("draws the phone's sheet down to the screen's foot and across it, so nothing 
   expect(sheet).toMatch(/\bleft: 0;/);
   expect(sheet).toMatch(/\bright: 0;/);
   expect(sheet).toMatch(/max-width: none;/);
+});
+
+describe("beside the tour's second card", () => {
+  /** Opens the tour on its second step, the order's Why not?, when asked to. */
+  function OnSecondStep({ touring }: { touring: boolean }) {
+    const begin = useTour((s) => s.begin);
+    const next = useTour((s) => s.next);
+    useEffect(() => {
+      if (!touring) return;
+      begin(TOUR_ROUTE);
+      next();
+    }, [touring, begin, next]);
+    return null;
+  }
+  const draw = (touring: boolean) => {
+    const row = mockApi()
+      .api.rows()
+      .find((r) => r.position === 93)!;
+    return (
+      <QueryClientProvider client={createQueryClient()}>
+        <TourProvider tour={TOUR} welcomeTitle="Tour" autoWelcome={false} location="/">
+          <OnSecondStep touring={touring} />
+          <FloatingWindow orderId={row.orderId} row={row} request={1} revealRow={() => {}} onClose={() => {}}>
+            <p>{row.customerName}</p>
+          </FloatingWindow>
+        </TourProvider>
+      </QueryClientProvider>
+    );
+  };
+  const windowBox = () => boxOf(document.querySelector<HTMLElement>('.evidence-window')!);
+
+  it('opens with its left edge at 392 px at 1280 by 800, and the card stands 12 px left of it, 340 px wide', async () => {
+    vi.stubGlobal('innerWidth', 1280);
+    vi.stubGlobal('innerHeight', 800);
+    renderUi(draw(true));
+    await waitFor(() => expect(windowBox().x).toBe(392));
+    expect(windowBox().w).toBe(1280 - 392 - 8);
+    const dock = document.querySelector<HTMLElement>('.evidence-tour')!;
+    expect(parseFloat(dock.style.left) + parseFloat(dock.style.width)).toBe(392 - 12);
+    expect(dock.style.width).toBe('340px');
+  });
+
+  it('opens as it does without the tour: centred over most of the screen', () => {
+    vi.stubGlobal('innerWidth', 1280);
+    vi.stubGlobal('innerHeight', 800);
+    renderUi(draw(false));
+    expect(windowBox()).toEqual(openingBox({ x: 1280, y: 800 }));
+    expect(document.querySelector('.evidence-tour')).toBeNull();
+  });
 });

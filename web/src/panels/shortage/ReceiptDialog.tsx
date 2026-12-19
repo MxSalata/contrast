@@ -815,6 +815,14 @@ function Form({
                 {comparison}
               </Text>
             ) : null}
+            {/* Apart from the preview's sentences: what recording does beyond this workspace's plan. */}
+            {answer.productWrite?.writes ? (
+              <Box mt={4}>
+                <Text size="xs" c="dimmed" data-testid="receipt-adds-to-product">
+                  {R.addsToProduct(answer.lines.length)}
+                </Text>
+              </Box>
+            ) : null}
           </Box>
         ) : null}
         {lostPress !== null ? (

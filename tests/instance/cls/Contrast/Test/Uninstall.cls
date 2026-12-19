@@ -334,8 +334,8 @@ Method TestTasks()
 /// the switch are put back as they were.
 Method TestReserved()
 {
-	Set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT TOP 1 uid FROM SC_Data.ProductInventory WHERE quantityReserved IS NULL OR quantityReserved = 0 ORDER BY uid")
-	If '$$$AssertTrue((rs.%SQLCODE >= 0) && rs.%Next(), "setup: a lot with nothing reserved") Quit
+	Set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT TOP 1 uid FROM SC_Data.ProductInventory WHERE (quantityReserved IS NULL OR quantityReserved = 0) AND NOT (%EXACT(uid) %STARTSWITH 'contrast-') ORDER BY uid")
+	If '$$$AssertTrue((rs.%SQLCODE >= 0) && rs.%Next(), "setup: a supplied lot with nothing reserved") Quit
 	Set lot = rs.%Get("uid"), node = $Name(^Contrast.Config("reservationMirrorOff"))
 	Set had = $Data(@node, kept) # 2, handoff = "", first = "", original = ""
 	Try {
@@ -370,6 +370,35 @@ Method TestReserved()
 		Do:..Reserved(lot)'=+first.%Get("quantityReserved") ##class(Contrast.Product.Inventory).Write(lot, first, ..#CID, .httpStatus, .message)
 		Do $$$AssertEquals(..Reserved(lot), +first.%Get("quantityReserved"), "the lot is put back as it was")
 	}
+}
+
+/// A lot Contrast added to the product for a recorded receipt is deleted by the step that puts the product's lots
+/// back, and counted; the lot is deleted while it holds a reserved quantity; a lot with the same prefix that no
+/// delivered hand-off of ours wrote is left, and a second pass finds nothing; no supplied lot is touched.
+Method TestReceivedLots()
+{
+	Set ours = "contrast-t-uninstall-"_$Job_"-PART001", other = "contrast-t-uninstall-"_$Job_"-PART002", handoff = ""
+	Try {
+		For uid = ours, other {
+			Set lot = {"uid": (uid), "productId": "PART001", "siteLocationId": (##class(Contrast.Setup).Setting("CONTRAST_LOCATION_ID")), "quantity": 5, "expirationDate": "2028-12-31T00:00:00Z", "quantityReserved": 2}
+			Set sc = ##class(Contrast.Product.Inventory).Create(lot, ..#CID, .httpStatus, .message, .created)
+			If '$$$AssertTrue($$$ISOK(sc) && (httpStatus >= 200) && (httpStatus <= 299), "setup: the product holds the test's lot "_uid_" ("_httpStatus_" "_message_")") Quit
+		}
+		Set handoff = ..DeliveredMirror(ours)
+		If '$$$AssertTrue(handoff '= "", "setup: a delivered hand-off on the lot") Quit
+		&sql(UPDATE Contrast_Data.Handoff SET kind = 'receipt_mirror' WHERE workspaceId = 'base' AND id = :handoff)
+		Set supplied = ##class(Contrast.Test.Release).Value("SELECT COUNT(*) FROM SC_Data.ProductInventory WHERE NOT (%EXACT(uid) %STARTSWITH 'contrast-')")
+		Do $$$AssertStatusOK(##class(Contrast.Uninstall).ReceivedOff(..#CID, .count, .detail), "the received lots are deleted ("_detail_")")
+		Do $$$AssertEquals(count, 1, "one lot, the one a hand-off of ours wrote, is counted")
+		Do $$$AssertEquals(..Reserved(ours)_" "_..Reserved(other), "-1 2", "it is gone from the product's table, reserved or not, and the other lot is left")
+		Do $$$AssertEquals(##class(Contrast.Test.Release).Value("SELECT COUNT(*) FROM SC_Data.ProductInventory WHERE NOT (%EXACT(uid) %STARTSWITH 'contrast-')"), supplied, "no supplied lot is touched")
+		Do $$$AssertStatusOK(##class(Contrast.Uninstall).ReceivedOff(..#CID, .count, .detail), "a second pass")
+		Do $$$AssertEquals(count, 0, "finds nothing")
+	} Catch ex {
+		Do $$$AssertStatusOK(ex.AsStatus(), "the received lots' test ran to its end")
+	}
+	Do:handoff'="" ##class(Contrast.Data.Handoff).KeyIdxDelete("base", handoff)
+	For uid = ours, other Do ##class(Contrast.Product.Inventory).Delete(uid, ..#CID, .httpStatus, .message)
 }
 
 /// A step of the run's test that does its work.
@@ -1104,6 +1133,27 @@ ClassMethod Close(uid As %String, note As %String, correlationId As %String, Out
 	Set task = $Get(^||ContrastTestUninstallIssue("ends"))
 	Set:(task'="")&&(httpStatus=200) ^||ContrastTestUninstallTask(task) = 0
 	Quit $$$OK
+}
+
+/// The worklist's own user and its role are the uninstall's to remove: both are in its lists, and both carry the
+/// marker the removal looks for.
+Method TestWorklistUser()
+{
+	Set u = "Contrast.Uninstall", role = ##class(Contrast.Stage.Code).#WORKLISTROLE
+	Do $$$AssertTrue($ListFind($ListFromString($Parameter(u, "USERS")), "contrast_worklist"), "the user is in the uninstall's users")
+	Do $$$AssertTrue($ListFind($ListFromString($Parameter(u, "ROLES")), role), "its role is in the uninstall's roles")
+	Do $$$AssertTrue(##class(Contrast.Uninstall).UserMarked("contrast_worklist"), "the user carries the marker, so the uninstall removes it")
+	Do $$$AssertTrue(##class(Contrast.Uninstall).Marked(..RoleDescription(role)), "the role carries the marker, so the uninstall removes it")
+}
+
+/// The description of the IRIS role <var>role</var>, read in %SYS.
+ClassMethod RoleDescription(role As %String) As %String [ Private ]
+{
+	New $Namespace
+	Set $Namespace = "%SYS"
+	Kill props
+	Do ##class(Security.Roles).Get(role, .props)
+	Quit $Get(props("Description"))
 }
 
 }

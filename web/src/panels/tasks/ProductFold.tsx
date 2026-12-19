@@ -62,7 +62,7 @@ export function ProductFold({ task }: { task: Task }) {
                   <VisuallyHidden>{W.OPENS_NEW_TAB}</VisuallyHidden>
                 </Anchor>
                 .
-                <SignInLine id={signInId} account="administrator" testId="task-admin-sign-in" />
+                <SignInLine id={signInId} account="worklist" testId="task-admin-sign-in" />
               </div>
             ) : null}
           </>

@@ -387,3 +387,57 @@ test("task messages", async ({}, testInfo) => {
     description: lines.join(" || "),
   });
 });
+
+// The worklist's own sign-in is a local install's: on the public demo no answer of the workspace carries it, for a
+// visitor or for the shared view, and neither the answers nor the page name its user. A visitor is made where the demo
+// can tell where the request came from (through its edge); the shared view is read either way.
+test("no worklist sign-in on the demo", async ({}, testInfo) => {
+  test.skip(
+    testInfo.project.name === "phone",
+    "Plain requests: checked once, in the desktop project.",
+  );
+  test.skip(
+    !(await demoMode()),
+    "The public demo's answers: this start is a local install, which gives the worklist's sign-in beside its link.",
+  );
+  // Straight to the instance, with no edge in front, the request names its client as the edge would.
+  const client: Record<string, string> = throughEdge ? {} : { "X-Forwarded-For": "198.51.100.23" };
+  const created = await send(
+    "POST",
+    "/contrast/api/v1/workspace",
+    { ...client, "X-Contrast-Request": "1", "Content-Type": "application/json" },
+    "{}",
+  );
+  const cookie =
+    header(created, "set-cookie").match(/contrast_visitor=[^;]+/)?.[0] ?? "";
+  const answers: [string, Answer][] = [
+    ["POST /workspace", created],
+    ["GET /workspace, the shared view", await send("GET", "/contrast/api/v1/workspace", client)],
+  ];
+  if (cookie !== "")
+    answers.push([
+      "GET /workspace, the visitor's",
+      await send("GET", "/contrast/api/v1/workspace", { ...client, Cookie: cookie }),
+    ]);
+  testInfo.annotations.push({
+    type: "answers",
+    description: answers.map(([who, a]) => `${who}: ${a.status}`).join("; "),
+  });
+  const wrong: string[] = [];
+  let read = 0;
+  for (const [who, answer] of answers) {
+    const body = json(answer);
+    if (body?.mode === "demo") read += 1;
+    if (body !== null && typeof body === "object" && "worklistSignIn" in body)
+      wrong.push(`${who}: carries worklistSignIn`);
+    if (answer.body.includes("contrast_worklist"))
+      wrong.push(`${who}: names contrast_worklist`);
+    if (body?.links?.worklist != null)
+      wrong.push(`${who}: links the worklist`);
+  }
+  const page = await send("GET", "/contrast/");
+  if (page.body.includes("contrast_worklist"))
+    wrong.push("GET /contrast/: names contrast_worklist");
+  expect(read, "at least one answer of the demo's workspace was read").toBeGreaterThan(0);
+  expect(wrong, "the worklist's sign-in on the demo").toEqual([]);
+});

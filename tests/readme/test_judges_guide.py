@@ -1,8 +1,8 @@
 """The judges' guide's checks in the product's own pages: where each is made and when it holds.
 
 A judge who finishes the route and then runs a query reads other figures than one who stops after step 6, so the table
-of claims gives the figures of the finished route (after step 7, or at any step), one moment a row, and says why the
-reserved units read 828 and not 813 + 23; the figures between two steps are in the route's table, in a fourth column
+of claims gives the figures of the finished route (after step 7, or at any step), one moment a row, and says that the
+reserved units read 836 once the receipt's lot is one of the product's lots; the figures between two steps are in the route's table, in a fourth column
 whose every check says from when it holds, and in a fold under the table of claims; each step's own checks are in full
 as that step's sub-step in the route step by step, a file of its own; and the README sends its reader here instead of
 keeping a second copy. The guide's own page holds the route's table and the table of claims first, each step of the
@@ -44,11 +44,15 @@ def test_the_figures_that_change_with_step_7_are_given_beside_those_before_it():
     for claim in ("The shortage is an issue that the product's own Business KPI raised",
                   "The decision waits as a task in the product's workflow",
                   "A release opens a packing task in the product's worklist",
-                  "The release reserves stock on the product's own lots"):
+                  "The release reserves stock on the product's own lots",
+                  "A recorded receipt is a lot of the product"):
         assert "**After step 7:** " in by_claim[claim], claim
     reserved = by_claim["The release reserves stock on the product's own lots"]
-    assert reserved.startswith("**After step 7:** `23` and `828.00`"), reserved[:80]
-    assert "Not 836, which is 813 + 23: " in reserved and "its 8 packs of candy canes come from the receipt" in reserved, reserved
+    assert reserved.startswith("**After step 7:** `24` and `836.00`"), reserved[:80]
+    assert "the receipt's lot is one of the product's lots now" in reserved and "the last release's 8 packs of candy canes" in reserved, reserved
+    lot = by_claim["A recorded receipt is a lot of the product"]
+    assert lot.startswith("**After step 7:** one row: the receipt's 117 packs, expiring 31 Dec 2028, 8 reserved."), lot[:80]
+    assert "After Reset this workspace: no row" in lot, lot
     for cells in rows():
         assert cells[2].count("**") == 2 and cells[2].startswith(("**After step 7:** ", "**At any step:** ")), cells[2][:80]
     fold = SECTION[SECTION.index("<details>"):]
@@ -82,7 +86,7 @@ def test_the_guides_page_is_the_routes_table_with_its_checks_then_the_table_of_c
     for row in rows:
         assert len(row) == 4 and row[3], row
     assert "`contrast_sam`" in rows[2][3] and "Visual Trace" in rows[3][3]
-    assert "`23` and `813.00`" in rows[5][3] and "`23` and `828.00`" in rows[6][3]
+    assert "`23` and `813.00`" in rows[5][3] and "`24` and `836.00`" in rows[6][3]
     assert "](" + STEPS_LINK + ")" in GUIDE[:GUIDE.index(HEADING)]
     assert STEPS.startswith("# Contrast: the judges' route, step by step\n")
 
@@ -203,11 +207,12 @@ def test_the_guide_opens_on_the_demo_as_the_way_without_an_install():
 
 
 def test_the_guide_says_when_the_demos_board_names_its_recommended_action():
-    """A new demo workspace analyses its shortage when it is first opened, so until then the board's line under the
-    headline names the shortage, not the action step 1 of the route quotes."""
+    """On the demo a new workspace's shortage is analysed as the workspace is made, so the board's first card reads
+    "Checking." for a few seconds before it names the action step 1 of the route quotes."""
     head = GUIDE[:GUIDE.index("\n## ")]
     assert "Ask the dock about today's " in STEPS
-    assert "On the demo, the board names its recommended action once the shortage has been opened." in head
+    assert ("On the demo, your practice workspace's shortage is analysed in Supply Chain Orchestrator as it opens: the first"
+            " card usually reads \"Checking.\" for a few seconds, then names the action.") in head
 
 
 def test_every_route_of_contrasts_api_is_written_with_its_full_path():

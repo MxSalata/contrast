@@ -100,10 +100,6 @@ export function recommendedAction(a: {
   return `${WHAT_TO_DO_FIRST} ${act}${effect}.`;
 }
 
-/** Above the tiles of the shipment picked in the picture, when it is not the one the view leads with. */
-export const shownCaption = (s: ActionShipment) =>
-  `If ${possessive(s.supplierName)} ${s.what}, ${s.status}, ${s.single ? 'is' : 'are'} received`;
-
 /** Under two shipments' tiles: what both sets of figures assume. */
 export const BOTH_BASIS =
   'Each as if received alone, assuming the packs keep long enough for every order; recording a receipt asks their expiry date.';

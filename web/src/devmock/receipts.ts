@@ -184,3 +184,61 @@ export function receiptCase(
   }
   return null;
 }
+
+/** Whether recording a receipt adds its lots to the product's inventory, as the preview and the record answer say it. */
+export interface MockProductWrite {
+  writes: boolean;
+  why: 'practice' | 'off' | null;
+}
+
+/**
+ * The receipt answers' `productWrite`: off unless a test asks for the warehouse's own installation with the switch on
+ * (`inProduct`), so the development data's words stay those of an installation that writes nothing; a visitor's
+ * workspace is practice.
+ */
+export function productWriteOf(inProduct: boolean | undefined, workspace: string): MockProductWrite {
+  if (workspace !== 'base') return { writes: false, why: 'practice' };
+  return inProduct ? { writes: true, why: null } : { writes: false, why: 'off' };
+}
+
+/** One recorded receipt's lines, as the development data keeps them. */
+interface HeldReceipt {
+  view: {
+    lines: { lotId: string; partId: string; partName: string; quantity: number; expiryDate: string }[];
+  };
+}
+
+/**
+ * GET /product-held/receipts's group: each recorded line's lot as the product holds it once written (`state` written),
+ * or as `inProduct` says it stands (adding, removing, failed). Off and practice as `productWriteOf` says.
+ */
+export function receiptsHeldOf(
+  inProduct: boolean | 'adding' | 'removing' | 'failed' | undefined,
+  workspace: string,
+  receipts: readonly HeldReceipt[],
+) {
+  const write = productWriteOf(!!inProduct, workspace);
+  if (!write.writes) return { mirrored: false, why: write.why, lots: 0, units: 0, items: [] };
+  const state = inProduct === true ? 'written' : inProduct;
+  const items = receipts.flatMap((r) =>
+    r.view.lines.map((l) => ({
+      uid: `contrast-${l.lotId.replace('.', '-')}`,
+      productId: l.partId,
+      partName: l.partName,
+      quantity: l.quantity,
+      expiryDate: l.expiryDate,
+      reserved: 0,
+      state,
+      message: state === 'failed' ? '503 Service Unavailable' : null,
+      again: state === 'failed',
+    })),
+  );
+  const held = items.filter((i) => i.state === 'written' || i.state === 'removing');
+  return {
+    mirrored: true,
+    why: null,
+    lots: held.length,
+    units: held.reduce((n, i) => n + i.quantity, 0),
+    items,
+  };
+}

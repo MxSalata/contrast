@@ -1,6 +1,8 @@
 // The words of the shortage view once an act of the reader's has settled: after a decision, and after a receipt that
 // leaves the shortage only for later orders. The identifiers behind them are named here too, as "Details" shows them.
 import { actionTime, clockTime, count, shortPartName } from '@/api/format';
+import type { OptionId } from '@/api/types';
+import { ACTION_TIME_TITLE } from '@/api/words';
 
 /**
  * Under the decision's own sentence, in place of the product's issue id: that the decision is kept, and what it does
@@ -19,6 +21,40 @@ export function decisionSaved(blocked: number): string {
  */
 export const NEXT_DECISION =
   "A new decision is asked for after a receipt, the next day's review or a change in the evidence.";
+
+/** The Decided line's explanation: what its time is, then what asks for the next decision. */
+export const decidedHint = `${ACTION_TIME_TITLE} ${NEXT_DECISION}`;
+
+/** The one line after a decision starts with the act it leaves to the reader, set in bold: "Next: ask the dock yourself." */
+export function nextAct(optionId: OptionId): string {
+  if (optionId === 'ask_dock') return 'Next: ask the dock yourself.';
+  if (optionId === 'chase_supplier') return 'Next: ask the supplier yourself.';
+  return 'Next: review again tomorrow.';
+}
+
+/** The same line's second sentence, in regular weight: what the decision did not do. */
+export const NOTHING_SENT_OR_RELEASED = 'The decision sent no message and released no order.';
+
+/**
+ * The solid button after a decision about a shipment, which brings that shipment's row into view to record it: the
+ * shipment as the packs control names it ("today's 117", "the late 440", "Northpole Candy's 117") and its unit, "Record
+ * receipt of today's 117 packs"; one pack is "1 pack".
+ */
+export function recordReceiptOf(name: string, units: string, quantity: number): string {
+  const unit = quantity === 1 && units === 'packs' ? 'pack' : units;
+  return `Record receipt of ${name} ${unit}`.trimEnd();
+}
+
+/**
+ * Where the dock and the chase cards name the same shipment (after a receipt the late one is the only one left), each
+ * card's quiet line says what its act is instead of repeating the dates. The dock card: the shipment's dates, then why
+ * the dock comes first, "2 days late: may already be at the dock".
+ */
+export const sameShipmentDock = (dates: string) => `${dates}: may already be at the dock`;
+
+/** The chase card, with the supplier's on-time share where the answer gives it: "If not at the dock: ask for a date · 67% on time". */
+export const sameShipmentSupplier = (onTime: number | null) =>
+  `If not at the dock: ask for a date${onTime === null ? '' : ` · ${count(onTime)}% on time`}`;
 
 /**
  * The state line of a shortage that a receipt recorded here has resolved for the orders due now, while later orders

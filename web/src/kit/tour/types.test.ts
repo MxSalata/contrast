@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TOUR, TOUR_ROUTE } from '@/tour';
+import { EVERY_STATE, roleOf, TOUR, TOUR_ROUTE } from '@/tour';
 import { TEST_TOUR as T } from './fixtures';
 import {
   defineTour,
@@ -10,6 +10,7 @@ import {
   WORD_BUDGET,
   wordCount,
   type TourDefinition,
+  type TourStep,
 } from './types';
 
 const one = (more: Partial<TourDefinition> = {}): TourDefinition => ({
@@ -125,5 +126,93 @@ describe('what a card asks, by role and by page', () => {
     expect(forwardLabel(false, true)).toBe('Skip this step');
     expect(forwardLabel(true, false)).toBe('Finish');
     expect(forwardLabel(true, true)).toBe('End the tour here');
+  });
+});
+
+describe("Contrast's tour", () => {
+  const steps = () => TOUR.chapters.flatMap((c) => c.steps);
+  const roles = (step: TourStep) => [undefined, ...EVERY_STATE.map(roleOf)].map((r) => stepForRole(step, r));
+  const pages = (step: TourStep) => [undefined, ...Object.keys(step.at ?? {})];
+
+  it('keeps every line to its budget in every state: line 1 within 25 words, line 2 within 12, the hood within 25', () => {
+    for (const step of steps()) {
+      expect(step.hood, step.id).toBeDefined();
+      expect(wordCount(step.hood!.say), step.id).toBeLessThanOrEqual(WORD_BUDGET.hood);
+      for (const read of roles(step)) {
+        for (const page of pages(read)) {
+          const card = page ? { ...read, ...read.at![page] } : read;
+          expect(wordCount(card.say), `${step.id}: ${card.say}`).toBeLessThanOrEqual(WORD_BUDGET.say);
+          if (card.next) expect(wordCount(card.next), card.next).toBeLessThanOrEqual(WORD_BUDGET.next);
+        }
+      }
+    }
+  });
+
+  it('says on a first visit, in each step, what you see, what happens next and what runs it, word for word', () => {
+    const first = steps().map((s) => [s.say, s.next, s.hood?.say, s.hood?.link?.text]);
+    expect(first).toEqual([
+      [
+        'Orders take stock in queue order, due today first. Start here marks the order we follow.',
+        'Next opens Why not? on this order.',
+        "The queue is planned by Contrast's engine in Python, run inside InterSystems IRIS by Embedded Python (Contrast.Engine).",
+        'The API page',
+      ],
+      [
+        'Why this order cannot be packed today: (1) what it needs, (2) what is left at its turn, (3) the shipments on the way, expected, not stock.',
+        'Next opens See the shortage.',
+        'Built again from the current plan on every open, by Contrast.Evidence and the same engine, never from a stored answer.',
+        'The API page',
+      ],
+      [
+        '(1) What each delivery frees and leaves short, (2) the options the rules produce, (3) their pick.',
+        'Next moves down to the choice.',
+        "Supply Chain Orchestrator runs Contrast's BPL process, Contrast.BP.ShortageAnalysis, on this issue: one scenario per option in its issue analysis.",
+        undefined,
+      ],
+      [
+        'Choose a card, then press Decide under the cards. Contrast does not contact the dock or the supplier: that call is yours. Nothing is released.',
+        'Your turn: choose a card, then press Decide.',
+        "The decision is a real InterSystems Workflow task, sent by Contrast.BP.ShortageAnalysis. Decide completes it through the product's issue workflow call.",
+        'Workflow',
+      ],
+      [
+        'Before anything is reserved: the orders, baskets, units and lots, the short orders left out, and how long this preview holds.',
+        "Your turn: press Review today's release.",
+        "The preview runs the engine's release check under the workspace lock. Nothing is reserved until you release.",
+        undefined,
+      ],
+      [
+        'Releasing reserves the lots once and asks Supply Chain Orchestrator for a packing task; then its Packing list is here to print.',
+        'Your turn: press the Release button.',
+        "One transaction writes the release and its reserved lots (Contrast.Release). Then Contrast's packing process sends the packing task to the product's Workflow.",
+        'Workflow',
+      ],
+      [
+        'A shipment of candy canes is expected today. To record that it came, press See the shortage.',
+        'Your turn: press See the shortage.',
+        'Contrast records the receipt and plans again with the same engine (Contrast.Release).',
+        undefined,
+      ],
+    ]);
+    // Each "(n)" of a first line is one of its step's marks.
+    for (const s of steps()) {
+      const numbers = [...s.say.matchAll(/\((\d)\)/g)].map((m) => Number(m[1]));
+      expect(
+        numbers.every((n) => n <= (s.marks?.length ?? 0)),
+        s.id,
+      ).toBe(true);
+    }
+  });
+
+  it('keeps the bubble beside what it names on the board, and the cards over the shortage view in the flow above it', () => {
+    expect(steps().map((s) => s.place ?? 'above')).toEqual([
+      'beside',
+      'beside',
+      'above',
+      'above',
+      'beside',
+      'beside',
+      'beside',
+    ]);
   });
 });

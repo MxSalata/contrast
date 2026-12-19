@@ -5,6 +5,8 @@
  * screens carry, never positions on the page. Nothing here knows about any one app.
  */
 
+import type { ComponentType } from 'react';
+
 /** An action a step invites: the control's `data-kit-tour-action`, and the chip's words (at most 8). */
 export interface TourAction {
   action: string;
@@ -42,6 +44,22 @@ export interface StepAsk {
   near?: string;
   /** A line the card offers under its words while these words hold. */
   offer?: StepOffer;
+  /** The card's second line: what happens next, at most WORD_BUDGET.next words ("Next opens ..."). */
+  next?: string;
+}
+
+/** The card's "Under the hood": one line on what runs the step, and one link where it can be seen. */
+export interface StepHood {
+  /** At most WORD_BUDGET.hood words. */
+  say: string;
+  link?: { text: string; href: string; newTab?: boolean };
+}
+
+/** What a floating card stands beside, inside the step's target: an element by its `data-kit-tour` name, or its ancestor. */
+export interface StepPoint {
+  name: string;
+  /** A CSS selector of the ancestor to point at instead (`tr`: the row that holds the named control). */
+  up?: string;
 }
 
 /**
@@ -85,6 +103,23 @@ export interface TourStep extends StepAsk {
   nearTry?: string;
   tryIt?: TourAction;
   chip?: TourAction;
+  /**
+   * Where the card stands. `beside`: a bubble floating beside what it names (the target, or `point`), on the first side
+   * with room (right, left, below, above), clear of the numbered marks and of any `[data-kit-tour-keep-clear]` section
+   * other than its own. Left out: in the page's flow just above its section, as wide as a bubble.
+   */
+  place?: 'beside';
+  /** What a bubble stands beside and rings, inside the target, where that is not the whole target. */
+  point?: StepPoint;
+  /**
+   * The sections the card's words number "(1)", "(2)" ... by their `data-kit-tour` names, in order: each is marked on the
+   * page with its number, and each number in the words is a button that brings its section into view.
+   */
+  marks?: string[];
+  /** Under the hood: what runs the step, shown folded under the words. */
+  hood?: StepHood;
+  /** Drawn under the card's first line: a line the app works out from what the page holds (null draws nothing). */
+  aside?: ComponentType;
   /** The routes the step belongs to (route ids). */
   routes: string[];
   /** The words instead, for a role (`TourProvider`'s `role`). */
@@ -227,10 +262,11 @@ export function forwardLabel(last: boolean, turn: boolean): string {
   return turn ? 'Skip this step' : 'Next';
 }
 
-export const wordCount = (s: string) => s.split(/\s+/).filter(Boolean).length;
+/** A card's words counted: a mark's number, "(1)", is a button to its section, not a word. */
+export const wordCount = (s: string) => s.split(/\s+/).filter((w) => w && !/^\(\d\)$/.test(w)).length;
 
 /** The word budgets a step's words keep to (the README's "what to test" checks them). */
-export const WORD_BUDGET = { title: 9, say: 25, detail: 40, chip: 8, offer: 15 } as const;
+export const WORD_BUDGET = { title: 9, say: 25, detail: 40, chip: 8, offer: 15, next: 12, hood: 25 } as const;
 
 /**
  * A route's length in minutes, as the welcome says it: the words of its steps' titles and `say` read at 200 words a

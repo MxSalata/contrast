@@ -389,7 +389,7 @@ ClassMethod TestRun() As %Status
 
 /// The handler class of a hand-off kind: <code>Contrast.Handoff.</code> and the kind in PascalCase
 /// (<code>decision_complete</code> gives <code>Contrast.Handoff.DecisionComplete</code>); "" for a string that is not
-/// one of the ten kinds.
+/// one of the eleven kinds.
 ClassMethod HandlerClass(kind As %String) As %String
 {
 	If (kind = "") || $$$ISERR(##class(Contrast.Data.Handoff).kindIsValid(kind)) Quit ""

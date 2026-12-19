@@ -10,12 +10,15 @@ import {
   IconHourglassLow,
   IconPackage,
 } from '@tabler/icons-react';
-import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
-import { actionTime, cellDate, count, daysBetween } from '@/api/format';
+import { useEffect, useRef, type HTMLAttributes, type MouseEvent, type ReactNode, type Ref } from 'react';
+import { actionTime, cellDate, count } from '@/api/format';
 import type { BoardRow, NextAction as NextActionId, OrderState, PackingState, Shortage } from '@/api/types';
 import * as W from '@/api/words';
 import { Hint } from '@/kit/components/Hint';
+import { DueDate } from './DueDate';
+import { dueCell } from './dueWords';
 import type { BoardLine } from './fold';
+import { rowMarkText } from './markWords';
 import { canTick, rowsToToggle, shownTicks, tickableShown } from './selectShown';
 import * as B from './words';
 
@@ -254,34 +257,16 @@ export function FoldLine({
 }
 
 /**
- * The word that marks an order past its committed ship date, explained by how many days past it is. It is not a tab
- * stop of its own: the row's store name and "Why not?" are, and the days stay in its description.
+ * An order's state as a pill in the state's colour, with its icon and its word. Whatever else it is given (a
+ * tooltip's ref and pointer handlers) goes to the pill itself.
  */
-function OverdueMark({ position, days }: { position: number; days: number | null }) {
-  const mark = (
-    <Badge
-      variant="outline"
-      radius="xl"
-      tt="none"
-      className="board-overdue"
-      data-testid={`overdue-${position}`}
-    >
-      {W.OVERDUE}
-    </Badge>
-  );
-  return days === null ? (
-    mark
-  ) : (
-    <Hint label={W.overdueTitle(days)} focusable={false}>
-      {mark}
-    </Hint>
-  );
-}
-
-/** An order's state as a pill in the state's colour, with its icon and its word. */
-export function StateBadge({ state }: { state: OrderState }) {
+export function StateBadge({
+  state,
+  ...rest
+}: { state: OrderState; ref?: Ref<HTMLDivElement> } & HTMLAttributes<HTMLDivElement>) {
   return (
     <Badge
+      {...rest}
       variant="light"
       radius="xl"
       tt="none"
@@ -330,6 +315,8 @@ export function OrderRow({
 }: OrderRowProps) {
   const b = r.primaryBlocker;
   const storeId = `store-${r.orderId}`;
+  const due = dueCell(r.committedShipDate, planningDate, r.state === 'released');
+  const mark = rowMarkText(r, lastDay);
   return (
     <Table.Tr
       data-testid={`order-row-${r.position}`}
@@ -388,36 +375,46 @@ export function OrderRow({
       <Table.Td ta="right" className="app-num board-col-baskets" data-label={W.COLUMNS[3]}>
         {count(r.remainingBaskets)}
       </Table.Td>
-      <Table.Td className="app-nowrap board-col-date" data-label={W.COLUMNS[4]}>
-        {cellDate(r.committedShipDate)}
+      <Table.Td
+        className="app-nowrap board-col-date"
+        data-label={W.COLUMNS[4]}
+        data-when={due.when ?? undefined}
+      >
+        <DueDate cell={due} committedShipDate={r.committedShipDate} position={r.position} />
       </Table.Td>
       <Table.Td
         className="board-col-state"
-        aria-label={notReady(r.state) ? W.stateCellLabel(r.state, r.dueGroup === 'overdue') : undefined}
+        aria-label={notReady(r.state) ? W.STATE_WORDS[r.state] : undefined}
       >
         <span className="board-state">
-          <StateBadge state={r.state} />
-          {r.dueGroup === 'overdue' && r.state !== 'released' ? (
-            <OverdueMark
-              position={r.position}
-              days={planningDate ? daysBetween(r.committedShipDate, planningDate) : null}
-            />
-          ) : null}
+          {/* The mark explains itself to a pointer and a tap, with no tab stop of its own: by keyboard and to a screen
+              reader the same note comes with the row's Why not?, or the state's word is all there is to say. */}
+          <Hint
+            label={mark}
+            focusable={false}
+            describes={false}
+            position="top-end"
+            testId={`state-note-${r.position}`}
+          >
+            <StateBadge state={r.state} />
+          </Hint>
           {notReady(r.state) ? (
-            <Button
-              size="compact-xs"
-              variant="outline"
-              className="board-why-not"
-              data-selected={selected || undefined}
-              data-start={isStart || undefined}
-              data-testid={`why-not-${r.position}`}
-              data-kit-tour={isStart ? 'why-not' : undefined}
-              aria-describedby={storeId}
-              leftSection={<QuestionMark />}
-              onClick={(event) => onWhyNot(event, r.orderId)}
-            >
-              {W.WHY_NOT}
-            </Button>
+            <Hint label={mark} touch={false} position="top-end" testId={`why-not-note-${r.position}`}>
+              <Button
+                size="compact-xs"
+                variant="outline"
+                className="board-why-not"
+                data-selected={selected || undefined}
+                data-start={isStart || undefined}
+                data-testid={`why-not-${r.position}`}
+                data-kit-tour={isStart ? 'why-not' : undefined}
+                aria-describedby={storeId}
+                leftSection={<QuestionMark />}
+                onClick={(event) => onWhyNot(event, r.orderId)}
+              >
+                {W.WHY_NOT}
+              </Button>
+            </Hint>
           ) : null}
         </span>
       </Table.Td>

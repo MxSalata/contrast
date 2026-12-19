@@ -58,6 +58,11 @@ Property createdAt As %TimeStamp [ Required ];
 /// <code>[]</code> when no part is short.
 Property runOut As %String(MAXLEN = "");
 
+/// The lot each part's next-lot answer names first for one unit on the planning date, as the engine's figures give it
+/// for this plan: a JSON object with one key per part id, each <code>{lotId, expiry}</code>, or null where no lot of
+/// the part may ship. "" for a plan stored before it was kept.
+Property nextLots As %String(MAXLEN = "");
+
 Index KeyIdx On (workspaceId, id) [ Unique ];
 
 Index WsGenPlanRevisionIdx On (workspaceId, generation, planRevision) [ Unique ];
@@ -136,6 +141,9 @@ Storage Default
 </Value>
 <Value name="24">
 <Value>runOut</Value>
+</Value>
+<Value name="25">
+<Value>nextLots</Value>
 </Value>
 </Data>
 <DataLocation>^Contrast.Data.PlanRunD</DataLocation>

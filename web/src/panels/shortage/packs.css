@@ -1,18 +1,106 @@
-/* How many packs are enough: the slider drawn the same in every browser (its track, the part filled up to the quantity
-   chosen, its thumb and its focus ring, in the theme's own colours), and the number box with a pack fewer and a pack
-   more beside it. On a narrow screen the box goes under the slider. */
+/* How many packs are enough: the slider drawn as a track, the same in every browser. Its groove, filled up to
+   the quantity chosen in the body's ink, and a thumb of the page's surface with an ink edge; behind it a thin stem at
+   each marked quantity, seen above and below the groove and hidden under the thumb; the marks' numbers over it and
+   their captions under it (packsTrack.ts places them). The number box with a pack fewer and a pack more stands at the
+   track's right, level with the slider; on a narrow screen it goes under it. */
 .pk-control {
+  --pk-num-size: 24px;
+  --pk-above: 0px;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px 12px;
   margin-block: 8px 4px;
 }
-.pk-range {
-  --pk-track: var(--mantine-color-default-border);
-  --pk-mark: var(--mantine-primary-color-filled);
+.pk-control[data-mode='positioned'],
+.pk-control[data-mode='legend'] {
+  --pk-above: calc(var(--pk-num-size) + 4px);
+}
+.pk-track {
+  position: relative;
   flex: 1 1 240px;
   min-width: 0;
+  font-size: var(--mantine-font-size-xs);
+}
+.pk-numbers.sh-packs-stops {
+  position: relative;
+  height: var(--pk-num-size);
+  margin: 0 0 4px;
+}
+.sh-packs-stops .pk-num.mantine-Button-root {
+  position: absolute;
+  top: 0;
+  box-sizing: border-box;
+  height: var(--pk-num-size);
+  min-height: var(--pk-num-size);
+  min-width: var(--pk-num-size);
+  padding: 0 6px;
+}
+.sh-packs-stops .pk-num .mantine-Button-label {
+  white-space: nowrap;
+  text-align: center;
+  justify-content: center;
+  width: 100%;
+}
+.pk-groove {
+  position: relative;
+  height: 28px;
+}
+.pk-stems {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.pk-stem {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  width: 1px;
+  margin-left: -0.5px;
+  background: var(--mantine-color-dimmed);
+}
+.pk-captions {
+  position: relative;
+  height: 18px;
+  margin-top: 2px;
+  color: var(--mantine-color-text);
+}
+.pk-caption {
+  position: absolute;
+  top: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  line-height: 18px;
+}
+.pk-mark {
+  display: inline-flex;
+}
+.pk-mark[data-state='ready'] {
+  color: var(--kit-state-ready-text);
+}
+.pk-mark[data-state='short'] {
+  color: var(--kit-state-short-text);
+}
+.pk-legend {
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.5;
+}
+.pk-legend li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.pk-range {
+  --pk-track: var(--mantine-color-default-border);
+  --pk-mark: var(--mantine-color-text);
+  position: relative;
+  display: block;
+  width: 100%;
   height: 28px;
   margin: 0;
   padding: 0;
@@ -33,13 +121,13 @@
 .pk-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
+  box-sizing: border-box;
   width: 20px;
   height: 20px;
   margin-top: -6px;
-  border: 2px solid var(--mantine-color-body);
+  border: 2px solid var(--pk-mark);
   border-radius: 50%;
-  background: var(--pk-mark);
-  box-shadow: 0 0 0 1px var(--pk-mark);
+  background: var(--mantine-color-body);
 }
 .pk-range::-moz-range-track {
   height: 8px;
@@ -55,10 +143,9 @@
   box-sizing: border-box;
   width: 20px;
   height: 20px;
-  border: 2px solid var(--mantine-color-body);
+  border: 2px solid var(--pk-mark);
   border-radius: 50%;
-  background: var(--pk-mark);
-  box-shadow: 0 0 0 1px var(--pk-mark);
+  background: var(--mantine-color-body);
 }
 .pk-range:focus {
   outline: none;
@@ -68,8 +155,37 @@
   outline-offset: 3px;
   border-radius: 4px;
 }
+/* A coarse pointer: larger numbers. */
+@media (pointer: coarse) {
+  .pk-control {
+    --pk-num-size: 28px;
+  }
+}
+/* More contrast: the stems in full ink and twice as wide (the groove's edge colour is ink already). */
+:root[data-kit-contrast='high'] .pk-stem {
+  width: 2px;
+  margin-left: -1px;
+  background: var(--mantine-color-text);
+}
+/* Forced colours: the system's own slider, and the stems in the system's text colour. */
+@media (forced-colors: active) {
+  .pk-range {
+    -webkit-appearance: auto;
+    appearance: auto;
+  }
+  .pk-stem {
+    background: CanvasText;
+  }
+}
+/* On a narrow screen the box goes under the track, with no room kept for the numbers above it. */
+@media (max-width: 36em) {
+  .pk-control[data-mode] {
+    --pk-above: 0px;
+  }
+}
 .pk-box {
   flex: none;
+  margin-top: calc(var(--pk-above) - 1px);
 }
 .pk-box-input {
   text-align: center;

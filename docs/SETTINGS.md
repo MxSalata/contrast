@@ -43,6 +43,7 @@ and answer `quota_exceeded` with the limit's name in `details.limit`.
 | `CONTRAST_NEW_VISITORS_PER_ADDRESS_HOUR`, `CONTRAST_NEW_VISITORS_PER_HOUR` | `10`, `120` | `POST /workspace` | Limit `new_visitors`, per address and in all |
 | `CONTRAST_MAX_ISSUES_PER_WORKSPACE`, `CONTRAST_MAX_OPEN_VISITOR_ISSUES`, `CONTRAST_MAX_VISITOR_ISSUES_PER_DAY` | `6`, `40`, `300` | analyse route, hand-off worker; a shortage's retry route | Limits `issues`, `open_issues`, `daily_issues`; one visitor's address takes a quarter of `open_issues` and of `daily_issues` at most |
 | `CONTRAST_MAX_ANALYSES_PER_WORKSPACE` | `12` | analyse route; a shortage's retry route, when the retry starts an analysis again | Limit `analyses` |
+| `CONTRAST_MAX_ANALYSES_AHEAD` | `0` | a visitor's workspace made or reset, in demo mode | Analyses its shortages as it is made, before anyone opens them, while fewer visitors' analyses than this are under way, while fewer than half of `open_issues` and of `daily_issues` are taken by the demo, and while the visitor's address holds fewer than half of its share of each; each takes the analyse route's limits. `0` analyses a shortage only when it is opened |
 | `CONTRAST_MAX_EVENTS_PER_GENERATION`, `CONTRAST_MAX_RELEASES_PER_GENERATION` | `100`, `10` | every workspace event; release | Limits `events`, `releases` |
 | `CONTRAST_MAX_VISITOR_TASKS_PER_DAY` | `500` | release (`POST /releases`) | Limit `daily_tasks`; one visitor's address takes a quarter of it at most |
 | `CONTRAST_MAX_RESETS_PER_HOUR` | `20` | reset route | Limit `resets` |
@@ -56,7 +57,7 @@ and answer `quota_exceeded` with the limit's name in `details.limit`.
 | `CONTRAST_ISSUE_ROUTE` | `kpi` | plan publication, the weather service | Fallback switch. `kpi`: in the base workspace a record's first issue comes from the product's KPI and every later one through the issue API, chosen per row |
 | `CONTRAST_HUMIDITY_ROUTE` | `kpi` | weather service | A switch. The humidity route in force is `api` when this switch or `CONTRAST_ISSUE_ROUTE` says `api` |
 | `CONTRAST_VISITOR_ISSUES` | `product` | analyse route | Fallback switch |
-| `CONTRAST_RESERVATION_MIRROR` | `1` | release, cancel, reset | Fallback switch |
+| `CONTRAST_RESERVATION_MIRROR` | `1` | release, cancel, receipt, reset | Fallback switch |
 | `CONTRAST_PACKING_ROUTE` | `workflow` | release | Fallback switch |
 | `CONTRAST_MAX_PACKS_AHEAD` | `3` | plan publication, in demo mode | The most plans the instance's work ahead of the packs control may hold before a newly published one. A plan published with more ahead of it is not worked out ahead, and its first packs read works the quantities out, as it would without the work ahead. A whole number |
 

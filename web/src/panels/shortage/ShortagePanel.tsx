@@ -23,7 +23,7 @@ import {
 } from '@tabler/icons-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
-import { ApiError } from '@/api/client';
+import { ApiError, isStaleAnswer } from '@/api/client';
 import { actionTime, count, percent, quantityWithUnit, shortDate } from '@/api/format';
 import { keys, useAnalysisAsked, useBoardAnswerHeld, useShortage, useWorkspaceInfo } from '@/api/hooks';
 import { useHeldUnread, useHolder, useOwnPresses } from '@/api/ownChange';
@@ -38,6 +38,8 @@ import { useTourTarget } from '@/kit/tour';
 import { RECEIPT_TARGET } from '@/tour';
 import { ScrollTable } from '@/ScrollTable';
 import { Details } from '@/panels/Details';
+import { ProductHeldLink } from '@/panels/product';
+import { SEE_IT } from '@/panels/product/words';
 import { planDetail, receiptDetail, stillShortLater, zonedDecided } from './afterWords';
 import { DecisionArea } from './DecisionArea';
 import { FixBlock, firstLateShipment } from './FixBlock';
@@ -568,13 +570,26 @@ function Recorded({ answer, timeZone }: { answer: ReceiptEnvelope | null; timeZo
       </Text>
       <Hint label={left ? W.ACTION_TIME_TITLE : null}>
         <span data-testid="receipt-recorded-line">
-          {R.recordedLine(answer.receipt, answer.change, actionTime(answer.receipt.recordedAt, timeZone))}
+          {R.recordedLine(
+            answer.receipt,
+            answer.change,
+            actionTime(answer.receipt.recordedAt, timeZone),
+            answer.productWrite?.writes === true,
+          )}
         </span>
       </Hint>
       <Details
         lines={[receiptDetail(answer.receipt.receiptId), planDetail(answer.planId)]}
         testId="receipt-recorded-ids"
       />
+      {/* The lot Contrast adds to the product's inventory, in the product's own records, one press away. */}
+      {answer.productWrite?.writes ? (
+        <Box mt={4}>
+          <ProductHeldLink group="receipts" testId="receipt-see-in-product">
+            {SEE_IT}
+          </ProductHeldLink>
+        </Box>
+      ) : null}
       <Box mt={8}>
         <Button
           component="a"
@@ -694,6 +709,19 @@ function JumpLine({
 }
 
 function PanelError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  // An address kept from before a reset (the browser's Back reaches it) names a shortage of a plan the workspace no
+  // longer has. It is never asked for, so asking again changes nothing: the view's Back to the board is the way on.
+  if (isStaleAnswer(error)) {
+    return (
+      <Alert
+        role="alert"
+        color="red"
+        icon={<IconAlertTriangle size={18} aria-hidden />}
+        title={W.NO_SUCH_SHORTAGE}
+        data-testid="shortage-not-in-plan"
+      />
+    );
+  }
   const message = error instanceof ApiError ? error.message : W.NO_SUCH_SHORTAGE;
   return (
     <Alert role="alert" color="red" icon={<IconAlertTriangle size={18} aria-hidden />} title={message}>

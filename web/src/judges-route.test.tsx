@@ -93,10 +93,11 @@ describe('the six steps from the board to the packing list', () => {
     expect(action.parentElement!.firstElementChild).toBe(action);
     const result = within(panel).getByTestId('shortage-result');
     expect(action.nextElementSibling).toBe(result);
-    expect(within(result).getByTestId('result-due-now')).toHaveTextContent('Due now, ready9497');
-    expect(within(result).getByTestId('result-all-dates')).toHaveTextContent(
-      'All dates+104 ready, 9 become short, net +95',
+    expect(within(result).getByTestId('result-due-now')).toHaveTextContent('94 now, 97 after the receipt');
+    const figures = ['result-gained', 'result-lost', 'result-net'].map(
+      (id) => within(result).getByTestId(id).querySelector('.cmp-fig')!.textContent,
     );
+    expect(figures).toEqual(['+104', '9', '+95']);
     expect(result.nextElementSibling).toContainElement(within(panel).getByTestId('decision-area'));
     const steps = within(panel).getByTestId('product-steps');
     expect(result.nextElementSibling!.nextElementSibling).toBe(steps);
@@ -220,7 +221,10 @@ describe('the tour over the same steps', () => {
           expect(target).not.toBeNull();
           const dialog = target!.closest('[role="dialog"]');
           if (dialog) expect(dialog.contains(c)).toBe(true);
-          else expect(c.closest('.kit-tour-host')?.nextElementSibling).toBe(target);
+          else
+            expect(
+              (c.closest('.kit-tour-host') ?? document.querySelector('.kit-tour-host'))?.nextElementSibling,
+            ).toBe(target);
           // Never inside a table: its scroll box would cut the card off and cover its buttons.
           expect(c.closest('table')).toBeNull();
         },
@@ -260,7 +264,8 @@ describe('the tour over the same steps', () => {
         const c = await card();
         expect(within(c).getByRole('heading', { name: TOUR_TITLES[5] })).toBeInTheDocument();
         expect(within(c).getByText('The tour: step 6 of 7')).toBeInTheDocument();
-        const placed = c.closest('.kit-tour-host')?.nextElementSibling as HTMLElement;
+        const placed = (c.closest('.kit-tour-host') ?? document.querySelector('.kit-tour-host'))
+          ?.nextElementSibling as HTMLElement;
         expect(placed).toHaveAttribute('data-kit-tour', 'release');
         const target = within(placed).getByRole('link', { name: 'Packing list' }).closest('[data-kit-tour]');
         expect(target).toHaveAttribute('data-kit-tour', 'release-next');

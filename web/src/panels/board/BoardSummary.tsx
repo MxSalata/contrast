@@ -1,18 +1,20 @@
 // The board's summary: the one-line count of every open order, the plan it was read from, and one card per due group
 // as the tabs split the orders. Every figure is the board's answer; nothing here is counted on the page.
 import { Text, UnstyledButton } from '@mantine/core';
-import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { QueryKey } from '@tanstack/react-query';
 import { useShortages } from '@/api/hooks';
 import { addDays, clockTime, count, dayMonth, fullDateTime, zoneName } from '@/api/format';
 import type { BoardResponse, BoardTab, OrderState } from '@/api/types';
 import * as W from '@/api/words';
 import { ReadAgain } from '@/panels/ReadAgain';
-import { Hint } from '@/kit/components/Hint';
-import { STATE_ICONS } from './rows';
+import { HiddenText, Hint } from '@/kit/components/Hint';
+import { STATE_MEANING } from './markWords';
+import { notReady, STATE_ICONS } from './rows';
 import { figureSpans, headlineWords, stateWords } from './stateWords';
 import { ALL_DATES, calculatedAt, DUE_GROUPS, openBaskets, planTitle } from './words';
 import './dueNow.css';
+import './firstScreen.css';
 
 type Counts = { orders: number; baskets: number };
 type StateCounts = Record<'ready' | 'short' | 'no_lasting_stock' | 'released', Counts> & Counts;
@@ -120,6 +122,10 @@ function DueCard({
   const baskets = open.orders > 0 || caption.length === 0;
   const states = useRef<HTMLSpanElement>(null);
   const basketWords = useBasketWords(states, openBaskets(open.baskets), W.cardBaskets(open.baskets));
+  // The warning states the caption names explain themselves: each mark to a mouse resting on it (a tap presses the
+  // box), and the box's description gives their sentences to the keyboard and a screen reader.
+  const warnings = caption.flatMap((c) => (c.state && notReady(c.state) ? [STATE_MEANING[c.state]] : []));
+  const describedBy = useId();
   const figure = released ? (
     <>
       {figureSpans(count(counts.released.orders), 'board-card-num')}{' '}
@@ -133,9 +139,11 @@ function DueCard({
   ) : (
     <>
       {/* "94 of 97": the orders ready as the box's figure, "of 97" in the regular weight after it. */}
-      <span className="board-card-num">{count(counts.ready.orders)}</span>
-      {' of '}
-      <span className="board-card-num board-card-of">{count(open.orders)}</span>{' '}
+      <span className="board-card-ratio">
+        <span className="board-card-num">{count(counts.ready.orders)}</span>
+        {' of '}
+        <span className="board-card-num board-card-of">{count(open.orders)}</span>
+      </span>{' '}
       <span className="board-card-state" data-state="ready">
         {STATE_ICONS.ready(14)}
         {W.CARD_READY}
@@ -149,8 +157,10 @@ function DueCard({
       className="board-card"
       data-testid={`due-card-${id}`}
       aria-pressed={pressed}
+      aria-describedby={warnings.length ? describedBy : undefined}
       onClick={() => onPress?.(id)}
     >
+      {warnings.length ? <HiddenText id={describedBy} text={warnings.join(' ')} /> : null}
       {/* On a phone the label is the tab's own short name, in capitals; wider, the group's full name and its dates. */}
       <span className="board-card-title board-card-title-short">
         {W.TAB_WORDS[id as keyof typeof W.TAB_WORDS]}
@@ -172,15 +182,24 @@ function DueCard({
       </span>
       <span className="board-card-states" ref={states}>
         {caption.map((c, i) => (
-          <span
+          <Hint
             key={c.state ?? 'none'}
-            className={c.state ? 'board-card-state' : 'board-card-none'}
-            data-state={c.state ?? undefined}
+            label={c.state && notReady(c.state) ? STATE_MEANING[c.state] : null}
+            focusable={false}
+            describes={false}
+            touch={false}
+            position="top-end"
+            testId={`due-card-${id}-note-${c.state}`}
           >
-            {c.state ? STATE_ICONS[c.state](14) : null}
-            {c.words}
-            {i < caption.length - 1 || baskets ? <span className="board-card-dot"> · </span> : null}
-          </span>
+            <span
+              className={c.state ? 'board-card-state' : 'board-card-none'}
+              data-state={c.state ?? undefined}
+            >
+              {c.state ? STATE_ICONS[c.state](14) : null}
+              {figureSpans(c.words, 'board-card-count')}
+              {i < caption.length - 1 || baskets ? <span className="board-card-dot"> · </span> : null}
+            </span>
+          </Hint>
         ))}
         {baskets ? <span className="board-card-baskets">{basketWords}</span> : null}
       </span>

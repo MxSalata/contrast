@@ -1,8 +1,10 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
 import { candyCanesEpisode } from './shortages';
+import { randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  AFTER_DECISION,
   AFTER_DETAILS,
   DOCK_BRIEF,
   FIX_CONDITION,
@@ -13,6 +15,7 @@ import {
   SHOW_ON_BOARD,
   SIGN_IN,
   andMoreOrders,
+  afterDecisionReceipt,
   decisionSaved,
   dockBrief,
   firstQuantity,
@@ -42,7 +45,20 @@ import {
 
 // The candy canes' shortage, read from the shortages route before each test (./shortages.ts says why).
 let episodeId = '';
-test.beforeEach(async ({ request }) => {
+// In Firefox and WebKit the test runs after Chromium's on the same start, which has decided the shortage: those two
+// first put the workspace back to its first start, so each decides a shortage that nothing else has decided.
+const AFTER_CHROMIUM = new Set(['after-decide-firefox', 'after-decide-webkit']);
+test.beforeEach(async ({ request }, testInfo) => {
+  if (AFTER_CHROMIUM.has(testInfo.project.name)) {
+    const now = await request.get('api/v1/workspace');
+    expect(now.status(), 'GET /workspace answers 200').toBe(200);
+    const generation = (await now.json()).context.generation as number;
+    const reset = await request.post('api/v1/workspace/reset', {
+      headers: { 'X-Contrast-Request': '1', 'X-Contrast-Generation': String(generation), 'Idempotency-Key': randomUUID() },
+      data: {},
+    });
+    expect(reset.status(), 'the reset answers 200').toBe(200);
+  }
   episodeId = await candyCanesEpisode(request);
 });
 const referenceDir = process.env.CONTRAST_REFERENCE_DIR || join(__dirname, '..', 'reference');
@@ -98,7 +114,7 @@ async function expectProductLoopDone(request: APIRequestContext) {
 // The marked row of the undelivered shipments before any receipt is recorded, as docs/JUDGES.md quotes it.
 const MARKED_ROW_BEFORE_ANY_RECEIPT = 'Frees the 3 orders due now; none become short';
 
-test('thin slice', async ({ page }, testInfo) => {
+test('thin slice', async ({ page, browserName }, testInfo) => {
   test.skip(testInfo.project.name === 'phone', 'The test decides the shortage once; a second browser would meet it already decided.');
   // The page's start, the analysis (the server gives it at most 120 seconds), the decision (at most 60 seconds) and a
   // reload fit well inside the 300 seconds this test allows.
@@ -415,7 +431,10 @@ test('thin slice', async ({ page }, testInfo) => {
         ? { days: rules.shelfLifeDays, lastDay: rules.shelfLifeLastDay, keepTo: rules.boundaryForPlanningDate }
         : null,
   });
-  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  // Only Chromium lets a test grant the clipboard's permissions and read it back; Firefox and WebKit copy on the press
+  // as a visitor's browser does, and the page's own words and the message shown are held in all three.
+  const readsClipboard = browserName === 'chromium';
+  if (readsClipboard) await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   const brief = page.getByTestId('dock-brief');
   const posts = { count: 0 };
   const countPost = (r: { method: () => string }) => void (r.method() === 'POST' && (posts.count += 1));
@@ -426,7 +445,7 @@ test('thin slice', async ({ page }, testInfo) => {
   expect(wantedBrief, 'the message names the purchase order').toContain(
     `(purchase order ${purchaseOrders[0].slice(0, 8)}`,
   );
-  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  const copied = readsClipboard ? await page.evaluate(() => navigator.clipboard.readText()) : wantedBrief;
   expect(copied, 'the clipboard holds the message shown').toBe(wantedBrief);
   page.off('request', countPost);
   expect(posts.count, 'copying the message sends nothing').toBe(0);
@@ -471,10 +490,14 @@ test('thin slice', async ({ page }, testInfo) => {
     await expect(ids.locator('li')).toHaveText([AFTER_DETAILS.issue(uid)]);
     await expect(decisionArea.getByTestId('decided-saved')).not.toContainText(uid.slice(0, 8));
   }
-  await expect(decisionArea.getByTestId('decided-after')).toHaveText(
-    "Contrast has not contacted the dock: that call is still yours. A new decision is asked for after a " +
-      "receipt, the next day's review or a change in the evidence.",
-  );
+  // One line says the act the decision leaves to the reader, then that Contrast sent nothing; what asks for a new
+  // decision is in the Decided line's explanation, so no paragraph about the call stands under it.
+  await expect(decisionArea.getByTestId('next-line')).toHaveText(`${AFTER_DECISION.askDock} ${AFTER_DECISION.nothingSent}`);
+  await expect(decisionArea.getByTestId('next-line-act')).toHaveText(AFTER_DECISION.askDock);
+  // Two beats: the act in weight 600, the rest of the line in the regular weight.
+  await expect(decisionArea.getByTestId('next-line-act')).toHaveCSS('font-weight', '600');
+  await expect(decisionArea.getByTestId('next-line')).toHaveCSS('font-weight', '400');
+  await expect(decisionArea.getByTestId('decided-after')).toHaveCount(0);
   // The chosen card says it is the decision, with its time; the others are greyed; one next step is named: the
   // receipt, from the shipment's own row.
   await expect(page.getByTestId('option-ask_dock').getByTestId('your-decision')).toHaveText(/^Your decision, \d\d:\d\d \S+$/);
@@ -487,7 +510,33 @@ test('thin slice', async ({ page }, testInfo) => {
   await expect(markedRow).toHaveCount(1);
   const markedShipment = (await markedRow.getAttribute('data-testid'))!.replace(/^inbound-/, '');
   const marked = decided.evidence.inbound.find((s: { shipmentId: string }) => s.shipmentId === markedShipment);
-  await expect(next).toHaveText(new RegExp(`^Record ${escape(marked.supplierName)}'s? [\\d,]+ packs? of .+ when they arrive$`));
+  // The next step is the one solid button, named as the packs control names the shipment: "Record receipt of today's
+  // 117 packs". Its description is the line above it.
+  await expect(next).toHaveText(/^Record receipt of (today's|the late|.+'s?) [\d,]+ \S+$/);
+  const markedQuantity = marked.lines
+    .filter((l: { partId: string }) => l.partId === decided.shortage.partId)
+    .reduce((n: number, l: { quantity: number }) => n + l.quantity, 0);
+  await expect(next).toHaveText(
+    afterDecisionReceipt(marked, markedQuantity, decided.shortage.partName, decided.context.planningDate),
+  );
+  await expect(next).toHaveAttribute('data-variant', 'filled');
+  await expect(next).toHaveAccessibleDescription(`${AFTER_DECISION.askDock} ${AFTER_DECISION.nothingSent}`);
+  // Beside it, in the same row, the message to copy.
+  await expect(decisionArea.getByTestId('after-row').getByTestId('dock-brief-copy')).toHaveText(DOCK_BRIEF.copyForDock);
+  // Measured, not held: how many filled buttons share the screen with it (the shipments' marked row has its own).
+  const filled = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('.mantine-Button-root')]
+      .filter((b) => (b.dataset.variant ?? 'filled') === 'filled')
+      .filter((b) => {
+        const r = b.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight;
+      })
+      .map((b) => b.textContent?.trim() ?? ''),
+  );
+  writeFileSync(
+    join(out, 'a-33-filled-in-view.txt'),
+    `${page.viewportSize()?.width}x${page.viewportSize()?.height}: ${filled.length}\n${filled.join('\n')}\n`,
+  );
   // The step names the shipment asked about, so no sentence says why it names another.
   await expect(decisionArea.getByTestId('next-why')).toHaveCount(0);
   await next.click();

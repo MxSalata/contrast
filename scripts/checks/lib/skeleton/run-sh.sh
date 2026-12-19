@@ -74,6 +74,7 @@
 #      both is not made, since POST /workspace then answers with the first visitor's workspace), each sent from an address
 #      of its own in X-Forwarded-For as the edge would send it (with none, a demo start makes no visitor and F5 is not
 #      made), and writes them to visitors.json, and fails when POST /workspace makes none; F5-max3 adds CONTRAST_MAX_VISITORS=3, F5 does not; AC-50 runs on F5-max3.
+#      F5-ahead adds CONTRAST_MAX_ANALYSES_AHEAD=4 and its log says so; F5 and F5-max3 leave it unset.
 #      F7-badload starts with CONTRAST_LOAD_DATA=2 and is made only when stage data failed saying it is no load mode, no
 #      later stage wrote a line and no base workspace exists; F0-bare is F1, ready, with the instance tests loaded and the
 #      base workspace taken away, made only when the base row was there before and neither it, a plan row of it nor the
@@ -739,10 +740,10 @@ rows_of() { awk -F'\t' -v u="$1" '$1 == "test" && $2 == u { $1 = $1; print }' OF
 OWN_G='instance Contrast\.Test\.(Workspace:|Board:Test(TagFollowsBody|Pages|StaleCursor|ForeignCursor|BadQuery|ScenarioNotListed|FigureMissing|NotReadyBeforeData|OrderEvidenceRoute|PartRoute) |Evidence:Test(ReadyOrder|UnknownOrder|PartWithLots|EveryPart|ContextHeld|ContextMoves|PartWithoutLots|CaneShipmentCostByPart|OptionEffects|FreesThisOrder|ShortageRows|InboundNoEta|NoLastingStock|Receipts|ReceiptsInOrder) )'
 listed_of() { rows_of "$1" | tr ';' '\n' | sed 's/^ //' | grep -vE "$OWN_G" | paste -sd';' - | sed 's/;/; /g'; }
 own_g() { rows_of "$1" | tr ';' '\n' | sed 's/^ //' | grep -E "$OWN_G" | awk '{ print $3 }' | uniq | paste -sd' ' -; }
-expect "(g) AC-16.1's rows" "$(listed_of AC-16.1)" 'test AC-16.1 F1 route tests/route/board.spec.ts "header" ready; test AC-16.1 F1 keep screenshot a-16-header.png; test AC-16.1 F1 route tests/route/header.spec.ts "header words" ready; test AC-16.1 F1+fresh route tests/route/header.spec.ts "header released row" ready; test AC-16.1 F1+fresh route tests/route/header.spec.ts "header more" ready; test AC-16.1 F1 route tests/route/header.spec.ts "header facts as one grey line" ready'
+expect "(g) AC-16.1's rows" "$(listed_of AC-16.1)" 'test AC-16.1 F1 route tests/route/board.spec.ts "header" ready; test AC-16.1 F1 keep screenshot a-16-header.png; test AC-16.1 F1 route tests/route/header.spec.ts "header words" ready; test AC-16.1 F1+fresh route tests/route/header.spec.ts "header released row" ready; test AC-16.1 F1+fresh route tests/route/header.spec.ts "header more" ready; test AC-16.1 F1 route tests/route/header.spec.ts "header facts as one grey line" ready; test AC-16.1 F1 route tests/route/worklist-sign-in.spec.ts ready'
 expect "(g) AC-16.2's row: the header's humidity status" "$(rows_of AC-16.2)" 'test AC-16.2 F1 route tests/route/humidity.spec.ts "chip" ready'
-expect "(g) AC-17's rows" "$(listed_of AC-17)" 'test AC-17 F1 route tests/route/board.spec.ts "summary" ready; test AC-17 F1 route tests/route/board.spec.ts "finds" ready; test AC-17 F1 instance Contrast.Test.Board:TestMatchesPlan ready; test AC-17 F2 route tests/route/board.spec.ts "after release" released; test AC-17 F2 instance Contrast.Test.Board:TestMatchesPlanAfterRelease released; test AC-17 F1 route tests/route/phone-board.spec.ts "tabs" ready; test AC-17 F2 route tests/route/phone-board.spec.ts "released" released'
-expect "(g) AC-18's rows" "$(listed_of AC-18)" 'test AC-18 F1 route tests/route/board.spec.ts "start here" ready; test AC-18 F1 keep screenshot a-18-start-here-*.png; test AC-18 F1 route tests/route/board.spec.ts "contest tasks" ready'
+expect "(g) AC-17's rows" "$(listed_of AC-17)" 'test AC-17 F1 route tests/route/board.spec.ts "summary" ready; test AC-17 F1 route tests/route/board.spec.ts "finds" ready; test AC-17 F1 instance Contrast.Test.Board:TestMatchesPlan ready; test AC-17 F2 route tests/route/board.spec.ts "after release" released; test AC-17 F2 instance Contrast.Test.Board:TestMatchesPlanAfterRelease released; test AC-17 F1 route tests/route/phone-board.spec.ts "tabs" ready; test AC-17 F2 route tests/route/phone-board.spec.ts "released" released; test AC-17 F1 route tests/route/due-dates.spec.ts ready; test AC-17 F2 route tests/route/route-end.spec.ts released; test AC-17 F1 route tests/route/phone-first-screen.spec.ts ready'
+expect "(g) AC-18's rows" "$(listed_of AC-18)" 'test AC-18 F1 route tests/route/board.spec.ts "start here" ready; test AC-18 F1 keep screenshot a-18-start-here-*.png; test AC-18 F1 route tests/route/board.spec.ts "contest tasks" ready; test AC-18 F1 route tests/route/tasks-answers.spec.ts ready'
 expect "(g) AC-19's rows" "$(listed_of AC-19)" 'test AC-19 F1 route tests/route/evidence.spec.ts "lakeview" ready; test AC-19 F1 route tests/route/evidence.spec.ts "puts "What if this order went first?" on the first sheet of a phone" ready; test AC-19 F1 instance Contrast.Test.Evidence:TestLakeviewBundle ready; test AC-19 F1 route tests/route/why-not-place.spec.ts ready; test AC-19 F1 instance Contrast.Test.InboundOrder:TestPartAnswer ready; test AC-19 F1 instance Contrast.Test.InboundOrder:TestPartRoute ready; test AC-19 F1 instance Contrast.Test.InboundOrder:TestUnmatchedLines ready; test AC-19 F1 route tests/route/phone-board.spec.ts "why not" ready'
 expect "(g) AC-20's rows" "$(listed_of AC-20)" 'test AC-20 F1 route tests/route/evidence.spec.ts "no lasting stock" ready'
 expect "(g) AC-16.1: the workspace routes' own tests on an F1 in test mode of their own, the read before data on a start stage data stopped" "$(own_g AC-16.1)" "F1+test+class F7-badload+class"
@@ -1002,14 +1003,17 @@ expect "(k) --due 2026-12-08 lists AC-32.1 and not AC-32.2" "$(list --due 2026-1
 # The tests the list of acceptance checks names for an id; the classes that share one instance of their own are step (u)'s.
 OWN_CLASSES='^Contrast\.Test\.(Packing|ReleaseRoutes|Worker|Analysis|DecisionTaskCancel|Kpi|Weather|Proposal):'
 fx_of() { awk -F'\t' -v u="$1" -v own="$OWN_CLASSES" '$1 == "test" && $2 == u && ($4 == "instance" || $4 == "route") && $5 !~ own && $3 !~ /\+class(\+|$)/ { print $3 }' "$TB" | sort -u | tr '\n' ' ' | sed 's/ $//'; }
-for u in AC-38 AC-42 AC-49 AC-14 AC-67; do expect "(k) $u's F1 rows start in test mode" "$(fx_of "$u")" "F1+test"; done
+for u in AC-38 AC-42 AC-49 AC-67; do expect "(k) $u's F1 rows start in test mode" "$(fx_of "$u")" "F1+test"; done
+# AC-14's F1 rows start in test mode; one of them is held under the other reading of the shelf life's last day too.
+expect "(k) AC-14's F1 rows start in test mode, one also on F1-lastday" "$(fx_of AC-14)" "F1+test F1-lastday"
 # AC-37's two loop rows each change the state the other needs, so each starts in test mode on an F1 of its own; its spec's
 # rows then share one F1 in test mode with every request logged.
 expect "(k) AC-37's F1 rows start in test mode, the loop's each on a fresh F1, the spec's on one with every request logged" "$(fx_of AC-37)" "F1+test+debug F1+test+fresh"
 for u in AC-24 AC-26 AC-27 AC-28 AC-29 AC-36; do expect "(k) $u's rows each start on a fresh F1 in test mode" "$(fx_of "$u")" "F1+test+fresh"; done
 # Every "after release" half runs on the one F2: AC-23's second row, AC-41's calls on F2 and AC-69's instance row.
 expect "(k) AC-23's second row, on F2" "$(rows_of AC-23 | cut -d';' -f2 | sed 's/^ //')" "test AC-23 F2 instance Contrast.Test.Release:TestNothingReady released"
-expect "(k) AC-41's row on F2" "$(rows_of AC-41 | tr ';' '\n' | sed 's/^ //' | grep ' F2 ')" "test AC-41 F2 instance Contrast.Test.Tasks:TestNextLotAfterRelease released"
+expect "(k) AC-41's rows on F2: the next lot after the release, by the route and on the board" "$(rows_of AC-41 | tr ';' '\n' | sed 's/^ //' | grep ' F2 ' | paste -sd'|' -)" \
+  "test AC-41 F2 instance Contrast.Test.Tasks:TestNextLotAfterRelease released|test AC-41 F2 instance Contrast.Test.Tasks:TestNextLotOnTheBoardAfterRelease released"
 expect "(k) AC-69's instance row, on F2" "$(rows_of AC-69 | tr ';' '\n' | sed 's/^ //' | grep ' instance ')" "test AC-69 F2 instance Contrast.Test.Release:TestAfterDueNow released"
 expect "(k) profile thin-slice" "$(awk -F'\t' '$1 == "thin-slice" { $1 = $1; print }' "$CHECKS/lib/profiles.tsv")" \
   "thin-slice CONTRAST_ISSUE_ROUTE=api CONTRAST_PACKING_ROUTE=table"
@@ -1042,7 +1046,7 @@ mk() {  # CODE [WAIT]: runs fixture_start CODE WAIT (ready) on stand-ins; prints
     . "$CHECKS/lib/common.sh"; . "$CHECKS/lib/profile.sh"; PROFILE=defaults; . "$CHECKS/lib/stack.sh"; . "$CHECKS/lib/fixtures.sh"
     TMPDIR=$WORK; export TMPDIR
     stack_ready_to_use() { :; }; stack_build() { :; }; stack_new() { STACK_PROJECT=p; }
-    stack_up() { stack_env; echo "up DEMO=${CONTRAST_DEMO-unset} TEST=${CONTRAST_TEST_MODE-unset} MAX=${CONTRAST_MAX_VISITORS-unset} PER=${CONTRAST_NEW_VISITORS_PER_ADDRESS_HOUR-unset}${CONTRAST_LOAD_DATA:+ LOAD=$CONTRAST_LOAD_DATA}" >>"$WORK/mk-calls"; }
+    stack_up() { stack_env; echo "up DEMO=${CONTRAST_DEMO-unset} TEST=${CONTRAST_TEST_MODE-unset} MAX=${CONTRAST_MAX_VISITORS-unset} PER=${CONTRAST_NEW_VISITORS_PER_ADDRESS_HOUR-unset}${CONTRAST_LOAD_DATA:+ LOAD=$CONTRAST_LOAD_DATA}${CONTRAST_MAX_ANALYSES_AHEAD:+ AHEAD=$CONTRAST_MAX_ANALYSES_AHEAD}" >>"$WORK/mk-calls"; }
     stack_wait_ready() { echo "ready${READY_HELD:+ held $READY_HELD}" >>"$WORK/mk-calls"; }; timing_record() { :; }
     stack_wait_stopped() { echo "stopped" >>"$WORK/mk-calls"; }; instance_load() { echo "load" >>"$WORK/mk-calls"; }
     stack_progress() { printf '%b' "${MK_PROGRESS:-}"; }
@@ -1186,11 +1190,20 @@ if command -v python3 >/dev/null 2>&1; then
   expect "(m) F5 whose visitors are sent with no address is not made" "$noaddr" "exit 1"
   expect "(m) F5 when POST /workspace makes no visitor" "$(MK_WORKSPACE_POST=404 mk F5 | tail -1)" "exit 1"
   expect "(m) F5-max3" "$(mk F5-max3 | head -1)" "up DEMO=1 TEST=1 MAX=3 PER=1000"
+  expect "(m) F5-ahead" "$(mk F5-ahead | tr '\n' ';' | sed 's/;$//')" \
+    "up DEMO=1 TEST=1 MAX=unset PER=1000 AHEAD=4;ready;curl /workspace key=no jar=visitor-1.cookies header=yes from=198.51.100.11;curl /workspace key=no jar=visitor-2.cookies header=yes from=198.51.100.12;wait ready;exit 0"
+  expect "(m) F5-ahead's log states the setting" "$(grep -c 'CONTRAST_MAX_ANALYSES_AHEAD=4' "$WORK/mk-log")" 1
+  expect "(m) F5-ahead's visitors.json gives the setting to the specs" \
+    "$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("analysesAhead"))' "$WORK/mk-visitors.json" 2>&1)" 4
+  expect "(m) F5 leaves the setting unset" "$(mk F5 | head -1 | grep -c AHEAD)" 0
+  expect "(m) F5's visitors.json names no setting" \
+    "$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("analysesAhead"))' "$WORK/mk-visitors.json" 2>&1)" None
 else
   echo "skip  (m) no python3 here"
 fi
 expect "(m) AC-50's first row" "$(rows_of AC-50 | cut -d';' -f1)" "test AC-50 F5-max3 instance Contrast.Test.Visitors:TestExpiry ready"
 expect "(m) F2, F5 and F5-max3 are fixtures the harness makes" "$(for f in F2 F5 F5-max3; do known "$f"; done | tr '\n' ' ' | sed 's/ $//')" "yes yes yes"
+expect "(m) F5-ahead is a fixture the harness makes" "$(known F5-ahead)" "yes"
 
 # ---------------------------------------------------------------- (n)
 # The step kind between two titles of one spec, and the files keep rows name, in the fixture tree with the stand-in docker.
@@ -1304,7 +1317,7 @@ expect "(p) AC-1.1's rows" "$(rows_of AC-1.1 | tr ';' '\n' | awk '{ print $5 }' 
 expect "(p) AC-4's rows" "$(rows_of AC-4 | tr ';' '\n' | awk '{ print $3, $5 }' | paste -sd,)" \
   "F1-restart Contrast.Test.Import:TestNoSecondLoad,F8-install Contrast.Test.Import:TestRefuseNonEmpty,F1 Contrast.Test.Import:TestVerifyFails,F1+test+fresh Contrast.Test.Import:TestSecondLoad"
 expect "(p) AC-55.2's new rows" "$(rows_of AC-55.2 | tr ';' '\n' | awk '$5 ~ /TestLoadModes|Contrast.Test.Install:/ { print $3, $5 }' | paste -sd,)" \
-  "F8-load0 Contrast.Test.Import:TestLoadModes,F1 Contrast.Test.Install:TestUserNotOurs,F1 Contrast.Test.Install:TestProductVersion,F1 Contrast.Test.Install:TestAdminPasswordFile"
+  "F8-load0 Contrast.Test.Import:TestLoadModes,F1 Contrast.Test.Install:TestUserNotOurs,F1 Contrast.Test.Install:TestProductVersion,F1 Contrast.Test.Install:TestAdminPasswordFile,F1 Contrast.Test.Install:TestWorklistUser"
 T5="$WORK/tree5"
 mkdir -p "$T5/scripts/checks" "$T5/tests"
 cp "$CHECKS/run.sh" "$CHECKS/ids.tsv" "$T5/scripts/checks/"; cp -r "$CHECKS/lib" "$T5/scripts/checks/lib"; cp -r "$TREE/tests/instance" "$T5/tests/"
@@ -1711,10 +1724,19 @@ expect "(w) the route test listed with no row: the humidity panel's" "$(listed_r
 expect "(w) every listed route test is in its spec and has no row" "$(stale_route "$TREE" | paste -sd' ' -)" ""
 # The titles are read from test('...', at the start of a line; a test declared any other way (inside test.describe,
 # indented, as test.only, test.skip or test.fixme with a title, or with a title in backticks) would escape the check
-# above, so none may be. test.skip(condition, why) inside a test's body is a skip at run time and declares nothing.
+# above, so none may be, except in a spec that a row runs whole: there every test runs whatever its title, as the check
+# above counts it. test.skip(condition, why) inside a test's body is a skip at run time and declares nothing.
 NESTED_RE='^[[:space:]]+test\(|^[[:space:]]*test\.(only|skip|fixme)\([[:space:]]*["'\''`]|test\.describe(\.[a-z]+)?\(|^test\([[:space:]]*`'
-nested_route() {  # TREE: each line of a route spec that declares a test where the titles are not read
-  grep -hE "$NESTED_RE" "$1"/tests/route/*.spec.ts
+whole_rowed() {  # TABLE SPEC: whether a route row names the spec alone, and so runs all its tests
+  awk -F'\t' -v s="$2" '$1 == "test" && $4 == "route" && $5 == s { f = 1 } END { exit !f }' "$1"
+}
+nested_route() {  # TREE: each line of a route spec no row runs whole that declares a test where the titles are not read
+  local f
+  for f in "$1"/tests/route/*.spec.ts; do
+    [ -f "$f" ] || continue
+    whole_rowed "$1/scripts/checks/ids.tsv" "tests/route/$(basename "$f")" && continue
+    grep -hE "$NESTED_RE" "$f"
+  done
 }
 expect "(w) every test of the route specs is declared at the top level" "$(nested_route "$TREE" | paste -sd'|' -)" ""
 TR="$WORK/treer"
@@ -1733,9 +1755,12 @@ printf "import { test } from '@playwright/test';\n\ntest(\"planted's own\", asyn
 expect "(w) a planted spec with no row is named" "$(unrowed_route "$TR" | paste -sd' ' -)" "tests/route/planted.spec.ts \"planted's own\""
 rm -f -- "${TR:?}/tests/route/planted.spec.ts"
 printf "\ntest.describe('planted group', () => {\n  test('planted inside', async () => {});\n});\ntest.skip('planted skipped', async () => {});\n" >>"$TR/tests/route/layout.spec.ts"
-expect "(w) tests declared inside test.describe or as test.skip with a title are named" "$(nested_route "$TR" | paste -sd'|' -)" \
-  "test.describe('planted group', () => {|  test('planted inside', async () => {});|test.skip('planted skipped', async () => {});"
+expect "(w) tests declared inside test.describe in a spec that a row runs whole need nothing more" "$(nested_route "$TR" | paste -sd'|' -)" ""
 cp "$TREE/tests/route/layout.spec.ts" "$TR/tests/route/layout.spec.ts"
+printf "\ntest.describe('planted group', () => {\n  test('planted inside', async () => {});\n});\ntest.skip('planted skipped', async () => {});\n" >>"$TR/tests/route/tasks.spec.ts"
+expect "(w) tests declared inside test.describe or as test.skip with a title, in a spec whose rows name titles, are named" "$(nested_route "$TR" | paste -sd'|' -)" \
+  "test.describe('planted group', () => {|  test('planted inside', async () => {});|test.skip('planted skipped', async () => {});"
+cp "$TREE/tests/route/tasks.spec.ts" "$TR/tests/route/tasks.spec.ts"
 printf 'test\tA-42\tF1\troute\ttests/route/humidity.spec.ts "panel"\tready\n' >>"$TR/scripts/checks/ids.tsv"
 expect "(w) a listed route test given a row is named as listed" "$(stale_route "$TR" | paste -sd' ' -)" 'tests/route/humidity.spec.ts "panel" (listed as having no row)'
 cp "$TB" "$TR/scripts/checks/ids.tsv"
@@ -1746,7 +1771,7 @@ expect "(w) G-36: the workflow view's list on F1, a decision on a fresh F1, the 
 grep -q '^ClassMethod LetHandoffWorkerGo(hand As %DynamicObject) As %Status$' "$CHECKS/lib/steps/Contrast/Checks/Steps.cls" \
   && ok "(w) G-36's step is one of the harness's own steps" || bad "(w) G-36's step Contrast.Checks.Steps:LetHandoffWorkerGo is not in lib/steps"
 expect "(w) G-37: the open picture, on F1" "$(rows_of G-37)" "test G-37 F1 route tests/route/situation.spec.ts ready"
-expect "(w) G-38: the layout, on F1" "$(rows_of G-38)" "test G-38 F1 route tests/route/layout.spec.ts ready"
+expect "(w) G-38: the layout, on F1, and the page on a phone on F1, a fresh F1 and F2" "$(rows_of G-38)" 'test G-38 F1 route tests/route/layout.spec.ts ready; test G-38 F1 route tests/route/phone-fit.spec.ts "fresh" ready; test G-38 F1+fresh route tests/route/phone-fit.spec.ts "decided" ready; test G-38 F2 route tests/route/phone-fit.spec.ts "released" released'
 expect "(w) G-36 to G-38 are gates due on 11 Dec" "$(awk -F'\t' '$1 == "id" && $2 ~ /^G-3[678]$/ { print $2, $3, $4 }' "$TB" | paste -sd, -)" \
   "G-36 gate 2026-12-11,G-37 gate 2026-12-11,G-38 gate 2026-12-11"
 expect "(w) G-35, the README's table of claims, is checked by hand from the manifest, due on 19 Dec" \

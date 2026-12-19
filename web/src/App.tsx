@@ -86,6 +86,7 @@ import { PackingList } from '@/panels/packing';
 import { ReleasePanel } from '@/panels/release';
 import { TasksView, TaskView, WorkflowEntry } from '@/panels/tasks';
 import { Starting } from '@/panels/Starting';
+import { isBoardAddress, PageFrame } from '@/panels/PageFrame';
 import {
   boardScrollY,
   endReturn,
@@ -120,6 +121,7 @@ import {
 } from '@/tour';
 import { rowScroll } from '@/rowScroll';
 import './app.css';
+import './phone-fit.css';
 
 // The humidity chip and panel read the weather through the API client's two requests.
 connectHumidity({ getWeatherStatus, decideHumidity, retryHumidity });
@@ -990,27 +992,29 @@ function ReachLine() {
 function Gate({ children }: { children: ReactNode }) {
   const start = useWorkspaceStart();
   const ctx = useContextReady();
+  const { pathname } = useLocation();
   if (ctx) return <>{children}</>;
   const reason = start.error ?? start.failureReason;
   // Not ready yet: the start keeps asking by itself, and the page says it is starting.
-  if (reason instanceof ApiError && reason.status === 503 && reason.code === 'not_ready' && !start.error)
-    return <Starting onRetry={() => void start.refetch()} testId="page-starting" />;
-  if (reason) {
-    const message = reason instanceof ApiError ? reason.message : W.NO_ANSWER;
-    return (
+  const state =
+    reason instanceof ApiError && reason.status === 503 && reason.code === 'not_ready' && !start.error ? (
+      <Starting onRetry={() => void start.refetch()} testId="page-starting" />
+    ) : reason ? (
       <Alert
         role="alert"
         color="yellow"
         icon={<IconAlertTriangle size={18} aria-hidden />}
-        title={message}
+        title={reason instanceof ApiError ? reason.message : W.NO_ANSWER}
         maw={560}
       >
-        <Button size="xs" variant="light" onClick={() => void start.refetch()}>
+        <Button size="xs" variant="outline" onClick={() => void start.refetch()}>
           {W.TRY_AGAIN}
         </Button>
       </Alert>
-    );
-  }
+    ) : null;
+  // On the home page's addresses every state stands in the home page's own frame, its cards drawn at once.
+  if (isBoardAddress(pathname)) return <PageFrame state={state ?? undefined} />;
+  if (state) return state;
   return (
     <Group gap="sm" role="status" py="xl" justify="center">
       <Loader size="sm" aria-hidden />

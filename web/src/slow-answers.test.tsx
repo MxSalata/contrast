@@ -16,8 +16,7 @@ afterEach(() => {
 
 const WAIT = 20_000;
 const EPISODE = 'se-1-PART001-1';
-const NOT_ANSWERING =
-  'Contrast is not answering yet. If it has just been started, give it a minute and try again.';
+const NOT_ANSWERING = 'Contrast is not answering just now: give it a minute and try again.';
 
 /** Puts a stand-in in front of the development data's fetch: `pick` may answer a request itself. */
 function inFront(pick: (url: URL, method: string) => Promise<Response> | null) {

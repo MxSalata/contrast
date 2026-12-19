@@ -183,7 +183,7 @@ describe("the evidence panel on Lakeview Supermarket's order", () => {
     // version anywhere in the panel.
     const foot = screen.getByTestId('evidence-foot');
     expect(within(foot).getByTestId('receipts-sentence').textContent).toBe(
-      "Only the quantities recorded as received here count as stock in this plan; Supply Chain Orchestrator's lots are unchanged.",
+      'Only the quantities recorded as received here count as stock in this plan.',
     );
     const shortageLink = screen.getByTestId(`see-shortage-se-1-${canes.part}-1`);
     expect(shortageLink.compareDocumentPosition(foot) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

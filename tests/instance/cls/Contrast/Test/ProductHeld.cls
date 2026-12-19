@@ -153,9 +153,10 @@ Method TestAfterRelease()
 }
 
 /// After the release of the orders due now (fixture F2 in test mode, whose hand-off worker is let run by this test), the
-/// late delivery received and the orders it made ready released, as the judges' guide's seventh step does: the release reserves units of the received lot, which is
-/// Contrast's own record and never a lot of the product. The window's lots and units are the product's own, Contrast's
-/// own reservations on the product's lots equal them once each lot is written, and the received lot is in neither.
+/// late delivery received and the orders it made ready released, as the judges' guide's seventh step does: the release
+/// reserves units of the received lot, which Contrast adds to the product's inventory as a lot of its own. The window's
+/// lots and units are the product's own, Contrast's own reservations on the product's lots equal them once each lot is
+/// written, and the received lot is counted among them by its product uid.
 Method TestAfterReceipt()
 {
 	Try {
@@ -183,12 +184,20 @@ Method TestAfterReceipt()
 			Hang 1
 		}
 		Set lots = ..AssertLots(context)
-		Do $$$AssertEquals(lots.contrast.lots_" "_lots.contrast.units, lots.lots_" "_lots.units, "Contrast's own reservations on the product's lots ("_lots.contrast.lots_" lots, "_lots.contrast.units_" units) equal the product's ("_lots.lots_", "_lots.units_"), the received lot left out")
+		Do $$$AssertEquals(lots.contrast.lots_" "_lots.contrast.units, lots.lots_" "_lots.units, "Contrast's own reservations on the product's lots ("_lots.contrast.lots_" lots, "_lots.contrast.units_" units) equal the product's ("_lots.lots_", "_lots.units_"), the received lot counted by its product uid")
 		Set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT LIST(%EXACT(lotId)) AS ids FROM Contrast_Data.ReceiptLine WHERE workspaceId = 'base'")
 		Set received = $Select(rs.%Next(): $ListFromString(rs.ids), 1: "")
-		Set iter = lots.items.%GetIterator()
-		While iter.%GetNext(, .item) {
-			Do $$$AssertNotTrue($ListFind(received, item.uid), item.uid_" is a lot of the product, not a received one")
+		Set uids = "", iter = lots.items.%GetIterator()
+		While iter.%GetNext(, .item) { Set uids = uids_$ListBuild(item.uid) }
+		Set found = ""
+		For i = 1:1:$ListLength(received) {
+			Set uid = ##class(Contrast.Handoff.ReceiptMirror).ProductUid($List(received, i))
+			Set:$ListFind(uids, uid) found = uid
+		}
+		If lots.items.%Size() < lots.lots {
+			Do $$$AssertSkipped("the window lists "_lots.items.%Size()_" of "_lots.lots_" lots, so the received one may stand past its end")
+		} Else {
+			Do $$$AssertTrue(found '= "", "the received lot is among the product's lots by its product uid ("_found_")")
 		}
 	} Catch ex {
 		Do $$$AssertFailure("the test threw: "_ex.DisplayString())

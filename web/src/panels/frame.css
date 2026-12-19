@@ -1,0 +1,10 @@
+/*
+ * The frame's line on a narrow phone: the board's own reading line that takes its place ("Reading Friday's orders and
+ * their lots.") takes two lines there, so the frame keeps the room of two and the cards under it stay where they are
+ * when the workspace answers.
+ */
+@media (max-width: 30em) {
+  .app-headline .page-frame-line {
+    min-height: 2.4em;
+  }
+}

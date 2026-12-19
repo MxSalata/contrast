@@ -395,3 +395,134 @@
     animation: none;
   }
 }
+
+/*
+ * The bubble: a step's card floating beside what it names (StepHost, place.ts), 340 px wide where the screen allows,
+ * with the page's cards' radius and a shadow that lifts it over the page, and an 8 px arrow on the edge that faces what
+ * it names. Its place in the flow keeps no room: nothing on the page moves for it. Only the bubble is 340 px wide: a
+ * card in the flow above its section keeps the flow's width, and a card in a dock the dock's.
+ */
+.kit-tour-host-beside {
+  display: none;
+}
+.kit-tour-at {
+  position: fixed;
+  z-index: 190;
+}
+.kit-tour-at > .kit-tour-card {
+  width: 340px;
+  max-width: calc(100vw - 16px);
+  box-shadow: var(--mantine-shadow-md);
+}
+.kit-tour-arrow {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: var(--mantine-color-body);
+  border: 1px solid var(--mantine-color-default-border);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.kit-tour-arrow[data-side='left'] {
+  left: -7px;
+  top: calc(var(--kit-tour-arrow-at) - 6px);
+  border-top: none;
+  border-right: none;
+}
+.kit-tour-arrow[data-side='right'] {
+  right: -7px;
+  top: calc(var(--kit-tour-arrow-at) - 6px);
+  border-bottom: none;
+  border-left: none;
+}
+.kit-tour-arrow[data-side='top'] {
+  top: -9px;
+  left: calc(var(--kit-tour-arrow-at) - 6px);
+  background: var(--kit-tour-accent);
+  border: none;
+}
+.kit-tour-arrow[data-side='bottom'] {
+  bottom: -7px;
+  left: calc(var(--kit-tour-arrow-at) - 6px);
+  border-top: none;
+  border-left: none;
+}
+/* A line the app adds under a card's first line (the third card's grey line), at the words' size. */
+.kit-tour-aside {
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+}
+/* The card's second line (what happens next) and its "Under the hood", folded by a plain disclosure. */
+.kit-tour-next {
+  font-weight: 600;
+}
+.kit-tour-hood > summary {
+  cursor: pointer;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  color: var(--kit-muted);
+  min-height: 24px;
+}
+.kit-tour-hood-say {
+  margin-top: 4px;
+}
+/* A mark's number in the card's words: a button that brings its section into view. */
+.kit-tour-mark-ref {
+  font: inherit;
+  font-weight: 700;
+  color: var(--kit-tour-accent);
+  background: none;
+  border: none;
+  padding: 0 1px;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
+.kit-tour-mark-ref:focus-visible {
+  outline: 2px solid var(--kit-tour-accent);
+  outline-offset: 1px;
+}
+/* The numbered marks over the sections the words number (Marks.tsx): 20 px, the page's colour inside an accent edge. */
+.kit-tour-marks {
+  position: fixed;
+  inset: 0;
+  z-index: 195;
+  pointer-events: none;
+}
+.kit-tour-mark {
+  position: fixed;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--kit-tour-accent);
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-text);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+@keyframes kit-tour-mark-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.5);
+  }
+}
+.kit-tour-mark[data-pulse] {
+  animation: kit-tour-mark-pulse 600ms ease-out 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kit-tour-mark[data-pulse] {
+    animation: none;
+  }
+}
+@media print {
+  .kit-tour-at,
+  .kit-tour-marks {
+    display: none !important;
+  }
+}

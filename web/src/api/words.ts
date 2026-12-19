@@ -16,8 +16,7 @@ export const COMPANY = 'CrunchCo';
 export const LOADING = 'Loading the plan';
 export const TRY_AGAIN = 'Try again';
 /** Shown when nothing answers, or an answer is not the application's own (a gateway's page, an empty error). */
-export const NO_ANSWER =
-  'Contrast is not answering yet. If it has just been started, give it a minute and try again.';
+export const NO_ANSWER = 'Contrast is not answering just now: give it a minute and try again.';
 /** While the application is starting (it answers "not ready"): the page keeps asking and draws the board by itself. */
 export const STARTING = 'Contrast is starting. The board appears here by itself once it is ready.';
 /** The same form after the reader's own reset, while the new workspace's plan is read. */
@@ -153,12 +152,6 @@ export const COPY = 'Copy';
 export const COPY_PASSWORD = 'Copy the password';
 export const COPIED = 'Copied.';
 export const COPY_BY_HAND = 'This browser does not allow copying here: select the password and copy it.';
-/** The State cell's name where it holds "Why not?": the state, and that the order is overdue where it is. */
-export const stateCellLabel = (state: OrderState, overdue: boolean) =>
-  overdue ? `${STATE_WORDS[state]}, ${OVERDUE.toLowerCase()}` : STATE_WORDS[state];
-/** The overdue word's title text: "6 days past its committed ship date". */
-export const overdueTitle = (days: number) =>
-  `${count(days)} ${days === 1 ? 'day' : 'days'} past its committed ship date`;
 export const SHOW_THEM = 'Show them';
 export const foldLine = (n: number) => `${count(n)} ready orders`;
 /** The fold of the Released tab, after its first rows: "84 more released orders, 106 baskets". */
@@ -494,7 +487,7 @@ export const withExpectedLater = (status: string) => `${status}, ${EXPECTED_AFTE
 /** How late a shipment past its promised date is on the planning date: "2 days late". */
 export const daysLate = (days: number) => (days === 1 ? '1 day late' : `${count(days)} days late`);
 export const RECEIPTS_NOT_RECORDED =
-  "Only the quantities recorded as received here count as stock in this plan; Supply Chain Orchestrator's lots are unchanged.";
+  'Only the quantities recorded as received here count as stock in this plan.';
 export const NO_INBOUND = 'No undelivered shipment carries this part.';
 export const OPTIONS_HEADING = 'Options the rules produce';
 export const OPTIONS_LIST = 'Options';
@@ -519,7 +512,7 @@ export const PROPOSAL = 'Proposal';
 export const ANALYSING = 'Analysing';
 export const REASON_WORDS: Record<ProposalReason, string> = {
   no_key: 'no key is set',
-  switched_off: 'switched off',
+  switched_off: 'no language model is asked here',
   budget_spent: "the day's AI budget is spent",
   timeout: 'the model did not answer in time',
   provider_error: "the model's provider answered with an error",
@@ -744,18 +737,6 @@ export function shortIssueId(uid: string): string {
 }
 export const decidedLine = (time: string, label: string, letter: string) =>
   `Decided ${time}: ${label} (${letter}).`;
-/**
- * Said after the decision's own sentence: that Contrast told nobody, naming whom the decision is about (the dock, or
- * the supplier for a chase); the part is still short and what asks for the next decision follow it.
- */
-export const notContacted = (optionId: OptionId) =>
-  `Contrast has not contacted the ${optionId === 'chase_supplier' ? 'supplier' : 'dock'}: that call is still yours.`;
-/** Said after a decision to hold, in place of the sentence about a call: nothing goes anywhere, the orders wait. */
-export const HOLD_NOTHING_SENT =
-  "Nothing is sent and nothing is released. The orders wait for tomorrow's review.";
-/** The first sentence after the decision's own: whom Contrast has not contacted, or for a hold that nothing is sent. */
-export const afterDecided = (optionId: OptionId) =>
-  optionId === 'hold_review' ? HOLD_NOTHING_SENT : notContacted(optionId);
 export const EVIDENCE_CHANGED = 'Evidence changed since this proposal';
 export const REFRESH = 'Refresh';
 export const CLOSED_RESOLVED = 'Closed: the shortage was resolved';

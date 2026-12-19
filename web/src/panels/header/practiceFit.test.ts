@@ -22,9 +22,10 @@ describe("the practice line's form on a one-row second line", () => {
     expect(practiceStep(497, [200, 290])).toBe(2);
   });
 
-  it('stays whole where not even the first sentence fits, or nothing is measured yet', () => {
-    expect(practiceStep(207, SENTENCES)).toBe(0);
-    expect(practiceStep(-40, SENTENCES)).toBe(0);
+  it('wraps where not even the first sentence fits, and stays whole while nothing is measured yet', () => {
+    expect(practiceStep(207, SENTENCES)).toBe('wrap');
+    expect(practiceStep(-40, SENTENCES)).toBe('wrap');
+    expect(practiceStep(207, [200, 290])).toBe('wrap');
     expect(practiceStep(900, [])).toBe(0);
     expect(practiceStep(900, [0, 0, 0])).toBe(0);
   });

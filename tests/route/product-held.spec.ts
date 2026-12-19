@@ -1,4 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+import { expect, test, type APIRequestContext } from '@playwright/test';
+import { candyCanesEpisode } from './shortages';
 
 // "In Supply Chain Orchestrator now", on a real start: the quiet line under the contest's tasks keeps the highlighted
 // order whole on the first screen; nothing is read from the product until it is opened; then each group shows what
@@ -82,4 +84,91 @@ test("shows each group as the product's own route answers it, read only when ope
   await window.getByRole('button', { name: 'Close' }).click();
   await expect(page.getByTestId('product-held-intro')).toHaveCount(0);
   await expect(line).toBeFocused();
+});
+
+/** Puts the workspace back to its first start, so the specs after this one meet it as they expect. */
+async function resetWorkspace(request: APIRequestContext) {
+  const generation = (await (await request.get('api/v1/workspace')).json()).context.generation as number;
+  const reset = await request.post('api/v1/workspace/reset', {
+    headers: { 'X-Contrast-Request': '1', 'X-Contrast-Generation': String(generation), 'Idempotency-Key': randomUUID() },
+    data: {},
+  });
+  expect(reset.status(), 'the reset answers 200').toBe(200);
+}
+
+// After a decision and after a release, one press opens the window at the group that holds what each left in the
+// product: the decision's issue, and the lots the release reserved. Each link is drawn only where the product holds
+// that record; Escape gives the focus back to the link.
+test('opens at the issue after a decision and at the reserved lots after a release', async ({ page, request }, testInfo) => {
+  test.skip(testInfo.project.name === 'phone', 'Once, at the desktop size.');
+  test.setTimeout(420_000);
+  const episodeId = await candyCanesEpisode(request);
+  try {
+    await page.goto(`${pagePath}#/shortages/${episodeId}`);
+    const dockCard = page
+      .getByRole('radiogroup', { name: 'Options the rules produce' })
+      .getByRole('radio', { name: /^A Ask the dock/ });
+    await expect(dockCard).toBeEnabled({ timeout: 200_000 });
+    await dockCard.check();
+    await page.getByTestId('decide-button').click();
+    const area = page.getByTestId('decision-area');
+    await expect(area.getByTestId('decided-saved')).toBeVisible({ timeout: 70_000 });
+    const decided = await (await request.get(`api/v1/shortages/${episodeId}`)).json();
+    const uid: string | null = decided.shortage.decisionIssue.productIssueUid ?? null;
+    const seeIssue = area.getByTestId('decided-see-issue');
+    if (!uid) await expect(seeIssue).toHaveCount(0);
+    else {
+      await expect(seeIssue).toHaveText('See the issue in Supply Chain Orchestrator now');
+      await expect(page.getByTestId('after-row').getByTestId('decided-see-issue')).toHaveCount(1);
+      await seeIssue.click();
+      const window = page.getByTestId('product-held');
+      await expect(window.getByRole('heading', { name: 'Issues', exact: true })).toBeFocused();
+      await expect(window.getByRole('heading', { name: 'Issues', exact: true })).toBeInViewport();
+      await expect(window.getByTestId('product-held-issues-source')).toBeVisible({ timeout: 30_000 });
+      // Once every group has been drawn, the heading it was opened at is still in view.
+      await expect(window.getByTestId('product-held-lots-source')).toBeVisible({ timeout: 30_000 });
+      await expect(window.getByRole('heading', { name: 'Issues', exact: true })).toBeInViewport();
+      await page.keyboard.press('Escape');
+      await expect(page.getByTestId('product-held-intro')).toHaveCount(0);
+      await expect(seeIssue).toBeFocused();
+    }
+
+    const headers = { 'X-Contrast-Request': '1' };
+    const preview = await request.post('api/v1/releases/preview', { headers, data: { selection: 'due_now' } });
+    expect(preview.status(), 'the release preview answers 200').toBe(200);
+    const approve = await request.post('api/v1/releases', {
+      headers: { ...headers, 'Idempotency-Key': randomUUID() },
+      data: { previewToken: (await preview.json()).previewToken },
+    });
+    expect(approve.status(), 'the release answers 201').toBe(201);
+    const releaseId: string = (await approve.json()).release.releaseId;
+    const ready = await (await request.get('api/v1/health/ready')).json();
+    const mirror = ready.checks.find((c: { id: string }) => c.id === 'mode')?.mode?.reservationMirror === true;
+    const kind: string = (await (await request.get('api/v1/workspace')).json()).context.kind;
+    await page.goto(pagePath);
+    await page.getByRole('region', { name: 'Orders' }).getByRole('tab', { name: /^Released/ }).click();
+    const banner = page.getByTestId('released-banner');
+    await expect(banner.getByTestId(`released-line-${releaseId}`)).toBeVisible({ timeout: 30_000 });
+    const seeLots = banner.getByTestId('released-see-lots');
+    if (!mirror || kind !== 'base') await expect(seeLots).toHaveCount(0);
+    else {
+      await expect(seeLots).toHaveText('See the reserved lots in Supply Chain Orchestrator now');
+      await seeLots.click();
+      const window = page.getByTestId('product-held');
+      const heading = window.getByRole('heading', { name: 'Lots reserved by releases', exact: true });
+      await expect(heading).toBeFocused();
+      await expect(heading).toBeInViewport();
+      await expect(window.getByTestId('product-held-lots-line')).toBeVisible({ timeout: 30_000 });
+      await expect(window.getByTestId('product-held-tasks-source')).toBeVisible({ timeout: 30_000 });
+      await expect(window.getByTestId('product-held-kpis-source')).toBeVisible({ timeout: 30_000 });
+      await expect(heading).toBeInViewport();
+      await expect(heading).toHaveAccessibleDescription(
+        (await window.getByTestId('product-held-lots-line').textContent()) ?? '',
+      );
+      await window.getByRole('button', { name: 'Close' }).click();
+      await expect(seeLots).toBeFocused();
+    }
+  } finally {
+    await resetWorkspace(request);
+  }
 });

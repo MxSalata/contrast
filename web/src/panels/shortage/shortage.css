@@ -1252,97 +1252,6 @@
   }
 }
 
-/*
- * The result of the chosen shipment, first under the heading: two tiles, each a small label over its figures set
- * large, the orders due now before and after with an arrow between, then one line that names the shipment.
- */
-.sh-result {
-  margin: 6px 0 6px;
-}
-.sh-result-tiles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.sh-result-tile {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 220px;
-  min-width: 0;
-  padding: 4px 14px 5px;
-  border: 1px solid var(--mantine-color-default-border);
-  border-radius: var(--mantine-radius-md);
-  background: var(--mantine-color-body);
-}
-.sh-result-label {
-  font-size: 0.75rem;
-  font-weight: 500;
-  line-height: 1.3;
-  color: var(--mantine-color-dimmed);
-}
-.sh-result-figure {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 6px;
-  font-size: 0.875rem;
-  line-height: 1.2;
-}
-.sh-result-num {
-  font-size: 1.75rem;
-  font-weight: 750;
-  font-variant-numeric: tabular-nums;
-}
-.sh-result-arrow {
-  align-self: center;
-  color: var(--mantine-color-dimmed);
-}
-/* The orders due now while the board is still read: the tile in its place, a dimmed mark where its figures will be. */
-.sh-result-wait {
-  color: var(--mantine-color-dimmed);
-}
-.sh-result-basis {
-  margin-top: 4px;
-  color: var(--mantine-color-dimmed);
-}
-/* The orders due now take the width of their two figures; gained, lost and net take the rest of the row, each figure
-   kept on one line with its words ("net +103" never broken), so the tile grows only where a whole part cannot fit. */
-.sh-result-tile-due {
-  flex: 0 1 auto;
-  min-width: 11rem;
-}
-.sh-result-part {
-  white-space: nowrap;
-}
-/* Two shipments: the one led with (the rules' pick, or the decision in force) first, marked at its side, then the one
-   picked in the picture; each under the line that names it. */
-.sh-result-row + .sh-result-row {
-  margin-top: 6px;
-}
-.sh-result-caption {
-  margin-bottom: 2px;
-}
-.sh-result-two .sh-result-row {
-  padding-left: 10px;
-  border-left: 3px solid transparent;
-}
-.sh-result-two .sh-result-lead {
-  border-left-color: var(--mantine-color-brand-6);
-}
-/* On a phone a shipment's two tiles share one row: smaller figures, and no least width for the orders due now. */
-@media (max-width: 36em) {
-  .sh-result-tile {
-    flex: 1 1 10rem;
-    padding: 4px 10px 6px;
-  }
-  .sh-result-tile-due {
-    flex: 0 0 auto;
-    min-width: 0;
-  }
-  .sh-result-num {
-    font-size: 1.35rem;
-  }
-}
 /* What to do first: one sentence at the top of the view, its icon beside its first line. */
 .sh-action {
   margin-top: 8px;
@@ -1570,35 +1479,6 @@
   text-align: left;
   line-height: 1.3;
 }
-/* The count of ready orders a shipment makes short, when above none: the warning icon before it, in its own colour. */
-.sh-result-warn {
-  vertical-align: -1px;
-  margin-right: 2px;
-}
-/* "Show me one" under the figures of a tile whose shipment makes ready orders short. */
-.sh-show-one-open {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  margin-top: 2px;
-}
-.sh-show-one-chevron {
-  transition: transform 120ms ease;
-}
-/* The order "Show me one" opens, under the tiles: one block, its lines close together, marked at its side in the short
-   state's colour, as the order it shows is one made short. */
-.sh-show-one {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-top: 8px;
-  padding: 8px 12px;
-  border: 1px solid var(--mantine-color-default-border);
-  border-left: 3px solid var(--kit-state-short-bd);
-  border-radius: var(--mantine-radius-md);
-  background: var(--mantine-color-body);
-}
 /* Under what to do first: why the rules recommend it, in the sentence's own colour, lighter. */
 .sh-action-aim {
   margin-top: 2px;
@@ -1666,4 +1546,25 @@
 /* The last heading's rule is the view's own rule under its body. */
 .sh-fold:last-child {
   border-bottom: 0;
+}
+
+/* After a decision: the one solid button for the next step and, beside it, the message to copy. The row wraps; the copy
+   block takes the room left beside the button, so its text, once copied, is as wide as the decision's lines. On a phone
+   the button takes the row's whole width and the copy goes under it. */
+.sh-after-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px 12px;
+  margin-top: 10px;
+}
+.sh-after-row .sh-brief {
+  flex: 1 1 16rem;
+  min-width: 0;
+  margin-top: 0;
+}
+@media (max-width: 36em) {
+  .sh-after-row .sh-next-step {
+    flex: 1 1 100%;
+  }
 }

@@ -150,4 +150,32 @@ ClassMethod SetUserComment(user As %String, text As %String) As %Status [ Privat
 	Quit ##class(Security.Users).Modify(user, .props)
 }
 
+/// The worklist's own user, made at first start: contrast_worklist, enabled, carrying the marker, holding the role
+/// Contrast_WorklistRole alone, whose one resource is %Ens_Portal:U, the least the product's worklist page signs in with;
+/// and its password kept in the file of generated passwords.
+Method TestWorklistUser()
+{
+	Set role = ##class(Contrast.Stage.Code).#WORKLISTROLE
+	Do $$$AssertTrue(##class(Contrast.Stage.Code).WorklistPassword() '= "", "the password is kept with the others")
+	Do $$$AssertTrue(..Security("Users", "contrast_worklist", .user), "the user is there")
+	Do $$$AssertEquals($Get(user("Roles")), role, "it holds the worklist's role alone")
+	Do $$$AssertEquals($Get(user("Enabled")), 1, "it is enabled")
+	Do $$$AssertTrue(##class(Contrast.Stage.Code).Marked($Get(user("Comment"))), "it carries the marker")
+	Do $$$AssertTrue(..Security("Roles", role, .props), "the role is there")
+	Do $$$AssertEquals($Get(props("Resources")), "%Ens_Portal:U", "the role holds %Ens_Portal:U and nothing else")
+	Do $$$AssertEquals($Get(props("GrantedRoles")), "", "and no other role")
+	Do $$$AssertTrue(##class(Contrast.Stage.Code).Marked($Get(props("Description"))), "the role carries the marker")
+}
+
+/// Whether the user or role <var>name</var> exists (<var>kind</var> Users or Roles), with its properties read in %SYS.
+ClassMethod Security(kind As %String, name As %String, Output props) As %Boolean [ Private ]
+{
+	New $Namespace
+	Set $Namespace = "%SYS"
+	Kill props
+	If '$ClassMethod("Security."_kind, "Exists", name) Quit 0
+	Do $ClassMethod("Security."_kind, "Get", name, .props)
+	Quit 1
+}
+
 }

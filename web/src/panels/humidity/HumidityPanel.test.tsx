@@ -97,6 +97,8 @@ describe('the panel on the replay (F1), each fact from the answer', () => {
     expect(text('humidity-source')).toBe(
       "Source: Open-Meteo archive API. Hourly estimates of outdoor humidity near the warehouse, not measurements at the building. Fetched Fri 27 Nov 2026. Read from the package's own copy of the recording.",
     );
+    // No feed was read over HTTP, so the feed's sentence is not drawn.
+    expect(screen.queryByTestId('humidity-feed')).toBeNull();
   });
 
   it("says nothing of the package's copy on the live source before its first reading is fetched", async () => {
@@ -114,6 +116,10 @@ describe('the panel on the replay (F1), each fact from the answer', () => {
     );
     expect(text('humidity-expected')).toBe(
       'The recorded weather is meant to raise one inspection decision; this workspace has one.',
+    );
+    // Under the source, how the readings come in and what a read that fails does.
+    expect(text('humidity-feed')).toBe(
+      "The readings come in through an Interoperability business service that Contrast adds to Supply Chain Orchestrator's production: it reads the weather feed over HTTP and stores each hour's reading. A read that fails stores nothing, and the next one tries again.",
     );
     expect(screen.getByTestId('humidity-not-damage')).toHaveAttribute('role', 'note');
     expect(text('humidity-not-damage')).toBe(
@@ -472,6 +478,7 @@ describe('every state in words', () => {
     expect(screen.getByRole('img', { name: H.CHART_NO_READINGS })).toBeInTheDocument();
     expect(screen.queryByTestId('humidity-readings-toggle')).toBeNull();
     expect(screen.queryByTestId('humidity-source')).toBeNull();
+    expect(screen.queryByTestId('humidity-feed')).toBeNull();
   });
 
   it('leaves the city out when the answer has none', async () => {

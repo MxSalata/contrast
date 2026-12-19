@@ -94,6 +94,7 @@ type Expected =
   | { kind: 'page' }
   | { kind: 'live' }
   | { kind: 'redirect' }
+  | { kind: 'icon' }
   | { kind: 'nothing' }
   | { kind: 'method'; allow: 'GET, HEAD' | 'GET, POST' };
 
@@ -160,7 +161,8 @@ const cases: Case[] = [
   { name: "the API's page through the page's application in other letters", method: 'GET', path: '/contrast/API-Docs/index.html', expected: { kind: 'nothing' } },
   { name: "the API's page folder without its last slash", method: 'GET', path: '/contrast/api-docs', expected: { kind: 'nothing' } },
   { name: 'a file the page does not have', method: 'GET', path: '/contrast/missing-file.js', expected: { kind: 'nothing' } },
-  { name: 'the browser icon at the root', method: 'GET', path: '/favicon.ico', expected: { kind: 'nothing' } },
+  { name: 'the browser icon at the root', method: 'GET', path: '/favicon.ico', expected: { kind: 'icon' } },
+  { name: 'the browser icon at the root, HEAD', method: 'HEAD', path: '/favicon.ico', expected: { kind: 'icon' } },
   { name: "the edge's own refusal page", method: 'GET', path: '/contrast-edge-refused', expected: { kind: 'nothing' } },
   { name: "the edge's own unread-address page", method: 'GET', path: '/contrast-edge-untraced', expected: { kind: 'nothing' } },
   { name: "the edge's own outage page", method: 'GET', path: '/contrast-edge-down-page', expected: { kind: 'nothing' } },
@@ -225,6 +227,11 @@ function judge(c: Case, a: Answer): string[] {
       if (a.status !== 302) say('should answer 302');
       else if (header(a, 'location') !== '/contrast/') say(`should send the visitor to the relative /contrast/, not "${header(a, 'location')}"`);
       break;
+    case 'icon':
+      if (a.status !== 302) say('should answer 302');
+      else if (header(a, 'location') !== '/contrast/favicon.svg')
+        say(`should send the browser to the page's own icon, the relative /contrast/favicon.svg, not "${header(a, 'location')}"`);
+      break;
     case 'nothing':
       if (a.status !== 404) say("should answer 404 with the edge's sentence");
       else if (a.body.trim() !== NOTHING_HERE) say("should answer the edge's sentence and nothing else");
@@ -275,7 +282,7 @@ test('paths', async ({}, testInfo) => {
   if (!direct) testInfo.annotations.push({ type: 'through a tunnel', description: 'the requests refused by the web server itself and the burst are checked on F10 only' });
 
   // The edge's two limits per address, each on its own: requests per second (10 a second, 60 more at once) and requests
-  // in flight (20). Each over its limit answers 429 with the edge's line and its wait; the others pass.
+  // in flight (40). Each over its limit answers 429 with the edge's line and its wait; the others pass.
   if (direct) {
     const live = '/contrast/api/v1/health/live';
     const busyLine = (what: string, answers: Answer[]) => {

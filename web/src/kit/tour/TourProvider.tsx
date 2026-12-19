@@ -4,6 +4,7 @@ import { usePrefersReducedMotion } from '@/kit/theme';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { TourContext, useTour, useTourContext, type TourContextValue } from './context';
 import { positionOf, welcomeDue, type TourPosition } from './controller';
+import { tourDock, useTourDockElement } from './dock';
 import { focusFrom, pageHeading, TARGET_WAIT_MS } from './reveal';
 import { StepHost } from './StepHost';
 import { createTourStorage, tourKey } from './storage';
@@ -137,6 +138,14 @@ function PhoneBar({ onElement }: { onElement(el: HTMLElement | null): void }) {
   return <div ref={ref} className="kit-tour-phone-bar" data-testid="kit-tour-phone-bar" />;
 }
 
+/** A press of a control a step asked for, and the dock of the panel it opened once one is offered. */
+interface LastPress {
+  path: string;
+  control: string;
+  before: HTMLElement | null;
+  dock: HTMLElement | null;
+}
+
 function TourLayer({ autoWelcome, start }: { autoWelcome: boolean; start?: string }) {
   const { tour, store, options } = useTourContext();
   const phase = useTour((s) => s.phase);
@@ -151,6 +160,14 @@ function TourLayer({ autoWelcome, start }: { autoWelcome: boolean; start?: strin
   // The step whose asked-for control the reader pressed: it holds while that step is the one in hand.
   const [pressedAt, setPressedAt] = useState<string | null>(null);
   if (pressedAt !== null && pressedAt !== pos?.path) setPressedAt(null);
+  // The reader's last press of an asked-for control: the step it was made on, the control as that step named it, the
+  // dock offered at that moment, and the next dock offered while that step is still in hand, which is the one the panel
+  // the press opened offers. It outlasts the step, so a reader who comes back to a step that asks for the same control,
+  // with that panel still open, is not asked for the press again.
+  const offered = useTourDockElement();
+  const [lastPress, setLastPress] = useState<LastPress | null>(null);
+  if (lastPress && !lastPress.dock && offered && offered !== lastPress.before && lastPress.path === pos?.path)
+    setLastPress({ ...lastPress, dock: offered });
 
   // On mount: the route an address asked for, or on a first visit the welcome by itself
   const begun = useRef(false);
@@ -207,7 +224,11 @@ function TourLayer({ autoWelcome, start }: { autoWelcome: boolean; start?: strin
           pos={pos}
           bar={phone ? bar : null}
           pressed={pressedAt === pos.path}
-          onPressed={() => setPressedAt(pos.path)}
+          opened={lastPress?.dock ? { control: lastPress.control, dock: lastPress.dock } : null}
+          onPressed={(control) => {
+            setPressedAt(pos.path);
+            setLastPress({ path: pos.path, control, before: tourDock.get(), dock: null });
+          }}
         />
       ) : null}
       {phase === 'step' && pos && phone ? <PhoneBar onElement={setBar} /> : null}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { InboundView, ShortageDetail, ShortagePacks } from '@/api/types';
+import type { InboundView, PacksStep, ShortageDetail, ShortagePacks } from '@/api/types';
 import fixture from '@/devmock/packs.json';
 import counted from './packs-counts.json';
 import { dueNowFreed, packsStops } from './packs';
@@ -233,18 +233,12 @@ describe("the stops of the late shipment's packs, named as its own", () => {
       context: { planningDate: '2026-12-11' },
       evidence: { inbound: [ship] },
     }) as unknown as ShortageDetail;
-  /** The stops' words as the control draws them, from the answer and the shipment. */
+  /** The words of the two stops that still carry words of their own, the last safe quantity and the first loss. */
   const words = (answer: ShortagePacks, ship: InboundView) => {
     const shipment = R.controlShipment(detail(ship), ship);
-    return packsStops(answer).map((s) =>
-      s.kind === 'fewest'
-        ? P.packsStopFewest(s.quantity, shipment, answer.order!.customerName!)
-        : s.kind === 'safe'
-          ? P.packsStopSafe(s.quantity, shipment)
-          : s.kind === 'loss'
-            ? P.packsStopLoss(s.quantity)
-            : P.packsStopWhole(shipment),
-    );
+    return packsStops(answer)
+      .filter((s) => s.kind === 'safe' || s.kind === 'loss')
+      .map((s) => (s.kind === 'safe' ? P.packsStopSafe(s.quantity, shipment) : P.packsStopLoss(s.quantity)));
   };
 
   it("gives four stops at the answer's own quantities under either reading of the 21st day", () => {
@@ -261,14 +255,14 @@ describe("the stops of the late shipment's packs, named as its own", () => {
       // Each stop of the late shipment carries its status and its quantity; the first loss stands beside the last
       // quantity before it.
       expect(words(answer, lateShip)).toEqual([
-        `${answer.order!.fewest} of the late ${full}: the fewest that free ${answer.order!.customerName}`,
         `${first - 1} of the late ${full}: the last before a ready order becomes short`,
         `${first}: the first that makes a ready order short`,
-        `All of the late ${full}`,
       ]);
       // A shipment that is not past its promised date is never said to be late.
       expect(words(answer, onTime).join(' ')).not.toMatch(/late/);
-      expect(words(answer, onTime)[3]).toBe(`All of Cocoa Ridge Chocolatiers' ${full}`);
+      expect(words(answer, onTime)[0]).toBe(
+        `${first - 1} of Cocoa Ridge Chocolatiers' ${full}: the last before a ready order becomes short`,
+      );
     }
   });
 
@@ -281,5 +275,66 @@ describe("the stops of the late shipment's packs, named as its own", () => {
     ).toBe('Of the 440 packs of candy canes from Cocoa Ridge Chocolatiers');
     expect(P.packsStopLoss(1)).toBe('1: the first that makes a ready order short');
     expect(P.PACKS_ROWS_LOADING).toBe('Counting over all open orders…');
+  });
+});
+
+describe("the words of the control's track", () => {
+  it('captions each mark with the answer’s figures, under either reading of the 21st day', () => {
+    for (const a of [late, other]) {
+      const steps = a.packs.steps as PacksStep[];
+      const due = dueNowFreed(steps)!;
+      const lost = steps.find((s) => s.from <= a.packs.firstLoss! && a.packs.firstLoss! <= s.to)!.ordersLost;
+      expect(R.dueCaption(due.freed, due.freed)).toBe(`All ${due.freed} due now ready`);
+      expect(R.lossCaption(lost)).toBe('First to make a ready order short');
+      expect(R.legendLine(due.quantity, R.dueCaption(due.freed, due.freed))).toBe(
+        `${due.quantity}: all ${due.freed} due now ready`,
+      );
+      expect(R.legendLine(a.packs.firstLoss!, R.lossCaption(lost))).toBe(
+        `${a.packs.firstLoss}: first to make a ready order short`,
+      );
+    }
+    expect(R.WHOLE_CAPTION).toBe('The whole delivery');
+    expect(R.legendLine(440, R.WHOLE_CAPTION)).toBe('440: the whole delivery');
+  });
+
+  it('says one order and many, and some of the orders due now', () => {
+    expect(R.dueCaption(1, 1)).toBe('The order due now ready');
+    expect(R.dueCaption(2, 3)).toBe('2 of 3 due now ready');
+    expect(R.dueCaption(4, 3)).toBe('4 due now ready');
+    expect(R.lossCaption(2)).toBe('First to make 2 ready orders short');
+    expect(R.duePhrase(1, 1)).toBe('the fewest that free the order due now');
+    expect(R.duePhrase(3, 3)).toBe('the fewest that free all 3 orders due now');
+    expect(R.duePhrase(2, 3)).toBe('the fewest that free 2 of the 3 orders due now');
+    expect(R.duePhrase(1, 0)).toBe('the fewest that free 1 order due now');
+    expect(R.goTo(6, 'Candy Canes (12 ct)')).toBe('Go to 6 packs');
+    expect(R.goTo(1, 'Candy Canes (12 ct)')).toBe('Go to 1 pack');
+  });
+
+  it('names each mark with its number first, and says at a mark what it is after the figures', () => {
+    const due = { freed: 3, shortDueNow: 3 };
+    expect(R.stopName(8, ['due'], 'the late 440', due)).toBe(
+      '8 of the late 440: the fewest that free all 3 orders due now',
+    );
+    expect(R.stopName(119, ['safe'], 'the late 440', null)).toBe(
+      '119 of the late 440: the last before a ready order becomes short',
+    );
+    expect(R.stopName(120, ['loss'], 'the late 440', null)).toBe(
+      '120: the first that makes a ready order short',
+    );
+    expect(R.stopName(440, ['whole'], 'the late 440', null)).toBe('440: all of the late 440');
+    expect(R.stopName(117, ['whole'], "today's 117", null)).toBe("117: all of today's 117");
+    // Two kinds on one quantity: both said, the first one's first.
+    expect(R.stopName(30, ['loss', 'due'], 'the late 440', due)).toBe(
+      '30: the first that makes a ready order short; the fewest that free all 3 orders due now',
+    );
+    expect(
+      R.valueTextAt('119 packs: 58 orders become ready, none become short, net +58 orders.', R.SAFE_PHRASE),
+    ).toBe(
+      '119 packs: 58 orders become ready, none become short, net +58 orders; the last before a ready order becomes short',
+    );
+    expect(R.valueTextAt('7 packs: 2 orders become ready.', null)).toBe('7 packs: 2 orders become ready.');
+    expect(R.fewestPhrase('Lakeview Supermarket')).toBe('the fewest that free Lakeview Supermarket');
+    expect(R.wholePhrase('the late 440')).toBe('all of the late 440');
+    expect(R.LOSS_PHRASE).toBe('the first that makes a ready order short');
   });
 });

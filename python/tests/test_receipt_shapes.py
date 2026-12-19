@@ -23,7 +23,7 @@ from test_receipts import ENTRY, FIGURES, names_in, preview_request, scenario_in
 DESCRIPTION = ROOT / "docs" / "api" / "openapi.yaml"
 SCHEMAS = "#/components/schemas/"
 # The parts of ReceiptPreview the caller adds around the engine's answer.
-ADDED_BY_THE_CALLER = {"context", "basis", "conditionalEffect"}
+ADDED_BY_THE_CALLER = {"context", "basis", "conditionalEffect", "productWrite"}
 # Three previews of the contest's data: gains and a shortage opened; a release first, then gains, losses and
 # a shortage closed; a release first, then a date too short, with nothing gained and orders moved.
 SCENARIOS = ("a91_suits_every_order", "after_release_d988", "after_release_a91_too_short")

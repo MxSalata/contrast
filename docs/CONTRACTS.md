@@ -28,7 +28,7 @@ Supplied records keep their ids: a lower-case UUID for an order, lot or shipment
 
 ## The data
 
-The snapshot is the contest's 17 files in the product's `SC_Data` tables. Contrast reads eleven of them and changes none, with three exceptions, all in the base workspace of an installation: two custom Boolean attributes, `contrastDecisionRequired` on `Product` and `contrastHumidityAlert` on `Location`, which drive the issue KPIs, and the lot's `quantityReserved`, which mirrors Contrast's reservations. What Contrast decides lives in its own 23 tables.
+The snapshot is the contest's 17 files in the product's `SC_Data` tables. Contrast reads eleven of them and changes none, with four exceptions, all in the base workspace of an installation: two custom Boolean attributes, `contrastDecisionRequired` on `Product` and `contrastHumidityAlert` on `Location`, which drive the issue KPIs, the lot's `quantityReserved`, which mirrors Contrast's reservations, and a lot for each recorded receipt, whose uid starts `contrast-`, which the plan leaves out because it counts the receipt itself. What Contrast decides lives in its own 23 tables.
 
 A **workspace** is a set of events laid over the snapshot. Only five events change one: `release`, `cancel`, `receipt`, `decision` and `settings`. Each adds 1 to the workspace revision, and each but a decision publishes a new plan in its own transaction. A reset starts a new generation; rows of an earlier one are never read again. An installation has one workspace, `base`. The public demo gives each visitor their own, reached only through the `HttpOnly` cookie `contrast_visitor`, so visitors never touch each other's data.
 
@@ -156,7 +156,7 @@ Compose runs `contrast`, built on `containers.intersystems.com/intersystems/supp
 | `code` | Loads the `contrast` package, the two custom attributes and the two cubes that read them |
 | `data` | Loads the 17 files into empty tables and runs the 31 checks |
 | `workspace` | Publishes the first plan: `504 open orders: 173 ready, 139 short, 192 whose stock expires too soon` |
-| `product_loop` | Registers twelve production items in the product's production, the packing sender among them, builds the cubes, starts the services |
+| `product_loop` | Registers fourteen production items in the product's production, the packing sender and the pick scanner and recorder among them, builds the cubes, starts the services |
 
 A finished stage is skipped at the next start. The last line says Contrast is ready, with its address, or at which stage it stopped and what to do. `GET /health/ready` answers `200` only when its seven checks pass (`data`, `python`, `plan`, `bi`, `production`, `handoffs`, `mode`). `--wait` returns once the start has printed its last line and, after a ready line, once four of them pass (`data`, `python`, `production`, `mode`): `plan`, `bi` and `handoffs` may still be failing then.
 

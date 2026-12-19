@@ -6,6 +6,30 @@
       "from": "board:planningDate",
       "value": "2026-12-11"
     },
+    "first_overdue_due": {
+      "about": "The committed ship date of the queue's first order, which the board's date cell gives",
+      "tie": "stated",
+      "stated": "2026-12-05",
+      "why": "Read on a real start of the default reading on 19 Dec 2026: after Show them, queue 1's date cell reads \"6 days overdue\" over \"5 Dec\"; committed dates do not move with the shelf life's last day"
+    },
+    "first_overdue_days": {
+      "about": "Days the queue's first order is overdue on the snapshot's day",
+      "tie": "stated",
+      "stated": 6,
+      "why": "Worked out: 11 Dec less 5 Dec (facts planning and first_overdue_due); the date cell reads \"6 days overdue\""
+    },
+    "next7_first_due": {
+      "about": "The committed ship date of the first order on the Next 7 days tab",
+      "tie": "stated",
+      "stated": "2026-12-12",
+      "why": "Read on a real start of the default reading on 19 Dec 2026: the tab's first row reads \"Tomorrow · 12 Dec\""
+    },
+    "later_first_due": {
+      "about": "The committed ship date of the first order on the Later tab",
+      "tie": "stated",
+      "stated": "2026-12-19",
+      "why": "Read on a real start of the default reading on 19 Dec 2026: the tab's first row reads \"Sat 19 Dec\", the date itself, from the eighth day on"
+    },
     "due_now": {
       "about": "Orders due today or overdue",
       "from": "extras:afterReleaseOfDueNow.dueNowSelected",
@@ -337,8 +361,44 @@
     "reserved_units_after_receipt": {
       "about": "Units reserved on the product's lots once the last 3 orders are released after the receipt of the judges' route",
       "tie": "stated",
-      "stated": 828,
-      "why": "Read from the product's own table on real starts on 7 Dec 2026, after the route's last step (twice: 23 lots, 828 units); the reference figures stop at the first release"
+      "stated": 836,
+      "why": "Read from the product's own table on a real start of the default reading on 19 Dec 2026, after the route's last step (24 lots, 836 units), and the same on the earlier starts of both readings: a recorded receipt is a lot of the product, so all 23 units of the last release are on its lots, the receipt's 8 packs of candy canes among them; the reference figures stop at the first release"
+    },
+    "demo_visitors": {
+      "about": "Visitors the hosted demo holds at once (CONTRAST_MAX_VISITORS there)",
+      "tie": "stated",
+      "stated": 400,
+      "why": "The hosted demo's server settings on 19 Dec 2026, 02:40, as the demo's own record gives them (they are the server's .env, which no page or answer of the instance states)"
+    },
+    "demo_rate_per_minute": {
+      "about": "Requests a minute for each visitor on the hosted demo (CONTRAST_RATE_LIMIT_PER_MINUTE there)",
+      "tie": "stated",
+      "stated": 240,
+      "why": "The hosted demo's server settings on 19 Dec 2026, 02:40, as the demo's own record gives them (they are the server's .env, which no page or answer of the instance states)"
+    },
+    "demo_open_issues": {
+      "about": "Open visitor issues on the hosted demo (CONTRAST_MAX_OPEN_VISITOR_ISSUES there)",
+      "tie": "stated",
+      "stated": 240,
+      "why": "The hosted demo's server settings on 19 Dec 2026, 02:40, as the demo's own record gives them (they are the server's .env, which no page or answer of the instance states)"
+    },
+    "demo_daily_issues": {
+      "about": "Visitor issues a day on the hosted demo (CONTRAST_MAX_VISITOR_ISSUES_PER_DAY there)",
+      "tie": "stated",
+      "stated": 2000,
+      "why": "The hosted demo's server settings on 19 Dec 2026, 02:40, as the demo's own record gives them (they are the server's .env, which no page or answer of the instance states)"
+    },
+    "demo_daily_tasks": {
+      "about": "Visitor tasks a day on the hosted demo (CONTRAST_MAX_VISITOR_TASKS_PER_DAY there)",
+      "tie": "stated",
+      "stated": 2000,
+      "why": "The hosted demo's server settings on 19 Dec 2026, 02:40, as the demo's own record gives them (they are the server's .env, which no page or answer of the instance states)"
+    },
+    "reserved_lots_after_receipt": {
+      "about": "Lots that hold a reserved quantity on the product once the last 3 orders are released after the receipt of the judges' route",
+      "tie": "stated",
+      "stated": 24,
+      "why": "Read from the product's own table and the window In Supply Chain Orchestrator now on a real start of the default reading on 19 Dec 2026, after the route's last step: the release's 23 lots and the receipt's own lot; the same on the earlier starts of both readings"
     },
     "issues_after_receipt": {
       "about": "Issues the product holds after the route's last step",
@@ -1954,7 +2014,7 @@
     "api_operations": {
       "about": "The calls the API's description lists",
       "tie": "stated",
-      "stated": 42,
+      "stated": 45,
       "why": "The operations of docs/api/openapi.yaml; a test of the documents counts them there"
     },
     "python_min": {
@@ -2073,6 +2133,12 @@
       "stated": 6,
       "why": "The packs control on the late shipment, GET /shortages/{episodeId}/packs as the page shows it, on a first start on 12 Dec 2026 (default settings); tests/route/packs.spec.ts holds the fewest, the last before a loss and the first loss to the route's answer"
     },
+    "show_one_takers": {
+      "about": "Orders the late 440 make ready that come earlier in the queue than the order Show me one opens and take its gingerbread first",
+      "tie": "stated",
+      "stated": 53,
+      "why": "Read on a real start of the default reading on 19 Dec 2026: the card for Hilltop General Store, queue 250, reads \"53 orders the packs make ready come earlier in the queue and take the gingerbread cookies first\" and offers Show those 53 orders; 58 on a start under CONTRAST_SHELF_LIFE_LAST_DAY=counts"
+    },
     "packs_last_safe": {
       "about": "The most packs of the late shipment before the first ready order becomes short",
       "tie": "stated",
@@ -2156,6 +2222,78 @@
       "from": "extras:lotExamples[5].example.skipped[4].expiry",
       "value": "2027-01-01 11:05:00"
     },
+    "pick_lines": {
+      "about": "Lines of the packing list of the release of the orders due now",
+      "tie": "stated",
+      "stated": 534,
+      "why": "Read on a real start of the default reading on 19 Dec 2026, after the release of the orders due now: the bar reads \"1 of 534 lines picked\"; the same on a start under the other reading of the last day"
+    },
+    "first_pick_lot": {
+      "about": "The lot of the first line of that packing list",
+      "tie": "stated",
+      "stated": "111f92ef",
+      "why": "Read on a real start of the default reading on 19 Dec 2026, after the release of the orders due now: the scan \"Picked 2 from lot 111f92ef: ...\"; the same on a start under the other reading of the last day"
+    },
+    "first_pick_qty": {
+      "about": "The quantity of that first line",
+      "tie": "stated",
+      "stated": 2,
+      "why": "Read on a real start of the default reading on 19 Dec 2026, after the release of the orders due now: the same scan; the same on a start under the other reading of the last day"
+    },
+    "first_pick_part": {
+      "about": "The ingredient of that first line",
+      "tie": "stated",
+      "stated": "Butter Sugar Cookies (12 ct)",
+      "why": "Read on a real start of the default reading on 19 Dec 2026, after the release of the orders due now: the same scan; the same on a start under the other reading of the last day"
+    },
+    "first_pick_queue": {
+      "about": "The queue position of the order of that first line",
+      "tie": "stated",
+      "stated": 1,
+      "why": "Read on a real start of the default reading on 19 Dec 2026, after the release of the orders due now: the same scan; the same on a start under the other reading of the last day"
+    },
+    "first_pick_store": {
+      "about": "The store of the order of that first line",
+      "tie": "stated",
+      "stated": "Hearthside Gifts",
+      "why": "Read on a real start of the default reading on 19 Dec 2026, after the release of the orders due now: the same scan; the same on a start under the other reading of the last day"
+    },
+    "first_order_lines": {
+      "about": "Lines of that order",
+      "tie": "stated",
+      "stated": 5,
+      "why": "Read on a real start of the default reading on 19 Dec 2026, after the release of the orders due now: the scan reads \"(1 of 5 lines)\" and the order \"1 of 5 picked\"; the same on a start under the other reading of the last day"
+    },
+    "fefo_part": {
+      "about": "The ingredient of the lot the scan refuses because an earlier one must go first",
+      "tie": "stated",
+      "stated": "Peppermint Bark (8 oz)",
+      "why": "Read on a real start of the default reading on 19 Dec 2026, after the release of the orders due now: the refusal of lot a19888ce; the same on a start under the other reading of the last day"
+    },
+    "fefo_first_lot": {
+      "about": "The lot of that ingredient to use first",
+      "tie": "stated",
+      "stated": "1c9129bd",
+      "why": "Read on a real start of the default reading on 19 Dec 2026, after the release of the orders due now: the refusal \"Not picked. Use lot 1c9129bd first: ...\"; the same on a start under the other reading of the last day"
+    },
+    "fefo_first_expiry": {
+      "about": "That lot's expiry",
+      "tie": "stated",
+      "stated": "2027-01-02",
+      "why": "Read on a real start of the default reading on 19 Dec 2026, after the release of the orders due now: the same refusal: \"it expires on Sat 2 Jan 2027\"; the same on a start under the other reading of the last day"
+    },
+    "fefo_later_lot": {
+      "about": "The later lot of that ingredient, typed to be refused",
+      "tie": "stated",
+      "stated": "a19888ce",
+      "why": "Read on a real start of the default reading on 19 Dec 2026, after the release of the orders due now: the same refusal; the same on a start under the other reading of the last day"
+    },
+    "fefo_later_expiry": {
+      "about": "The later lot's expiry",
+      "tie": "stated",
+      "stated": "2027-01-09",
+      "why": "Read on a real start of the default reading on 19 Dec 2026, after the release of the orders due now: the same refusal: \"(Sat 9 Jan 2027)\"; the same on a start under the other reading of the last day"
+    },
     "licence_cores": {
       "about": "The CPUs the Community Edition's licence allows",
       "tie": "stated",
@@ -2235,18 +2373,6 @@
       "tie": "stated",
       "stated": 8,
       "why": "The candy canes the 3 orders due now need: the packs control's \"8 packs free all 3 orders due now\" (fact packs_free_due_now); the product's reserved units rise by 828 - 813 = 15 = 23 - 8 after the last release, read from SC_Data.ProductInventory on real starts on 7 Dec 2026"
-    },
-    "last_release_on_lots": {
-      "about": "Units of the last release reserved on the product's own lots",
-      "tie": "stated",
-      "stated": 15,
-      "why": "Worked out: the last release's 23 units (fact last_release_units) less its 8 packs of candy canes from the receipt (fact last_release_canes); the same as 828 - 813, the product's reserved units after and before it (facts reserved_units_after_receipt and reserved_units)"
-    },
-    "units_if_all_on_lots": {
-      "about": "The units the product would hold if every unit of the last release were on its lots",
-      "tie": "stated",
-      "stated": 836,
-      "why": "Worked out: 813 reserved by the first release (fact reserved_units) and the last release's 23 (fact last_release_units)"
     },
     "ipm_refused_seconds_low": {
       "about": "Seconds an install with IPM runs before it stops on a copy it cannot use, the shortest seen",
@@ -2509,7 +2635,7 @@
       "in": [
         "docs/JUDGES-STEPS.md"
       ],
-      "say": "**Look for:** \"Ask the dock first: have Prairie Crunch Snacks' {early_qty} packs of candy canes, expected today, arrived?\", then two rows of tiles; on the late {late_qty}'s, \"Due now, ready {ready_due} → {due_now}\" and \"All dates +{gained} ready, {lost} become short, net +{net_orders}\". Under them, \"If today's {early_qty} do not arrive: {packs_free_due_now} of the late {late_qty} free all {short_due} due now, and the {packs_first_loss}th makes a ready order short.\", then the options the rules produce"
+      "say": "**Look for:** \"Ask the dock first: have Prairie Crunch Snacks' {early_qty} packs of candy canes, expected today, arrived?\", then a table of both deliveries; on the late {late_qty}'s row, due now {ready_due} → {due_now}, +{gained} ready, {lost} become short, net +{net_orders}. Under it, \"If today's {early_qty} do not arrive: {packs_free_due_now} of the late {late_qty} free all {short_due} due now, and the {packs_first_loss}th makes a ready order short.\", then the options the rules produce"
     },
     {
       "in": [
@@ -3209,7 +3335,13 @@
       "in": [
         "README.md"
       ],
-      "say": "**See the shortage**: \"Ask the dock first\" about the {early_qty} packs expected today; then \"Due now, ready {ready_due} → {due_now}\" and \"All dates\" for those {early_qty} packs and for the late {late_qty} (\"+{gained} ready, {lost} become short, net +{net_orders}\"). Under them, \"If today's {early_qty} do not arrive: {packs_free_due_now} of the late {late_qty} free all {short_due} due now, and the {packs_first_loss}th makes a ready order short.\" **Compare {packs_last_safe} and {packs_first_loss} packs** brings \"How many packs are enough?\" to its stops \"{packs_last_safe} of the late {late_qty}: the last before a ready order becomes short\" and \"{packs_first_loss}: the first that makes a ready order short\". On the late {late_qty}'s tile, \"Show me one\" opens one ready order it would make short"
+      "say": "**See the shortage**: \"Ask the dock first\" about the {early_qty} packs expected today; then one table of both deliveries: today's {early_qty}, due now {ready_due} → {due_now}, +{early_gained} ready, none short, net +{early_net}; the late {late_qty}, {ready_due} → {due_now}, +{gained} ready, {lost} short, net +{net_orders}. Under the {lost}, **Show me one** opens one of those orders: ready now, short with all {late_qty} received. **Compare {packs_last_safe} and {packs_first_loss} packs** sets them side by side: the first {packs_last_safe} of the late {late_qty} cost no ready order; the {packs_first_loss}th costs one"
+    },
+    {
+      "in": [
+        "README.md"
+      ],
+      "say": "The board for {planning:%a %-d %b %Y} opens on \"Due now: {ready_due} of {due_now} orders ready to pack, {short_due} short.\""
     },
     {
       "in": [
@@ -3451,12 +3583,6 @@
       "in": [
         "README.md"
       ],
-      "say": "The board for {planning:%a %-d %b %Y} opens on \"Due now: {ready_due} of {due_now} orders ready to pack, {short_due} short.\""
-    },
-    {
-      "in": [
-        "README.md"
-      ],
       "say": "Port {web_port} taken (`port is already allocated`)? Start on another port, then open the page on it:"
     },
     {
@@ -3556,7 +3682,7 @@
       "in": [
         "docs/ARCHITECTURE.md"
       ],
-      "say": "the {contrast_fields:w} custom attributes, the mirrored `quantityReserved`, the {kpis:w} KPIs, the {cubes:w} cubes, the dashboard, the production items, the interval of the product's issue analysis queue and the {workflow_roles:w} workflow roles above"
+      "say": "the {contrast_fields:w} custom attributes, the mirrored `quantityReserved`, the lots of recorded receipts, the {kpis:w} KPIs, the {cubes:w} cubes, the dashboard, the production items, the interval of the product's issue analysis queue and the {workflow_roles:w} workflow roles above"
     },
     {
       "in": [
@@ -3985,7 +4111,37 @@
       "in": [
         "docs/JUDGES-STEPS.md"
       ],
-      "say": "\"Next: ask the dock yourself; then, when the packs are in, press the button below to record them.\""
+      "say": "\"Next: ask the dock yourself. The decision sent no message and released no order.\", then the button **Record receipt of today's {early_qty} packs**"
+    },
+    {
+      "in": [
+        "docs/JUDGES-STEPS.md"
+      ],
+      "say": "This guide releases today's {ready_due} first: go on with step 5; step 7 records the {early_qty} packs."
+    },
+    {
+      "in": [
+        "docs/JUDGES-STEPS.md"
+      ],
+      "say": "Its date reads \"Today · {planning:%-d %b}\": every date counts from the snapshot's day, so after **Show them** the first order reads \"{first_overdue_days} days overdue\" over \"{first_overdue_due:%-d %b}\", and on the **Next 7 days** tab the first reads \"Tomorrow · {next7_first_due:%-d %b}\"; from the eighth day on, the cell shows the date itself, such as \"{later_first_due:%a %-d %b}\"."
+    },
+    {
+      "in": [
+        "docs/JUDGES-STEPS.md"
+      ],
+      "say": "\"It needs {lakeview_needed} packs of candy canes; none are left at its turn. Earlier orders took them.\""
+    },
+    {
+      "in": [
+        "docs/JUDGES-STEPS.md"
+      ],
+      "say": "The **Due now** tab says \"{due_now} of {due_now} orders due now are released.\""
+    },
+    {
+      "in": [
+        "docs/JUDGES-STEPS.md"
+      ],
+      "say": "type `{first_pick_lot}`, the lot of the first line, and press Enter. **You will see:** \"Picked {first_pick_qty} from lot {first_pick_lot}: {first_pick_part} for queue {first_pick_queue}, {first_pick_store} (1 of {first_order_lines} lines).\" The line's box now shows a tick and the time, its order reads \"1 of {first_order_lines} picked\", and the bar reads \"1 of {pick_lines} lines picked\". Now type `{fefo_later_lot}`, a lot of {fefo_part} this release does not take: \"Not picked. Use lot {fefo_first_lot} first: it expires on {fefo_first_expiry:%a %-d %b %Y}, before lot {fefo_later_lot} ({fefo_later_expiry:%a %-d %b %Y}).\""
     },
     {
       "in": [
@@ -4095,7 +4251,31 @@
       "in": [
         "docs/JUDGES.md"
       ],
-      "say": "| On the late {late_qty}'s row of tiles, \"Due now, ready {ready_due} → {due_now}\" and \"All dates +{gained} ready, {lost} become short, net +{net_orders}\" |"
+      "say": "| On the late {late_qty}'s row of the table, due now {ready_due} → {due_now}, +{gained} ready, {lost} short, net +{net_orders} |"
+    },
+    {
+      "in": [
+        "docs/JUDGES.md"
+      ],
+      "say": "\"Next lot to use\", \"Gingerbread Cookies (10 ct)\" with \"Lot {next_lot:.8}\" and \"expires {next_expiry:%-d %b %Y}\" (under `CONTRAST_SHELF_LIFE_LAST_DAY=counts`, \"Lot {next_lot_other:.8}\" and \"expires {next_lot_other_expiry:%-d %b %Y}\")"
+    },
+    {
+      "in": [
+        "docs/JUDGES.md"
+      ],
+      "say": "The row on the board names the same lot as the start's task 2 line and the call: {next_lot:.8}, expiring {next_expiry:%-d %b %Y}; under `CONTRAST_SHELF_LIFE_LAST_DAY=counts` it names {next_lot_other:.8}."
+    },
+    {
+      "in": [
+        "docs/JUDGES.md"
+      ],
+      "say": "| How many packs are enough: {packs_free_due_now} packs free all {short_due} orders due now, up to {packs_last_safe} cost no ready order, the {packs_first_loss}th makes one short, for the same net as {packs_last_safe}, and all {late_qty} free {gained} and leave {lost} short |"
+    },
+    {
+      "in": [
+        "docs/JUDGES.md"
+      ],
+      "say": "so the {reserved_units} and {reserved_units_after_receipt} units of the product's checks are an installation's; the candy canes' issue reads \"raised by API\". Reloading the page, as step 4 asks, is safe there. The demo holds {demo_visitors} visitors, {demo_rate_per_minute} requests a minute each, {demo_open_issues} open visitor issues, {demo_daily_issues:,} visitor issues and {demo_daily_tasks:,} visitor tasks a day"
     },
     {
       "in": [
@@ -4375,13 +4555,13 @@
         "docs/JUDGES.md",
         "docs/JUDGES-STEPS.md"
       ],
-      "say": "`{reserved_lots}` and `{reserved_units_after_receipt}.00`"
+      "say": "`{reserved_lots_after_receipt}` and `{reserved_units_after_receipt}.00`"
     },
     {
       "in": [
         "docs/JUDGES-STEPS.md"
       ],
-      "say": "the last {short_due} orders take their other ingredients from the same lots"
+      "say": "the last {short_due} orders take their candy canes from the receipt's lot"
     },
     {
       "in": [
@@ -4699,7 +4879,7 @@
       "in": [
         "docs/JUDGES-STEPS.md"
       ],
-      "say": "\"How many packs are enough?\" opens with \"{packs_free_due_now} packs free all {short_due} orders due now, and up to {packs_last_safe} packs no ready order becomes short.\" and \"{packs_fewest} packs are the fewest that free Lakeview Supermarket, queue {lakeview_position}.\", with the control on {packs_last_safe} of the {late_qty} packs and, above its figures, the buttons \"{packs_fewest} of the late {late_qty}: the fewest that free Lakeview Supermarket\", \"{packs_last_safe} of the late {late_qty}: the last before a ready order becomes short\", \"{packs_first_loss}: the first that makes a ready order short\" and \"All of the late {late_qty}\"."
+      "say": "\"How many packs are enough?\" opens with \"{packs_free_due_now} packs free all {short_due} orders due now, and up to {packs_last_safe} packs no ready order becomes short.\" and \"{packs_fewest} packs are the fewest that free Lakeview Supermarket, queue {lakeview_position}.\", ending on **Go to {packs_fewest} packs**, with the control on {packs_last_safe} of the {late_qty} packs. On its track, the buttons {packs_free_due_now}, {packs_last_safe}, {packs_first_loss} and {late_qty}; under it, \"All {short_due} due now ready\" at {packs_free_due_now}, \"First to make a ready order short\" at {packs_first_loss} and \"The whole delivery\" at {late_qty}. Under its figures, a small table sets {packs_last_safe} and {packs_first_loss} packs side by side under the caption \"The first {packs_last_safe} of the late {late_qty} cost no ready order; the {packs_first_loss}th costs one.\": the net is the same at both, and the line under it names the order made short."
     },
     {
       "in": [
@@ -4717,7 +4897,7 @@
       "in": [
         "docs/JUDGES-STEPS.md"
       ],
-      "say": "**In Supply Chain Orchestrator now** reads \"{reserved_lots} lots hold {reserved_units_after_receipt} units reserved.\""
+      "say": "**In Supply Chain Orchestrator now** reads \"{reserved_lots_after_receipt} lots hold {reserved_units_after_receipt} units reserved.\", and under **Lots received at the dock** the receipt's lot of {early_qty} packs"
     },
     {
       "in": [
@@ -4831,13 +5011,13 @@
       "in": [
         "docs/JUDGES.md"
       ],
-      "say": "([why not {units_if_all_on_lots}]("
+      "say": "the receipt's lot is one of the product's lots now, and holds the last release's {last_release_canes} packs of candy canes"
     },
     {
       "in": [
         "docs/JUDGES.md"
       ],
-      "say": "Not {units_if_all_on_lots}, which is {reserved_units} + {last_release_units}: the last release reserves {last_release_units} units, but its {last_release_canes} packs of candy canes come from the receipt, which is Contrast's own record and no lot of the product, so {last_release_on_lots} units are added on the product's lots"
+      "say": "one row: the receipt's {early_qty} packs, expiring {receipt_expiry:%-d %b %Y}, {last_release_canes} reserved"
     },
     {
       "in": [
@@ -4958,13 +5138,13 @@
       "in": [
         "docs/JUDGES-STEPS.md"
       ],
-      "say": "Then two rows of tiles, each named: \"If today's {early_qty} packs are received (recommended by the rules)\", \"Due now, ready {ready_due} → {due_now}\" and \"All dates +{early_gained} ready, none become short, net +{early_net}\", then \"If Cocoa Ridge Chocolatiers' {late_qty} packs of candy canes, {late_days_past} days late, are received\", \"Due now, ready {ready_due} → {due_now}\" and \"All dates +{gained} ready, {lost} become short, net +{net_orders}\". Under the late {late_qty}'s figures, **Show me one** opens one of those ready orders: its store, queue and day, what it needs and what is left at its turn now, and that with all {late_qty} received the orders the packs make ready earlier in the queue take its gingerbread first."
+      "say": "Then the table \"Each delivery received alone: what it would change\", the recommended delivery first: \"Today's {early_qty} packs\", \"Prairie Crunch Snacks, expected today · recommended by the rules\", due now {ready_due} → {due_now}, +{early_gained} become ready, none become short, net +{early_net}; \"The late {late_qty} packs\", \"Cocoa Ridge Chocolatiers, {late_days_past} days late\", {ready_due} → {due_now}, +{gained} ready, {lost} become short, net +{net_orders}. Under the {lost}, **Show me one** opens one of those orders as before and after: its store, queue and day; \"Now\", ready, what it needs and what is left at its turn; \"With all {late_qty} packs received\", short, what it is missing and what is left at its turn; then the orders the packs make ready earlier in the queue, which take its gingerbread first, the nearest named, and **Show those {show_one_takers} orders**."
     },
     {
       "in": [
         "docs/JUDGES-STEPS.md"
       ],
-      "say": "Directly under the tiles, one line: \"If today's {early_qty} do not arrive: {packs_free_due_now} of the late {late_qty} free all {short_due} due now, and the {packs_first_loss}th makes a ready order short.\" Its link **Compare {packs_last_safe} and {packs_first_loss} packs** brings \"How many packs are enough?\" into view at {packs_last_safe}, with the stop \"{packs_first_loss}: the first that makes a ready order short\" ready for one Enter."
+      "say": "Under the table, one line: \"If today's {early_qty} do not arrive: {packs_free_due_now} of the late {late_qty} free all {short_due} due now, and the {packs_first_loss}th makes a ready order short.\" Its link **Compare {packs_last_safe} and {packs_first_loss} packs** brings \"How many packs are enough?\" into view at {packs_last_safe}, with the {packs_first_loss} button ready for one Enter."
     },
     {
       "in": [

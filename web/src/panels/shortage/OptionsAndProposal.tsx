@@ -13,6 +13,7 @@ import {
 } from '@/api/types';
 import * as W from '@/api/words';
 import { Hint } from '@/kit/components/Hint';
+import { sameShipmentDock, sameShipmentSupplier } from './afterWords';
 import { gainedDueNowOf, inboundStatusInSentence, suggestedShipment } from './inbound';
 import {
   effectLines,
@@ -89,7 +90,10 @@ export function optionTitle(detail: ShortageDetail, option: Option): string {
 /**
  * The quiet line under an option's title: its shipment's dates, "Expected today · promised Sun 13 Dec"; for a shipment
  * past its promised date, how late it is, and on the chase card the supplier's on-time share, "2 days late · 67% on
- * time". Null for an option that names no shipment.
+ * time". Null for an option that names no shipment. Where the dock and the chase cards both name this one shipment (after
+ * a receipt the late one may be the only one left) and it may already be in (past its promised date, or expected by the
+ * planning date), the two lines say what each act is instead: "2 days late: may already be at the dock" and "If not at
+ * the dock: ask for a date · 67% on time".
  */
 export function optionDatesLine(detail: ShortageDetail, option: Option): string | null {
   const ship = shipmentOf(detail, option);
@@ -105,7 +109,16 @@ export function optionDatesLine(detail: ShortageDetail, option: Option): string 
     : daysBetween(ship.eta, planningDate) === 0
       ? 'today'
       : sentenceDate(ship.eta, planningDate);
-  return V.optionDates({ expected, promised, late, onTime });
+  const dates = V.optionDates({ expected, promised, late, onTime });
+  const options = detail.shortage.decisionIssue?.options ?? [];
+  const dock = options.find((o) => o.optionId === 'ask_dock');
+  const chase = options.find((o) => o.optionId === 'chase_supplier');
+  const mayBeIn = late > 0 || (!!ship.eta && daysBetween(ship.eta, planningDate) >= 0);
+  if (dock?.legal && chase?.legal && dock.shipmentId === chase.shipmentId && mayBeIn) {
+    if (option.optionId === 'ask_dock') return sameShipmentDock(dates);
+    if (option.optionId === 'chase_supplier') return sameShipmentSupplier(onTime);
+  }
+  return dates;
 }
 
 /**
@@ -233,6 +246,7 @@ export function Options({
                   {pick ? (
                     <Badge
                       id={`${id}-pick`}
+                      data-kit-tour="shortage-pick"
                       variant="outline"
                       color="gray"
                       radius="xl"

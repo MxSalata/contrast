@@ -10,7 +10,7 @@ export const resetAt = (time: string) => `Reset ${time}`;
 /** The confirmation the reset button opens. */
 export const RESET_CONFIRM_TITLE = 'Reset this workspace?';
 export const RESET_CONFIRM_BODY =
-  'Releases, reservations, receipts and decisions made here are removed, and the plan is calculated again from the snapshot.';
+  'Releases, reservations, receipts and decisions made here are removed: the workspace goes back to the snapshot, and its plan is calculated again.';
 /** What the product does with what it holds of the workspace before the reset. */
 export const RESET_CONFIRM_PRODUCT = 'Supply Chain Orchestrator keeps the earlier issues and tasks, closed.';
 export const KEEP_WORKING = 'Keep working';
@@ -39,7 +39,7 @@ export const CHIP_TITLES: Record<string, string> = {
     'A lot is used for an order only if it expires this many days or more after the order ships; a lot that expires on the last of those days still counts.',
   'shelf-life-too-soon':
     'A lot is used for an order only if it expires more than this many days after the order ships; a lot that expires on the last of those days is too close to expiry.',
-  mode: "Shortage options are ranked by Contrast's own rules; no AI model is asked.",
+  mode: "Shortage options are ranked by Contrast's own rules; no language model is asked.",
   engine: "The version of Contrast's calculation that made this plan.",
   demo: 'A workspace of your own for trying the demo: a reset removes what you released or decided here.',
 };
@@ -122,3 +122,31 @@ export const lastDaySetting = (tooSoon: boolean) =>
 export const LAST_DAY_NOTHING_KEPT = 'Worked out when opened; nothing is recorded.';
 export const LAST_DAY_LOADING = 'Working out both readings';
 export const LAST_DAY_FAILED = 'Both readings could not be worked out.';
+
+// The colour scheme's switch
+export const SCHEME_GROUP = 'Colour scheme';
+export const SCHEME_LIGHT = 'Light';
+export const SCHEME_DARK = 'Dark';
+export const SCHEME_FOLLOWS =
+  "Follows this device's setting until you choose. Your choice is kept on this device.";
+export const SCHEME_KEPT = 'Kept on this device.';
+/** Where the switch shows its icons only, its hint says first what the two sides are. */
+export const SCHEME_ICONS_LEAD = 'Light or Dark.';
+export const SCHEME_MORE_CONTRAST = 'Higher contrast is on, as this device asks.';
+/** The switch's hint: whether a side is kept, then, where the device asks for it, that higher contrast is on. */
+export const schemeHint = ({
+  stored,
+  iconsOnly,
+  moreContrast,
+}: {
+  stored: boolean;
+  iconsOnly: boolean;
+  moreContrast: boolean;
+}) =>
+  [
+    iconsOnly ? SCHEME_ICONS_LEAD : null,
+    stored ? SCHEME_KEPT : SCHEME_FOLLOWS,
+    moreContrast ? SCHEME_MORE_CONTRAST : null,
+  ]
+    .filter(Boolean)
+    .join(' ');

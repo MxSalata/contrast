@@ -275,40 +275,6 @@ export function decisionRecords(optionId: 'ask_dock' | 'chase_supplier' | 'hold_
   return `${records} Contrast contacts nobody: the call to the ${optionId === 'chase_supplier' ? 'supplier' : 'dock'} is yours.`;
 }
 
-/**
- * After the decision, the one next step, by what is true then: the receipt of the shipment it points at, named, so the
- * button and the marked row of the table never name two different shipments.
- */
-export function nextRecordReceipt(supplierName: string, quantity: string): string {
-  return `Record ${possessive(supplierName)} ${quantity} when they arrive`;
-}
-
-/**
- * The first line after a decision: the next step, in one line. The call the option names is the reader's own; then
- * the button under the lines, which records the packs when they are in, or opens today's release. Where the button
- * records another shipment than the one decided, the line names that shipment, so "the packs" never reads as the ones
- * the call is about.
- */
-export function nextLine(
-  optionId: 'ask_dock' | 'chase_supplier' | 'hold_review',
-  receipt: boolean,
-  other?: { supplierName: string; quantity: string },
-): string {
-  const call =
-    optionId === 'ask_dock'
-      ? 'ask the dock yourself'
-      : optionId === 'chase_supplier'
-        ? 'call the supplier yourself'
-        : null;
-  if (receipt && other) {
-    const when = `when ${possessive(other.supplierName)} ${other.quantity} are in, press the button below to record them.`;
-    return call ? `Next: ${call}. Meanwhile, ${when}` : `Next: ${when}`;
-  }
-  if (receipt)
-    return `Next: ${call ? `${call}; then, ` : ''}when the packs are in, press the button below to record them.`;
-  return `Next: ${call ? `${call}; meanwhile, ` : ''}review today's release with the button below.`;
-}
-
 const possessive = (name: string) => (name.endsWith('s') ? `${name}'` : `${name}'s`);
 
 /**
@@ -404,18 +370,13 @@ export const backToRelease = (readyDueNow: number) =>
     : W.BACK_TO_BOARD;
 
 // The result of the chosen shipment, above the picture: two figures, each before and after.
-/** The tiles together, for a reader of words. */
-export const RESULT_NAME = 'If this shipment is received';
 export const RESULT_DUE_NOW = 'Due now, ready';
 /** While the board's count of the orders due now that are ready is still read, for a reader of words. */
 export const RESULT_DUE_NOW_WAITING = "Waiting for the board's count";
 export const RESULT_ALL_DATES = 'All dates';
 export const resultGain = (orders: number) => `+${count(orders)}`;
-export const RESULT_READY = 'ready';
 export const resultLost = (orders: number) => (orders === 0 ? 'none' : count(orders));
-export const resultLostWords = (orders: number) => (orders === 1 ? 'becomes short' : 'become short');
 /** The third figure: the orders made ready less the ready ones made short, "+103". */
-export const RESULT_NET = 'net';
 export const resultNet = (orders: number) => signedCount(orders);
 /** For a reader of words: "94 now, 97 after the receipt". */
 export const resultDueNowName = (now: number, after: number) =>
@@ -617,9 +578,6 @@ export const PACKS_STOPS_NAME = 'Go to a quantity';
  * The stops a reader can press, each naming the shipment it is a quantity of, as the control's link names it ("the late
  * 440", "today's 117", "Cocoa Ridge Chocolatiers' 440"), so that a stop never reads as advice about another shipment.
  */
-/** The stop at the fewest packs that free the order marked on the board: "6 of the late 440: the fewest that free Lakeview Supermarket". */
-export const packsStopFewest = (n: number, shipment: string, store: string) =>
-  `${count(n)} of ${shipment}: the fewest that free ${store}`;
 /**
  * The stop at the last quantity before the first ready order becomes short: "119 of the late 440: the last before a
  * ready order becomes short". A larger quantity may cost nothing again after that one, so it never says "the most".
@@ -628,8 +586,6 @@ export const packsStopSafe = (n: number, shipment: string) =>
   `${count(n)} of ${shipment}: the last before a ready order becomes short`;
 /** The stop beside it, at the first quantity that makes a ready order short: "120: the first that makes a ready order short". */
 export const packsStopLoss = (n: number) => `${count(n)}: the first that makes a ready order short`;
-/** The stop at the whole shipment: "All of the late 440". */
-export const packsStopWhole = (shipment: string) => `All of ${shipment}`;
 type Said = { ordersGained: number; gainedDueNow: number; ordersLost: number; netOrders: number };
 const gainedWords = (s: Said) => {
   const g = s.ordersGained;

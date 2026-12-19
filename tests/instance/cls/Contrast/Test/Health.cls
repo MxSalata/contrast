@@ -480,7 +480,7 @@ ClassMethod Exec(ws As %String, columns As %String, one As %String = "", two As 
 	If rs.%SQLCODE < 0 $$$ThrowStatus($$$ERROR($$$GeneralError, "the test's hand-off rows were not changed: SQLCODE "_rs.%SQLCODE_" "_rs.%Message))
 }
 
-/// Check <code>handoffs</code> names each of the ten kinds whose handler class is not compiled, by the worker's own
+/// Check <code>handoffs</code> names each of the eleven kinds whose handler class is not compiled, by the worker's own
 /// rule, and that alone does not fail it. A handler class the test compiles for one such kind takes that kind off the
 /// list, and the kind is named again once the class is removed.
 /// <p>On a complete instance every kind has its handler, so the test takes the first kind with no queued or running
@@ -491,7 +491,8 @@ ClassMethod Exec(ws As %String, columns As %String, one As %String = "", two As 
 Method TestHandoffKinds()
 {
 	Set kinds = ##class(Contrast.Health).Kinds()
-	Do $$$AssertEquals($ListLength(kinds), 10, "the ten kinds of hand-off")
+	Do $$$AssertEquals($ListLength(kinds), 11, "the eleven kinds of hand-off, the receipt's mirror among them")
+	Do $$$AssertTrue($ListFind(kinds, "receipt_mirror"), "receipt_mirror is a kind of hand-off")
 	Quit:'$$$AssertEquals(##class(Contrast.Setup).Setting("CONTRAST_TEST_MODE"), "1", "the test needs CONTRAST_TEST_MODE=1 for the worker's test point")
 	Set free = "", class = "Contrast.Test.HandlerStandIn"_$Job
 	For i = 1:1:$ListLength(kinds) If ..Rows($List(kinds, i)) = 0 Set free = $List(kinds, i) Quit

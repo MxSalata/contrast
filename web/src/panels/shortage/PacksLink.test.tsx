@@ -145,7 +145,7 @@ describe('the link under the tiles to how many packs are enough', () => {
       expect(slider).toHaveValue(String(first - 1));
       const loss = screen.getByTestId('packs-stop-loss');
       expect(loss).toHaveFocus();
-      expect(loss).toHaveTextContent(`${first}: the first that makes a ready order short`);
+      expect(loss).toHaveAccessibleName(`${first}: the first that makes a ready order short`);
       expect(scrolled).toContain(screen.getByTestId('packs-heading'));
       // One Enter shows the first loss.
       await user.keyboard('{Enter}');

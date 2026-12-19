@@ -89,7 +89,8 @@ XData Tables [ MimeType = application/json ]
       "summary": ["%Library.String", 16000, 1, ""],
       "durationMs": ["%Library.Integer", 0, 1, ""],
       "createdAt": ["%Library.TimeStamp", 0, 1, ""],
-      "runOut": ["%Library.String", 0, 0, ""]
+      "runOut": ["%Library.String", 0, 0, ""],
+      "nextLots": ["%Library.String", 0, 0, ""]
     }
   },
   "PlanLine": {
@@ -303,7 +304,7 @@ XData Tables [ MimeType = application/json ]
       "workspaceId": ["%Library.String", 32, 1, ""],
       "generation": ["%Library.Integer", 0, 1, ""],
       "id": ["%Library.String", 32, 1, ""],
-      "kind": ["%Library.String", 24, 1, ",packing_task_create,packing_task_start,packing_task_cancel,reservation_mirror,decision_flag_sync,decision_issue_raise,decision_complete,decision_task_cancel,humidity_flag_sync,humidity_issue_raise"],
+      "kind": ["%Library.String", 24, 1, ",packing_task_create,packing_task_start,packing_task_cancel,reservation_mirror,decision_flag_sync,decision_issue_raise,decision_complete,decision_task_cancel,humidity_flag_sync,humidity_issue_raise,receipt_mirror"],
       "state": ["%Library.String", 10, 1, ",queued,running,delivered,failed,cancelled"],
       "targetGeneration": ["%Library.Integer", 0, 1, ""],
       "objectType": ["%Library.String", 24, 1, ",workspace,plan,release,packing_task,shortage,decision_issue,receipt,handoff,exposure_episode,product_part,product_lot,product_location,product_issue"],

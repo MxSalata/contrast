@@ -247,14 +247,18 @@ def _figures(input):
         return _data_error(error.errors)
     result = evidence.figures(reading)
     result["runOut"] = evidence.run_out(run)
+    result["nextLots"] = _first_lots(reading.document)
     return {"ok": True, "result": result}
 
 
 def figures_json(input):
     """The board's figures that the plan does not hold, in the envelope.
 
-    The lots and their bands, the suppliers, the inbound shipments, and where
-    each short part runs out in the queue, all from the one input document.
+    The lots and their bands, the suppliers, the inbound shipments, where each
+    short part runs out in the queue, and nextLots: for every part of the input,
+    {"lotId", "expiry"} of the lot next_lots_json names first for one unit on the
+    planning date under the input's reading of the shelf life's last day, or null
+    where no lot of it may ship. All from the one input document.
     """
     return _answer(_figures, input)
 
@@ -322,7 +326,7 @@ def _next_lots(input, request):
     reading = model.read(input)
     if reading.errors:
         return _data_error(reading.errors)
-    from . import lots, rules
+    from . import rules
     errors = rules.check(reading)
     if errors:
         return _data_error(errors)
@@ -330,17 +334,37 @@ def _next_lots(input, request):
     part_id = checked["partId"]
     if part_id not in rules.part_ids(document):
         return _failure("not_found", "part " + part_id + " is not in the input")
+    return {"ok": True, "result": _next_lots_of(document, part_id, checked["quantity"], checked["shipDate"])}
+
+
+def _next_lots_of(document, part_id, quantity, ship_date):
+    """The next-lot result for quantity units of part_id shipped on ship_date (None: the planning date), from a read
+    and checked document: the request's part, quantity, planning date, ship date for planning and boundary, then
+    lots.next_lots on the free quantities at the start, under the document's reading of the shelf life's last day."""
+    from . import lots, rules
     settings = document["settings"]
     planning_date = settings["planningDate"]
-    ship_date = rules.ship_date_for_planning(checked["shipDate"] or planning_date, planning_date)
+    ship_date = rules.ship_date_for_planning(ship_date or planning_date, planning_date)
     boundary = rules.boundary(ship_date, settings["shelfLifeDays"])
     part_lots = [lot for lot in rules.stock_lots(document) if lot["partId"] == part_id]
     free = rules.free_quantities(part_lots, rules.reserved_by_lot(document))
-    result = {"partId": part_id, "quantity": checked["quantity"], "planningDate": planning_date,
+    result = {"partId": part_id, "quantity": quantity, "planningDate": planning_date,
               "shipDateForPlanning": ship_date, "boundary": boundary}
-    result.update(lots.next_lots(part_lots, boundary, planning_date, free, checked["quantity"],
+    result.update(lots.next_lots(part_lots, boundary, planning_date, free, quantity,
                                  rules.last_day_too_soon(settings)))
-    return {"ok": True, "result": result}
+    return result
+
+
+def _first_lots(document):
+    """For every part of a read and checked document, the lot next_lots_json names first for one unit on the planning
+    date, {"lotId", "expiry"}, or None where no lot of the part may ship. The plan stores them, so the board can name
+    the next lot of an ingredient without computing it."""
+    from . import rules
+    out = {}
+    for part_id in rules.part_ids(document):
+        lot = _next_lots_of(document, part_id, 1, None)["lot"]
+        out[part_id] = None if lot is None else {"lotId": lot["lotId"], "expiry": lot["expiry"]}
+    return out
 
 
 def next_lots_json(input, request):

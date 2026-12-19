@@ -17,7 +17,13 @@ export type BoardFigures =
   | { state: 'loading' }
   | { state: 'held'; line: string }
   | { state: 'error'; message: string }
-  | { state: 'ready'; figures: StripFigure[]; boardPlanId: string };
+  | {
+      state: 'ready';
+      figures: StripFigure[];
+      boardPlanId: string;
+      /** The next lot of the workspace's example ingredient, as the plan stored it; null or left out when none. */
+      nextLot?: BoardResponse['nextLot'];
+    };
 
 const LOADING: BoardFigures = { state: 'loading' };
 const kept = new WeakMap<QueryCache, { query: Query | null; at: number; result: BoardFigures }>();
@@ -54,7 +60,12 @@ function figuresOf(cache: QueryCache): BoardFigures {
     result = { state: 'error', message: error instanceof ApiError ? error.message : W.NO_ANSWER };
   } else if (newest) {
     const page = firstPage(newest) as BoardResponse;
-    result = { state: 'ready', figures: page.figures as StripFigure[], boardPlanId: page.context.planId };
+    result = {
+      state: 'ready',
+      figures: page.figures as StripFigure[],
+      boardPlanId: page.context.planId,
+      nextLot: page.nextLot ?? null,
+    };
   }
   kept.set(cache, { query: newest, at, result });
   return result;

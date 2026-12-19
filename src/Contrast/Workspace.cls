@@ -60,10 +60,11 @@ Parameter QUOTALIMITS = "issues,open_issues,daily_issues,analyses,events,release
 /// row <code>workspace_created</code>; for the base workspace the audit row <code>import_completed</code>, pointing at
 /// stage <code>data</code>; then the plan and its publication. <var>planId</var> is the published plan's id.</p>
 /// <p><var>step</var> names the part that was under way when it failed, so the caller can say which operation
-/// failed: <code>row</code>, <code>audit</code>, <code>plan</code> or <code>publication</code>; "" on success.</p>
-ClassMethod Create(workspaceId As %String, kind As %String, scenario As %String, settings As %DynamicObject, visitorId As %String, correlationId As %String, actor As %String, Output planId As %String, Output step As %String) As %Status
+/// failed: <code>row</code>, <code>audit</code>, <code>plan</code> or <code>publication</code>; "" on success.
+/// <var>input</var> is the plan's input the publication was made from.</p>
+ClassMethod Create(workspaceId As %String, kind As %String, scenario As %String, settings As %DynamicObject, visitorId As %String, correlationId As %String, actor As %String, Output planId As %String, Output step As %String, Output input As %String) As %Status
 {
-	Set planId = "", sc = $$$OK, step = "row"
+	Set planId = "", sc = $$$OK, step = "row", input = ""
 	Try {
 		Set served = (kind = "base") || ((kind = "visitor") && (scenario = "friday") && (visitorId '= ""))
 		If 'served {
@@ -819,6 +820,8 @@ ClassMethod Reset(ws As %DynamicObject, body As %DynamicObject, Output answer As
 		$$$ThrowOnError(##class(Contrast.Engine).Plan(workspaceId, generation, cid, .plan, .durationMs, .input))
 		$$$ThrowOnError(##class(Contrast.Engine).Publish(plan, workspaceId, generation, cid, 0, .published, durationMs, input, "reset"))
 		If published '= planId $$$ThrowStatus(##class(Contrast.Engine).Error("server_error", , "the reset published "_published_" where it names "_planId))
+		// On the demo, a visitor's new generation has its shortages' analysis started before the answer is stored.
+		If actor = "visitor" Do ##class(Contrast.Shortage).RaiseAhead(workspaceId, generation, input, cid)
 
 		Set answer = {}
 		Do answer.%Set("context", ..Context(workspaceId))
@@ -890,7 +893,7 @@ ClassMethod ResetTimes(before As %String, now As %String) As %String [ Private ]
 /// generation of it leaves open, the current one included. Any other pair is refused.
 /// <p>The reset's form first cancels every hand-off of the ended generations still <code>queued</code> (not yet
 /// claimed by the worker); each is written again below while its object still needs it. A running undo (a cancel, a
-/// withdrawal, a mirror or a flag sync) is never cancelled: while it runs the worker claims no other row of its object,
+/// withdrawal, a mirror of reservations or of a receipt, or a flag sync) is never cancelled: while it runs the worker claims no other row of its object,
 /// so one object's calls never overlap. A running cancel of ours goes on to its end after the reset
 /// (<method>Contrast.BS.HandoffWorker.Live</method>), so its object counts as covered and gets no second row, and the
 /// reset's clean-up waits for it to end (<method>EndCleanup</method>); if it fails an attempt, its own retry applies. A running mirror or flag sync stops at its next check, since it writes an
@@ -907,7 +910,8 @@ ClassMethod ResetTimes(before As %String, now As %String) As %String [ Private ]
 /// <code>failed</code>, and for a humidity decision issue <code>decided</code> with <code>inspect</code>, whose
 /// inspection task is withdrawn. In the base workspace, for a reset, also: <code>reservation_mirror</code> for every
 /// product lot with an <code>active</code> reservation, so the product's reserved quantity follows the new
-/// generation's (none); <code>decision_flag_sync</code> for every part whose episode wanted a decision; and, on the
+/// generation's (none); <code>receipt_mirror</code> for every lot of a dock receipt, so the product no longer holds
+/// it; <code>decision_flag_sync</code> for every part whose episode wanted a decision; and, on the
 /// KPI's route, <code>humidity_flag_sync</code> for the warehouse location while a humidity decision issue wanted its
 /// flag. Each sync writes what the new generation's rows want when it runs, so one row per lot, part or location is
 /// enough.</p>
@@ -935,7 +939,7 @@ ClassMethod UndoProductSide(workspaceId As %String, oldGeneration As %Integer, g
 		If expiry {
 			&sql(UPDATE Contrast_Data.Handoff SET state = 'cancelled' WHERE workspaceId = :workspaceId AND state = 'queued' AND kind NOT IN ('packing_task_cancel', 'decision_task_cancel'))
 		} Else {
-			&sql(UPDATE Contrast_Data.Handoff SET state = 'cancelled' WHERE workspaceId = :workspaceId AND generation <= :oldGeneration AND (state = 'queued' OR (state = 'running' AND generation = :oldGeneration AND kind NOT IN ('packing_task_cancel', 'decision_task_cancel', 'reservation_mirror', 'decision_flag_sync', 'humidity_flag_sync'))))
+			&sql(UPDATE Contrast_Data.Handoff SET state = 'cancelled' WHERE workspaceId = :workspaceId AND generation <= :oldGeneration AND (state = 'queued' OR (state = 'running' AND generation = :oldGeneration AND kind NOT IN ('packing_task_cancel', 'decision_task_cancel', 'reservation_mirror', 'receipt_mirror', 'decision_flag_sync', 'humidity_flag_sync'))))
 		}
 		If SQLCODE < 0 {
 			Set sc = ##class(Contrast.Engine).Error("server_error", , "the workspace's open hand-offs were not cancelled: SQLCODE "_SQLCODE)
@@ -967,7 +971,7 @@ ClassMethod UndoProductSide(workspaceId As %String, oldGeneration As %Integer, g
 /// <code>pending</code> or <code>open</code>, decision issues not final and humidity decisions to inspect, decision
 /// issues closed in our tables (<code>superseded</code> or <code>cancelled</code>) whose cancel of ours was written
 /// and none of it delivered (a reset may have cancelled it before it ran), and in the
-/// base workspace the lots with an active reservation, the parts whose episode wanted a decision and, on the KPI's
+/// base workspace the lots with an active reservation, the lots of dock receipts, the parts whose episode wanted a decision and, on the KPI's
 /// route, the warehouse location while a humidity decision issue wanted its flag. An object is left out once a
 /// hand-off of its kind on it was delivered in a later generation than its own: written after its generation ended,
 /// that hand-off closed it, or for a mirror or a flag sync wrote a later generation's value over it. With
@@ -994,6 +998,10 @@ ClassMethod StillOpen(workspaceId As %String, through As %Integer, workspaceKind
 	// A lot's uid exactly as it is stored: the column's default collation gives it in upper case, and the product refuses
 	// a write to a lot named in another case than its own uid.
 	Set out = out_..Unclosed("reservation_mirror", "product_lot", "SELECT %EXACT(r.lotId), MIN(r.generation) FROM Contrast_Data.Reservation r WHERE r.workspaceId = ? AND r.generation <= ? AND r.state = 'active' AND r.lotId IN (SELECT uid FROM SC_Data.ProductInventory) AND NOT EXISTS (SELECT h.id FROM Contrast_Data.Handoff h WHERE h.workspaceId = r.workspaceId AND h.kind = 'reservation_mirror' AND h.objectId = r.lotId AND h.objectType = 'product_lot' AND (h.state = 'delivered' AND h.generation > r.generation)) GROUP BY %EXACT(r.lotId) ORDER BY 1", workspaceId, through)
+	// The lots added to the product for the dock receipts of those generations: each is taken out again. A lot whose
+	// write never ran is asked for all the same, and the product's 404 counts as gone.
+	Set uid = ##class(Contrast.Handoff.ReceiptMirror).UidOf("l.lotId")
+	Set out = out_..Unclosed("receipt_mirror", "product_lot", "SELECT "_uid_", l.generation FROM Contrast_Data.ReceiptLine l, Contrast_Data.Receipt r WHERE r.workspaceId = l.workspaceId AND r.id = l.receiptId AND r.kind = 'dock' AND l.workspaceId = ? AND l.generation <= ? AND NOT EXISTS (SELECT h.id FROM Contrast_Data.Handoff h WHERE h.workspaceId = l.workspaceId AND h.kind = 'receipt_mirror' AND h.objectType = 'product_lot' AND h.objectId = "_uid_" AND h.state = 'delivered' AND h.generation > l.generation) ORDER BY l.generation, l.lotId", workspaceId, through)
 	Set out = out_..Unclosed("decision_flag_sync", "product_part", "SELECT e.partId, MIN(e.generation) FROM Contrast_Data.ShortageEpisode e WHERE e.workspaceId = ? AND e.generation <= ? AND e.state = 'decision_required' AND NOT EXISTS (SELECT h.id FROM Contrast_Data.Handoff h WHERE h.workspaceId = e.workspaceId AND h.kind = 'decision_flag_sync' AND h.objectId = e.partId AND h.objectType = 'product_part' AND (h.state = 'delivered' AND h.generation > e.generation)) GROUP BY e.partId ORDER BY 1", workspaceId, through)
 	If ##class(Contrast.Weather.Alert).RouteInForce() '= "kpi" Quit out
 	// One flag of one location: the generations from the one of its last delivered sync on, each asked in turn.
@@ -1263,6 +1271,17 @@ ClassMethod SharedTake(limit As %String, utcDate As %String, address As %String 
 ClassMethod OpenIssueWritten()
 {
 	Kill ^Contrast.Count("open_issues taking", $Job)
+}
+
+/// What <code>open_issues</code> or <code>daily_issues</code> holds now on UTC date <var>utcDate</var>, counted as
+/// <method>Quota</method> counts it (<method>QuotaCount</method>), or with <var>address</var> what that address holds of
+/// it (<method>AddressCount</method>); 0 for any other limit. It takes no lock and writes nothing but the removal of a
+/// take whose transaction has ended (<method>OpenIssuesTaking</method>).
+ClassMethod SharedCount(limit As %String, utcDate As %String, address As %String = "") As %Integer
+{
+	If (limit '= "open_issues") && (limit '= "daily_issues") Quit 0
+	If address '= "" Quit ..AddressCount(limit, utcDate, address)
+	Quit ..QuotaCount("", limit, utcDate)
 }
 
 /// The visitors' issues counted on UTC date <var>utcDate</var> (<code>YYYY-MM-DD</code>) for the limit
@@ -1583,7 +1602,9 @@ ClassMethod VisitorWorkspace(visitorId As %String, scenario As %String, correlat
 			Set sc = ##class(Contrast.Engine).Error("workspace_expired")
 			Quit
 		}
-		Set sc = ..Create(workspaceId, "visitor", scenario, ##class(Contrast.Stage.Workspace).Settings(), visitorId, correlationId, "visitor", .planId, .step)
+		Set sc = ..Create(workspaceId, "visitor", scenario, ##class(Contrast.Stage.Workspace).Settings(), visitorId, correlationId, "visitor", .planId, .step, .input)
+		// On the demo, the shortages' analysis is started before the commit, so the page's first read finds it.
+		If $$$ISOK(sc) Do ##class(Contrast.Shortage).RaiseAhead(workspaceId, 1, input, correlationId)
 		If $$$ISOK(sc) TCommit
 	} Catch ex {
 		Set sc = ex.AsStatus()

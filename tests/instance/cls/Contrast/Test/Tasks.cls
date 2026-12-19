@@ -13,7 +13,7 @@
 /// product's worklist.
 /// <p>They run on an instance in the state a first start leaves (F1): the base workspace on the Friday scenario, in
 /// generation 1 with a current plan, planning on 11 December 2026, with no release and no reservation;
-/// <method>TestNextLotAfterRelease</method> runs on F2, after the release of the orders due now, and
+/// <method>TestNextLotAfterRelease</method> and <method>TestNextLotOnTheBoardAfterRelease</method> run on F2, after the release of the orders due now, and
 /// <method>TestDashboard</method> on either; <method>TestHumidity</method> with test mode on, and
 /// <method>TestHumidityDecide</method> and <method>TestHumidityWorklist</method> each on an F1 of its own, as each makes
 /// the one first answer the start's humidity decision takes. They read, except that a test of task 1 or 4 posts from
@@ -103,8 +103,9 @@ Method OnAfterOneTest(testname As %String) As %Status
 /// Calls 1 to 7 of task 2 on the base workspace. Each answer of <method>NextLots</method> holds exactly the engine's
 /// keys and the four the route adds; its engine fields equal its lot example by key; it carries the ship date asked
 /// for, raised to the planning date for call 4 only (the one ship date before it), the shelf life setting and the
-/// part's name in the product's catalogue; and it names no lot as taken by earlier orders. A later ship date than the
-/// planning date picks another lot of PART004 (call 3 against call 1).
+/// part's name in the product's catalogue; and it names no lot as taken by earlier orders. When the last day of the
+/// shelf life counts, a later ship date than the planning date picks another lot of PART004 (call 3 against call 1);
+/// under the default reading both pick the same lot.
 Method TestNextLotFromEngine()
 {
 	If '..OnF1() Quit
@@ -146,8 +147,14 @@ Method TestNextLotFromEngine()
 		Do $$$AssertEquals(got.partName, name, label_": the part's name")
 		Do $$$AssertNotTrue(got.%ToJSON() [ "taken_by_earlier_orders", label_": no lot is said to be taken by earlier orders")
 	}
+	// When the last day counts, call 3's later ship date passes over call 1's lot; under the default reading (too soon)
+	// both calls name the same lot, as the reference's lot examples do.
 	If $Data(lot(1)) && $Data(lot(3)) {
-		Do $$$AssertTrue((lot(1) '= "") && (lot(3) '= "") && (lot(1) '= lot(3)), "call 3's later ship date picks another lot than call 1: "_lot(1)_", "_lot(3))
+		If ##class(Contrast.Setup).Setting("CONTRAST_SHELF_LIFE_LAST_DAY") = "counts" {
+			Do $$$AssertTrue((lot(1) '= "") && (lot(3) '= "") && (lot(1) '= lot(3)), "call 3's later ship date picks another lot than call 1: "_lot(1)_", "_lot(3))
+		} Else {
+			Do $$$AssertTrue((lot(1) '= "") && (lot(1) = lot(3)), "under the default reading call 3's later ship date picks call 1's lot: "_lot(1)_", "_lot(3))
+		}
 	}
 }
 
@@ -1248,6 +1255,53 @@ ClassMethod Said(answer) As %String
 {
 	If '$IsObject(answer) Quit "no answer"
 	Quit $Select($IsObject(answer.details): answer.details.%ToJSON(), 1: "no details")_" "_answer.message
+}
+
+/// Task 2 on the board, on F1: <code>GET /board?tab=due_now</code> gives <code>nextLot</code> with exactly its four
+/// fields, and its ingredient, name, lot and expiry are those of <code>GET /lots/next</code> for one unit of the
+/// workspace's example ingredient (<code>links.lotApiExample</code>) on the planning date; the start's task 2 line
+/// names the same first eight characters of the lot. It only reads.
+Method TestNextLotOnTheBoard()
+{
+	If '..OnF1() Quit
+	Set lot = ..AssertBoardNextLot("on F1")
+	If lot = "" Quit
+	Set lines = ##class(Contrast.Setup).TaskLines(), line = ""
+	For i = 1:1:$ListLength(lines) { If $List(lines, i) [ "task 2," Set line = $List(lines, i) }
+	Do $$$AssertTrue(line [ (", lot "_$Extract(lot, 1, 8)_", "), "the start's task 2 line names lot "_$Extract(lot, 1, 8)_": "_line)
+}
+
+/// Task 2 on the board, on F2, after the release of the orders due now: the board's <code>nextLot</code> is still the
+/// lot <code>GET /lots/next</code> names for the plan after that release. It only reads.
+Method TestNextLotOnTheBoardAfterRelease()
+{
+	If '..OnF2() Quit
+	Do ..AssertBoardNextLot("on F2, after the release of the orders due now")
+}
+
+/// Asserts the board's <code>nextLot</code> against <code>GET /lots/next</code> for one unit of the workspace's example
+/// ingredient, <var>when</var> naming the state for the messages, and returns the lot's id ("" when a check failed).
+Method AssertBoardNextLot(when As %String) As %String
+{
+	Set part = $Piece($Piece(##class(Contrast.API.Workspace).#LOTAPIEXAMPLE, "part=", 2), "&", 1)
+	If '$$$AssertTrue(part '= "", "the workspace's example names an ingredient") Quit ""
+	Set sc = ##class(Contrast.Test.API).Http("GET", "/board?tab=due_now", ..#CID, .status, .headers, .text)
+	If '$$$AssertStatusOK(sc, "GET /board is answered "_when) Quit ""
+	If '$$$AssertEquals(status, 200, "GET /board answers 200 "_when) Do $$$LogMessage($Extract(text, 1, 300)) Quit ""
+	Set board = ##class(%DynamicObject).%FromJSON(text)
+	If '$$$AssertEquals(board.%GetTypeOf("nextLot"), "object", "the board gives nextLot "_when) Quit ""
+	Set next = board.nextLot
+	Do $$$AssertEquals(..Keys(next), "partId,partName,lotId,expiry", "nextLot holds exactly its four fields "_when)
+	Set sc = ##class(Contrast.Test.API).Http("GET", "/lots/next?part="_part_"&quantity=1", ..#CID, .status, .headers, .text)
+	If '$$$AssertStatusOK(sc, "GET /lots/next is answered "_when) Quit ""
+	If '$$$AssertEquals(status, 200, "GET /lots/next answers 200 "_when) Do $$$LogMessage($Extract(text, 1, 300)) Quit ""
+	Set call = ##class(%DynamicObject).%FromJSON(text)
+	Do $$$AssertEquals(next.partId, part, "nextLot's ingredient is the example's "_when)
+	Do $$$AssertEquals(next.partName, call.partName, "nextLot's name is the call's "_when)
+	If '$$$AssertEquals(call.%GetTypeOf("lot"), "object", "GET /lots/next names a lot "_when) Quit ""
+	Do $$$AssertEquals(next.lotId, call.lot.lotId, "nextLot's lot is the call's "_when)
+	Do $$$AssertEquals(next.expiry, call.lot.expiry, "nextLot's expiry is the call's "_when)
+	Quit $Select(next.lotId = call.lot.lotId: next.lotId, 1: "")
 }
 
 }

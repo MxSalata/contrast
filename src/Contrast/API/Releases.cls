@@ -1,11 +1,12 @@
 /// The release routes of <code>/contrast/api/v1</code>: <code>POST /releases/preview</code>,
 /// <code>POST /releases</code>, <code>GET /releases</code>, <code>GET /releases/{releaseId}</code>,
-/// <code>POST /releases/{releaseId}/cancel</code>, <code>POST /releases/{releaseId}/packing/start</code> and
-/// <code>POST /releases/{releaseId}/packing/send</code>.
+/// <code>POST /releases/{releaseId}/cancel</code>, <code>POST /releases/{releaseId}/packing/start</code>,
+/// <code>POST /releases/{releaseId}/packing/send</code>, <code>POST /releases/{releaseId}/picks</code>,
+/// <code>GET /releases/{releaseId}/picks</code> and <code>POST /releases/{releaseId}/picks/{pickId}/undo</code>.
 /// <p>Each handler resolves the workspace first. The approval, the start of packing and the packing task sent again then
 /// give back the stored answer of a request key sent again, before anything else is asked, so a success whose answer was
 /// lost is never turned into a refusal by a check that fails since. Then the preview and the approval check readiness,
-/// the two packing routes check that the production runs, and <class>Contrast.Release</class> does the work under the
+/// the two packing routes and the two pick changes check that the production runs, and <class>Contrast.Release</class> does the work under the
 /// workspace lock. Every order of a manifest the preview and the read of one release answer carries its basket lines
 /// (<method>Lines</method>), read from the orders' own lines when the answer is given and never stored with the manifest. The two reads take no
 /// lock and write nothing; they are workspace data, so they answer
@@ -240,6 +241,137 @@ ClassMethod Tag(answer As %DynamicObject) As %String
 	Set digest = $System.Encryption.SHAHash(256, $ZConvert(rest.%ToJSON(), "O", "UTF8"))
 	Set hex = $ZConvert(##class(%xsd.hexBinary).LogicalToXSD(digest), "L")
 	Quit """"_answer.context.planId_"."_answer.context.revision_"."_$Extract(hex, 1, 16)_""""
+}
+
+/// <code>POST /releases/{releaseId}/picks</code>: one scan of the release's packing list, with the body
+/// <code>{"code": "...", "source": "page"}</code> (<code>source</code> <code>page</code> or <code>api</code>, and
+/// <code>api</code> when it is left out). <code>200</code> with the pick, or with the reason the scan is refused: a
+/// refusal is an answer, not an error. The stored answer of a request key sent again comes first, then the production
+/// guard, then the scan goes through the production (<method>Ask</method>).
+ClassMethod recordPick(releaseId As %String) As %Status
+{
+	If '##class(Contrast.Workspace).Resolve(1, .ws, .body, 0) Quit $$$OK
+	If '##class(Contrast.Workspace).Replay() Quit $$$OK
+	If '##class(Contrast.Workspace).Guard("production", ws) Quit $$$OK
+	Set code = "", source = "api", iter = body.%GetIterator()
+	While iter.%GetNext(.key, .value) {
+		If key = "code" {
+			If (body.%GetTypeOf("code") '= "string") || ($ZStrip(value, "<>W") = "") || ($Length(value) > 200) {
+				Quit:$Data(bad)
+				Set bad = $ListBuild("code", "malformed")
+			}
+			Set code = value
+		} ElseIf key = "source" {
+			If (value '= "page") && (value '= "api") {
+				Quit:$Data(bad)
+				Set bad = $ListBuild("source", "out_of_range")
+			}
+			Set source = value
+		} ElseIf '$Data(bad) {
+			Set bad = $ListBuild(key, "unknown")
+		}
+	}
+	If '$Data(bad) && (code = "") Set bad = $ListBuild("code", "missing")
+	If $Data(bad) Quit ##class(Contrast.API.Errors).Send("bad_request", {"field": ($List(bad, 1)), "reason": ($List(bad, 2))})
+	Quit ..Ask("scan", ws, releaseId, code, source, "")
+}
+
+/// <code>GET /releases/{releaseId}/picks</code>: the picks of one release, undone ones too, with how many of its lines
+/// and of each order's lines are picked (<method>Contrast.Pick:List</method>). A read of workspace data, as the read
+/// of the release.
+ClassMethod listPicks(releaseId As %String) As %Status
+{
+	If '##class(Contrast.Workspace).Resolve(0, .ws, .body) Quit $$$OK
+	Set sc = $$$OK
+	Try {
+		Set list = ##class(Contrast.Pick).List(ws.workspaceId, ws.generation, releaseId)
+		Set answer = {}
+		Do answer.%Set("context", ##class(Contrast.Workspace).Context(ws.workspaceId))
+		Do ..Copy(list, answer)
+	} Catch ex {
+		Set sc = ex.AsStatus()
+	}
+	If $$$ISERR(sc) Quit ..Refusal(sc)
+	Quit ..Data(answer)
+}
+
+/// <code>POST /releases/{releaseId}/picks/{pickId}/undo</code>: undoes one pick, through the production as a scan
+/// goes. The body is none or <code>{}</code>. <code>200</code> with the pick undone, or refused when it was undone
+/// already.
+ClassMethod undoPick(releaseId As %String, pickId As %String) As %Status
+{
+	If '##class(Contrast.Workspace).Resolve(1, .ws, .body, 0) Quit $$$OK
+	If '##class(Contrast.Workspace).Replay() Quit $$$OK
+	If '##class(Contrast.Workspace).Guard("production", ws) Quit $$$OK
+	Set iter = body.%GetIterator()
+	If iter.%GetNext(.key) Quit ##class(Contrast.API.Errors).Send("bad_request", {"field": (key), "reason": "unknown"})
+	Quit ..Ask("undo", ws, releaseId, "", "", pickId)
+}
+
+/// Sends a scan or an undo through the production and answers it. Under the workspace lock, with the stored answer of
+/// the request's key looked at again and the generation checked, the business service
+/// <class>Contrast.BS.PickScanner</class> sends the request to the business operation
+/// <class>Contrast.BO.PickRecorder</class> and waits for its answer, which is stored for the key and written. An error
+/// of ours the operation met is answered as itself; anything else as a server error, logged.
+ClassMethod Ask(action As %String, ws As %DynamicObject, releaseId As %String, code As %String, source As %String, pickId As %String) As %Status [ Private ]
+{
+	Set workspaceId = ws.workspaceId, locked = 0, answered = 0, sc = $$$OK, answer = ""
+	Try {
+		If '##class(Contrast.Workspace).Lock(workspaceId, .generation) $$$ThrowStatus(##class(Contrast.Engine).Error("workspace_busy"))
+		Set locked = 1
+		If '##class(Contrast.Workspace).Replay() {
+			Set answered = 1
+			Quit
+		}
+		If generation = "" $$$ThrowStatus(##class(Contrast.Engine).Error("not_ready", {"failedChecks": ["plan"]}))
+		If generation '= ws.generation $$$ThrowStatus(##class(Contrast.Engine).Error("generation_ended", {"currentGeneration": (+generation)}))
+		Set request = ##class(Contrast.BO.PickRequest).%New()
+		Set request.action = action, request.releaseId = releaseId, request.code = code, request.pickId = pickId
+		Set request.source = source, request.workspaceId = workspaceId, request.generation = generation
+		Set request.correlationId = $Get(^||Contrast.Request("cid"))
+		$$$ThrowOnError(##class(Contrast.BS.PickScanner).Ask(request, .response))
+		If response.error '= "" {
+			Set details = $Select(response.details '= "": ##class(%DynamicObject).%FromJSON(response.details), 1: "")
+			$$$ThrowStatus(##class(Contrast.Engine).Error(response.error, details, response.message))
+		}
+		Set answer = {}
+		Do answer.%Set("context", ##class(Contrast.Workspace).Context(workspaceId))
+		Do ..Copy(##class(%DynamicObject).%FromJSON(response.answer), answer)
+		$$$ThrowOnError(##class(Contrast.Workspace).Remember(200, answer))
+	} Catch ex {
+		Set sc = ex.AsStatus()
+	}
+	If locked Do ##class(Contrast.Workspace).Unlock(workspaceId)
+	If answered Quit $$$OK
+	If $$$ISERR(sc) Quit ..Refusal(sc)
+	Set %response.Status = "200 OK"
+	Write answer.%ToJSON()
+	Quit $$$OK
+}
+
+/// Copies every member of <var>from</var> into <var>to</var> after what it holds, a null as a null.
+ClassMethod Copy(from As %DynamicObject, to As %DynamicObject) [ Private ]
+{
+	Set iter = from.%GetIterator()
+	While iter.%GetNext(.key, .value, .type) {
+		If type = "null" {
+			Do to.%Set(key, "", "null")
+		} Else {
+			Do to.%Set(key, value)
+		}
+	}
+}
+
+/// Answers the error of a pick route: an error of ours as itself, with its sentence; anything else as
+/// <code>server_error</code>, logged as <code>pick_failed</code>.
+ClassMethod Refusal(sc As %Status) As %Status [ Private ]
+{
+	Set code = ##class(Contrast.Engine).ErrorCode(sc, .details, .message)
+	If code = "server_error" {
+		Do ##class(Contrast.Setup).LogFault("pick_failed", sc)
+		Quit ##class(Contrast.API.Errors).Send("server_error")
+	}
+	Quit ##class(Contrast.API.Errors).Send(code, details, message)
 }
 
 }

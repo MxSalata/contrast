@@ -311,7 +311,8 @@ test('seventh step', async ({ page }, testInfo) => {
     basedOnPlanId: preview.basis.planId,
     lines: scenario.preview.lines,
   });
-  const recorded: { receipt: ReceiptView; planId: string; change: ReceiptChange } = await recordAnswer.json();
+  const recorded: { receipt: ReceiptView; planId: string; change: ReceiptChange; productWrite: { writes: boolean } } =
+    await recordAnswer.json();
   writeFileSync(join(out, 'a-85-receipt-correlation-id.txt'), `${recordAnswer.headers()['x-correlation-id'] ?? ''}\n`);
   expect(
     { ordersGained: recorded.change.ordersGained, ordersLost: recorded.change.ordersLost, gainedDueNow: recorded.change.gainedDueNow },
@@ -323,7 +324,7 @@ test('seventh step', async ({ page }, testInfo) => {
   await expect(dialog).toHaveCount(0, { timeout: 30_000 });
   const confirmation = page.getByTestId('receipt-recorded');
   await expect(confirmation.getByTestId('receipt-recorded-line')).toHaveText(
-    recordedLinePattern(recorded.receipt, recorded.change),
+    recordedLinePattern(recorded.receipt, recorded.change, recorded.productWrite.writes),
     { timeout: 30_000 },
   );
   // The receipt's and the plan's ids are under it, behind "Details", unchanged.

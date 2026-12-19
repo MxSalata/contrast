@@ -1,6 +1,7 @@
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Route, Routes, useParams } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getBoard, getOrderEvidence, getShortage, getShortagePacks } from '@/api/client';
 import { createQueryClient, keys } from '@/api/hooks';
@@ -107,17 +108,15 @@ describe('Show me one', () => {
     const first = e.lostOrders!.orders[0];
     const part = first.shortOf[0];
     const full = late.lines.filter((l) => l.partId === 'PART001').reduce((n, l) => n + l.quantity, 0);
-    // The button stands on the late shipment's tile, after its count of ready orders made short, which carries the
-    // warning's icon; the tile of the shipment that costs none has neither.
+    // The button stands in the late shipment's row, under its count of ready orders made short, which carries the
+    // warning's icon; the row of the shipment that costs none has neither.
     const button = screen.getByRole('button', { name: O.showMeOneName(e.ordersLost!) });
     expect(button).toHaveTextContent(O.SHOW_ME_ONE);
-    expect(within(screen.getByTestId('result-all-dates')).getByRole('button')).toBe(button);
-    expect(
-      within(screen.getByTestId('result-all-dates')).getByText(String(e.ordersLost)),
-    ).toBeInTheDocument();
-    expect(screen.getByTestId('result-all-dates').querySelector('.sh-result-warn')).not.toBeNull();
-    expect(within(screen.getByTestId('lead-all-dates')).queryByRole('button')).toBeNull();
-    expect(screen.getByTestId('lead-all-dates').querySelector('.sh-result-warn')).toBeNull();
+    expect(within(screen.getByTestId('result-lost')).getByRole('button')).toBe(button);
+    expect(within(screen.getByTestId('result-lost')).getByText(String(e.ordersLost))).toBeInTheDocument();
+    expect(screen.getByTestId('result-lost').querySelector('.cmp-warn')).not.toBeNull();
+    expect(within(screen.getByTestId('lead-lost')).queryByRole('button')).toBeNull();
+    expect(screen.getByTestId('lead-lost').querySelector('.cmp-warn')).toBeNull();
     // Nothing is read for it until it is pressed.
     expect(button).toHaveAttribute('aria-expanded', 'false');
     expect(reads(calls, first.orderId, full)).toEqual([]);
@@ -128,7 +127,7 @@ describe('Show me one', () => {
     expect(button).toHaveAttribute('aria-controls', panel.id);
     // At once: the order, its place and its day, from the shortage's own list.
     expect(screen.getByTestId('show-one-order')).toHaveTextContent(
-      O.showOneOrder(first.customerName, first.position, first.committedShipDate),
+      O.showOneHead(first.customerName, first.position, first.committedShipDate),
     );
     expect(lostByPartOf(e)).toHaveLength(1);
     expect(screen.getByTestId('show-one-why')).toHaveTextContent(
@@ -143,25 +142,24 @@ describe('Show me one', () => {
     const evidence = await getOrderEvidence(first.orderId);
     const needs = evidence.parts.find((p) => p.partId === part.partId)!;
     expect(await screen.findByTestId('show-one-before', {}, WAIT)).toHaveTextContent(
-      O.showOneBefore(needs.needed, needs.partName, needs.availableAtTurn),
+      `${O.oneNeeds(needs.needed, needs.partName)} ${O.oneLeft(needs.availableAtTurn)}`,
     );
     // After: what it lacks once the whole shipment is in, and the orders that take it first, as the packs answer at the
     // full quantity gives them.
     const packs = await getShortagePacks(EPISODE, { shipmentId: LATE, quantity: full });
-    const taken = packs.at.lost.orders
+    const lacking = packs.at.lost.orders
       .find((o) => o.orderId === first.orderId)!
-      .shortOf.find((p) => p.partId === part.partId)!.takenBy;
+      .shortOf.find((p) => p.partId === part.partId)!;
+    const taken = lacking.takenBy;
     const after = await screen.findByTestId('show-one-after', {}, WAIT);
     expect(after).toHaveTextContent(
-      O.showOneAfter({
-        full,
-        receivedPart: detail.shortage.partName,
-        partName: part.partName,
-        takenBy: taken,
-      }),
+      `${O.oneMissing(lacking.shortfall, part.partName)} ${O.oneLeft(lacking.availableAtTurn)}`,
     );
-    expect(after).toHaveTextContent(
-      `${taken.total} orders the packs make ready come earlier in the queue and take it first, the nearest ${taken.orders[0].customerName} (queue ${taken.orders[0].position}).`,
+    expect(screen.getByTestId('show-one-takers')).toHaveTextContent(
+      `${taken.total} orders the packs make ready come earlier in the queue and take the gingerbread cookies first, the nearest ${taken.orders[0].customerName} (queue ${taken.orders[0].position}).`,
+    );
+    expect(screen.getByTestId('show-one-with-all')).toHaveTextContent(
+      O.oneWithAll(full, detail.shortage.partName),
     );
     expect(screen.getByTestId('show-one-queue')).toHaveTextContent(
       "More stock frees more orders; the queue's order decides who gets the gingerbread cookies.",
@@ -259,14 +257,16 @@ describe('Show me one', () => {
     const part = first.shortOf[0];
     await user.click(screen.getByRole('button', { name: O.showMeOneName(lost.total) }));
     expect(screen.getByTestId('show-one-order')).toHaveTextContent(
-      O.showOneOrder(first.customerName, first.position, first.committedShipDate),
+      O.showOneHead(first.customerName, first.position, first.committedShipDate),
     );
     const needs = (await getOrderEvidence(first.orderId)).parts.find((p) => p.partId === part.partId)!;
     expect(await screen.findByTestId('show-one-before', {}, WAIT)).toHaveTextContent(
-      O.showOneBefore(needs.needed, needs.partName, needs.availableAtTurn),
+      `${O.oneNeeds(needs.needed, needs.partName)} ${O.oneLeft(needs.availableAtTurn)}`,
     );
-    expect(screen.getByTestId('show-one-after')).toHaveTextContent(
-      `With all ${full} packs received: short of gingerbread cookies. ${part.takenBy.total} orders the packs make ready come earlier in the queue and take it first, the nearest ${part.takenBy.orders[0].customerName} (queue ${part.takenBy.orders[0].position}).`,
+    expect(screen.getByTestId('show-one-with-all')).toHaveTextContent(`With all ${full} packs received`);
+    expect(screen.getByTestId('show-one-after')).toHaveTextContent('Lacks gingerbread cookies.');
+    expect(screen.getByTestId('show-one-takers')).toHaveTextContent(
+      `${part.takenBy.total} orders the packs make ready come earlier in the queue and take the gingerbread cookies first, the nearest ${part.takenBy.orders[0].customerName} (queue ${part.takenBy.orders[0].position}).`,
     );
     expect(screen.getByTestId('show-one-why')).toHaveTextContent(
       `These ${late.whatItFrees.ordersLost} were ready: the packs make orders earlier in the queue ready, and those take the gingerbread cookies first. Counted over all ${board.summary.openOrders} open orders, not only this week's.`,
@@ -286,40 +286,13 @@ describe('Show me one', () => {
       };
     });
     expect(screen.queryByRole('button', { name: /^Show me one/ })).toBeNull();
-    expect(document.querySelector('.sh-result-warn')).toBeNull();
+    expect(document.querySelector('.cmp-warn')).toBeNull();
     expect(screen.queryByTestId('show-one-why')).toBeNull();
   });
 });
 
 describe('the words of Show me one', () => {
   it('says each line from its figures, in the singular too', () => {
-    expect(O.showOneOrder('Evergreen Grocers', 255, '2026-12-25')).toBe(
-      'Evergreen Grocers, queue 255, due Fri 25 Dec: ready now.',
-    );
-    expect(O.showOneBefore(2, 'Gingerbread Cookies (10 ct)', 64)).toBe(
-      'It needs 2 packs of gingerbread cookies; 64 are left at its turn.',
-    );
-    expect(O.showOneBefore(1, 'Gingerbread Cookies (10 ct)', 1)).toBe(
-      'It needs 1 pack of gingerbread cookies; 1 is left at its turn.',
-    );
-    const t = (total: number) => ({
-      total,
-      orders: [{ customerName: 'Main Street Market', position: 249 }],
-    });
-    const after = (takenBy: ReturnType<typeof t> | null) =>
-      O.showOneAfter({
-        full: 440,
-        receivedPart: 'Candy Canes (12 ct)',
-        partName: 'Gingerbread Cookies (10 ct)',
-        takenBy,
-      });
-    expect(after(t(58))).toBe(
-      'With all 440 packs received: short of gingerbread cookies. 58 orders the packs make ready come earlier in the queue and take it first, the nearest Main Street Market (queue 249).',
-    );
-    expect(after(t(1))).toBe(
-      'With all 440 packs received: short of gingerbread cookies. 1 order the packs make ready comes earlier in the queue and takes it first: Main Street Market (queue 249).',
-    );
-    expect(after(null)).toBe('With all 440 packs received: short of gingerbread cookies.');
     expect(
       O.showOneWhy({
         lost: 1,
@@ -390,8 +363,8 @@ describe("the recommendation's aim, under what to do first", () => {
   });
 });
 
-describe('the tiles before the board answers', () => {
-  it('keep the tile of the orders due now in its place, waiting, until the board fills it in', async () => {
+describe('the table before the board answers', () => {
+  it('keeps the cell of the orders due now in its place, waiting, until the board fills it in', async () => {
     mockApi();
     const detail = await getShortage(EPISODE);
     const board = await getBoard();
@@ -402,16 +375,18 @@ describe('the tiles before the board answers', () => {
       </QueryClientProvider>,
     );
     await screen.findByTestId('shortage-result', {}, WAIT);
-    // Both shipments' tiles: the one the rules lead with and the one picked in the picture.
+    // Both shipments' rows: the one the rules lead with and the one picked in the picture.
     const tiles = ['lead-due-now', 'result-due-now'];
     for (const id of tiles) {
       const frame = screen.getByTestId(`${id}-wait`);
       expect(frame).toHaveAttribute('aria-busy', 'true');
-      expect(frame).toHaveTextContent(P.RESULT_DUE_NOW);
       expect(frame).toHaveTextContent(P.RESULT_DUE_NOW_WAITING);
-      expect(frame).toHaveClass('sh-result-tile-due');
+      // In the column of the orders due now, under its head.
+      expect(frame.tagName).toBe('TD');
+      expect(frame.parentElement!.children[1]).toBe(frame);
       expect(screen.queryByTestId(id)).toBeNull();
     }
+    expect(screen.getAllByRole('columnheader')[2]).toHaveTextContent(P.RESULT_DUE_NOW);
     act(() => {
       client.setQueryData(keys.board('due_now'), { pages: [board], pageParams: [null] });
     });
@@ -469,5 +444,283 @@ describe('Show me one leads to 119 and 120', () => {
       .find((b) => !b.hasAttribute('aria-expanded'))!;
     await user.click(another);
     await waitFor(() => expect(screen.queryByTestId('show-one-compare')).toBeNull());
+  });
+});
+
+describe('Show me one as before and after', () => {
+  it('opens the order as two cells, Now and With all the packs received, with the takers and the why under them', async () => {
+    const user = userEvent.setup();
+    const { detail } = await show();
+    const late = detail.evidence.inbound.find((s) => s.shipmentId === LATE)!;
+    const first = late.whatItFrees.lostOrders!.orders[0];
+    const part = first.shortOf[0];
+    const full = late.lines.filter((l) => l.partId === 'PART001').reduce((n, l) => n + l.quantity, 0);
+    await user.click(screen.getByRole('button', { name: /^Show me one/ }));
+    const panel = screen.getByRole('region', { name: O.showOneName(`the late ${full}`) });
+    expect(panel).toBe(screen.getByTestId('show-one'));
+    // The head: the store, its place and its day, from the shortage's own list.
+    expect(within(panel).getByTestId('show-one-order').textContent).toBe(
+      O.showOneHead(first.customerName, first.position, first.committedShipDate),
+    );
+    // Now: ready, what it needs and what is left at its turn, as the order's evidence gives them.
+    const now = within(panel).getByTestId('show-one-now');
+    expect(now.firstElementChild!.textContent).toBe(O.ONE_NOW);
+    const ready = now.querySelector('.one-state')!;
+    expect(ready).toHaveAttribute('data-state', 'ready');
+    expect(ready.textContent).toBe('Ready');
+    expect(ready.querySelector('svg')).not.toBeNull();
+    const needs = (await getOrderEvidence(first.orderId)).parts.find((p) => p.partId === part.partId)!;
+    const before = await within(now).findByTestId('show-one-before', {}, WAIT);
+    expect([...before.querySelectorAll('.one-line')].map((l) => l.textContent)).toEqual([
+      O.oneNeeds(needs.needed, needs.partName),
+      O.oneLeft(needs.availableAtTurn),
+    ]);
+    // With all the packs received: short, what it misses and what is left at its turn, as the packs answer at the
+    // full quantity gives them.
+    const withAll = within(panel).getByTestId('show-one-with-all');
+    expect(withAll.firstElementChild!.textContent).toBe(`With all ${full} packs received`);
+    const short = withAll.querySelector('.one-state')!;
+    expect(short).toHaveAttribute('data-state', 'short');
+    expect(short.textContent).toBe('Short');
+    const lacking = (await getShortagePacks(EPISODE, { shipmentId: LATE, quantity: full })).at.lost.orders
+      .find((o) => o.orderId === first.orderId)!
+      .shortOf.find((p) => p.partId === part.partId)!;
+    expect(lacking.shortfall).toBeGreaterThanOrEqual(1);
+    expect(lacking.shortfall).toBe(lacking.needed - lacking.availableAtTurn);
+    const after = await within(withAll).findByTestId('show-one-after', {}, WAIT);
+    expect([...after.querySelectorAll('.one-line')].map((l) => l.textContent)).toEqual([
+      `Missing ${lacking.shortfall} ${lacking.shortfall === 1 ? 'pack' : 'packs'} of gingerbread cookies.`,
+      lacking.availableAtTurn === 0
+        ? 'None are left at its turn.'
+        : `${lacking.availableAtTurn} ${lacking.availableAtTurn === 1 ? 'is' : 'are'} left at its turn.`,
+    ]);
+    // The two cells side by side in one container that a reader of words hears when its reads arrive.
+    const sides = within(panel).getByTestId('show-one-sides');
+    expect(sides).toHaveAttribute('aria-live', 'polite');
+    expect(sides).toContainElement(now);
+    expect(sides).toContainElement(withAll);
+    expect(now.compareDocumentPosition(withAll) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Under them: how many orders take the ingredient first, and the nearest, from the packs answer at the full quantity.
+    const packs = await getShortagePacks(EPISODE, { shipmentId: LATE, quantity: full });
+    const taken = packs.at.lost.orders
+      .find((o) => o.orderId === first.orderId)!
+      .shortOf.find((p) => p.partId === part.partId)!.takenBy;
+    const takers = within(panel).getByTestId('show-one-takers');
+    expect(takers).toHaveTextContent(new RegExp(`^${taken.total} orders `));
+    expect(takers).toHaveTextContent(
+      `the nearest ${taken.orders[0].customerName} (queue ${taken.orders[0].position}).`,
+    );
+    expect(sides.compareDocumentPosition(takers) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Why, open without a press.
+    const why = within(panel).getByTestId('show-one-why');
+    expect(why).toBeVisible();
+    expect(why.closest('details')).toBeNull();
+    expect(panel).toHaveAttribute('aria-busy', 'false');
+  });
+
+  it('says it is busy while either read is held, and not once both have answered', async () => {
+    const user = userEvent.setup();
+    await show();
+    let releaseEvidence = () => {};
+    let releasePacks = () => {};
+    const evidenceHeld = new Promise<void>((done) => (releaseEvidence = done));
+    const packsHeld = new Promise<void>((done) => (releasePacks = done));
+    const inner = globalThis.fetch;
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' || input instanceof URL ? String(input) : input.url;
+      const u = new URL(url, 'http://localhost');
+      if (u.pathname.endsWith('/evidence')) await evidenceHeld;
+      if (u.searchParams.has('quantity')) await packsHeld;
+      return inner(input, init);
+    });
+    await user.click(screen.getByRole('button', { name: /^Show me one/ }));
+    const panel = screen.getByTestId('show-one');
+    expect(panel).toHaveAttribute('aria-busy', 'true');
+    releaseEvidence();
+    await within(panel).findByTestId('show-one-before', {}, WAIT);
+    // One read in, the other still held.
+    expect(panel).toHaveAttribute('aria-busy', 'true');
+    releasePacks();
+    await within(panel).findByTestId('show-one-after', {}, WAIT);
+    await waitFor(() => expect(panel).toHaveAttribute('aria-busy', 'false'), WAIT);
+  });
+
+  it('opens the order on the board from "Show on the board", as before', async () => {
+    const user = userEvent.setup();
+    mockApi();
+    const detail = await getShortage(EPISODE);
+    const board = await getBoard();
+    const client = createQueryClient();
+    client.setQueryData(keys.board('due_now'), { pages: [board], pageParams: [null] });
+    renderUi(
+      <QueryClientProvider client={client}>
+        <Routes>
+          <Route
+            path="/"
+            element={<FixBlock detail={detail} worklistUrl={null} timeZone="Europe/London" />}
+          />
+          <Route path="/orders/:orderId" element={<OrderOpened />} />
+        </Routes>
+      </QueryClientProvider>,
+    );
+    const first = detail.evidence.inbound.find((s) => s.shipmentId === LATE)!.whatItFrees.lostOrders!
+      .orders[0];
+    await user.click(await screen.findByRole('button', { name: /^Show me one/ }, WAIT));
+    await user.click(screen.getByTestId('show-one-board'));
+    expect(await screen.findByTestId('order-opened', {}, WAIT)).toHaveTextContent(first.orderId);
+  });
+});
+
+/** Stands for the order's page in the test of "Show on the board": the order it was opened for. */
+function OrderOpened() {
+  const { orderId } = useParams();
+  return <p data-testid="order-opened">{orderId}</p>;
+}
+
+describe('what the order misses, where the answer does not say', () => {
+  it('says only what it lacks when the packs answer gives no quantity', async () => {
+    const user = userEvent.setup();
+    mockApi();
+    const base = await getShortage(EPISODE);
+    const late = base.evidence.inbound.find((s) => s.shipmentId === LATE)!;
+    const full = late.lines.filter((l) => l.partId === 'PART001').reduce((n, l) => n + l.quantity, 0);
+    const without = structuredClone(await getShortagePacks(EPISODE, { shipmentId: LATE, quantity: full }));
+    for (const order of without.at.lost.orders)
+      order.shortOf = order.shortOf.map(
+        ({ partId, partName, takenBy }) => ({ partId, partName, takenBy }) as never,
+      );
+    await show(undefined, (client, d) =>
+      client.setQueryData(packsKey(EPISODE, d.context.planId, LATE, null, full), without),
+    );
+    await user.click(screen.getByRole('button', { name: /^Show me one/ }));
+    const after = await screen.findByTestId('show-one-after', {}, WAIT);
+    expect(after.textContent).toBe('Lacks gingerbread cookies.');
+    expect(after).not.toHaveTextContent('Missing');
+  });
+
+  it('says what it misses, not what it needs, where some of it is left at its turn', async () => {
+    const user = userEvent.setup();
+    mockApi();
+    const base = await getShortage(EPISODE);
+    const late = base.evidence.inbound.find((s) => s.shipmentId === LATE)!;
+    const full = late.lines.filter((l) => l.partId === 'PART001').reduce((n, l) => n + l.quantity, 0);
+    const some = structuredClone(await getShortagePacks(EPISODE, { shipmentId: LATE, quantity: full }));
+    // The first order made short needs 3 and has 2 left at its turn, as a real answer at 120 packs gives it.
+    const order = some.at.lost.orders[0];
+    order.shortOf = [
+      { ...order.shortOf[0], needed: 3, availableAtTurn: 2, shortfall: 1 },
+      ...order.shortOf.slice(1),
+    ];
+    await show(undefined, (client, d) =>
+      client.setQueryData(packsKey(EPISODE, d.context.planId, LATE, null, full), some),
+    );
+    await user.click(screen.getByRole('button', { name: /^Show me one/ }));
+    const after = await screen.findByTestId('show-one-after', {}, WAIT);
+    expect([...after.querySelectorAll('.one-line')].map((l) => l.textContent)).toEqual([
+      'Missing 1 pack of gingerbread cookies.',
+      '2 are left at its turn.',
+    ]);
+  });
+});
+
+describe('Show those orders', () => {
+  it('lists the nearest of the orders that take the ingredient first, then how many more', async () => {
+    const user = userEvent.setup();
+    const { detail } = await show();
+    const late = detail.evidence.inbound.find((s) => s.shipmentId === LATE)!;
+    const first = late.whatItFrees.lostOrders!.orders[0];
+    const full = late.lines.filter((l) => l.partId === 'PART001').reduce((n, l) => n + l.quantity, 0);
+    const taken = (await getShortagePacks(EPISODE, { shipmentId: LATE, quantity: full })).at.lost.orders
+      .find((o) => o.orderId === first.orderId)!
+      .shortOf.find((p) => p.partId === first.shortOf[0].partId)!.takenBy;
+    expect(taken.total).toBeGreaterThan(10);
+    await user.click(screen.getByRole('button', { name: /^Show me one/ }));
+    const those = await screen.findByRole('button', { name: `Show those ${taken.total} orders` }, WAIT);
+    expect(those).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByTestId('show-one-those')).toBeNull();
+    // Among the card's actions, before "Show on the board".
+    expect(
+      those.compareDocumentPosition(screen.getByTestId('show-one-board')) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    await user.click(those);
+    expect(those).toHaveAttribute('aria-expanded', 'true');
+    const list = screen.getByTestId('show-one-those');
+    expect(those).toHaveAttribute('aria-controls', list.id);
+    const items = within(list)
+      .getAllByRole('listitem')
+      .map((li) => li.textContent);
+    const shown = Math.min(10, taken.orders.length);
+    expect(items).toEqual([
+      ...taken.orders.slice(0, shown).map((o) => `${o.customerName}, queue ${o.position}`),
+      `and ${taken.total - shown} more`,
+    ]);
+    await user.click(those);
+    expect(those).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByTestId('show-one-those')).toBeNull();
+  });
+
+  it('says "Show that order" for one, and lists it alone', async () => {
+    const user = userEvent.setup();
+    mockApi();
+    const base = await getShortage(EPISODE);
+    const late = base.evidence.inbound.find((s) => s.shipmentId === LATE)!;
+    const full = late.lines.filter((l) => l.partId === 'PART001').reduce((n, l) => n + l.quantity, 0);
+    const answer = await getShortagePacks(EPISODE, { shipmentId: LATE, quantity: full });
+    const one = structuredClone(answer);
+    const first = late.whatItFrees.lostOrders!.orders[0];
+    const entry = one.at.lost.orders.find((o) => o.orderId === first.orderId)!.shortOf[0];
+    entry.takenBy = { total: 1, more: 0, orders: entry.takenBy.orders.slice(0, 1) };
+    await show(undefined, (client, d) =>
+      client.setQueryData(packsKey(EPISODE, d.context.planId, LATE, null, full), one),
+    );
+    await user.click(screen.getByRole('button', { name: /^Show me one/ }));
+    const that = await screen.findByRole('button', { name: 'Show that order' }, WAIT);
+    await user.click(that);
+    const items = within(screen.getByTestId('show-one-those'))
+      .getAllByRole('listitem')
+      .map((li) => li.textContent);
+    expect(items).toEqual([
+      `${entry.takenBy.orders[0].customerName}, queue ${entry.takenBy.orders[0].position}`,
+    ]);
+    expect(screen.getByTestId('show-one-takers')).toHaveTextContent(
+      `1 order the packs make ready comes earlier in the queue and takes the gingerbread cookies first: ${entry.takenBy.orders[0].customerName} (queue ${entry.takenBy.orders[0].position}).`,
+    );
+  });
+});
+
+describe('the words of the order as before and after', () => {
+  it('says each line from its figures, in the singular and with none too', () => {
+    expect(O.showOneHead('Hilltop General Store', 250, '2026-12-24')).toBe(
+      'Hilltop General Store · queue 250 · due Thu 24 Dec',
+    );
+    expect(O.ONE_NOW).toBe('Now');
+    expect(O.oneWithAll(440, 'Candy Canes (12 ct)')).toBe('With all 440 packs received');
+    expect(O.oneWithAll(1, 'Candy Canes (12 ct)')).toBe('With all 1 pack received');
+    expect(O.oneNeeds(2, 'Gingerbread Cookies (10 ct)')).toBe('Needs 2 packs of gingerbread cookies.');
+    expect(O.oneNeeds(1, 'Gingerbread Cookies (10 ct)')).toBe('Needs 1 pack of gingerbread cookies.');
+    expect(O.oneLeft(64)).toBe('64 are left at its turn.');
+    expect(O.oneLeft(1)).toBe('1 is left at its turn.');
+    expect(O.oneLeft(0)).toBe('None are left at its turn.');
+    expect(O.oneLacks('Gingerbread Cookies (10 ct)')).toBe('Lacks gingerbread cookies.');
+    expect(O.oneMissing(2, 'Gingerbread Cookies (10 ct)')).toBe('Missing 2 packs of gingerbread cookies.');
+    expect(O.oneMissing(1, 'Gingerbread Cookies (10 ct)')).toBe('Missing 1 pack of gingerbread cookies.');
+    const takers = (total: number | null) =>
+      O.oneTakers({
+        receivedPart: 'Candy Canes (12 ct)',
+        partName: 'Gingerbread Cookies (10 ct)',
+        takenBy:
+          total === null ? null : { total, orders: [{ customerName: 'Riverbend Pharmacy', position: 241 }] },
+      });
+    expect(takers(53)).toBe(
+      '53 orders the packs make ready come earlier in the queue and take the gingerbread cookies first, the nearest Riverbend Pharmacy (queue 241).',
+    );
+    expect(takers(1)).toBe(
+      '1 order the packs make ready comes earlier in the queue and takes the gingerbread cookies first: Riverbend Pharmacy (queue 241).',
+    );
+    expect(takers(0)).toBeNull();
+    expect(takers(null)).toBeNull();
+    expect(O.showThose(53)).toBe('Show those 53 orders');
+    expect(O.showThose(1)).toBe('Show that order');
+    expect(O.thoseItem('Riverbend Pharmacy', 241)).toBe('Riverbend Pharmacy, queue 241');
   });
 });

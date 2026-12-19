@@ -109,11 +109,11 @@ describe('a change of generation on the whole page', () => {
       within(screen.getByRole('region', { name: 'Orders' })).getByRole('tab', { name: /^Released\b/ }),
     );
     const notice = await screen.findByTestId('workspace-expired');
-    // POST /workspace is not answering yet: the press shows its words and the person can press again.
+    // POST /workspace is not answering: the press shows its words and the person can press again.
     vi.stubGlobal('fetch', async () => new Response('<html>Bad Gateway</html>', { status: 502 }));
     await user.click(within(notice).getByRole('button', { name: 'Start again' }));
     expect(await screen.findByTestId('start-again-error')).toHaveTextContent(
-      'Contrast is not answering yet. If it has just been started, give it a minute and try again.',
+      'Contrast is not answering just now: give it a minute and try again.',
     );
     expect(screen.getByTestId('workspace-expired')).toBeInTheDocument();
   });

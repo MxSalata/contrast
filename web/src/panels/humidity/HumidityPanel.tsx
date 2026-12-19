@@ -199,6 +199,9 @@ export function SpellView({
 }) {
   const label = labelLine(status, timeZone);
   const source = status.sourceFacts ? sourceLine(status.sourceFacts, status.source) : null;
+  // The feed's sentence says the readings are read over HTTP: not so when the replay was read from the package's own
+  // copy (an install by the package manager), which the source line already says.
+  const fromPackage = status.source === 'fixture' && status.sourceFacts?.readFrom === null;
   const expected = expectedLine(status);
   // From the press of a reset until the status is read again, its decision is that of the workspace before: held.
   const held = useHeldLine(keys.weather);
@@ -252,6 +255,12 @@ export function SpellView({
           {source || expected ? (
             <div className="hum-sources">
               {source ? <span data-testid="humidity-source">{source}</span> : null}
+              {/* How the readings named above come in, by the production's business service. */}
+              {source && !fromPackage ? (
+                <span data-testid="humidity-feed">
+                  {H.FEED_HOW} {H.FEED_FAILS}
+                </span>
+              ) : null}
               {expected ? <span data-testid="humidity-expected">{expected}</span> : null}
             </div>
           ) : null}

@@ -61,7 +61,7 @@ Method TestWorkspaceInfo()
 	If '$$$AssertTrue($IsObject(row), "the base workspace exists") Quit
 	Set before = ..Footprint()
 	If '..Expect("GET", "/workspace", , , 200, .info, .headers) Quit
-	Do $$$AssertEquals(..Keys(info), $Replace(..#INFOFIELDS, ",links,", ",links,dashboardSignIn,"), "the answer's fields, in order: a local install whose dashboard is linked carries its sign-in")
+	Do $$$AssertEquals(..Keys(info), $Replace(..#INFOFIELDS, ",links,", ",links,dashboardSignIn,worklistSignIn,"), "the answer's fields, in order: a local install whose dashboard and worklist are linked carries their sign-ins")
 	Do $$$AssertEquals(info.context.%ToJSON(), ##class(Contrast.Workspace).Context("base").%ToJSON(), "context is the base workspace's")
 	// The plan in force is the row's, whatever tests before this one on the same instance planned: on a fresh F1 that
 	// is pl-1-1.
@@ -906,7 +906,7 @@ Method TestDashboardSignIn()
 			For {
 				Set name = $Order(password(name), 1, value)
 				Quit:name=""
-				Continue:name="contrast_viewer"
+				Continue:(name="contrast_viewer")||(name="contrast_worklist")
 				Do $$$AssertNotTrue((value '= "") && (json [ value), "the password of " _ name _ " is not in the answer")
 			}
 		}
@@ -945,7 +945,7 @@ Method TestInfoOtherWorkspace()
 		Do ..Receipt(ws, 0, "rc-0-1", "simulated", "2026-12-12", "PART004 4 2027-01-20")
 
 		Set info = ##class(Contrast.API.Workspace).Info(ws, {"workspaceId": (ws)})
-		Do $$$AssertEquals($Replace(..Keys(info), ",dashboardSignIn,", ","), ..#INFOFIELDS, "the answer's fields, in order")
+		Do $$$AssertEquals($Replace($Replace(..Keys(info), ",dashboardSignIn,", ","), ",worklistSignIn,", ","), ..#INFOFIELDS, "the answer's fields, in order")
 		Set notices = "", iter = info.notices.%GetIterator()
 		While iter.%GetNext(, .id) { Set notices = notices_$Select(notices = "": "", 1: ",")_id }
 		Do $$$AssertEquals(notices, "material_ready_not_a_promise,expected_not_stock,priority_rule", "no Friday notice on Monday")
@@ -4605,6 +4605,42 @@ ClassMethod Clean(ws As %String)
 	For table = "Handoff", "AuditEvent", "ReceiptLine", "Receipt", "PlanRun" { Do ##class(Contrast.Test.API).Delete(table, ws) }
 	Do ##class(Contrast.Test.API).RemoveWorkspace(ws)
 	Kill ^Contrast.Seq(ws)
+}
+
+/// On a local install whose worklist is linked, the answer carries the worklist's own sign-in: the user
+/// contrast_worklist and the password the instance generated for it, with no other user's password; with
+/// <code>CONTRAST_DEMO</code> 1 the answer links no worklist and carries no such sign-in.
+Method TestWorklistSignIn()
+{
+	Set saved = ""
+	Try {
+		Set password = ##class(Contrast.Stage.Code).WorklistPassword()
+		Quit:'$$$AssertTrue(password '= "", "the file of generated passwords holds the worklist user's password")
+		If ..Expect("GET", "/workspace", , , 200, .info) {
+			Do $$$AssertEquals(info.mode, "local", "a local install")
+			If info.links.worklist '= "" {
+				Do $$$AssertEquals(info.%GetTypeOf("worklistSignIn"), "object", "with the worklist linked, the answer carries its sign-in")
+				Do $$$AssertEquals(..Keys(info.worklistSignIn), "userName,password", "its two fields")
+				Do $$$AssertEquals(info.worklistSignIn.userName, "contrast_worklist", "the worklist's own user")
+				Do $$$AssertTrue(info.worklistSignIn.password = password, "its password is the one the instance generated for it")
+			} Else {
+				Do $$$AssertEquals(info.%GetTypeOf("worklistSignIn"), "unassigned", "with no worklist linked, no sign-in")
+			}
+		}
+		Set saved = ##class(Contrast.Test.API).SaveSettings("CONTRAST_DEMO")
+		Do ##class(Contrast.Test.API).PutSetting("CONTRAST_DEMO", "1")
+		Set demo = ##class(Contrast.API.Workspace).Info("base", ##class(Contrast.Workspace).Context("base"))
+		Do ##class(Contrast.Test.API).RestoreSettings(saved)
+		Set saved = ""
+		Do $$$AssertEquals(demo.mode, "demo", "with CONTRAST_DEMO 1 the install is a demo")
+		Do $$$AssertEquals(demo.links.%GetTypeOf("worklist"), "null", "the demo links no worklist")
+		Do $$$AssertEquals(demo.%GetTypeOf("worklistSignIn"), "unassigned", "the demo never sends the worklist's sign-in")
+		Do $$$AssertNotTrue(demo.%ToJSON() [ password, "the worklist user's password is nowhere in the demo's answer")
+		Do $$$AssertNotTrue(demo.%ToJSON() [ "contrast_worklist", "nor its name")
+	} Catch ex {
+		Do $$$AssertFailure("TestWorklistSignIn raised " _ ex.DisplayString())
+	}
+	If saved '= "" Do ##class(Contrast.Test.API).RestoreSettings(saved)
 }
 
 }

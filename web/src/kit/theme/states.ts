@@ -55,10 +55,25 @@ export const STATE_SURFACES = {
 } as const;
 
 /**
- * The state palette as CSS variables, per scheme: `--kit-state-<key>-fg`, `-bg` and `-bd` for a pill, and `-text` for
- * the state's word or icon where it stands on the surface without a pill. Under high contrast a tinted pill turns solid,
+ * How much of a pill's fill shows behind a figure that counts a state (`-tint`): faint, so the figure keeps its own
+ * colour and the fill only marks it. states.test.ts holds the state's text and the page's ink at 4.5:1 on the tint over
+ * every surface.
+ */
+export const STATE_TINT = 0.45;
+
+/** A colour `#rrggbb` at the alpha given, as `rgba(r, g, b, a)`. */
+function withAlpha(hex: string, alpha: number): string {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+/**
+ * The state palette as CSS variables, per scheme: `--kit-state-<key>-fg`, `-bg` and `-bd` for a pill, `-text` for
+ * the state's word or icon where it stands on the surface without a pill, and `-tint`, the pill's fill at
+ * `STATE_TINT`, behind a figure that counts the state. Under high contrast a tinted pill turns solid,
  * white on the light scheme's text colour, as the category palette does; the question stays solid, and a bare word keeps
- * its scheme's colour (the question's mark its fill), which reads at 4.5:1 on high contrast's white and black too.
+ * its scheme's colour (the question's mark its fill), which reads at 4.5:1 on high contrast's white and black too. The
+ * tint is transparent there: the figures stand on the card as they are.
  */
 export function stateTokens(contrast: Contrast, scheme: 'light' | 'dark'): Record<string, string> {
   return Object.fromEntries(
@@ -73,6 +88,7 @@ export function stateTokens(contrast: Contrast, scheme: 'light' | 'dark'): Recor
         [`${stem}-bg`, s.bg],
         [`${stem}-bd`, s.bd],
         [`${stem}-text`, key === 'question' ? p[scheme].bg : p[scheme].fg],
+        [`${stem}-tint`, contrast === 'high' ? 'transparent' : withAlpha(p[scheme].bg, STATE_TINT)],
       ];
     }),
   );

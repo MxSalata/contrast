@@ -245,6 +245,13 @@ const CASES: Case[] = [
         ),
       );
       const start = await screen.findByRole('button', { name: 'Mark packing started' }, { timeout: WAIT });
+      // The scan bar's read of the picks has answered and its buttons are drawn, so nothing of the bar changes between
+      // the press's two clicks.
+      await screen.findByTestId('scan-try-next', {}, { timeout: WAIT });
+      // The lot codes are drawn too, folded, for the printed sheet.
+      await waitFor(() => expect(screen.getAllByTestId('lot-qr').length).toBeGreaterThan(0), {
+        timeout: WAIT,
+      });
       // The press asks once before it acts: the start is sent by its "Yes".
       return async () => {
         await user.click(start);

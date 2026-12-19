@@ -181,7 +181,7 @@ describe('the release review of the orders due now', () => {
     expect(dialog).toHaveTextContent('The preview holds for 15 minutes; after that, review again.');
     // The box says two sentences, what releasing does and until when it can be undone; the rest is the foot's note.
     expect(within(dialog).getByTestId('release-review-approving')).toHaveTextContent(
-      /^Releasing reserves these lots and asks Supply Chain Orchestrator for one packing task\. ?You can cancel a release until packing is marked started\.$/,
+      /^Releasing reserves these lots in one committed transaction and asks Supply Chain Orchestrator for one packing task\. ?You can cancel a release until packing is marked started\.$/,
     );
     expect(dialog).toHaveTextContent('The release does not post production or shipment.');
     // The four figures stand as tiles, each over its unit; what is left out follows them directly, before the rules.

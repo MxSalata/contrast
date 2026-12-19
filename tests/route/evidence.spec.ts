@@ -336,7 +336,7 @@ test('lakeview', async ({ page }, testInfo) => {
 
   // The panel's foot, under its shipments: only what is recorded as received here counts as stock.
   await expect(panel.getByTestId('receipts-sentence')).toHaveText(
-    "Only the quantities recorded as received here count as stock in this plan; Supply Chain Orchestrator's lots are unchanged.",
+    "Only the quantities recorded as received here count as stock in this plan.",
   );
   await expect(panel, 'no sentence about questions in a later version').not.toContainText('Questions about this evidence');
 

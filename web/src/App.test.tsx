@@ -137,9 +137,7 @@ describe('the plain page', () => {
     expect(panel).not.toHaveTextContent('If the candy canes are received');
     expect(panel).not.toHaveTextContent(/next version/);
     expect(
-      within(panel).getByText(
-        "Only the quantities recorded as received here count as stock in this plan; Supply Chain Orchestrator's lots are unchanged.",
-      ),
+      within(panel).getByText('Only the quantities recorded as received here count as stock in this plan.'),
     ).toBeInTheDocument();
     const decide = within(panel).getByRole('group', { name: 'Decide' });
     // Nothing is chosen beforehand, and choosing a card decides nothing.
@@ -163,9 +161,10 @@ describe('the plain page', () => {
     expect(within(area).getByTestId('decided-issue')).toHaveTextContent(
       /^DetailsIssue CONTRAST-D-\w+, closed in Supply Chain Orchestrator$/,
     );
-    expect(within(area).getByTestId('decided-after')).toHaveTextContent(
-      /^Contrast has not contacted the dock: that call is still yours\. A new decision is asked for after a receipt/,
+    expect(within(area).getByTestId('next-line')).toHaveTextContent(
+      /^Next: ask the dock yourself\. The decision sent no message and released no order\.$/,
     );
+    expect(within(area).queryByTestId('decided-after')).toBeNull();
     expect(within(area).getByTestId('decided-saved')).toHaveTextContent(
       /^Your decision is saved\. The [\d,]+ blocked orders stay short at least until packs are recorded\.$/,
     );
@@ -274,9 +273,7 @@ describe('the plain page', () => {
     renderPage('#/', { noAnswerTimes: 1 });
     const alert = await screen.findByRole('alert');
     expect(
-      within(alert).getByText(
-        'Contrast is not answering yet. If it has just been started, give it a minute and try again.',
-      ),
+      within(alert).getByText('Contrast is not answering just now: give it a minute and try again.'),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Take the tour' })).toBeNull();
     await user.click(within(alert).getByRole('button', { name: 'Try again' }));
@@ -785,7 +782,9 @@ describe("the tour's seventh step on the shortage view", () => {
     // Left at the seventh step: the header's button says so.
     await user.click(screen.getByRole('button', { name: 'Resume at step 7' }));
     const card = () => screen.findByRole('region', { name: 'Tour' });
-    const before = async () => (await card()).closest('.kit-tour-host')?.nextElementSibling;
+    const before = async () =>
+      ((await card()).closest('.kit-tour-host') ?? document.querySelector('.kit-tour-host'))
+        ?.nextElementSibling;
     // Until a receipt is recorded the card stands by the shipments, whose rows each offer "Record receipt".
     await waitFor(async () => expect(await before()).toContainElement(record));
 
@@ -885,7 +884,10 @@ describe("the tour's seventh step on the shortage view", () => {
     // At the route's end the card stands above the board's headline, the line it speaks of.
     await waitFor(() =>
       expect(
-        screen.getByRole('region', { name: 'Tour' }).closest('.kit-tour-host')?.nextElementSibling,
+        (
+          screen.getByRole('region', { name: 'Tour' }).closest('.kit-tour-host') ??
+          document.querySelector('.kit-tour-host')
+        )?.nextElementSibling,
       ).toHaveAttribute('data-kit-tour', HEADLINE_TARGET),
     );
   }, 60_000);

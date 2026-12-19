@@ -1,16 +1,17 @@
 // "In Supply Chain Orchestrator now": a read-only window over the page that shows what the product itself holds of this
 // workspace's work, read live from the product through Contrast's own route, so it works where the product's own pages
-// cannot be opened (the hosted demo, with no sign-in to the product). Four groups, each read by a request of its own
+// cannot be opened (the hosted demo, with no sign-in to the product). Five groups, each read by a request of its own
 // only while the window is open (the issues and tasks again every 10 seconds while an issue has no record or no decision task yet): the Business KPIs Contrast defined there with the product's own counts, the issues
-// with their analysis and decision task, the tasks in its worklist, and the lots the releases reserved. Each group
+// with their analysis and decision task, the tasks in its worklist, the lots the releases reserved, and the lots
+// Contrast added for the receipts recorded at the dock (again every 10 seconds while one is being added or removed). Each group
 // names the product's own call or table it was read from, and a group whose read fails says so in one line while the
 // others still show. Nothing is written by looking.
 import { Button, Code, Drawer, Group, Loader, Stack, Text, Title } from '@mantine/core';
 import { useMediaQuery, useReducedMotion } from '@mantine/hooks';
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
-import { useId, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { ApiError, getProductHeld } from '@/api/client';
-import { clockSeconds } from '@/api/format';
+import { cellDate, clockSeconds } from '@/api/format';
 import { useTasks, useWorkspaceInfo } from '@/api/hooks';
 import type { ProductHeld, ProductHeldGroup } from '@/api/types';
 import * as P from './words';
@@ -18,6 +19,15 @@ import './product.css';
 
 /** How often the issues and tasks are read again while an issue has no record or no decision task yet. */
 export const STILL_ANALYSING_AGAIN_MS = 10_000;
+/** How often the received lots are read again while one of them is being added or removed. */
+export const RECEIPTS_AGAIN_MS = 10_000;
+
+/** When to read the received lots again: while one is being added or removed, else not. */
+export function receiptsAgainMs(answer: ProductHeld | undefined): number | false {
+  return answer?.receipts?.items.some((i) => i.state === 'adding' || i.state === 'removing')
+    ? RECEIPTS_AGAIN_MS
+    : false;
+}
 
 /**
  * One group, read when the window opens and on "Read again", and every `againMs` while that is given (the issues and
@@ -79,19 +89,52 @@ function Section({
   title,
   query,
   timeZone,
+  at = null,
+  summaryId,
+  drawn = '',
   children,
 }: {
   group: ProductHeldGroup;
   title: string;
   query: Query;
   timeZone: string;
+  /** The group the window was opened at: its heading takes the focus and is scrolled into view. */
+  at?: ProductHeldGroup | null;
+  /** The id of the group's summary line, which the focused heading names as its description. */
+  summaryId?: string;
+  /** When each group was last drawn: as the groups above fill in or grow, the heading opened at is kept in view. */
+  drawn?: string;
   children: (answer: ProductHeld) => ReactNode;
 }) {
   const headingId = useId();
+  const heading = useRef<HTMLHeadingElement>(null);
   const answer = query.data;
+  const here = at === group;
+  useEffect(() => {
+    if (!here) return;
+    // After the window's own first focus, so the focus stays on this heading.
+    const timer = window.setTimeout(() => {
+      heading.current?.scrollIntoView?.({ block: 'start' });
+      heading.current?.focus({ preventScroll: true });
+    }, 50);
+    return () => window.clearTimeout(timer);
+  }, [here]);
+  useEffect(() => {
+    // While the focus stays on it, the heading stays at the top as the groups above it are drawn.
+    if (here && document.activeElement === heading.current)
+      heading.current?.scrollIntoView?.({ block: 'start' });
+  }, [here, drawn]);
   return (
     <section className="ph-group" aria-labelledby={headingId} data-testid={`product-held-${group}`}>
-      <Title order={3} className="ph-heading" id={headingId}>
+      <Title
+        order={3}
+        className="ph-heading"
+        id={headingId}
+        ref={heading}
+        tabIndex={here ? -1 : undefined}
+        data-autofocus={here ? true : undefined}
+        aria-describedby={here && answer && summaryId ? summaryId : undefined}
+      >
         {title}
       </Title>
       {answer ? (
@@ -247,14 +290,19 @@ function Tasks({ answer, waiting }: { answer: ProductHeld; waiting: boolean }) {
   );
 }
 
-function Lots({ answer }: { answer: ProductHeld }) {
+function Lots({ answer, summaryId }: { answer: ProductHeld; summaryId: string }) {
   const lots = answer.lots;
   if (!lots) return null;
-  if (!lots.mirrored) return <Text size="sm">{lots.why === 'practice' ? P.PRACTICE : P.MIRROR_OFF}</Text>;
+  if (!lots.mirrored)
+    return (
+      <Text size="sm" id={summaryId}>
+        {lots.why === 'practice' ? P.PRACTICE : P.MIRROR_OFF}
+      </Text>
+    );
   const behind = lots.lots !== lots.contrast.lots || lots.units !== lots.contrast.units;
   return (
     <>
-      <Text size="sm" fw={600} data-testid="product-held-lots-line">
+      <Text size="sm" fw={600} id={summaryId} data-testid="product-held-lots-line">
         {lots.lots ? P.lotsLine(lots.lots, lots.units) : P.NO_LOTS}
       </Text>
       <Text size="sm" data-testid="product-held-lots-contrast">
@@ -278,7 +326,59 @@ function Lots({ answer }: { answer: ProductHeld }) {
   );
 }
 
-export function ProductHeldWindow({ opened, onClose }: { opened: boolean; onClose(): void }) {
+/**
+ * The lots received at the dock: the summary line, then each lot with where its write stands. The state words sit in
+ * one polite live region; an equal read draws the same words, so nothing is said again.
+ */
+export function ReceivedLots({ answer, summaryId }: { answer: ProductHeld; summaryId: string }) {
+  const receipts = answer.receipts;
+  if (!receipts) return null;
+  if (!receipts.mirrored)
+    return (
+      <Text size="sm" id={summaryId}>
+        {receipts.why === 'practice' ? P.RECEIPTS_PRACTICE : P.RECEIPTS_OFF}
+      </Text>
+    );
+  return (
+    <>
+      <Text size="sm" fw={600} id={summaryId} data-testid="product-held-receipts-line">
+        {receipts.items.length ? P.receiptsLine(receipts.lots, receipts.units) : P.NO_RECEIPTS}
+      </Text>
+      {receipts.items.length ? (
+        <ul className="ph-list" aria-live="polite" data-testid="product-held-receipts-rows">
+          {receipts.items.map((l) => (
+            <li key={l.uid} data-testid={`product-held-receipt-${l.uid}`}>
+              <Code>{l.uid}</Code>{' '}
+              <span>{P.receivedLot(l.productId, l.quantity, cellDate(l.expiryDate), l.reserved)}</span>
+              <span className="ph-dim ph-block" data-testid="product-held-receipt-state">
+                {l.state === 'written'
+                  ? P.IN_ITS_INVENTORY
+                  : l.state === 'adding'
+                    ? P.BEING_ADDED
+                    : l.state === 'removing'
+                      ? P.BEING_REMOVED
+                      : P.notAdded(l.message ?? '', l.again)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </>
+  );
+}
+
+export function ProductHeldWindow({
+  opened,
+  at = null,
+  onClose,
+}: {
+  opened: boolean;
+  /** The group to open at, with the focus on its heading; null opens at the top. */
+  at?: ProductHeldGroup | null;
+  onClose(): void;
+}) {
+  const lotsSummary = useId();
+  const receiptsSummary = useId();
   const phone = useMediaQuery('(max-width: 36em)', false);
   const reduced = useReducedMotion();
   const timeZone = useWorkspaceInfo().data?.rules.timeZone ?? 'UTC';
@@ -296,7 +396,9 @@ export function ProductHeldWindow({ opened, onClose }: { opened: boolean; onClos
   );
   const nowWaiting = stillWaiting(issues.data, tasks.data);
   const lots = useProductHeld('lots', opened);
-  const all = [kpis, issues, tasks, lots];
+  const receipts = useProductHeld('receipts', opened, receiptsAgainMs);
+  const all = [kpis, issues, tasks, lots, receipts];
+  const drawn = all.map((q) => `${q.dataUpdatedAt}:${q.errorUpdatedAt}`).join(' ');
   return (
     // The window's own title row, not the drawer's header: the page has its own banner, and a second one would be
     // a landmark of the same name.
@@ -332,14 +434,33 @@ export function ProductHeldWindow({ opened, onClose }: { opened: boolean; onClos
             <Section group="kpis" title={P.KPIS} query={kpis} timeZone={timeZone}>
               {(a) => <Kpis answer={a} />}
             </Section>
-            <Section group="issues" title={P.ISSUES} query={issues} timeZone={timeZone}>
+            <Section group="issues" title={P.ISSUES} query={issues} timeZone={timeZone} at={at} drawn={drawn}>
               {(a) => <Issues answer={a} tasks={tasks.data?.tasks?.items} timeZone={timeZone} />}
             </Section>
             <Section group="tasks" title={P.TASKS} query={tasks} timeZone={timeZone}>
               {(a) => <Tasks answer={a} waiting={nowWaiting} />}
             </Section>
-            <Section group="lots" title={P.LOTS} query={lots} timeZone={timeZone}>
-              {(a) => <Lots answer={a} />}
+            <Section
+              group="lots"
+              title={P.LOTS}
+              query={lots}
+              timeZone={timeZone}
+              at={at}
+              drawn={drawn}
+              summaryId={lotsSummary}
+            >
+              {(a) => <Lots answer={a} summaryId={lotsSummary} />}
+            </Section>
+            <Section
+              group="receipts"
+              title={P.RECEIPTS}
+              query={receipts}
+              timeZone={timeZone}
+              at={at}
+              drawn={drawn}
+              summaryId={receiptsSummary}
+            >
+              {(a) => <ReceivedLots answer={a} summaryId={receiptsSummary} />}
             </Section>
           </Stack>
         </Drawer.Body>

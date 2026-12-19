@@ -233,7 +233,7 @@ export const releaseThese = (orders: number) =>
 
 /** The foot of the shortage view and of the evidence panel: what counts as stock in this plan. */
 export const RECEIPTS_COUNT_HERE =
-  "Only the quantities recorded as received here count as stock in this plan; Supply Chain Orchestrator's lots are unchanged.";
+  "Only the quantities recorded as received here count as stock in this plan.";
 
 /** The small print under the block's effect line. */
 export const FIX_CONDITION = 'after a verified receipt with an expiry date';
@@ -594,7 +594,7 @@ export const lostListLabel = (n: number) => `${ordersOf(n)} made short`;
  * The confirmation at the top of the shortage view, with the time it was recorded as a pattern, its zone's short name
  * after it; the receipt's and the plan's ids are behind "Details" under it.
  */
-export function recordedLinePattern(receipt: ReceiptView, c: ReceiptChange): RegExp {
+export function recordedLinePattern(receipt: ReceiptView, c: ReceiptChange, writes?: boolean): RegExp {
   const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const what =
     receipt.lines.length === 1
@@ -607,12 +607,14 @@ export function recordedLinePattern(receipt: ReceiptView, c: ReceiptChange): Reg
       : c.ordersLost === 1
         ? 'and 1 that was ready became short'
         : `and ${count(c.ordersLost)} that were ready became short`;
-  const [before, after] = [
-    'Recorded at ',
-    `: ${what}. The plan was made again: ${gained}, ${lost}. ` +
-      'Recorded for planning in this workspace only: nothing is released, and no lot or shipment record in Supply Chain Orchestrator changes.',
-  ];
-  return new RegExp(`^${esc(before)}\\d\\d:\\d\\d \\S+${esc(after)}$`);
+  const [before, after] = ['Recorded at ', `: ${what}. The plan was made again: ${gained}, ${lost}. `];
+  // The last sentence follows the record's answer (productWrite.writes): the receipt stays in this workspace's plan, or
+  // Contrast adds its lines to the product's inventory. Not told which, either one.
+  const here =
+    'Recorded for planning in this workspace only: nothing is released, and no lot or shipment record in Supply Chain Orchestrator changes.';
+  const adding = `${RECEIPT_IN_PRODUCT.adding}${receipt.lines.length === 1 ? 'a lot' : 'lots'}.`;
+  const last = writes === undefined ? `(?:${esc(here)}|${esc(adding)})` : esc(writes ? adding : here);
+  return new RegExp(`^${esc(before)}\\d\\d:\\d\\d \\S+${esc(after)}${last}$`);
 }
 
 /** One line under "Received in this workspace"; the receipt's id is behind "Details" under the list. */
@@ -998,4 +1000,160 @@ PAGE_SENTENCES.push(
   ', with no ready order lost.',
   'Supply Chain Orchestrator is still analysing this issue.',
   'No decision task yet.',
+);
+
+// The date cell, counted from the snapshot's day: "6 days overdue · 5 Dec", "Today · 11 Dec", "Tomorrow · 12 Dec",
+// "In 3 days · 14 Dec", then the date from the eighth day on ("Sat 19 Dec", "Fri 15 Jan 2027"); a released order's
+// date as a date. The year only where it is not the planning date's.
+export function dueCellText(committed: string, planningDate: string, released: boolean): string {
+  const n = dayNumber(committed) - dayNumber(planningDate);
+  const year = committed.slice(0, 4) === planningDate.slice(0, 4) ? '' : ` ${committed.slice(0, 4)}`;
+  if (released || n > 7) return `${shortDate(committed)}${year}`;
+  const { day, month } = named(committed);
+  const date = `${day} ${month}${year}`;
+  const days = (k: number) => `${count(k)} ${k === 1 ? 'day' : 'days'}`;
+  if (n < 0) return `${days(-n)} overdue · ${date}`;
+  if (n === 0) return `Today · ${date}`;
+  return `${n === 1 ? 'Tomorrow' : `In ${days(n)}`} · ${date}`;
+}
+/** The date in full and its distance from the snapshot's day, as the cell's tooltip gives it. */
+export function dueCellTitle(committed: string, planningDate: string): string {
+  const n = dayNumber(committed) - dayNumber(planningDate);
+  if (n === 0) return `${cellDate(committed)}, the snapshot's day`;
+  return `${cellDate(committed)}, ${count(Math.abs(n))} ${Math.abs(n) === 1 ? 'day' : 'days'} ${n < 0 ? 'before' : 'after'} the snapshot's day`;
+}
+/**
+ * An element's text as it is drawn, for `locator.evaluate`: without the words given to a screen reader only (the date
+ * cell says a comma where it draws a dot), spaces as one.
+ */
+export const drawnText = (el: Element): string => {
+  const copy = el.cloneNode(true) as Element;
+  copy.querySelectorAll('.app-sr').forEach((n) => n.remove());
+  return (copy.textContent ?? '').replace(/\s+/g, ' ').trim();
+};
+// The page's frame and the finished Due now tab.
+export const FRAME = {
+  opening: 'Opening the workspace.',
+  openingMore: 'The board appears here by itself once it is ready.',
+  noAnswer: 'Contrast is not answering just now: give it a minute and try again.',
+  starting: 'Contrast is starting. The board appears here by itself once it is ready.',
+} as const;
+export const DONE_TAB = {
+  allReleased: (orders: number) =>
+    orders === 1 ? '1 of 1 order due now is released.' : `${count(orders)} of ${count(orders)} orders due now are released.`,
+  packFrom: (orders: number, releases: number) =>
+    releases > 1
+      ? "Next, pack them from each release's packing list:"
+      : orders === 1
+        ? 'Next, pack it from the packing list:'
+        : 'Next, pack them from the packing list:',
+  packingList: (orders: number) => `Packing list: ${count(orders)} ${orders === 1 ? 'order' : 'orders'}, released `,
+  seeReleased: (released: number) => (released === 1 ? 'See the 1 released order' : `See all ${count(released)} released orders`),
+} as const;
+PAGE_SENTENCES.push(
+  FRAME.opening,
+  FRAME.openingMore,
+  FRAME.noAnswer,
+  FRAME.starting,
+  '1 of 1 order due now is released.',
+  ' orders due now are released.',
+  "Next, pack them from each release's packing list:",
+  'Next, pack it from the packing list:',
+  'Next, pack them from the packing list:',
+  'Packing list: ',
+  ', released ',
+  'See the 1 released order',
+  ' released orders',
+);
+// After a decision; after a receipt.
+/** The one line after a decision: the act it leaves to the reader, in bold, then what the decision did not do. */
+export const AFTER_DECISION = {
+  askDock: 'Next: ask the dock yourself.',
+  askSupplier: 'Next: ask the supplier yourself.',
+  reviewTomorrow: 'Next: review again tomorrow.',
+  nothingSent: 'The decision sent no message and released no order.',
+  recordReceiptOf: 'Record receipt of ',
+  mayBeAtDock: ': may already be at the dock',
+  ifNotAtDock: 'If not at the dock: ask for a date',
+} as const;
+PAGE_SENTENCES.push(...Object.values(AFTER_DECISION));
+/**
+ * The solid button after a decision about a shipment, which names it as the packs control does: "Record receipt of
+ * today's 117 packs", "Record receipt of the late 440 packs", "Record receipt of Northpole Candy's 117 packs".
+ */
+export function afterDecisionReceipt(
+  ship: { supplierName: string; committed: string; eta: string | null; pastCommitted: boolean },
+  quantity: number,
+  partName: string,
+  planningDate: string,
+): string {
+  const n = count(quantity);
+  const today = (ship.eta ?? '').slice(0, 10) === planningDate || ship.committed.slice(0, 10) === planningDate;
+  const possessive = ship.supplierName.endsWith('s') ? `${ship.supplierName}'` : `${ship.supplierName}'s`;
+  const name = ship.pastCommitted ? `the late ${n}` : today ? `today's ${n}` : `${possessive} ${n}`;
+  const packs = /\(\d+\s*ct\)\s*$/i.test(partName);
+  const bare = partName.replace(/\s*\([^)]*\)\s*$/, '').trim().toLowerCase();
+  const unit = packs ? (quantity === 1 ? 'pack' : 'packs') : bare.split(' ').pop()!;
+  return `${AFTER_DECISION.recordReceiptOf}${name} ${unit}`;
+}
+
+// The receipt in the product's inventory: the preview's line and the confirmation's last sentence where the warehouse's
+// own workspace adds the received packs to Supply Chain Orchestrator as a lot, the link to its records, its group in
+// "In Supply Chain Orchestrator now", and the two links after a decision and a release.
+export const RECEIPT_IN_PRODUCT = {
+  adding: "Nothing is released. Contrast is adding the packs to Supply Chain Orchestrator's inventory as ",
+  addsOneLot:
+    "Recording also adds these packs to Supply Chain Orchestrator's inventory as a lot. A reset of this workspace takes the lot out again.",
+  seeIt: 'See it in Supply Chain Orchestrator now',
+  heading: 'Lots received at the dock',
+  inItsInventory: 'In its inventory',
+  beingAdded: 'Being added: Supply Chain Orchestrator does not hold this lot yet.',
+  beingRemoved: 'Being removed: a reset took this receipt out of the plan.',
+  noLot: "No lot of this workspace's receipts is in Supply Chain Orchestrator.",
+  practice:
+    "Receipts in a practice workspace stay in Contrast: only the warehouse's own workspace adds lots to Supply Chain Orchestrator.",
+  off: 'This installation does not write receipts to Supply Chain Orchestrator.',
+  seeIssue: 'See the issue in Supply Chain Orchestrator now',
+  seeReservedLots: 'See the reserved lots in Supply Chain Orchestrator now',
+} as const;
+PAGE_SENTENCES.push(...Object.values(RECEIPT_IN_PRODUCT));
+// The quiet line's second line, under its first.
+PAGE_SENTENCES.push('Its own KPIs, issues, tasks and lots, read live');
+
+// The contest tasks' answers: the next lot's row ("Lot 7c6c1fec" over "expires 4 Jan 2027", the ingredient under the
+// row's name, "No lot" over "may still ship" where none may ship), and the humidity row's issue.
+export const TASK_ANSWERS = {
+  lotNamed: (lotId: string) => `Lot ${lotId.slice(0, 8)}`,
+  expiresOn: (expiry: string) => `expires ${cellDate(expiry).replace(/^\w+ /, '')}`,
+  noLot: 'No lot',
+  mayStillShip: 'may still ship',
+  issueOpen: 'issue open',
+  issueClosed: 'issue closed',
+} as const;
+PAGE_SENTENCES.push('issue open');
+
+// The states' marks and their notes: each state's meaning after its name, and the sentences of an order's note.
+PAGE_SENTENCES.push(
+  ": an ingredient ran out before the order's turn.",
+  ": an ingredient has stock, but none of it lasts long enough for the order's ship date.",
+  ': sent for packing, so out of the queue.',
+  'Press Why not? to see what could clear it.',
+  'Earlier orders took them.',
+  'Earlier orders took the rest.',
+  'Its stock is reserved for released orders.',
+  'The rest of its stock is reserved for released orders.',
+  '1 more ingredient stops it too.',
+  ' more ingredients stop it too.',
+  'none are left at its turn',
+  ' left at its turn',
+);
+
+// The options' header when no model is asked, the release's and the reset's own sentences, and how the humidity
+// readings come in.
+PAGE_SENTENCES.push(
+  'no language model is asked here',
+  'reserves these lots in one committed transaction and asks Supply Chain Orchestrator for one packing task.',
+  'Releases, reservations, receipts and decisions made here are removed: the workspace goes back to the snapshot, and its plan is calculated again.',
+  "The readings come in through an Interoperability business service that Contrast adds to Supply Chain Orchestrator's production: it reads the weather feed over HTTP and stores each hour's reading.",
+  'A read that fails stores nothing, and the next one tries again.',
 );

@@ -3,12 +3,15 @@
 // each release: its packing list, and its cancel while packing has not started.
 import { Anchor, Box, Button, Group, Stack, Text, VisuallyHidden } from '@mantine/core';
 import { IconExternalLink, IconInfoCircle, IconPackage, IconPrinter } from '@tabler/icons-react';
+import { useQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
+import { getReady } from '@/api/client';
 import { actionTime } from '@/api/format';
 import {
   packingBeingMade,
   keys,
   needsReadyRoute,
+  useContextReady,
   usePackingRoute,
   useReleases,
   useResetting,
@@ -22,6 +25,8 @@ import { ReadAgain } from '@/panels/ReadAgain';
 import { TaskNamed } from '@/panels/TaskNamed';
 import { Hint } from '@/kit/components/Hint';
 import { CancelReleaseDialog, SendAgain } from '@/panels/packing';
+import { ProductHeldLink } from '@/panels/product';
+import { SEE_RESERVED_LOTS } from '@/panels/product/words';
 import { packingListHref } from '@/routes';
 import { SignInLine } from '@/SignInLine';
 
@@ -86,7 +91,7 @@ function PackingWords({
         )}
         {task.workflowTask?.role ? W.forRole(task.workflowTask.role) : ''}.
         {worklistUrl ? (
-          <SignInLine id={signInId} account="administrator" testId="released-worklist-sign-in" />
+          <SignInLine id={signInId} account="worklist" testId="released-worklist-sign-in" />
         ) : null}
       </span>
     );
@@ -130,6 +135,15 @@ export function ReleasedBanner({ timeZone }: { timeZone: string | undefined }) {
   const any = standing.length > 0;
   // The route is read only while a task is open with no product id: being made, or kept by Contrast.
   const route = usePackingRoute(standing.some((r) => needsReadyRoute(r.packingTask)));
+  // The product's own reserved lots, one press away, where a release here writes them: the warehouse's own workspace on
+  // an installation whose mirror is on. The readiness answer that says so is read only once a release stands.
+  const base = useContextReady()?.kind === 'base';
+  const mirror = useQuery({
+    queryKey: keys.ready,
+    queryFn: getReady,
+    staleTime: 60_000,
+    enabled: any && base,
+  }).data?.checks.find((c) => c.id === 'mode')?.mode?.reservationMirror;
   return (
     <Box
       data-testid="released-banner"
@@ -188,7 +202,17 @@ export function ReleasedBanner({ timeZone }: { timeZone: string | undefined }) {
             </Text>
           ) : null}
           {listHeld ? <ReadAgain readKey={keys.releases} testId="released-read-again" /> : null}
-          <Text size="sm">{W.NO_POSTING}</Text>
+          <Text size="sm">
+            {W.NO_POSTING}
+            {any && base && mirror === true ? (
+              <>
+                {' '}
+                <ProductHeldLink group="lots" testId="released-see-lots">
+                  {SEE_RESERVED_LOTS}
+                </ProductHeldLink>
+              </>
+            ) : null}
+          </Text>
         </Stack>
       </Group>
       {cancelling ? (

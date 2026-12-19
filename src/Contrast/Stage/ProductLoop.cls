@@ -4,7 +4,7 @@
 /// <code>production</code>. It never changes an item that does not carry the marker <code>Contrast:</code>, and what it
 /// returns never carries a setting's value or the product's own error text.</p>
 /// Stage <code>product_loop</code>, the last first-start stage, and readiness check <code>production</code>.
-/// <p>The stage puts our twelve items into the product's own production, sets the speed of the product's analysis queue,
+/// <p>The stage puts our fourteen items into the product's own production, sets the speed of the product's analysis queue,
 /// builds the dashboard's cubes and the product's shipment cube, posts our KPI definitions, switches our services on,
 /// sends the hand-offs that earlier stages queued once and has the product check the decision KPI for issues. Each step
 /// is a method of its own, safe to repeat: it reads before it changes anything, corrects what is ours and leaves the
@@ -198,16 +198,16 @@ ClassMethod Verify(Output detail As %String) As %Status
 		Set detail = ##class(Contrast.Setup).ReadWhy("Contrast's production items could not be checked")
 	}
 	If detail '= "" Quit ..Failed(detail)
-	Set detail = "our twelve production items present; analysis queue, triggers, cubes and KPIs set"
+	Set detail = "our fourteen production items present; analysis queue, triggers, cubes and KPIs set"
 	Quit $$$OK
 }
 
-/// Readiness check <code>production</code>: the product's production runs; our twelve items are enabled and running
+/// Readiness check <code>production</code>: the product's production runs; our fourteen items are enabled and running
 /// and none is in error; the analysis queue's interval is the one the setting gives; and the four workflow roles
 /// exist. <var>detail</var> is one plain sentence naming the first part that fails and the one thing to do, in the
 /// words of the stage's own lines. It reads only, and never the stage's own record.
 /// <p><var>figures</var>: <code>running</code> (the production runs; the readiness guard of the routes that need the
-/// production reads it), <code>itemsRunning</code> (0 to 12) and <code>analysisIntervalSeconds</code> (empty when it
+/// production reads it), <code>itemsRunning</code> (0 to 14) and <code>analysisIntervalSeconds</code> (empty when it
 /// cannot be read).</p>
 ClassMethod Ready(Output detail As %String, Output figures As %DynamicObject) As %Boolean
 {
@@ -259,18 +259,18 @@ ClassMethod Ready(Output detail As %String, Output figures As %DynamicObject) As
 			}
 		}
 		Quit:detail'=""
-		Set detail = "Production and our twelve items running."
+		Set detail = "Production and our fourteen items running."
 	} Catch ex {
 		Do ##class(Contrast.Setup).LogFault(..#EVENT, ex.AsStatus())
 		Set detail = ##class(Contrast.Setup).ReadWhy("the state of Supply Chain Orchestrator's production could not be read")
 	}
-	If detail = "Production and our twelve items running." Quit 1
+	If detail = "Production and our fourteen items running." Quit 1
 	// A readiness detail is one sentence with its full stop.
 	Set detail = detail_"."
 	Quit 0
 }
 
-/// Step (a): our twelve items in the product's production. All twelve names and their markers are read before anything
+/// Step (a): our fourteen items in the product's production. All fourteen names and their markers are read before anything
 /// changes, so a clash found late leaves nothing half done. A missing item is added; one of ours is corrected to
 /// what <method>ItemTable</method> gives, and a setting an earlier version set on it and the table no longer lists
 /// (<method>Retired</method>) is removed. The production is saved and updated only when something changed.
@@ -328,7 +328,7 @@ ClassMethod StepItems(Output detail As %String) As %Status
 		Set detail = ##class(Contrast.Setup).ReadWhy("Contrast's items could not be added to the product's production")
 	}
 	If detail '= "" Quit ..Failed(detail)
-	Set detail = "our twelve production items present"
+	Set detail = "our fourteen production items present"
 	Quit $$$OK
 }
 
@@ -973,6 +973,8 @@ ClassMethod ItemTable(Output items)
 	Set items($Increment(items)) = $ListBuild("ContrastInspection", "EnsLib.Workflow.Operation", 1, "Contrast: the planner's damp-spell decisions", "")
 	Set items($Increment(items)) = $ListBuild("ContrastInspectors", "EnsLib.Workflow.Operation", 1, "Contrast: the inspection tasks that follow a damp spell", "")
 	Set items($Increment(items)) = $ListBuild("Contrast.BS.PackingSender", "Contrast.BS.PackingSender", 0, "Contrast: sends the packing process its request when a packing task is created", "")
+	Set items($Increment(items)) = $ListBuild("Contrast.BS.PickScanner", "Contrast.BS.PickScanner", 0, "Contrast: takes a scan of a packing list and sends it to the pick recorder", "")
+	Set items($Increment(items)) = $ListBuild("Contrast.BO.PickRecorder", "Contrast.BO.PickRecorder", 1, "Contrast: records a pick scanned from a packing list, or why it is refused", "")
 	Set items($Increment(items)) = $ListBuild("Contrast.BS.HandoffWorker", "Contrast.BS.HandoffWorker", 1, "Contrast: sends queued changes to the product, one object at a time, in order", $ListBuild($ListBuild("Adapter", "CallInterval", 2)))
 	Set items($Increment(items)) = $ListBuild("Contrast.BS.WeatherService", "Contrast.BS.WeatherService", 1, "Contrast: reads the warehouse's humidity readings", $ListBuild($ListBuild("Adapter", "CallInterval", 60)))
 	Set items($Increment(items)) = $ListBuild("Contrast.BS.Housekeeping", "Contrast.BS.Housekeeping", 1, "Contrast: tidies expired visitor workspaces and old rows", $ListBuild($ListBuild("Adapter", "CallInterval", 300)))

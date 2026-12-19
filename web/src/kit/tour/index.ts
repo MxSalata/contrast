@@ -31,3 +31,4 @@ export { TourMenu } from './TourMenu';
 export { TourDock } from './TourDock';
 export { TourCard, type TourCardProps } from './TourCard';
 export { TourButton } from './TourButton';
+export { choosePlace, meets, type Box, type Place, type Side } from './place';

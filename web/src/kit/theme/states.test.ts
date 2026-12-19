@@ -1,6 +1,7 @@
 import { DEFAULT_THEME } from '@mantine/core';
 import { describe, expect, it } from 'vitest';
-import { STATE_PALETTE, STATE_SURFACES, stateTokens, type StateKey } from './states';
+import { brandSurfaceDark } from '@/brand/brand';
+import { STATE_PALETTE, STATE_SURFACES, STATE_TINT, stateTokens, type StateKey } from './states';
 import { categoryVariables, type Swatch } from './theme';
 
 /**
@@ -126,4 +127,58 @@ describe('the state palette', () => {
       expect(high['--kit-state-question-bg']).toBe(STATE_PALETTE.question[scheme].bg);
     }
   });
+});
+
+describe("the tint behind a state's figures", () => {
+  /** A token's colour as sRGB channels from 0 to 1 and its alpha: `rgba(r, g, b, a)` or `#rrggbb`. */
+  const parse = (token: string) => {
+    const m = /^rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/.exec(token);
+    return m
+      ? { c: [m[1], m[2], m[3]].map((v) => Number(v) / 255), a: Number(m[4]) }
+      : { c: rgb(token), a: 1 };
+  };
+  /** The colour `#rrggbb` a token shows over `under`, composited in sRGB as a browser draws it. */
+  const over = (token: string, under: string) => {
+    const { c, a } = parse(token);
+    return (
+      '#' +
+      c
+        .map((v, i) => Math.round((a * v + (1 - a) * rgb(under)[i]) * 255))
+        .map((v) => v.toString(16).padStart(2, '0'))
+        .join('')
+    );
+  };
+  /** The page's ink: Mantine's black in light, the theme's lightest dark shade in dark. */
+  const ink = { light: '#000000', dark: brandSurfaceDark[0] } as const;
+
+  for (const scheme of ['light', 'dark'] as const) {
+    it(`keeps each state's text, and the page's ink on ready and released, at 4.5:1 on its tint over every surface in ${scheme}`, () => {
+      const tokens = stateTokens('normal', scheme);
+      for (const k of pills) {
+        const tint = tokens[`--kit-state-${k}-tint`];
+        for (const surface of STATE_SURFACES[scheme]) {
+          const behind = over(tint, surface);
+          expect(
+            contrast(bare(k, scheme), behind),
+            `${k} on its tint over ${surface}`,
+          ).toBeGreaterThanOrEqual(4.5);
+          if (k === 'ready' || k === 'released')
+            expect(
+              contrast(ink[scheme], behind),
+              `ink on the ${k} tint over ${surface}`,
+            ).toBeGreaterThanOrEqual(4.5);
+        }
+        // The pill's own fill, at the tint's strength.
+        expect(parse(tint).c.map((v) => Math.round(v * 255))).toEqual(
+          rgb(STATE_PALETTE[k][scheme].bg).map((v) => Math.round(v * 255)),
+        );
+        expect(parse(tint).a).toBe(STATE_TINT);
+      }
+    });
+
+    it(`draws no tint under high contrast in ${scheme}`, () => {
+      const high = stateTokens('high', scheme);
+      for (const k of keys) expect(high[`--kit-state-${k}-tint`]).toBe('transparent');
+    });
+  }
 });

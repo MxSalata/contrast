@@ -842,7 +842,7 @@ ClassMethod Bundle(row As Contrast.Data.DecisionIssue, Output bundle As %Dynamic
 		If rs.%SQLCODE < 0 $$$ThrowStatus(##class(Contrast.Engine).Error("server_error", , "the location was not read: SQLCODE "_rs.%SQLCODE))
 		If rs.%Next() Set name = rs.%GetData(1)
 		Set day = $ZDate(workspace.planningDate, 3)
-		Set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT COUNT(*), SUM(quantity) FROM SC_Data.ProductInventory WHERE siteLocationId = ? AND expirationDate IS NOT NULL AND expirationDate >= ?", locationId, day_" 00:00:00")
+		Set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT COUNT(*), SUM(quantity) FROM SC_Data.ProductInventory WHERE siteLocationId = ? AND expirationDate IS NOT NULL AND expirationDate >= ? AND "_##class(Contrast.Handoff.ReceiptMirror).NotOurs(), locationId, day_" 00:00:00")
 		If rs.%SQLCODE < 0 $$$ThrowStatus(##class(Contrast.Engine).Error("server_error", , "the lots were not read: SQLCODE "_rs.%SQLCODE))
 		Set (lots, units) = 0
 		If rs.%Next() Set lots = +rs.%GetData(1), units = +rs.%GetData(2)

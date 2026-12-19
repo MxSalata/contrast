@@ -13,7 +13,9 @@
 /// under the product's own subject;</li>
 /// <li><code>lots</code>: the lots the workspace's releases reserved in the product's inventory,
 /// <code>SC_Data.ProductInventory</code>, with their count and units, beside Contrast's own reservations on the
-/// product's lots.</li></ul>
+/// product's lots;</li>
+/// <li><code>receipts</code>: the lots Contrast added to the product's inventory for the receipts recorded in the
+/// workspace, <code>SC_Data.ProductInventory</code>, each with where its write stands.</li></ul>
 /// <p>Each group is one request, so a group whose read fails says so in its own answer while the others still read.
 /// A group's answer is a 200 whatever the product did: <code>failure</code> is null when the group was read, and
 /// otherwise says why it was not (<code>no_answer</code>: the product did not answer within
@@ -25,7 +27,7 @@ Class Contrast.API.ProductHeld [ Abstract ]
 {
 
 /// The groups, in the order the page shows them.
-Parameter GROUPS = "kpis,issues,tasks,lots";
+Parameter GROUPS = "kpis,issues,tasks,lots,receipts";
 
 /// The longest each product call of a group waits for its answer, in seconds.
 Parameter READSECONDS = 5;
@@ -44,7 +46,7 @@ ClassMethod getProductHeld(group As %String) As %Status
 	If '##class(Contrast.Workspace).Resolve(0, .ws, .body) Quit $$$OK
 	If '..OnlyParameters("scenario") Quit $$$OK
 	If '$ListFind($ListFromString(..#GROUPS), group) {
-		Quit ##class(Contrast.API.Errors).Send("not_found", , "There is no group by that name: the groups are kpis, issues, tasks and lots.")
+		Quit ##class(Contrast.API.Errors).Send("not_found", , "There is no group by that name: the groups are kpis, issues, tasks, lots and receipts.")
 	}
 	Set context = ##class(Contrast.Workspace).Context(ws.workspaceId)
 	If '$IsObject(context) Quit ##class(Contrast.API.Errors).Send("not_ready", {"failedChecks": ["plan"]})
@@ -71,8 +73,10 @@ ClassMethod Group(group As %String, context As %DynamicObject, correlationId As 
 			Do ..Issues(answer, context, correlationId)
 		} ElseIf group = "tasks" {
 			Do ..Tasks(answer, context)
-		} Else {
+		} ElseIf group = "lots" {
 			Do ..Lots(answer, context)
+		} Else {
+			Do ..Receipts(answer, context)
 		}
 	} Catch ex {
 		Do ##class(Contrast.Log).Write("error", "server_error", "what the product holds could not be read ("_group_"): "_ex.DisplayString(), correlationId, context.workspaceId, context.generation)
@@ -89,6 +93,7 @@ ClassMethod Sources(group As %String) As %DynamicArray
 	If group = "kpis" Quit ["GET scbi/v1/kpi/definitions", "GET scbi/v1/kpi/values/{name}"]
 	If group = "issues" Quit ["GET scdata/v1/issues/{uid}"]
 	If group = "tasks" Quit ["EnsLib_Workflow.TaskResponse"]
+	If group = "receipts" Quit ["SC_Data.ProductInventory"]
 	Quit ["SC_Data.ProductInventory"]
 }
 
@@ -310,12 +315,13 @@ ClassMethod Subject(subject As %String) As %String [ Private ]
 /// the workspace reserved, and <code>items</code> those lots, at most <parameter>MAXLOTS</parameter>, each
 /// <code>{uid, productId, quantity, quantityReserved}</code>. <code>contrast</code> is Contrast's own active
 /// reservations in the current generation on lots the product holds, <code>{lots, units}</code>, which the product's
-/// figures follow once each lot is written. A lot of a receipt is Contrast's own record and never a lot of the
-/// product, so its reservations are not counted there: nothing would ever write them.
+/// figures follow once each lot is written. A received lot is counted by its product uid once Contrast has added it to
+/// the product's inventory (<class>Contrast.Handoff.ReceiptMirror</class>), like any other lot.
 ClassMethod Lots(answer As %DynamicObject, context As %DynamicObject) [ Private ]
 {
 	Set lots = {}, workspaceId = context.workspaceId
-	Set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT COUNT(DISTINCT %EXACT(lotId)) AS lots, SUM(quantity) AS units FROM Contrast_Data.Reservation WHERE workspaceId = ? AND generation = ? AND state = 'active' AND %EXACT(lotId) IN (SELECT %EXACT(uid) FROM SC_Data.ProductInventory)", workspaceId, context.generation)
+	Set uid = ##class(Contrast.Handoff.ReceiptMirror).UidOf("lotId")
+	Set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT COUNT(DISTINCT %EXACT(lotId)) AS lots, SUM(quantity) AS units FROM Contrast_Data.Reservation WHERE workspaceId = ? AND generation = ? AND state = 'active' AND (%EXACT(lotId) IN (SELECT %EXACT(uid) FROM SC_Data.ProductInventory) OR "_uid_" IN (SELECT %EXACT(uid) FROM SC_Data.ProductInventory))", workspaceId, context.generation)
 	If rs.%SQLCODE < 0 Throw ##class(%Exception.SQL).CreateFromSQLCODE(rs.%SQLCODE, rs.%Message)
 	Set ours = {"lots": 0, "units": 0}
 	If rs.%Next() Do ours.%Set("lots", +rs.lots, "number"), ours.%Set("units", +rs.units, "number")
@@ -329,7 +335,7 @@ ClassMethod Lots(answer As %DynamicObject, context As %DynamicObject) [ Private 
 	Do lots.%Set("mirrored", (why = ""), "boolean"), lots.%Set("why", why, $Select(why = "": "null", 1: "string"))
 	Set items = [], count = 0, units = 0
 	If why = "" {
-		Set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT uid, productId, quantity, quantityReserved FROM SC_Data.ProductInventory WHERE quantityReserved > 0 AND %EXACT(uid) IN (SELECT %EXACT(lotId) FROM Contrast_Data.Reservation WHERE workspaceId = ?) ORDER BY uid", workspaceId)
+		Set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT uid, productId, quantity, quantityReserved FROM SC_Data.ProductInventory WHERE quantityReserved > 0 AND (%EXACT(uid) IN (SELECT %EXACT(lotId) FROM Contrast_Data.Reservation WHERE workspaceId = ?) OR %EXACT(uid) IN (SELECT "_uid_" FROM Contrast_Data.Reservation WHERE workspaceId = ?)) ORDER BY uid", workspaceId, workspaceId)
 		If rs.%SQLCODE < 0 Throw ##class(%Exception.SQL).CreateFromSQLCODE(rs.%SQLCODE, rs.%Message)
 		While rs.%Next() {
 			Set count = count + 1, units = units + rs.quantityReserved
@@ -342,6 +348,94 @@ ClassMethod Lots(answer As %DynamicObject, context As %DynamicObject) [ Private 
 	Do lots.%Set("lots", count, "number"), lots.%Set("units", +units, "number")
 	Do lots.%Set("items", items), lots.%Set("more", count - items.%Size(), "number")
 	Do answer.%Set("lots", lots)
+}
+
+/// The lots Contrast added to the product's inventory for the receipts recorded in the workspace,
+/// <code>SC_Data.ProductInventory</code>, beside the newest <code>receipt_mirror</code> hand-off of each:
+/// <code>{mirrored, why, lots, units, items}</code>. As for the reserved lots, only the base workspace adds them, so for
+/// another workspace, and when this installation adds none, <code>mirrored</code> is false, <code>why</code> says which
+/// (<code>practice</code> or <code>off</code>) and nothing is read. Otherwise <code>lots</code> and <code>units</code>
+/// are the count and the quantity of those lots the product holds now, and <code>items</code> each lot that is held or
+/// that a dock receipt of the current generation wants, as <code>{uid, productId, partName, quantity, expiryDate,
+/// reserved, state, message, again}</code>: <code>written</code> when the product holds the lot a line wants;
+/// <code>adding</code> while it does not hold it yet; <code>removing</code> while it holds a lot no line of the current
+/// generation wants (a reset took its receipt out of the plan); and <code>failed</code>, with the hand-off's
+/// <code>message</code>, when the newest hand-off of a lot still to add failed an attempt, <code>again</code> true while
+/// the worker is to try it again. A held lot's figures are the product's own; a lot still to add shows the receipt
+/// line's.</p>
+ClassMethod Receipts(answer As %DynamicObject, context As %DynamicObject) [ Private ]
+{
+	Set receipts = {}, workspaceId = context.workspaceId
+	Set why = $Select(workspaceId '= "base": "practice", '##class(Contrast.Handoff.ReceiptMirror).On(): "off", 1: "")
+	Do receipts.%Set("mirrored", (why = ""), "boolean"), receipts.%Set("why", why, $Select(why = "": "null", 1: "string"))
+	Set items = [], count = 0, units = 0
+	If why = "" {
+		// The lots the product holds of ours, by uid.
+		Set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT %EXACT(uid) AS uid, productId, quantity, %ODBCOUT(expirationDate) AS expiry, quantityReserved FROM SC_Data.ProductInventory WHERE NOT ("_##class(Contrast.Handoff.ReceiptMirror).NotOurs()_")")
+		If rs.%SQLCODE < 0 Throw ##class(%Exception.SQL).CreateFromSQLCODE(rs.%SQLCODE, rs.%Message)
+		While rs.%Next() {
+			Set held(rs.uid) = $ListBuild(rs.productId, +rs.quantity, $Extract(rs.expiry, 1, 10), +rs.quantityReserved)
+			Set count = count + 1, units = units + rs.quantity
+		}
+		// The lots the current generation's dock receipts want.
+		Set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT %EXACT(l.lotId) AS lotId, l.partId, l.quantity, %ODBCOUT(l.expiryDate) AS expiry FROM Contrast_Data.ReceiptLine l, Contrast_Data.Receipt r WHERE r.workspaceId = l.workspaceId AND r.id = l.receiptId AND r.kind = 'dock' AND l.workspaceId = ? AND l.generation = ?", workspaceId, context.generation)
+		If rs.%SQLCODE < 0 Throw ##class(%Exception.SQL).CreateFromSQLCODE(rs.%SQLCODE, rs.%Message)
+		While rs.%Next() {
+			Set uid = ##class(Contrast.Handoff.ReceiptMirror).ProductUid(rs.lotId)
+			Set wanted(uid) = $ListBuild(rs.partId, +rs.quantity, rs.expiry, ##class(Contrast.Handoff.ReservationMirror).Target(workspaceId, context.generation, rs.lotId))
+		}
+		Set uid = ""
+		For {
+			Set uid = $Order(held(uid))
+			Quit:uid=""
+			Set all(uid) = ""
+		}
+		For {
+			Set uid = $Order(wanted(uid))
+			Quit:uid=""
+			Set all(uid) = ""
+		}
+		For {
+			Set uid = $Order(all(uid))
+			Quit:uid=""
+			Set figures = $Select($Data(held(uid)): held(uid), 1: wanted(uid))
+			Set state = $Select($Data(wanted(uid)) && $Data(held(uid)): "written", $Data(wanted(uid)): "adding", 1: "removing")
+			// A lot still to add whose newest hand-off failed an attempt: failed, and tried again unless it gave up.
+			Set message = "", again = 0
+			If state = "adding" {
+				Set last = ..LastMirror(workspaceId, uid)
+				If ($ListGet(last) = "failed") || (($ListGet(last, 2) '= "") && ($ListGet(last) '= "delivered") && ($ListGet(last) '= "cancelled")) {
+					Set state = "failed", message = $ListGet(last, 2), again = ($ListGet(last) '= "failed")
+				}
+			}
+			Set item = {"uid": (uid), "productId": ($List(figures, 1)), "partName": (..PartName($List(figures, 1)))}
+			Do item.%Set("quantity", $List(figures, 2), "number"), item.%Set("expiryDate", $List(figures, 3))
+			Do item.%Set("reserved", $List(figures, 4), "number"), item.%Set("state", state)
+			Do item.%Set("message", message, $Select(message = "": "null", 1: "string"))
+			Do item.%Set("again", again, "boolean")
+			Do items.%Push(item)
+		}
+	}
+	Do receipts.%Set("lots", count, "number"), receipts.%Set("units", +units, "number"), receipts.%Set("items", items)
+	Do answer.%Set("receipts", receipts)
+}
+
+/// The state and the last error of the newest <code>receipt_mirror</code> hand-off of the workspace on lot
+/// <var>uid</var>, as a list; "" when there is none.
+ClassMethod LastMirror(workspaceId As %String, uid As %String) As %List [ Private ]
+{
+	Set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT TOP 1 state, lastError FROM Contrast_Data.Handoff WHERE workspaceId = ? AND kind = 'receipt_mirror' AND objectType = 'product_lot' AND objectId = ? ORDER BY createdAt DESC, ID DESC", workspaceId, uid)
+	If rs.%SQLCODE < 0 Throw ##class(%Exception.SQL).CreateFromSQLCODE(rs.%SQLCODE, rs.%Message)
+	Quit $Select(rs.%Next(): $ListBuild(rs.state, rs.lastError), 1: "")
+}
+
+/// The product's name of ingredient <var>partId</var>, or the id when it has none.
+ClassMethod PartName(partId As %String) As %String [ Private ]
+{
+	Set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT name FROM SC_Data.Product WHERE uid = ?", partId)
+	If rs.%SQLCODE < 0 Throw ##class(%Exception.SQL).CreateFromSQLCODE(rs.%SQLCODE, rs.%Message)
+	Set name = $Select(rs.%Next(): rs.name, 1: "")
+	Quit $Select(name '= "": name, 1: partId)
 }
 
 /// Whether the product answered a group's first call with something to read: 1 when <var>httpStatus</var> is 200 and

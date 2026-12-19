@@ -54,7 +54,7 @@ test('keeps the whole choice on the first screen at 1280 by 800', async ({ page 
       return { top: r.top, bottom: r.bottom };
     };
     const one = (selector: string) => box(document.querySelector(selector));
-    const tiles = [...document.querySelectorAll('[data-testid="shortage-result"] .sh-result-tile')].map(box);
+    const tiles = [...document.querySelectorAll('[data-testid="shortage-result"] tbody tr')].map(box);
     const cards = [...document.querySelectorAll('[data-testid="option-cards"] > .sh-option-item')].map(box);
     const steps = document.querySelector('[data-testid="product-steps"]');
     const folds = [...document.querySelectorAll('details.sh-fold')].map((d) => ({
@@ -80,10 +80,10 @@ test('keeps the whole choice on the first screen at 1280 by 800', async ({ page 
   });
   expect(layout.scrollY, 'the view opens at its top').toBe(0);
   expect(layout.cardCount, 'three option cards').toBe(3);
-  expect(layout.tiles.length, 'both shipments show their two tiles').toBe(4);
+  expect(layout.tiles.length, 'both shipments show their row of the table').toBe(2);
   const parts: [string, { top: number; bottom: number } | null][] = [
     ...Object.entries(layout.parts),
-    ...layout.tiles.map((t, i): [string, { top: number; bottom: number } | null] => [`tile ${i + 1}`, t]),
+    ...layout.tiles.map((t, i): [string, { top: number; bottom: number } | null] => [`row ${i + 1}`, t]),
   ];
   for (const [name, at] of parts) {
     expect(at, `${name} is on the page`).not.toBeNull();

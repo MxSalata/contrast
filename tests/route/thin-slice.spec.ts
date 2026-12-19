@@ -1,7 +1,7 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { BOARD_SHORT_FIRST_PATTERN, boardDecidedPattern } from './page-words';
+import { AFTER_DECISION, BOARD_SHORT_FIRST_PATTERN, boardDecidedPattern } from './page-words';
 
 // S-1: the plain page driven once in a browser, on a warm F1 or on the README's start after first-screen.spec.ts. Open
 // the page; open the candy-cane shortage; wait for the proposal; decide "Ask the dock"; tick the orders at positions 1
@@ -113,9 +113,9 @@ test('plain page walk', async ({ page }, testInfo) => {
   // The product must record the choice within 60 seconds of the first attempt, or the server ends the decision as
   // failed; ten seconds more cover the page's next read.
   await expect(decisionArea).toContainText(/Decided \d\d:\d\d \S+: ask the dock/, { timeout: 70_000 });
-  // The decision is stated once, in the product's sentence; the page's own words after it say that nobody was contacted.
-  await expect(decisionArea.getByTestId('decided-after')).toContainText('Contrast has not contacted the dock: that call is still yours.');
-  await expect(decisionArea.getByTestId('decided-after')).not.toContainText('Decided');
+  // The decision is stated once, in the product's sentence; the page's own line after it says that nothing was sent.
+  await expect(decisionArea.getByTestId('next-line')).toContainText('The decision sent no message');
+  await expect(decisionArea.getByTestId('next-line')).not.toContainText('Decided');
   await page.screenshot({ path: join(out, 's-1-decided.png'), fullPage: true });
 
   // The view's own link back, not the header's mark, whose name ends with the same words.
@@ -169,4 +169,11 @@ test('plain page walk', async ({ page }, testInfo) => {
   expect(detail.shortage.state).toBe('action_outstanding');
   expect(detail.shortage.decisionIssue.state, 'recorded only once the product reports the issue closed by option A').toBe('decided');
   expect(detail.shortage.decisionIssue.chosen.optionId).toBe('ask_dock');
+
+  // Opened again after the release, the shortage's line after the decision still holds: it speaks of the decision,
+  // which sent nothing and released nothing, never of the release made since.
+  await open.click();
+  await expect(decisionArea.getByTestId('next-line')).toHaveText(`${AFTER_DECISION.askDock} ${AFTER_DECISION.nothingSent}`, {
+    timeout: 30_000,
+  });
 });

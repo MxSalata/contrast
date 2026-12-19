@@ -610,6 +610,10 @@ ClassMethod Cached(tag As %String) [ Private ]
 /// <li><code>dashboardSignIn</code>: on a local install whose dashboard is linked, the user name and password of the
 /// dashboard's read-only account <code>contrast_viewer</code> (<method>Contrast.Stage.Code:ViewerPassword</method>);
 /// left out when the password cannot be read, and always on the demo;</li>
+/// <li><code>worklistSignIn</code>: on a local install whose worklist is linked, the user name and password of the
+/// worklist's own account <code>contrast_worklist</code>, which lists the open tasks and nothing more
+/// (<method>Contrast.Stage.Code:WorklistPassword</method>); left out when the password cannot be read, and always on the
+/// demo;</li>
 /// <li><code>limits</code>: a visitor workspace's issues raised and allowed, null for any other;
 /// <code>notices</code>: the ids of the sentences always on screen;</li>
 /// <li><code>parts</code>: the ingredients of the supplied data, each with its name (<method>Parts</method>).</li>
@@ -662,6 +666,12 @@ ClassMethod Info(workspaceId As %String, context As %DynamicObject) As %DynamicO
 	If 'demo && (dashboard '= "") {
 		Set password = ##class(Contrast.Stage.Code).ViewerPassword()
 		If password '= "" Do info.%Set("dashboardSignIn", {"userName": "contrast_viewer", "password": (password)})
+	}
+	// The same for the product's worklist: its own user, limited to the worklist, so the administrator's password is
+	// not needed to see the tasks listed. Never on the demo, which links no worklist.
+	If 'demo && (worklist '= "") {
+		Set password = ##class(Contrast.Stage.Code).WorklistPassword()
+		If password '= "" Do info.%Set("worklistSignIn", {"userName": "contrast_worklist", "password": (password)})
 	}
 	If row.kind = "visitor" {
 		Set limits = {}

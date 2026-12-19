@@ -124,7 +124,7 @@ ClassMethod WhyNot(readOnly As %Boolean, received As %Boolean, status As %String
 ClassMethod Guide(workspaceId As %String, generation As %Integer, planId As %String, partId As %String, planningDate As %Date, shelfLifeDays As %Integer, tooSoon As %Boolean = 0) As %DynamicObject
 {
 	Set inDate = 0, expired = 0, earliest = "", latest = ""
-	Set rs = ..Rows("SELECT %ODBCOUT(expirationDate) FROM SC_Data.ProductInventory WHERE productId = ? AND quantity > 0", partId)
+	Set rs = ..Rows("SELECT %ODBCOUT(expirationDate) FROM SC_Data.ProductInventory WHERE productId = ? AND quantity > 0 AND "_##class(Contrast.Handoff.ReceiptMirror).NotOurs(), partId)
 	While rs.%Next() {
 		Do ..Count($Extract(rs.%GetData(1), 1, 10), planningDate, .inDate, .expired, .earliest, .latest)
 	}

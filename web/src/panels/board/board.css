@@ -259,14 +259,6 @@
 .board-why-not[data-selected][data-start] {
   box-shadow: none;
 }
-/* The word that marks an order past its committed ship date: a plain outline, so it never reads as a state of its own
-   nor as something to press. */
-.app-board .board-overdue {
-  color: var(--mantine-color-text);
-  border-color: var(--mantine-color-dimmed);
-  background: transparent;
-  font-weight: 650;
-}
 /* A released row's packing task beside its Released chip: small and grey, so the row is one line. */
 .board-next-task {
   font-size: 0.75rem;
@@ -389,6 +381,10 @@
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--kit-state-short-text);
+}
+/* Under more contrast the band's words take the text colour, which keeps its contrast on the band in light and dark. */
+:root[data-kit-contrast='high'] .board-run-out-text {
+  color: var(--mantine-color-text);
 }
 /* The Released tab's banner: in the released state's colour once a release stands, plain before. */
 .board-released-banner {
@@ -537,31 +533,59 @@
  * what to do next, each under its column's name. The folded run and the run-out line are bands between the cards. The
  * tabs are one row that scrolls sideways, and the search and the filter share a line.
  */
-/* On a phone the three due boxes stay side by side: a short label in capitals, the figure smaller, the bar, and
-   the caption under it. */
+/* On a phone the three due boxes stand one under another, full width, in the same order. The three share one grid,
+   so their labels (the tab's short name, in capitals) make one column and their figures start at one place. Each box:
+   the label beside the count and its state, which never break inside ("94 of 97", then the mark with "ready"; with
+   larger text the state goes whole under its count), the bar across the box, then each other state on a line of its
+   own, its icon hanging so a long line wraps under its first word. No box is stretched to another's height. */
 @media (max-width: 36em) {
   .board-cards {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 6px 0;
+    align-items: start;
   }
   .board-card {
-    padding: 4px 7px 6px;
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    column-gap: 10px;
+    align-items: baseline;
+    padding: 6px 10px 7px;
   }
   .board-card-title-long {
     display: none;
   }
   .board-card-title-short {
     display: block;
+    grid-column: 1;
+    white-space: nowrap;
     font-size: 0.6875rem;
     font-weight: 650;
     letter-spacing: 0.05em;
     text-transform: uppercase;
   }
+  .board-card-figure {
+    grid-column: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.3em;
+    min-width: 0;
+    font-size: 0.75rem;
+  }
+  .board-card-ratio,
+  .board-card-figure > .board-card-state {
+    white-space: nowrap;
+  }
   .board-card-num {
     font-size: 1.25rem;
   }
-  .board-card-figure {
-    font-size: 0.75rem;
+  .board-card-bar,
+  .board-card .board-card-states {
+    grid-column: 1 / -1;
+  }
+  .board-card-bar {
+    margin: 4px 0;
   }
   .board-card .board-card-states {
     font-size: 0.75rem;
@@ -573,6 +597,16 @@
   }
   .board-card-states > .board-card-state {
     display: block;
+    padding-inline-start: 17px;
+    text-indent: -17px;
+  }
+}
+/* Where a browser has no shared grid, each box keeps the label's column of its own. */
+@supports not (grid-template-columns: subgrid) {
+  @media (max-width: 36em) {
+    .board-card {
+      grid-template-columns: max-content minmax(0, 1fr);
+    }
   }
 }
 @media (max-width: 36em) {
@@ -793,4 +827,51 @@
   border-color: var(--mantine-color-dimmed);
   font-weight: 650;
   z-index: 1;
+}
+
+/* The state filter wears the chosen state's mark when closed: its icon and its word in the state's text colour; the
+   open list is the browser's own, in the page's text colour, so no browser colours every option. The search gives
+   the filter two of its rem, so the longest state with its icon fits and the find row keeps its width; on a phone
+   the filter takes three fifths of the row. */
+.board-state-filter[data-state] select,
+.board-state-filter[data-state] .mantine-NativeSelect-section {
+  color: var(--board-filter-text);
+}
+.board-state-filter[data-state='ready'] {
+  --board-filter-text: var(--kit-state-ready-text);
+}
+.board-state-filter[data-state='short'] {
+  --board-filter-text: var(--kit-state-short-text);
+}
+.board-state-filter[data-state='no_lasting_stock'] {
+  --board-filter-text: var(--kit-state-no_lasting_stock-text);
+}
+.board-state-filter select option {
+  color: var(--mantine-color-text);
+}
+.board-find > .board-search {
+  width: 9.5rem;
+}
+.board-find > .board-state-filter {
+  width: 13rem;
+}
+@media (max-width: 36em) {
+  .board-find > .board-search {
+    flex: 2 1 0;
+    width: auto;
+  }
+  .board-find > .board-state-filter {
+    flex: 3 1 0;
+    width: auto;
+  }
+}
+/* Under a finger the clear button is 44 px wide: the filter takes two thirds of what is left, so the longest state
+   still fits beside it. */
+@media (max-width: 36em) and (pointer: coarse) {
+  .board-find > .board-search {
+    flex: 1 1 0;
+  }
+  .board-find > .board-state-filter {
+    flex: 2 1 0;
+  }
 }

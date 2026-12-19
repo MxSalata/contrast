@@ -200,10 +200,12 @@ ClassMethod BuildInput(workspaceId As %String, generation As %Integer, scope As 
 	Do document.%Set("bom", bom)
 
 	Set lots = []
+	// The lots Contrast added for its own receipts are left out: the plan counts each receipt from Contrast's tables.
+	Set ours = ##class(Contrast.Handoff.ReceiptMirror).NotOurs()
 	If part = "" {
-		Set rs = ..Rows("SELECT uid, productId, quantity, expirationDate FROM SC_Data.ProductInventory")
+		Set rs = ..Rows("SELECT uid, productId, quantity, expirationDate FROM SC_Data.ProductInventory WHERE "_ours)
 	} Else {
-		Set rs = ..Rows("SELECT uid, productId, quantity, expirationDate FROM SC_Data.ProductInventory WHERE productId = ?", part)
+		Set rs = ..Rows("SELECT uid, productId, quantity, expirationDate FROM SC_Data.ProductInventory WHERE productId = ? AND "_ours, part)
 	}
 	While rs.%Next() {
 		Set row = {}
@@ -523,7 +525,9 @@ ClassMethod Plan(workspaceId As %String, generation As %Integer, correlationId A
 /// <li>one <code>PlanRun</code> and one <code>PlanLine</code> per order;</li>
 /// <li>the workspace's plan revision and current plan;</li>
 /// <li>the four <code>BoardFigure</code> rows, the figures' <code>runOut</code> whole on the <code>PlanRun</code> row
-/// (a <code>server_error</code> when the figures carry no <code>runOut</code> list),
+/// (a <code>server_error</code> when the figures carry no <code>runOut</code> list), and their <code>nextLots</code>
+/// whole beside it when they carry that object (nothing, and no error, when they do not: the board's next lot is a
+/// convenience and never stops a publication),
 /// and for <code>base</code> the <code>LotEligibility</code> rows, a lot with no expiry among them;</li>
 /// <li>the audit event <code>plan_published</code>;</li>
 /// <li><code>Contrast.Shortage.Step</code>, whose error undoes the publication;</li>
@@ -589,6 +593,13 @@ ClassMethod Publish(plan As %DynamicObject, workspaceId As %String, generation A
 			Set runOutJson = figures.runOut.%ToJSON()
 			&sql(UPDATE Contrast_Data.PlanRun SET runOut = :runOutJson WHERE workspaceId = :workspaceId AND id = :newId)
 			If (SQLCODE '= 0) || (%ROWCOUNT '= 1) $$$ThrowStatus(..Error("server_error", , "the run-out positions were not stored: SQLCODE "_SQLCODE))
+			// The next lot of each part, for the board's next lot: a convenience the board reads as it is, so a figures
+			// answer without it stores nothing and the publication goes on (the board then names no lot).
+			If figures.%GetTypeOf("nextLots") = "object" {
+				Set nextLotsJson = figures.nextLots.%ToJSON()
+				&sql(UPDATE Contrast_Data.PlanRun SET nextLots = :nextLotsJson WHERE workspaceId = :workspaceId AND id = :newId)
+				If (SQLCODE '= 0) || (%ROWCOUNT '= 1) Do ##class(Contrast.Log).Write("warn", "next_lots_not_stored", "the next lots of plan "_newId_" were not stored: SQLCODE "_SQLCODE, correlationId, workspaceId, generation)
+			}
 			If kind = "base" Do ..WriteLotEligibility(plan, figures, workspaceId, generation, newId)
 			Set detail = {"cause": (cause), "planRevision": (newRevision), "planDigest": (plan.planDigest)}
 			$$$ThrowOnError(..Audit(workspaceId, generation, "plan_published", "system", correlationId, "plan", newId, detail, .publishedId))

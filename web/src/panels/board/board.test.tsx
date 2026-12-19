@@ -18,6 +18,7 @@ import { theme } from '@/kit/theme';
 import { renderHeaderPage } from '@/panels/header/test-page';
 import { axeViolations } from '@/test/a11y';
 import { BoardPanel, type BoardView } from './BoardPanel';
+import { dueCell, dueText } from './dueWords';
 import { foldRows } from './fold';
 import { openBaskets } from './words';
 import { useReadPlanAgain } from './plan';
@@ -294,7 +295,7 @@ describe('the board on the Friday snapshot', () => {
     90_000,
   );
 
-  it('marks overdue, in a word, every row whose committed ship date is before the planning date, and no other', async () => {
+  it('dates every row from the planning date, "n days overdue" exactly where the committed ship date is before it, and leaves the State cell to the state', async () => {
     const { api } = renderPage();
     await table();
     await within(region()).findByTestId('order-row-93');
@@ -303,31 +304,40 @@ describe('the board on the Friday snapshot', () => {
     await within(region()).findByTestId('order-row-1');
     const shown = orderRows();
     expect(shown.length).toBeGreaterThan(5);
+    const planningDate = api.reference.planningDate;
+    let overdue = 0;
     for (const tr of shown) {
       const position = Number(tr.dataset.testid!.slice('order-row-'.length));
       const row = api.rows().find((r) => r.position === position)!;
-      const mark = tr.querySelector(`[data-testid="overdue-${position}"]`);
-      const before = row.committedShipDate.slice(0, 10) < api.reference.planningDate;
+      const date = within(tr).getByTestId(`due-${position}`);
+      const before = row.committedShipDate.slice(0, 10) < planningDate;
       expect(row.dueGroup === 'overdue').toBe(before);
+      expect(visibleText(date)).toBe(dueText(dueCell(row.committedShipDate, planningDate, false)));
+      expect(date.closest('td')!.getAttribute('data-when') === 'overdue').toBe(before);
+      expect(date.getAttribute('data-when') === 'overdue').toBe(before);
       if (before) {
-        expect(mark).toHaveTextContent(/^Overdue$/);
-        expect(mark).toBeVisible();
-      } else expect(mark).toBeNull();
+        overdue++;
+        expect(visibleText(date)).toMatch(/^\d+ days? overdue · \d+ [A-Z][a-z]{2}$/);
+      } else expect(date).not.toHaveTextContent(/overdue/);
+      // The State cell holds the state alone: no word or mark of its own for an overdue order.
+      const state = tr.querySelector('td.board-col-state')!;
+      expect(state).not.toHaveTextContent(/Overdue/i);
+      expect(state.querySelector('[data-testid^="overdue-"]')).toBeNull();
     }
+    expect(overdue).toBeGreaterThan(0);
     // Queue 1 was promised for Sat 5 Dec, six days before Fri 11 Dec.
-    expect(within(region()).getByTestId('overdue-1')).toHaveAccessibleDescription(
-      '6 days past its committed ship date',
-    );
-    expect(within(region()).getByTestId('overdue-1')).not.toHaveAttribute('title');
-    // The word is no tab stop of its own: the keyboard goes from store name to store name, the days in its description.
-    expect(within(region()).getByTestId('overdue-1')).not.toHaveAttribute('tabindex');
-    expect(within(region()).queryByTestId('overdue-93')).toBeNull();
-  });
-
-  it('names the State cell overdue too where "Why not?" sits in it', () => {
-    expect(W.stateCellLabel('short', true)).toBe('Short, overdue');
-    expect(W.stateCellLabel('short', false)).toBe('Short');
-    expect(W.overdueTitle(1)).toBe('1 day past its committed ship date');
+    const first = within(region()).getByTestId('due-1');
+    expect(visibleText(first)).toBe('6 days overdue · 5 Dec');
+    // The dot is drawn only; a comma is said in its place (jsdom puts a space before the hidden comma's box).
+    expect(first.closest('td')).toHaveAccessibleName(/^6 days overdue ?, 5 Dec$/);
+    expect(first.querySelector('time')).toHaveAttribute('datetime', '2026-12-05');
+    // The full date is a detail shown on hover or a tap: it is not read with every row, and the date is no tab stop.
+    expect(first).not.toHaveAttribute('aria-describedby');
+    expect(first).not.toHaveAccessibleDescription();
+    expect(first).not.toHaveAttribute('tabindex');
+    expect(first).not.toHaveAttribute('title');
+    // The first screen's start row is due on the snapshot's day.
+    expect(visibleText(within(region()).getByTestId('due-93'))).toBe('Today · 11 Dec');
   });
 
   it('selects the row and sets its address when "Why not?" is pressed', async () => {
@@ -1219,8 +1229,11 @@ describe("after today's release (F2)", () => {
       const tr = within(t).getByTestId(`order-row-${r.position}`);
       expect(tr).toHaveTextContent('Released; packing task pending');
       expect(within(tr).queryByRole('button', { name: W.WHY_NOT })).toBeNull();
-      // A released order is no longer overdue to anyone: it carries no chip.
-      expect(within(tr).queryByTestId(`overdue-${r.position}`)).toBeNull();
+      // A released order is no longer overdue to anyone: its date reads as a date.
+      const date = within(tr).getByTestId(`due-${r.position}`);
+      expect(visibleText(date)).toBe(dueText(dueCell(r.committedShipDate, api.reference.planningDate, true)));
+      expect(date).toHaveAttribute('data-when', 'released');
+      expect(date).not.toHaveTextContent(/overdue/i);
     }
     const rest = released.slice(10);
     const fold = within(t).getByTestId(`fold-${rest[0].position}-${rest[rest.length - 1].position}`);
@@ -1360,3 +1373,32 @@ describe('the addresses of the evidence panel', () => {
     expect(pathOfView(id, { kind: 'lots', partId: 'PART004' })).toBe(`/orders/${id}/lots/PART004`);
   });
 });
+
+describe('the date cell on the other tabs', () => {
+  it('reads "Tomorrow" and "In n days" on Next 7 days, and opens the full date of an overdue order on hover', async () => {
+    const user = userEvent.setup();
+    const { api } = renderPage();
+    await table();
+    await within(region()).findByTestId('order-row-93');
+    const planningDate = api.reference.planningDate;
+    await user.click(within(region()).getByRole('button', { name: W.SHOW_THEM }));
+    const first = await within(region()).findByTestId('due-1');
+    await user.hover(first);
+    const hint = await screen.findByText("Sat 5 Dec 2026, 6 days before the snapshot's day");
+    await waitFor(() => expect(hint).toBeVisible(), { timeout: 3_000 });
+    await user.unhover(first);
+    await user.click(within(region()).getByRole('tab', { name: /^Next 7 days\b/ }));
+    const next = api.rows().filter((r) => r.state !== 'released' && r.dueGroup === 'next_7_days');
+    const firstNext = await within(region()).findByTestId(`due-${next[0].position}`);
+    expect(visibleText(firstNext)).toBe(dueText(dueCell(next[0].committedShipDate, planningDate, false)));
+    expect(firstNext).toHaveAttribute('data-when', 'soon');
+    expect(visibleText(firstNext)).toMatch(/^(Tomorrow|In [2-7] days) · \d+ [A-Z][a-z]{2}$/);
+  });
+});
+
+/** An element's text as it is drawn: without the words only a screen reader is given, spaces as one. */
+function visibleText(el: Element): string {
+  const copy = el.cloneNode(true) as Element;
+  copy.querySelectorAll('.app-sr').forEach((n) => n.remove());
+  return (copy.textContent ?? '').replace(/\s+/g, ' ').trim();
+}

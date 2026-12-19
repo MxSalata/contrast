@@ -91,8 +91,11 @@
                 "remainingBaskets": 1,
                 "shortOf": [
                   {
+                    "availableAtTurn": 2,
+                    "needed": 3,
                     "partId": "PART004",
                     "partName": "Gingerbread Cookies (10 ct)",
+                    "shortfall": 1,
                     "takenBy": {
                       "more": 31,
                       "orders": [
@@ -193,8 +196,11 @@
                 "remainingBaskets": 3,
                 "shortOf": [
                   {
+                    "availableAtTurn": 0,
+                    "needed": 3,
                     "partId": "PART004",
                     "partName": "Gingerbread Cookies (10 ct)",
+                    "shortfall": 3,
                     "takenBy": {
                       "more": 48,
                       "orders": [
@@ -238,8 +244,11 @@
                 "remainingBaskets": 3,
                 "shortOf": [
                   {
+                    "availableAtTurn": 0,
+                    "needed": 1,
                     "partId": "PART004",
                     "partName": "Gingerbread Cookies (10 ct)",
+                    "shortfall": 1,
                     "takenBy": {
                       "more": 48,
                       "orders": [
@@ -283,8 +292,11 @@
                 "remainingBaskets": 2,
                 "shortOf": [
                   {
+                    "availableAtTurn": 0,
+                    "needed": 3,
                     "partId": "PART004",
                     "partName": "Gingerbread Cookies (10 ct)",
+                    "shortfall": 3,
                     "takenBy": {
                       "more": 48,
                       "orders": [
@@ -328,8 +340,11 @@
                 "remainingBaskets": 1,
                 "shortOf": [
                   {
+                    "availableAtTurn": 0,
+                    "needed": 3,
                     "partId": "PART004",
                     "partName": "Gingerbread Cookies (10 ct)",
+                    "shortfall": 3,
                     "takenBy": {
                       "more": 48,
                       "orders": [
@@ -373,8 +388,11 @@
                 "remainingBaskets": 1,
                 "shortOf": [
                   {
+                    "availableAtTurn": 0,
+                    "needed": 3,
                     "partId": "PART004",
                     "partName": "Gingerbread Cookies (10 ct)",
+                    "shortfall": 3,
                     "takenBy": {
                       "more": 48,
                       "orders": [
@@ -418,8 +436,11 @@
                 "remainingBaskets": 1,
                 "shortOf": [
                   {
+                    "availableAtTurn": 0,
+                    "needed": 3,
                     "partId": "PART004",
                     "partName": "Gingerbread Cookies (10 ct)",
+                    "shortfall": 3,
                     "takenBy": {
                       "more": 48,
                       "orders": [
@@ -463,8 +484,11 @@
                 "remainingBaskets": 1,
                 "shortOf": [
                   {
+                    "availableAtTurn": 0,
+                    "needed": 1,
                     "partId": "PART004",
                     "partName": "Gingerbread Cookies (10 ct)",
+                    "shortfall": 1,
                     "takenBy": {
                       "more": 48,
                       "orders": [
@@ -508,8 +532,11 @@
                 "remainingBaskets": 2,
                 "shortOf": [
                   {
+                    "availableAtTurn": 0,
+                    "needed": 3,
                     "partId": "PART004",
                     "partName": "Gingerbread Cookies (10 ct)",
+                    "shortfall": 3,
                     "takenBy": {
                       "more": 48,
                       "orders": [
@@ -553,8 +580,11 @@
                 "remainingBaskets": 1,
                 "shortOf": [
                   {
+                    "availableAtTurn": 0,
+                    "needed": 3,
                     "partId": "PART004",
                     "partName": "Gingerbread Cookies (10 ct)",
+                    "shortfall": 3,
                     "takenBy": {
                       "more": 48,
                       "orders": [

@@ -290,7 +290,7 @@ export function ReleasePanel({ selected, onReleased, onClear }: ReleasePanelProp
   };
 
   return (
-    <div ref={root} className="release-region">
+    <div ref={root} className="release-region" data-kit-tour-keep-clear>
       {/* While the tour stands here, its card is above the button it asks for and the line that says so. */}
       <div data-kit-tour={holder === 'wait' ? APPROVE_TARGET : undefined} className="release-start">
         {/* Off, with every other button here, while the workspace is reset. */}

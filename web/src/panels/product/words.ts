@@ -8,7 +8,13 @@ const plural = (x: number, one: string, many: string) => `${n(x)} ${x === 1 ? on
 
 /** The quiet line that opens the window, and its second line. */
 export const LINE = 'In Supply Chain Orchestrator now';
-export const LINE_SUB = 'Its own KPIs, issues, tasks and reserved lots, read live';
+export const LINE_SUB = 'Its own KPIs, issues, tasks and lots, read live';
+/** The link beside a saved decision that opens the window at the issues. */
+export const SEE_ISSUE = 'See the issue in Supply Chain Orchestrator now';
+/** The link beside a recorded receipt that opens the window at its lot. */
+export const SEE_IT = 'See it in Supply Chain Orchestrator now';
+/** The link in the release banner that opens the window at the reserved lots. */
+export const SEE_RESERVED_LOTS = 'See the reserved lots in Supply Chain Orchestrator now';
 
 export const TITLE = 'In Supply Chain Orchestrator now';
 export const INTRO =
@@ -25,6 +31,7 @@ export const KPIS = 'Business KPIs Contrast defined';
 export const ISSUES = 'Issues';
 export const TASKS = 'Tasks in its worklist';
 export const LOTS = 'Lots reserved by releases';
+export const RECEIPTS = 'Lots received at the dock';
 
 /** The one line a group says when it could not be read; the other groups still show. */
 export function failureLine(failure: NonNullable<ProductHeld['failure']>): string {
@@ -164,3 +171,20 @@ export const showLots = (count: number) => `Show the ${plural(count, 'lot', 'lot
 export const lotLine = (productId: string, reserved: number, quantity: number) =>
   `${productId} · ${n(reserved)} of ${n(quantity)} reserved`;
 export const moreLots = (count: number) => `And ${plural(count, 'more lot', 'more lots')}.`;
+
+// The lots received at the dock: what Contrast added to the product's inventory for this workspace's receipts.
+export const receiptsLine = (lots: number, units: number) =>
+  `${plural(lots, 'received lot holds', 'received lots hold')} ${plural(units, 'unit', 'units')}.`;
+export const NO_RECEIPTS = "No lot of this workspace's receipts is in Supply Chain Orchestrator.";
+export const RECEIPTS_PRACTICE =
+  "Receipts in a practice workspace stay in Contrast: only the warehouse's own workspace adds lots to Supply Chain Orchestrator.";
+export const RECEIPTS_OFF = 'This installation does not write receipts to Supply Chain Orchestrator.';
+/** One received lot: its ingredient, its quantity, its expiry and what is reserved on it. */
+export const receivedLot = (productId: string, quantity: number, expiry: string, reserved: number) =>
+  `${productId} · ${plural(quantity, 'unit', 'units')} · expires ${expiry} · ${n(reserved)} reserved`;
+export const IN_ITS_INVENTORY = 'In its inventory';
+export const BEING_ADDED = 'Being added: Supply Chain Orchestrator does not hold this lot yet.';
+export const BEING_REMOVED = 'Being removed: a reset took this receipt out of the plan.';
+/** A lot whose write failed: tried again while the worker has attempts left. */
+export const notAdded = (message: string, again: boolean) =>
+  again ? `Not added yet: ${message}. Contrast tries again.` : `Not added: ${message}.`;

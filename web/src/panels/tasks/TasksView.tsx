@@ -324,7 +324,7 @@ function AdministratorList({ url }: { url: string }) {
         <VisuallyHidden>{W.OPENS_NEW_TAB}</VisuallyHidden>
       </Anchor>
       .
-      <SignInLine id={signInId} account="administrator" testId="tasks-admin-sign-in" />
+      <SignInLine id={signInId} account="worklist" testId="tasks-admin-sign-in" />
     </Text>
   );
 }

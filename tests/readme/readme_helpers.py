@@ -54,6 +54,7 @@ COPIED = (
     "python/tests/test_effects.py",
     "python/tests/test_last_day.py",
     "python/tests/test_order_first.py",
+    "python/tests/test_packs_stops.py",
     "python/tests/test_verify.py",
     "tests/core",
     "src/Contrast/API/Dispatch.cls",

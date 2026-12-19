@@ -169,9 +169,9 @@ describe('the tour while the reader does what its card asks', () => {
     const s = sample(() => ({
       decided: has('decided-line'),
       // A button that decides: the next step named after the decision is not one, nor the copy of the message for
-      // the call the decision leaves to the reader.
+      // the call the decision leaves to the reader, nor the link to the product's own record of the issue.
       offered: !!document.querySelector(
-        '[data-testid="decision-area"] button:not([disabled]):not([data-testid="next-step"]):not([data-testid="dock-brief-copy"])',
+        '[data-testid="decision-area"] button:not([disabled]):not([data-testid="next-step"]):not([data-testid="dock-brief-copy"]):not([data-testid="decided-see-issue"])',
       ),
       text: document.querySelector('main')?.textContent ?? '',
     }));
@@ -289,7 +289,7 @@ describe('the tour while the reader does what its card asks', () => {
       timeout: WAIT,
     });
     expect(screen.getByTestId('fix-pick-wait')).toBeInTheDocument();
-    await waitFor(() => expect(words()).toMatch(/options the rules produce and their pick/), {
+    await waitFor(() => expect(words()).toMatch(/the options the rules produce, \(3\) their pick/), {
       timeout: WAIT,
     });
     expect(screen.queryByTestId('fix-pick-wait')).toBeNull();

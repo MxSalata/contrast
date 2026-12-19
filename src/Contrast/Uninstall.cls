@@ -36,10 +36,10 @@ Parameter QUEUEITEM = "Queue Issue Analysis";
 Parameter WEBAPPS = "/contrast,/contrast/api/v1,/contrast/bi";
 
 /// Our IRIS roles: the install's, then the report account's, which exists only while its password is set.
-Parameter ROLES = "Contrast_ServiceRole,Contrast_ViewerRole,Contrast_ReportRole";
+Parameter ROLES = "Contrast_ServiceRole,Contrast_ViewerRole,Contrast_WorklistRole,Contrast_ReportRole";
 
 /// Our IRIS users: the install's, then the report account's.
-Parameter USERS = "contrast_service,contrast_sam,contrast_packer,contrast_viewer,contrast_report";
+Parameter USERS = "contrast_service,contrast_sam,contrast_packer,contrast_viewer,contrast_worklist,contrast_report";
 
 /// Our workflow roles.
 Parameter WORKFLOWROLES = "ContrastDecisions,ContrastPacking,ContrastInspection,ContrastInspectors";
@@ -430,8 +430,8 @@ ClassMethod Withdrawable(role As %String, actions As %String, packingRole As %St
 
 /// Step 4: the base workspace's marks on the product's records are put back: every product whose
 /// <code>contrastDecisionRequired</code> and every location whose <code>contrastHumidityAlert</code> reads true is
-/// written false, and every lot whose reserved quantity Contrast wrote that still shows one is written 0. A lot
-/// Contrast never wrote keeps its reserved quantity.
+/// written false, every lot whose reserved quantity Contrast wrote that still shows one is written 0, and every lot
+/// Contrast added for a recorded receipt is deleted. A lot Contrast never wrote keeps its reserved quantity.
 ClassMethod ClearMarks(cid As %String, Output result As %String, Output detail As %String, ByRef left) As %Status
 {
 	Set result = "skipped", detail = "no flag or reserved quantity of Contrast's to put back"
@@ -440,8 +440,11 @@ ClassMethod ClearMarks(cid As %String, Output result As %String, Output detail A
 	If $$$ISERR(sc) Set detail = why Quit sc
 	Set sc = ..ReservedOff("", cid, .lots, .why)
 	If $$$ISERR(sc) Set detail = why Quit sc
-	Quit:'(flags + lots) $$$OK
+	Set sc = ..ReceivedOff(cid, .received, .why)
+	If $$$ISERR(sc) Set detail = why Quit sc
+	Quit:'(flags + lots + received) $$$OK
 	Set result = "done", detail = flags _ " flag" _ ..Plural(flags) _ " set to false, " _ lots _ " lot" _ ..Plural(lots) _ " given a reserved quantity of 0"
+	Set:received detail = detail _ ", " _ received _ " received lot" _ ..Plural(received) _ " deleted"
 	Quit $$$OK
 }
 
@@ -487,7 +490,7 @@ ClassMethod ReservedOff(only As %List, cid As %String, Output count As %Integer,
 	Set count = 0, detail = "", sc = $$$OK
 	Quit:'..Compiled("Contrast.Product.Inventory") $$$OK
 	Quit:$Get(^Contrast.Config("reservationMirrorOff"))=1 $$$OK
-	Set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT uid FROM SC_Data.ProductInventory WHERE quantityReserved <> 0 AND uid IN (SELECT objectId FROM Contrast_Data.Handoff WHERE workspaceId = 'base' AND kind = 'reservation_mirror' AND state = 'delivered')")
+	Set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT uid FROM SC_Data.ProductInventory WHERE quantityReserved <> 0 AND uid IN (SELECT objectId FROM Contrast_Data.Handoff WHERE workspaceId = 'base' AND kind = 'reservation_mirror' AND state = 'delivered') AND "_##class(Contrast.Handoff.ReceiptMirror).NotOurs())
 	Quit:(rs.%SQLCODE = -30) $$$OK
 	If rs.%SQLCODE < 0 Quit ..Failed($$$ERROR($$$SQLError, rs.%SQLCODE, rs.%Message), "the lots Contrast reserved could not be read", .detail)
 	While rs.%Next() {
@@ -505,6 +508,29 @@ ClassMethod ReservedOff(only As %List, cid As %String, Output count As %Integer,
 			Quit
 		}
 		Set count = count + 1
+	}
+	Quit sc
+}
+
+/// Deletes each lot Contrast added to the product for a recorded receipt: a lot whose uid starts <code>contrast-</code>
+/// and on which a <code>receipt_mirror</code> hand-off of the base workspace was delivered. A lot the product no longer
+/// holds (404) is not counted. <var>count</var> is how many were deleted.
+ClassMethod ReceivedOff(cid As %String, Output count As %Integer, Output detail As %String) As %Status
+{
+	Set count = 0, detail = "", sc = $$$OK
+	Quit:'..Compiled("Contrast.Product.Inventory") $$$OK
+	Quit:'..Compiled("Contrast.Handoff.ReceiptMirror") $$$OK
+	Set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT %EXACT(uid) AS uid FROM SC_Data.ProductInventory WHERE NOT ("_##class(Contrast.Handoff.ReceiptMirror).NotOurs()_") AND uid IN (SELECT objectId FROM Contrast_Data.Handoff WHERE workspaceId = 'base' AND kind = 'receipt_mirror' AND state = 'delivered')")
+	Quit:(rs.%SQLCODE = -30) $$$OK
+	If rs.%SQLCODE < 0 Quit ..Failed($$$ERROR($$$SQLError, rs.%SQLCODE, rs.%Message), "the lots Contrast added for receipts could not be read", .detail)
+	While rs.%Next() {
+		Set lot = rs.%Get("uid")
+		Set sc = ##class(Contrast.Product.Inventory).Delete(lot, cid, .httpStatus, .message)
+		If $$$ISERR(sc) || ((httpStatus '= 404) && ((httpStatus < 200) || (httpStatus > 299))) {
+			Set sc = ..ProductFailed("the received lot " _ lot _ " could not be deleted", httpStatus, message, sc, .detail)
+			Quit
+		}
+		Set:httpStatus'=404 count = count + 1
 	}
 	Quit sc
 }

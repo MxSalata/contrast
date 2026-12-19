@@ -1,0 +1,128 @@
+/*
+ * The first card on a phone: the headline, the shortage with the line under it, and its button read as three things
+ * apart. The headline stands 12 px over the shortage's line, the line under it 4 px under that line, and the button
+ * 16 px under them. The line under the shortage takes the room of the lines it draws, with no empty line under it.
+ * Each selector starts at the home page's grid, so these rules hold over the page's own wherever the style sheets are
+ * loaded.
+ */
+@media (max-width: 36em) {
+  .app-home .app-headline .board-due-now {
+    margin-bottom: 12px;
+  }
+  .app-home .app-shortage > .mantine-Group-root {
+    row-gap: 16px;
+  }
+  .app-home .app-shortage-trade {
+    margin-top: 4px;
+    min-height: calc(0.8125rem * 1.45);
+  }
+  /*
+   * Until the figures come, the shortage's place keeps the room of the shortage as a fresh start draws it on a phone:
+   * two lines of the shortage's line, 4 px, the line under it (one line from about 424 px, where it takes its figures'
+   * form; two below; three on the narrowest phones), 16 px and the button under them (as tall as a finger needs where
+   * the pointer is a finger), so the cards under the first one do not move when the figures come.
+   */
+  .app-home .app-shortage-wait {
+    min-height: calc(0.9375rem * 1.35 * 2 + 4px + 0.8125rem * 1.45 + 16px + 2.25rem);
+  }
+}
+/*
+ * Until an open shortage's line names the action the rules put first, it keeps the two lines that line takes on a
+ * phone up to 440 px, the room kept before the figures came: there "Checking." keeps to one line, and the cards under
+ * it would move up by a line, then down again when the action comes. Wider, a line that stays "Decision needed." fits
+ * one line, and two would leave an empty one under it.
+ */
+@media (max-width: 27.5em) {
+  .app-home .app-shortage-open:has([data-action='none'], [data-action='waiting']) .app-shortage-line {
+    min-height: calc(0.9375rem * 1.35 * 2);
+  }
+}
+@media (max-width: 36em) and (pointer: coarse) {
+  .app-home .app-shortage-wait {
+    min-height: calc(0.9375rem * 1.35 * 2 + 4px + 0.8125rem * 1.45 + 16px + 44px);
+  }
+}
+/*
+ * Below about 424 px the line under the shortage says both deliveries in words, on two lines. It keeps that room while
+ * it has nothing to show (its figures on their way, or the shortage checked again) and while it shows its short
+ * figures' form as the action above it is read, so the cards under it do not move when the words come.
+ */
+@media (max-width: 26.4375em) {
+  .app-home .app-shortage-trade:not([data-state='shown']),
+  .app-home
+    .app-shortage:has([data-action='none'], [data-action='waiting'])
+    .app-shortage-trade[data-form='figures'] {
+    min-height: calc(0.8125rem * 1.45 * 2);
+  }
+  .app-home .app-shortage-wait {
+    min-height: calc(0.9375rem * 1.35 * 2 + 4px + 0.8125rem * 1.45 * 2 + 16px + 2.25rem);
+  }
+}
+@media (max-width: 26.4375em) and (pointer: coarse) {
+  .app-home .app-shortage-wait {
+    min-height: calc(0.9375rem * 1.35 * 2 + 4px + 0.8125rem * 1.45 * 2 + 16px + 44px);
+  }
+}
+/*
+ * On the narrowest phones the words take three lines: that room is kept until the figures come. The short figures'
+ * form keeps two, as a form that stays (after a receipt, say) leaves no more than one line empty.
+ */
+@media (max-width: 21em) {
+  .app-home .app-shortage-trade:not([data-state='shown']) {
+    min-height: calc(0.8125rem * 1.45 * 3);
+  }
+  .app-home .app-shortage-wait {
+    min-height: calc(0.9375rem * 1.35 * 2 + 4px + 0.8125rem * 1.45 * 3 + 16px + 2.25rem);
+  }
+}
+@media (max-width: 21em) and (pointer: coarse) {
+  .app-home .app-shortage-wait {
+    min-height: calc(0.9375rem * 1.35 * 2 + 4px + 0.8125rem * 1.45 * 3 + 16px + 44px);
+  }
+}
+
+/*
+ * A faint tint of the state's own colour behind each figure that counts a state: the headline's short orders, each due
+ * box's ready or released count, and each count in a box's state lines. Only the inline padding is added, so no line
+ * grows taller. Under high contrast the tint is transparent and the figures stand on the card in their colours.
+ */
+.headline-short > .headline-num,
+.board-card-figure[data-figure='ready'] .board-card-num:not(.board-card-of),
+.board-card-figure[data-figure='released'] > .board-card-num,
+.board-card-state > .board-card-count {
+  border-radius: 4px;
+  padding: 0 0.2em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.headline-short > .headline-num {
+  background: var(--kit-state-short-tint);
+}
+.board-card-figure[data-figure='ready'] .board-card-num:not(.board-card-of) {
+  background: var(--kit-state-ready-tint);
+}
+.board-card-figure[data-figure='released'] > .board-card-num {
+  background: var(--kit-state-released-tint);
+}
+.board-card-state[data-state='ready'] > .board-card-count {
+  background: var(--kit-state-ready-tint);
+}
+.board-card-state[data-state='short'] > .board-card-count {
+  background: var(--kit-state-short-tint);
+}
+.board-card-state[data-state='no_lasting_stock'] > .board-card-count {
+  background: var(--kit-state-no_lasting_stock-tint);
+}
+.board-card-state[data-state='released'] > .board-card-count {
+  background: var(--kit-state-released-tint);
+}
+/* Under high contrast the figures take no tint, and so none of its room either. */
+:root[data-kit-contrast='high']
+  :is(
+    .headline-short > .headline-num,
+    .board-card-figure[data-figure='ready'] .board-card-num:not(.board-card-of),
+    .board-card-figure[data-figure='released'] > .board-card-num,
+    .board-card-state > .board-card-count
+  ) {
+  padding: 0;
+}

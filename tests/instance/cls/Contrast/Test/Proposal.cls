@@ -63,7 +63,9 @@ Method TestBaseShortage()
 		Do $$$AssertNotTrue(..FreesDueNowByFigures(bundle, ..#LATE), "and by its own figures the largest overdue shipment does not")
 		// The words a judge reads of the late shipment's cost: gingerbread, by the engine's own list of lost orders.
 		Set late = ##class(Contrast.Evidence).Facts(bundle).%Get("effect:" _ ..#LATE)
-		Do $$$AssertEquals(late.ordersLost _ ##class(Contrast.AI.Proposal).ShortOf(late, ##class(Contrast.Evidence).Facts(bundle)), "10 of gingerbread cookies", "the late shipment's receipt would make 10 ready orders short, of gingerbread")
+		// Under the default reading of the shelf life's last day (too soon) it leaves 9 short; when the last day counts, 10.
+		Set lost = $Select(##class(Contrast.Setup).Setting("CONTRAST_SHELF_LIFE_LAST_DAY") = "counts": 10, 1: 9)
+		Do $$$AssertEquals(late.ordersLost _ ##class(Contrast.AI.Proposal).ShortOf(late, ##class(Contrast.Evidence).Facts(bundle)), lost _ " of gingerbread cookies", "the late shipment's receipt would make "_lost_" ready orders short, of gingerbread")
 		// The rules' order, the options and their ids do not change; each option names its own shipment.
 		Do $$$AssertEquals(..Join(proposal.ranking), "ask_dock|chase_supplier|hold_review", "the ranking on the supplied data is as before")
 		Set sc = ##class(Contrast.Evidence).Options(bundle, .legal, .pick, .pickShipment, .options)

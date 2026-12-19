@@ -6,12 +6,12 @@ Class Contrast.Handoff [ Abstract ]
 
 /// Writes one <code>queued</code> hand-off row, inside the caller's open transaction, and returns its id
 /// <code>ho-&lt;generation&gt;-&lt;n&gt;</code>.
-/// <p>A later <code>reservation_mirror</code>, <code>decision_flag_sync</code> or <code>humidity_flag_sync</code>
+/// <p>A later <code>reservation_mirror</code>, <code>receipt_mirror</code>, <code>decision_flag_sync</code> or <code>humidity_flag_sync</code>
 /// cancels a queued earlier row of the same kind and object, and <code>packing_task_cancel</code> cancels a queued
 /// <code>packing_task_create</code> or <code>packing_task_start</code> of the same packing task; the cancelled row
 /// names the new one in <code>replacedById</code>. No other kind replaces a row.</p>
 /// <p>No row is written, and "" is returned, for a <code>packing_task_*</code> kind while
-/// <code>CONTRAST_PACKING_ROUTE</code> is <code>table</code>, or for <code>reservation_mirror</code> while
+/// <code>CONTRAST_PACKING_ROUTE</code> is <code>table</code>, or for <code>reservation_mirror</code> and <code>receipt_mirror</code> while
 /// <code>CONTRAST_RESERVATION_MIRROR</code> is 0 or while <code>^Contrast.Config("reservationMirrorOff")</code> is 1
 /// (stage <code>workspace</code> found reservations we did not make); the caller does the rest of that route itself.</p>
 /// <p><var>payload</var> is stored as canonical JSON ("" stores <code>{}</code>); <var>targetGeneration</var> ""
@@ -24,15 +24,15 @@ ClassMethod Enqueue(workspaceId As %String, generation As %Integer, kind As %Str
 	}
 	$$$ThrowOnError(##class(Contrast.Data.Handoff).kindIsValid(kind))
 	If ($Extract(kind, 1, 13) = "packing_task_") && (##class(Contrast.Setup).Setting("CONTRAST_PACKING_ROUTE") = "table") Quit ""
-	If (kind = "reservation_mirror") && (##class(Contrast.Setup).Setting("CONTRAST_RESERVATION_MIRROR") = "0") Quit ""
-	If (kind = "reservation_mirror") && ($Get(^Contrast.Config("reservationMirrorOff")) = "1") Quit ""
+	If ((kind = "reservation_mirror") || (kind = "receipt_mirror")) && (##class(Contrast.Setup).Setting("CONTRAST_RESERVATION_MIRROR") = "0") Quit ""
+	If ((kind = "reservation_mirror") || (kind = "receipt_mirror")) && ($Get(^Contrast.Config("reservationMirrorOff")) = "1") Quit ""
 
 	Set text = $Select($IsObject(payload): payload.%ToJSON(), 1: "{}")
 	Set canonical = ##class(Contrast.Engine).Module().canonical."canonical_json"(text)
 	Set now = $ZDateTime($ZTimeStamp, 3, 1, 0)
 	Set id = "ho-"_generation_"-"_$Increment(^Contrast.Seq(workspaceId, generation, "ho"))
 
-	Set replaces = $Case(kind, "reservation_mirror": $ListBuild(kind), "decision_flag_sync": $ListBuild(kind),
+	Set replaces = $Case(kind, "reservation_mirror": $ListBuild(kind), "receipt_mirror": $ListBuild(kind), "decision_flag_sync": $ListBuild(kind),
 		"humidity_flag_sync": $ListBuild(kind), "packing_task_cancel": $ListBuild("packing_task_create", "packing_task_start"), : "")
 	For i = 1:1:$ListLength(replaces) {
 		Set rs = ##class(%SQL.Statement).%ExecDirect(, "UPDATE Contrast_Data.Handoff SET state = 'cancelled', replacedById = ? WHERE workspaceId = ? AND kind = ? AND objectType = ? AND objectId = ? AND state = 'queued'", id, workspaceId, $List(replaces, i), objectType, objectId)

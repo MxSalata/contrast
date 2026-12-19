@@ -1,0 +1,197 @@
+/*
+ * The deliveries compared, first under the heading: one table, a row per delivery, the figures right-aligned in
+ * tabular digits. The orders due now before and after, and the orders made ready, are set large; the ready orders made
+ * short are the heaviest figure, in the short state's colour with its icon; the net stays at body size. Only the page's
+ * own tokens: ink, dimmed, the default border, the ready and short states, and the brand bar of the row led with.
+ */
+.cmp {
+  margin: 6px 0 6px;
+}
+/* The table's box scrolls sideways only where the table is wider than the column. */
+.cmp-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.cmp-wrap[tabindex]:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+.cmp-table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+/* The caption is for a reader of words: the column heads say the same to the eye. */
+.cmp-caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.cmp-table :is(th, td) {
+  padding: 2px 12px;
+  text-align: right;
+}
+.cmp-table :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.cmp-table thead :is(th, td) {
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--mantine-color-dimmed);
+  vertical-align: bottom;
+}
+.cmp-table thead th:not(.cmp-head-name) {
+  min-width: 6.5rem;
+}
+/* "All dates" over the three figures it counts, a rule under it joining them. */
+.cmp-table thead th.cmp-group {
+  text-align: center;
+  padding-bottom: 1px;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+.cmp-head :is(th, td) {
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+.cmp-table tbody :is(th, td) {
+  padding-top: 5px;
+  padding-bottom: 5px;
+  vertical-align: baseline;
+}
+.cmp-row + .cmp-row :is(th, td) {
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+/* The delivery's name, then, smaller and dimmed, its supplier, its status and why it leads. */
+.cmp-name {
+  font-weight: 400;
+}
+.cmp-name-main {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.cmp-name-sub {
+  display: block;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: var(--mantine-color-dimmed);
+}
+/* Two deliveries: the one led with (the rules' pick, or the decision in force) marked at its side. */
+/* The table's own first-column rule sets no padding: these selectors outweigh it, so the mark keeps its gap. */
+.cmp-two .cmp-table :is(.cmp-name, .cmp-head-name),
+.cmp-two .cmp-head-group td:first-child {
+  padding-left: 10px;
+  border-left: 3px solid transparent;
+}
+.cmp-two .cmp-lead .cmp-name {
+  border-left-color: var(--mantine-color-brand-6);
+}
+/* Each figure on one line with its own icon; nothing in a figure breaks. */
+.cmp-fig {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  line-height: 1.15;
+}
+.cmp-big {
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+.cmp-lost {
+  font-size: 1.75rem;
+  font-weight: 750;
+}
+.cmp-none {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.cmp-net {
+  font-size: 1rem;
+  font-weight: 400;
+}
+.cmp-arrow {
+  color: var(--mantine-color-dimmed);
+}
+.cmp-wait {
+  color: var(--mantine-color-dimmed);
+}
+.cmp-warn {
+  flex: none;
+}
+/* "Show me one" under the count of ready orders it opens; its last word and the chevron are kept together. */
+.cmp-show-one {
+  display: inline-block;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+.cmp-show-one-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.cmp-chevron {
+  transition: transform 120ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cmp-chevron {
+    transition: none;
+  }
+}
+.sh-result-basis {
+  margin-top: 4px;
+  color: var(--mantine-color-dimmed);
+}
+/* On a phone: smaller figures and tighter columns; the supplier's line is still read, only not shown; "Show me one"
+   may take two lines in its cell. */
+@media (max-width: 36em) {
+  .cmp-table :is(th, td) {
+    padding-left: 5px;
+    padding-right: 5px;
+  }
+  .cmp-table thead th:not(.cmp-head-name) {
+    min-width: 0;
+  }
+  .cmp-two .cmp-table :is(.cmp-name, .cmp-head-name),
+  .cmp-two .cmp-head-group td:first-child {
+    padding-left: 6px;
+  }
+  .cmp-name-sub {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .cmp-big,
+  .cmp-lost {
+    font-size: 1.35rem;
+  }
+  .cmp-net,
+  .cmp-none {
+    font-size: 0.875rem;
+  }
+  .cmp-show-one {
+    display: inline;
+    white-space: normal;
+  }
+  .cmp-show-one .cmp-chevron {
+    vertical-align: -2px;
+  }
+  /* The words may wrap; the last word and the chevron stay on one line. */
+  .cmp-show-one-end {
+    display: inline;
+    white-space: nowrap;
+  }
+}

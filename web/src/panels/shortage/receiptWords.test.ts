@@ -328,3 +328,44 @@ describe('the identifiers after a receipt', () => {
     );
   });
 });
+
+describe("the receipt's confirmation where Contrast adds the lot to the product's inventory", () => {
+  const receipt = (lines: number) =>
+    ({
+      receiptId: 'rc-1-1',
+      lines: Array.from({ length: lines }, (_, i) => ({
+        partId: `PART00${i + 1}`,
+        partName: 'Candy Canes (12 ct)',
+        quantity: 117,
+        expiryDate: '2028-12-31',
+      })),
+    }) as unknown as Parameters<typeof R.recordedLine>[0];
+  const change = { ordersGained: 56, ordersLost: 0 } as unknown as Parameters<typeof R.recordedLine>[1];
+  const today =
+    'Recorded for planning in this workspace only: nothing is released, and no lot or shipment record in Supply Chain Orchestrator changes.';
+
+  it('ends with the lot being added where the answer says the receipt writes, and keeps the sentence of today otherwise', () => {
+    const adding = R.recordedLine(receipt(1), change, '10:42 GMT', true);
+    expect(adding).toBe(
+      'Recorded at 10:42 GMT: 117 packs of candy canes, expiring Sun 31 Dec 2028. The plan was made again: ' +
+        "56 more orders ready, and no order that was ready became short. Nothing is released. Contrast is adding the packs to Supply Chain Orchestrator's inventory as a lot.",
+    );
+    expect(adding).not.toContain(today);
+    expect(R.recordedLine(receipt(1), change, '10:42 GMT', false).endsWith(` ${today}`)).toBe(true);
+    expect(R.recordedLine(receipt(1), change, '10:42 GMT')).toBe(
+      R.recordedLine(receipt(1), change, '10:42 GMT', false),
+    );
+    expect(R.recordedLine(receipt(2), change, '10:42 GMT', true)).toMatch(
+      /Contrast is adding the packs to Supply Chain Orchestrator's inventory as lots\.$/,
+    );
+  });
+
+  it('says in the preview that recording adds the packs as a lot, and that a reset takes it out', () => {
+    expect(R.addsToProduct(1)).toBe(
+      "Recording also adds these packs to Supply Chain Orchestrator's inventory as a lot. A reset of this workspace takes the lot out again.",
+    );
+    expect(R.addsToProduct(2)).toBe(
+      "Recording also adds these packs to Supply Chain Orchestrator's inventory, one lot for each line. A reset of this workspace takes the lots out again.",
+    );
+  });
+});

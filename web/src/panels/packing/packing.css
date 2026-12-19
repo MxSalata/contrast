@@ -370,3 +370,192 @@
   border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-md);
 }
+
+/* Scan to pick: the bar under the page's header, the picked lines' ticks and the orders' progress, on screen only. */
+.packing-scan {
+  position: sticky;
+  top: var(--app-header-now, 0px);
+  z-index: 3;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  background: var(--mantine-color-body);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+.packing-scan-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.packing-scan-field {
+  width: 24ch;
+}
+.packing-scan-input {
+  font-family: var(--mantine-font-family-monospace);
+}
+.packing-scan-count {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.packing-scan-hint {
+  margin-top: 4px;
+}
+.packing-scan-said:not(:empty),
+.packing-scan-refused:not(:empty) {
+  margin-top: 6px;
+}
+.packing-scan-line {
+  padding-left: 8px;
+  border-left: 3px solid var(--kit-state-ready-bd);
+}
+.packing-scan-mark {
+  flex: none;
+  margin-top: 2px;
+  color: var(--kit-state-ready-text);
+}
+/* A row brought into view after a scan stops below the header and the bar, and clear of the window's edges. */
+.packing-orders tr,
+.packing-picked-cell {
+  scroll-margin-top: calc(var(--app-header-now, 0px) + var(--packing-scan-now, 0px) + 8px);
+}
+.packing-picked-cell {
+  scroll-margin-bottom: 8px;
+  scroll-margin-inline: 8px;
+}
+.packing-lot {
+  user-select: all;
+}
+.packing-picked {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--kit-state-ready-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media screen {
+  .packing-tick-picked {
+    display: none;
+  }
+}
+.packing-order-progress {
+  float: right;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 12px;
+  font-weight: 400;
+  color: var(--mantine-color-dimmed);
+}
+.packing-order-progress[data-all='true'] {
+  color: var(--kit-state-ready-text);
+}
+/* On a phone the bar is not sticky: the keyboard and two sticky bars would leave no room to see the row. */
+@media (max-width: 36em) {
+  .packing-scan {
+    position: static;
+  }
+  .packing-scan-form {
+    gap: 8px;
+  }
+  .packing-scan-row {
+    width: 100%;
+  }
+  .packing-scan-field {
+    flex: 1;
+    width: auto;
+  }
+  .packing-scan-count {
+    margin-left: 0;
+  }
+  .packing-orders tr,
+  .packing-picked-cell {
+    scroll-margin-top: calc(var(--app-header-now, 0px) + 8px);
+  }
+}
+/* The two buttons that try a scan without a scanner sit in the field's row; the refusal keeps to one slim line. */
+.packing-scan-try {
+  align-self: center;
+}
+.packing-scan-try-button {
+  font-family: var(--mantine-font-family-monospace);
+  font-weight: 400;
+}
+.packing-scan-refusal .mantine-Alert-icon {
+  margin-inline-end: 8px;
+}
+.packing-scan-trace {
+  white-space: nowrap;
+}
+/* Undo and the message keep their whole width beside a pick; the sentence before them wraps instead (a phone). */
+.packing-scan-undo,
+.packing-scan-trace {
+  flex-shrink: 0;
+}
+/* The lot codes: folded on screen under the sheet's foot; on paper a page of their own after the sheet, every code
+   dark on a light ground so a scanner reads it. */
+.packing-codes {
+  margin-top: 12px;
+}
+.packing-codes[data-open='false'] .packing-codes-body {
+  display: none;
+}
+.packing-codes-title {
+  margin: 8px 0 4px;
+  font-size: var(--mantine-font-size-md);
+}
+.packing-codes-lead {
+  margin: 4px 0 8px;
+}
+.packing-codes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.packing-codes-grid + .packing-codes-lead {
+  margin-top: 12px;
+}
+.packing-code {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  font-size: var(--mantine-font-size-xs);
+  break-inside: avoid;
+}
+.packing-qr {
+  display: block;
+  width: 112px;
+  height: 112px;
+}
+.packing-code-lot {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-sm);
+}
+.packing-code-note {
+  color: var(--mantine-color-dimmed);
+}
+@media print {
+  .packing-codes {
+    break-before: page;
+    margin-top: 0;
+  }
+  .packing-codes[data-open='false'] .packing-codes-body {
+    display: block;
+  }
+  .packing-codes-grid {
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+  }
+  .packing-qr {
+    width: 22mm;
+    height: 22mm;
+  }
+  .packing-code-note {
+    color: #4a5561;
+  }
+}

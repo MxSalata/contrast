@@ -15,8 +15,8 @@ Parameter EXAMPLE = "a91f55ee-528e-43a5-9dfc-97b445ea05e6";
 
 /// The route's answer for the 117 packs on a first start equals the description's own example of the route, field for
 /// field but the context, and its context is the workspace's: lots 7 from 2028-01-14 to 2028-12-05, none expired,
-/// due now from 2027-01-01, every order from 2027-02-15, 249 orders waiting and 3 of them due now. The answer carries
-/// its tag, and the tag sent back answers 304 with no body.
+/// due now from 2027-01-02, every order from 2027-02-16 (a day earlier each when the last day counts), 249 orders
+/// waiting and 3 of them due now. The answer carries its tag, and the tag sent back answers 304 with no body.
 Method TestExampleOnFriday()
 {
 	If (..Ws("revision") '= 0) || (..Value("SELECT COUNT(*) FROM Contrast_Data.Receipt WHERE workspaceId = ?", ..#WS) '= 0) {
@@ -36,7 +36,10 @@ Method TestExampleOnFriday()
 	Set guide = answer.lines.%Get(0).guide
 	Do $$$AssertEquals(answer.lines.%Get(0).partId_" "_answer.lines.%Get(0).quantity, "PART001 117", "PART001, 117 packs")
 	Do $$$AssertEquals(guide.stockLots_" "_guide.stockEarliestExpiry_" "_guide.stockLatestExpiry_" "_guide.stockExpiredLots, "7 2028-01-14 2028-12-05 0", "7 lots in date, 2028-01-14 to 2028-12-05, none expired")
-	Do $$$AssertEquals(guide.dueNowFrom_" "_guide.everyOrderFrom, "2027-01-01 2027-02-15", "due now from 2027-01-01, every order from 2027-02-15")
+	// Under the default reading a lot that expires on the last day of the shelf life may not ship, so each date is a
+	// day later than when the last day counts.
+	Set dates = $Select(##class(Contrast.Setup).Setting("CONTRAST_SHELF_LIFE_LAST_DAY") = "counts": "2027-01-01 2027-02-15", 1: "2027-01-02 2027-02-16")
+	Do $$$AssertEquals(guide.dueNowFrom_" "_guide.everyOrderFrom, dates, "due now from "_$Piece(dates, " ")_", every order from "_$Piece(dates, " ", 2))
 	Do $$$AssertEquals(guide.waitingOrders_" "_guide.waitingDueNow, "249 3", "249 orders waiting, 3 due now")
 	Do $$$AssertEquals(answer.context.workspaceId_" "_answer.context.planId, ..#WS_" "_..Ws("currentPlanId"), "the context is the base workspace's, on its current plan")
 	Do $$$AssertEquals($Get(headers("CACHE-CONTROL")), "private, no-cache", "workspace data: private, no-cache")
@@ -59,10 +62,11 @@ Method TestNotShipped()
 	Do $$$AssertEquals(answer.shipment.%GetTypeOf("received"), "null", "nothing received")
 	Do $$$AssertEquals(answer.canRecord_" "_answer.whyNot, "0 not_shipped", "canRecord false, not_shipped")
 	Do $$$AssertEquals(answer.lines.%Size(), ..Value("SELECT COUNT(DISTINCT productId) FROM SC_Data.SupplyShipmentLine WHERE supplyShipmentId = ?", id), "one line per part")
+	Set tooSoon = (##class(Contrast.Setup).Setting("CONTRAST_SHELF_LIFE_LAST_DAY") '= "counts")
 	Set iter = answer.lines.%GetIterator()
 	While iter.%GetNext(, .line) {
 		Do $$$AssertEquals(line.quantity, ..Value("SELECT SUM(quantityShipped) FROM SC_Data.SupplyShipmentLine WHERE supplyShipmentId = ? AND productId = ?", id, line.partId), "the shipped quantity of "_line.partId)
-		Do $$$AssertEquals(line.guide.dueNowFrom, $ZDate(..Ws("planningDate") + ..Ws("shelfLifeDays"), 3), "due now from the planning date plus the shelf life")
+		Do $$$AssertEquals(line.guide.dueNowFrom, $ZDate(..Ws("planningDate") + ..Ws("shelfLifeDays") + tooSoon, 3), "due now from the planning date plus the shelf life, a day later under the default reading of the last day")
 	}
 }
 

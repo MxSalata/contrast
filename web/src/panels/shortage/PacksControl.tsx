@@ -10,7 +10,7 @@ import {
   Text,
   VisuallyHidden,
 } from '@mantine/core';
-import { IconAlertTriangle } from '@tabler/icons-react';
+import { IconAlertTriangle, IconCircleCheck } from '@tabler/icons-react';
 import {
   useCallback,
   useId,
@@ -19,7 +19,10 @@ import {
   useState,
   type CSSProperties,
   type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
 } from 'react';
+import { count } from '@/api/format';
 import { useOrderEvidence, useWorkspaceInfo } from '@/api/hooks';
 import type { InboundView, PacksAt, ShortageDetail } from '@/api/types';
 import * as W from '@/api/words';
@@ -28,13 +31,23 @@ import {
   dueNowFreed,
   freesAny,
   openingQuantity,
-  packsStops,
   stepAt,
   usePacks,
   usePacksAt,
   useSettled,
 } from './packs';
 import { publishPacksShown } from './packsShown';
+import { PairTable } from './PairTable';
+import {
+  captionKind,
+  centreOf,
+  placeTrack,
+  stopKind,
+  trackStops,
+  type PlacedStop,
+  type TrackMode,
+  type TrackStop,
+} from './packsTrack';
 import * as R from './packsWords';
 import * as P from './words';
 import './packs.css';
@@ -220,13 +233,288 @@ function LostRows({
   );
 }
 
+/** The slider's thumb, in px: the same in every browser (packs.css), so the marks stand where the thumb does. */
+export const PACKS_THUMB = 20;
+/** The least room between two captions under the track, in px. */
+const CAPTION_GAP = 12;
+/** A number's padding and border, either side together, and its least size (larger under a coarse pointer). */
+const NUMBER_EDGES = 14;
+const NUMBER_LEAST = 24;
+const NUMBER_LEAST_COARSE = 28;
+/** A caption's mark and the space after it, and a little room for rounding. */
+const CAPTION_MARK = 16;
+const CAPTION_SLACK = 2;
+/** Marks closer than this, in px, share one stem: 119 and 120 of 440 at a laptop's width. */
+const STEM_MERGE = 2;
+
+/** The caption of a mark, or null where it has none. */
+function captionOf(s: TrackStop): string | null {
+  const kind = captionKind(s);
+  if (kind === 'due') return R.dueCaption(s.freed ?? 0, s.shortDueNow ?? 0);
+  if (kind === 'loss') return R.lossCaption(s.lost ?? 0);
+  if (kind === 'whole') return R.WHOLE_CAPTION;
+  return null;
+}
+
+/**
+ * A caption's mark: the state it speaks of, with the board's icon for that state in that state's colour, beside its
+ * words (never the colour alone).
+ */
+function captionMark(s: TrackStop) {
+  const kind = captionKind(s);
+  if (kind === 'due')
+    return (
+      <span className="pk-mark" data-state="ready">
+        <IconCircleCheck size={12} aria-hidden />
+      </span>
+    );
+  if (kind === 'loss')
+    return (
+      <span className="pk-mark" data-state="short">
+        <IconAlertTriangle size={12} aria-hidden />
+      </span>
+    );
+  return null;
+}
+
+/** Where the marks stand on a track of the width measured, and which of the three drawings it takes. */
+type TrackLayout = { width: number; mode: TrackMode; stops: PlacedStop[] };
+
+/**
+ * Where the marks stand on the track and which of the three drawings it takes, worked out from the track's width and
+ * the measured widths of the numbers and the captions. The widths are measured once per set of marks, and again once
+ * the page's fonts are in; the track's width is followed as it changes. Null before the track has a width (not laid
+ * out yet, or out of view), when the numbers and captions are drawn in proportion.
+ */
+function useTrackLayout(
+  track: RefObject<HTMLDivElement | null>,
+  stops: TrackStop[],
+  full: number,
+): TrackLayout | null {
+  const [layout, setLayout] = useState<TrackLayout | null>(null);
+  const key = JSON.stringify([full, stops.map((s) => [s.quantity, String(s.quantity), captionOf(s)])]);
+  useLayoutEffect(() => {
+    const el = track.current;
+    if (!el) return;
+    let alive = true;
+    let widths: { numbers: number[]; captions: (number | null)[] } | null = null;
+    const measure = () => {
+      const ctx = document.createElement('canvas').getContext('2d');
+      if (!ctx) return null;
+      const family = getComputedStyle(el).fontFamily;
+      const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+      ctx.font = `600 12px ${family}`;
+      const numbers = stops.map((s) =>
+        Math.max(
+          Math.ceil(ctx.measureText(count(s.quantity)).width) + NUMBER_EDGES,
+          coarse ? NUMBER_LEAST_COARSE : NUMBER_LEAST,
+        ),
+      );
+      ctx.font = `400 12px ${family}`;
+      const captions = stops.map((s) => {
+        const words = captionOf(s);
+        if (words === null) return null;
+        return Math.ceil(ctx.measureText(words).width) + (captionMark(s) ? CAPTION_MARK : 0) + CAPTION_SLACK;
+      });
+      return { numbers, captions };
+    };
+    const place = () => {
+      if (!alive) return;
+      const width = el.clientWidth;
+      if (width <= 0) return setLayout(null);
+      widths ??= measure();
+      if (!widths) return setLayout(null);
+      setLayout({
+        width,
+        ...placeTrack({
+          stops,
+          full,
+          width,
+          thumb: PACKS_THUMB,
+          numberWidths: widths.numbers,
+          captionWidths: widths.captions,
+          gap: CAPTION_GAP,
+        }),
+      });
+    };
+    place();
+    void document.fonts?.ready.then(() => {
+      widths = null;
+      place();
+    });
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : null;
+    observer?.observe(el);
+    return () => {
+      alive = false;
+      observer?.disconnect();
+    };
+    // The key holds everything the measuring reads from the marks.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, track]);
+  return layout;
+}
+
+/**
+ * The slider drawn as a track: a thin stem behind it at each marked quantity, the marks' numbers over it as buttons, each
+ * standing over its stem, and each mark's caption under it. Where the captions do not fit side by side (a phone) they
+ * fold into a legend under the track; where even the numbers would overlap, the marks are the worded buttons under the
+ * track, as one row. Only one of the three is in the page. The number box stands at the slider's right, or under it on
+ * a narrow screen.
+ */
+function PacksTrack({
+  stops,
+  full,
+  quantity,
+  shipment,
+  onStop,
+  lossRef,
+  box,
+  children,
+}: {
+  stops: TrackStop[];
+  full: number;
+  quantity: number;
+  shipment: string;
+  onStop: (quantity: number) => void;
+  lossRef: RefObject<HTMLButtonElement | null>;
+  box: ReactNode;
+  children: ReactNode;
+}) {
+  const track = useRef<HTMLDivElement>(null);
+  const layout = useTrackLayout(track, stops, full);
+  const mode: TrackMode = layout?.mode ?? 'positioned';
+  // In proportion, before the track has a width: the same formula, in the track's own percentage.
+  const along = (q: number, shift = 0) =>
+    layout
+      ? `${centreOf(q, full, layout.width, PACKS_THUMB) + shift}px`
+      : `calc(${PACKS_THUMB / 2 + shift}px + ${full > 0 ? q / full : 0} * (100% - ${PACKS_THUMB}px))`;
+  const placed = (i: number) => layout?.stops[i];
+  // One stem per mark, two marks closer than STEM_MERGE sharing one between them.
+  const stems: { quantities: number[]; left: string }[] = [];
+  stops.forEach((s, i) => {
+    const prev = stems[stems.length - 1];
+    const here = placed(i);
+    const before = i > 0 ? placed(i - 1) : undefined;
+    if (prev && here && before && here.centre - before.centre < STEM_MERGE) {
+      prev.quantities.push(s.quantity);
+      prev.left = `${(here.centre + before.centre) / 2}px`;
+    } else stems.push({ quantities: [s.quantity], left: along(s.quantity) });
+  });
+  const pressedProps = (s: TrackStop) => ({
+    'aria-pressed': s.quantity === quantity,
+    onClick: () => onStop(s.quantity),
+    'data-testid': `packs-stop-${stopKind(s)}`,
+    'data-quantity': s.quantity,
+  });
+  const name = (s: TrackStop) => R.stopName(s.quantity, s.kinds, shipment, s);
+  return (
+    <>
+      <div className="pk-control" data-mode={mode}>
+        <div className="pk-track" ref={track} data-mode={mode} data-testid="packs-track">
+          {mode !== 'buttons' ? (
+            <div role="group" aria-label={P.PACKS_STOPS_NAME} className="sh-packs-stops pk-numbers">
+              {stops.map((s, i) => {
+                const at = placed(i);
+                return (
+                  <Button
+                    key={s.quantity}
+                    size="compact-xs"
+                    variant={s.quantity === quantity ? 'light' : 'default'}
+                    className="pk-num"
+                    style={
+                      at
+                        ? { left: `${at.numberLeft}px`, width: `${at.numberWidth}px` }
+                        : { left: along(s.quantity), transform: 'translateX(-50%)' }
+                    }
+                    aria-label={name(s)}
+                    ref={s.kinds.includes('loss') ? lossRef : undefined}
+                    {...pressedProps(s)}
+                  >
+                    {count(s.quantity)}
+                  </Button>
+                );
+              })}
+            </div>
+          ) : null}
+          <div className="pk-groove">
+            <div className="pk-stems" aria-hidden>
+              {stems.map((st) => (
+                <span
+                  key={st.quantities.join(' ')}
+                  className="pk-stem"
+                  style={{ left: st.left }}
+                  data-quantities={st.quantities.join(' ')}
+                />
+              ))}
+            </div>
+            {children}
+          </div>
+          {mode === 'positioned' ? (
+            <div className="pk-captions" aria-hidden data-testid="packs-captions">
+              {stops.map((s, i) => {
+                const words = captionOf(s);
+                if (words === null) return null;
+                const at = placed(i);
+                const kind = captionKind(s);
+                const style: CSSProperties = at
+                  ? { left: `${at.captionLeft}px` }
+                  : kind === 'whole'
+                    ? { right: 0 }
+                    : kind === 'loss'
+                      ? { left: along(s.quantity, 2) }
+                      : { left: 0 };
+                return (
+                  <span key={s.quantity} className="pk-caption" style={style} data-quantity={s.quantity}>
+                    {captionMark(s)}
+                    {words}
+                  </span>
+                );
+              })}
+            </div>
+          ) : null}
+        </div>
+        {box}
+      </div>
+      {mode === 'legend' ? (
+        <ul className="pk-legend" aria-hidden data-testid="packs-legend">
+          {stops.map((s) => {
+            const words = captionOf(s);
+            return words === null ? null : (
+              <li key={s.quantity} data-quantity={s.quantity}>
+                {captionMark(s)}
+                {R.legendLine(s.quantity, words)}
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+      {mode === 'buttons' ? (
+        <Group gap={6} wrap="wrap" role="group" aria-label={P.PACKS_STOPS_NAME} className="sh-packs-stops">
+          {stops.map((s) => (
+            <Button
+              key={s.quantity}
+              size="compact-xs"
+              variant={s.quantity === quantity ? 'light' : 'default'}
+              ref={s.kinds.includes('loss') ? lossRef : undefined}
+              {...pressedProps(s)}
+            >
+              {name(s)}
+            </Button>
+          ))}
+        </Group>
+      ) : null}
+    </>
+  );
+}
+
 /**
  * "How many packs are enough?", of the shipment picked above, named under the heading: one control that moves the packs
  * received from none to all of them. It opens with the sentence that answers its heading (the fewest that free the
  * orders due now, and the last quantity before the first ready order becomes short), then the fewest that free the order
- * marked on the board and why that is more than it is short by, and the control on the last quantity before the first
- * loss (else on that fewest). Its stops come next, each named for what it is, directly above the three figures (gained,
- * lost as a count, and net) and the orders made short, which follow the control. A stop goes to its quantity with one
+ * marked on the board and why that is more than it is short by, ending on the button that goes there, and the control
+ * on the last quantity before the first loss (else on that fewest). The slider is drawn as a track with its marked
+ * quantities over it, each a button named for what it is, directly above the three figures (gained, lost as a count, and
+ * net) and the orders made short, which follow the control. A mark goes to its quantity with one
  * press, and once the control rests on one, a sentence says what that quantity frees and costs. The bar of gains and
  * losses is the picture's, for the whole shipment, so the view never shows two bars for one shipment. Exploring it
  * records nothing; how the losses run, what every figure assumes and the shipments weighed alone are behind "How this
@@ -369,25 +657,45 @@ export function PacksControl({ detail, ship }: { detail: ShortageDetail; ship: I
   const lost = step?.ordersLost ?? 0;
   const named =
     order && order.fewest !== null && order.customerName && order.position !== null ? order : null;
-  const stops = packsStops(answer);
   const due = dueNowFreed(packs.steps);
   const blocked = detail.shortage.figures.blockedOrders;
   const blockedDueNow = blocked.overdue + blocked.today;
+  // The quantities marked on the track, from the answer only.
+  const stops = trackStops(answer, blockedDueNow);
   const ahead = named
     ? aheadOfNamed(answer, Object.values(detail.evidence.blockedOrdersByGroup).flat(), detail.shortage.partId)
     : null;
-  // The sentence at a stop shows only once the control rests there, never while it moves.
-  const restingStop = settled === quantity ? stops.find((s) => s.quantity === quantity) : undefined;
-  // Each stop names the shipment it is a quantity of ("the late 440"), so none reads as advice about another one.
+  // Each mark names the shipment it is a quantity of ("the late 440"), so none reads as advice about another one.
   const shipment = R.controlShipment(detail, ship);
-  const stopWords = (s: (typeof stops)[number]) =>
-    s.kind === 'fewest' && named
-      ? P.packsStopFewest(s.quantity, shipment, named.customerName!)
-      : s.kind === 'safe'
-        ? P.packsStopSafe(s.quantity, shipment)
-        : s.kind === 'loss'
-          ? P.packsStopLoss(s.quantity)
-          : P.packsStopWhole(shipment);
+  // The fewest that free the order marked on the board is not on the track: it is one order's fact, said by the
+  // sentence above it, which ends on the button that goes there.
+  const fewest = named && named.fewest! < packs.fullQuantity ? named.fewest! : null;
+  // What the quantity the control is on is, for a reader of words, where it is a mark or the order's fewest.
+  const stopHere = stops.find((s) => s.quantity === quantity);
+  const phrase = stopHere
+    ? R.stopPhrase(stopHere.kinds, shipment, stopHere)
+    : fewest !== null && quantity === fewest
+      ? R.fewestPhrase(named!.customerName!)
+      : null;
+  // The sentence at a mark (or at the order's fewest) shows only once the control rests there, never while it moves.
+  const resting =
+    settled === quantity && (stopHere !== undefined || (fewest !== null && quantity === fewest));
+  // The order the control names, as the rows of orders made short and the pair under the figures need it.
+  const lostNamed: Named | null = named
+    ? {
+        orderId: named.orderId,
+        customerName: named.customerName!,
+        position: named.position!,
+        readyFrom: named.readyFrom,
+      }
+    : marked
+      ? {
+          orderId: marked.orderId,
+          customerName: marked.customerName,
+          position: marked.position,
+          readyFrom: null,
+        }
+      : null;
   return (
     <Box
       className="sh-packs"
@@ -409,17 +717,85 @@ export function PacksControl({ detail, ship }: { detail: ShortageDetail; ship: I
           : P.packsFreeNothing(packs.fullQuantity, partName)}
       </Text>
       {named ? (
-        <Text size="sm" data-testid="packs-fewest">
-          {P.packsFewest(named.fewest!, partName, named.customerName!, named.position!)}
-          {ahead ? (
+        <Text size="sm">
+          <span data-testid="packs-fewest">
+            {P.packsFewest(named.fewest!, partName, named.customerName!, named.position!)}
+            {ahead ? (
+              <>
+                {' '}
+                <span data-testid="packs-ahead">{P.packsAhead({ ...ahead, partName })}</span>
+              </>
+            ) : null}
+          </span>
+          {fewest !== null ? (
             <>
               {' '}
-              <span data-testid="packs-ahead">{P.packsAhead({ ...ahead, partName })}</span>
+              <Anchor
+                component="button"
+                type="button"
+                size="sm"
+                className="sh-inline-button pk-go"
+                onClick={() => setChosen(fewest)}
+                data-testid="packs-stop-fewest"
+              >
+                {R.goTo(fewest, partName)}
+              </Anchor>
             </>
           ) : null}
         </Text>
       ) : null}
-      <div className="pk-control">
+      <PacksTrack
+        stops={stops}
+        full={packs.fullQuantity}
+        quantity={quantity}
+        shipment={shipment}
+        onStop={setChosen}
+        lossRef={lossRef}
+        box={
+          <Group gap={4} wrap="nowrap" className="pk-box">
+            <ActionIcon
+              variant="default"
+              size={30}
+              aria-label={P.packsFewer(partName)}
+              onClick={() => move(quantity - 1)}
+              data-testid="packs-fewer"
+            >
+              <span aria-hidden>{'\u2212'}</span>
+            </ActionIcon>
+            <NumberInput
+              size="xs"
+              w={64}
+              value={quantity}
+              min={0}
+              max={packs.fullQuantity}
+              step={1}
+              allowDecimal={false}
+              allowNegative={false}
+              clampBehavior="strict"
+              hideControls
+              onChange={(v) => {
+                if (typeof v === 'number') move(v);
+              }}
+              aria-label={P.packsBoxName(packs.fullQuantity, partName)}
+              classNames={{ input: 'pk-box-input' }}
+              onFocus={keepFiguresInView}
+              data-testid="packs-box"
+            />
+            <ActionIcon
+              variant="default"
+              size={30}
+              aria-label={P.packsMore(partName)}
+              onClick={() => move(quantity + 1)}
+              data-testid="packs-more"
+            >
+              <span aria-hidden>+</span>
+            </ActionIcon>
+            <Text size="sm" fw={600} className="pk-of" data-testid="packs-value">
+              {P.packsOfFull(packs.fullQuantity, partName)}
+            </Text>
+          </Group>
+        }
+      >
         <input
           ref={range}
           type="range"
@@ -437,68 +813,13 @@ export function PacksControl({ detail, ship }: { detail: ShortageDetail; ship: I
           onKeyDown={onKeyDown}
           onFocus={keepFiguresInView}
           aria-label={P.packsControlName(partName, ship.supplierName)}
-          aria-valuetext={step ? P.packsValueText(quantity, partName, step) : undefined}
+          aria-valuetext={
+            step ? R.valueTextAt(P.packsValueText(quantity, partName, step), phrase) : undefined
+          }
           aria-describedby={noteId}
           data-testid="packs-range"
         />
-        <Group gap={4} wrap="nowrap" className="pk-box">
-          <ActionIcon
-            variant="default"
-            size={30}
-            aria-label={P.packsFewer(partName)}
-            onClick={() => move(quantity - 1)}
-            data-testid="packs-fewer"
-          >
-            <span aria-hidden>{'\u2212'}</span>
-          </ActionIcon>
-          <NumberInput
-            size="xs"
-            w={64}
-            value={quantity}
-            min={0}
-            max={packs.fullQuantity}
-            step={1}
-            allowDecimal={false}
-            allowNegative={false}
-            clampBehavior="strict"
-            hideControls
-            onChange={(v) => {
-              if (typeof v === 'number') move(v);
-            }}
-            aria-label={P.packsBoxName(packs.fullQuantity, partName)}
-            classNames={{ input: 'pk-box-input' }}
-            onFocus={keepFiguresInView}
-            data-testid="packs-box"
-          />
-          <ActionIcon
-            variant="default"
-            size={30}
-            aria-label={P.packsMore(partName)}
-            onClick={() => move(quantity + 1)}
-            data-testid="packs-more"
-          >
-            <span aria-hidden>+</span>
-          </ActionIcon>
-          <Text size="sm" fw={600} className="pk-of" data-testid="packs-value">
-            {P.packsOfFull(packs.fullQuantity, partName)}
-          </Text>
-        </Group>
-      </div>
-      <Group gap={6} wrap="wrap" role="group" aria-label={P.PACKS_STOPS_NAME} className="sh-packs-stops">
-        {stops.map((s) => (
-          <Button
-            key={s.kind}
-            size="compact-xs"
-            variant={s.quantity === quantity ? 'light' : 'default'}
-            aria-pressed={s.quantity === quantity}
-            onClick={() => setChosen(s.quantity)}
-            ref={s.kind === 'loss' ? lossRef : undefined}
-            data-testid={`packs-stop-${s.kind}`}
-          >
-            {stopWords(s)}
-          </Button>
-        ))}
-      </Group>
+      </PacksTrack>
       {step ? (
         <dl
           ref={figuresRef}
@@ -532,10 +853,20 @@ export function PacksControl({ detail, ship }: { detail: ShortageDetail; ship: I
           </div>
         </dl>
       ) : null}
-      {restingStop && step ? (
+      <PairTable
+        answer={answer}
+        episodeId={episodeId}
+        planId={planId}
+        shipmentId={ship.shipmentId}
+        shipment={shipment}
+        partName={partName}
+        lost={lost}
+        named={lostNamed}
+      />
+      {resting && step ? (
         <Text size="sm" fw={600} mt={6} data-testid="packs-said">
           {P.packsSaid(quantity, partName, step, {
-            whole: restingStop.kind === 'whole',
+            whole: !!stopHere?.kinds.includes('whole'),
             next: stepAt(steps, quantity + 1),
           })}
         </Text>
@@ -545,23 +876,7 @@ export function PacksControl({ detail, ship }: { detail: ShortageDetail; ship: I
           at={at}
           quantity={quantity}
           partName={partName}
-          named={
-            named
-              ? {
-                  orderId: named.orderId,
-                  customerName: named.customerName!,
-                  position: named.position!,
-                  readyFrom: named.readyFrom,
-                }
-              : marked
-                ? {
-                    orderId: marked.orderId,
-                    customerName: marked.customerName,
-                    position: marked.position,
-                    readyFrom: null,
-                  }
-                : null
-          }
+          named={lostNamed}
           loading={!at && (settled !== quantity || atQuery.isFetching || atQuery.isPending)}
           failed={atQuery.isError}
           onRetry={() => void atQuery.refetch()}

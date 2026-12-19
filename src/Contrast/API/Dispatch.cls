@@ -69,6 +69,12 @@ XData UrlMap [ XMLNamespace = "http://www.intersystems.com/urlmap" ]
 <Route Url="/releases/:releaseId/packing/start" Method="POST" Call="Contrast.API.Releases:startPacking"/>
 <!-- Send again a packing task that could not be sent. -->
 <Route Url="/releases/:releaseId/packing/send" Method="POST" Call="Contrast.API.Releases:sendPacking"/>
+<!-- Record one scan of a packing list: a pick, or the reason it is refused. -->
+<Route Url="/releases/:releaseId/picks" Method="POST" Call="Contrast.API.Releases:recordPick"/>
+<!-- The picks of one release, with what is left to pick. -->
+<Route Url="/releases/:releaseId/picks" Method="GET" Call="Contrast.API.Releases:listPicks"/>
+<!-- Undo one pick. -->
+<Route Url="/releases/:releaseId/picks/:pickId/undo" Method="POST" Call="Contrast.API.Releases:undoPick"/>
 <!-- The shortages. -->
 <Route Url="/shortages" Method="GET" Call="Contrast.API.Shortages:listShortages"/>
 <!-- One shortage with its figures, choices, proposal and decision. -->

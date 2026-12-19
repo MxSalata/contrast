@@ -30,7 +30,7 @@ import * as A from './actionWords';
 import { actionSentence, leadOf } from './proposal';
 import * as V from './viewWords';
 import * as P from './words';
-import { decisionSaved, issueDetail } from './afterWords';
+import { decisionSaved, issueDetail, nextAct } from './afterWords';
 import counted from './packs-counts.json';
 
 const EPISODE = 'se-1-PART001-1';
@@ -444,15 +444,14 @@ describe('the block under the heading: both sides of the fix, the pick and the w
     // The decided text says Contrast told nobody, in place of a sentence about tasks.
     const area = screen.getByTestId('decision-area');
     expect(screen.getByTestId('decided-line')).toHaveTextContent(/^Decided 14:12 GMT: ask the dock\.$/);
-    expect(screen.getByTestId('decided-after').textContent).toBe(
-      "Contrast has not contacted the dock: that call is still yours. A new decision is asked for after a receipt, the next day's review or a change in the evidence.",
+    expect(screen.getByTestId('next-line').textContent).toBe(
+      'Next: ask the dock yourself. The decision sent no message and released no order.',
     );
+    expect(screen.queryByTestId('decided-after')).toBeNull();
     expect(area).not.toHaveTextContent(/sends no task|Decision recorded/);
     // The decision is not stated twice: the product's sentence stands in for the page's shorter one.
     expect(area).not.toHaveTextContent(/Ask the dock \(A\)/);
-    expect(W.notContacted('chase_supplier')).toBe(
-      'Contrast has not contacted the supplier: that call is still yours.',
-    );
+    expect(nextAct('chase_supplier')).toBe('Next: ask the supplier yourself.');
   });
 
   it('says nothing is sent or released after a decision to hold, and speaks of no call to the dock', async () => {
@@ -471,11 +470,12 @@ describe('the block under the heading: both sides of the fix, the pick and the w
         },
       }),
     );
-    expect(screen.getByTestId('decided-after').textContent).toBe(
-      "Nothing is sent and nothing is released. The orders wait for tomorrow's review. A new decision is asked for after a receipt, the next day's review or a change in the evidence.",
+    expect(screen.getByTestId('next-line').textContent).toBe(
+      'Next: review again tomorrow. The decision sent no message and released no order.',
     );
+    expect(screen.queryByTestId('decided-after')).toBeNull();
     // The decided lines under the cards (which still name each option) speak of no call to the dock.
-    for (const id of ['decided-line', 'decided-after'])
+    for (const id of ['decided-line', 'next-line'])
       expect(screen.getByTestId(id)).not.toHaveTextContent(/dock|that call is still yours/);
   });
 });
@@ -1394,7 +1394,7 @@ describe("the reader's own decision on the view", () => {
     fireEvent.blur(line);
     await waitFor(() =>
       expect(screen.getByTestId('decided-line')).toHaveAccessibleDescription(
-        "The real time in the warehouse's time zone; the plan is for the snapshot's day.",
+        "The real time in the warehouse's time zone; the plan is for the snapshot's day. A new decision is asked for after a receipt, the next day's review or a change in the evidence.",
       ),
     );
     expect(screen.getByTestId('decided-line')).toHaveAttribute('tabindex', '0');
@@ -1528,23 +1528,36 @@ describe('what to do first, and the tiles of the shipment the rules recommend', 
     const lead = screen.getByTestId('result-lead');
     const shown = screen.getByTestId('result-shown');
     expect(lead.compareDocumentPosition(shown) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const words = (s: typeof late) =>
-      `+${count(s.whatItFrees.ordersGained!)} ready, ${s.whatItFrees.ordersLost ? count(s.whatItFrees.ordersLost) : 'none'} ` +
-      `${s.whatItFrees.ordersLost === 1 ? 'becomes' : 'become'} short, net ${signed(s.whatItFrees.ordersGained! - s.whatItFrees.ordersLost!)}`;
-    expect(within(lead).getByTestId('lead-all-dates')).toHaveTextContent(words(pick));
-    expect(within(shown).getByTestId('result-all-dates')).toHaveTextContent(words(late));
+    // Each row's figures for every date: more ready, become short and net, each in its own column.
+    const words = (s: typeof late) => [
+      `+${count(s.whatItFrees.ordersGained!)}`,
+      s.whatItFrees.ordersLost ? count(s.whatItFrees.ordersLost) : 'none',
+      signed(s.whatItFrees.ordersGained! - s.whatItFrees.ordersLost!),
+    ];
+    const figures = (row: HTMLElement, at: 'lead' | 'result') =>
+      (['gained', 'lost', 'net'] as const).map(
+        (c) => within(row).getByTestId(`${at}-${c}`).querySelector('.cmp-fig')!.textContent,
+      );
+    expect(figures(lead, 'lead')).toEqual(words(pick));
+    expect(figures(shown, 'result')).toEqual(words(late));
     // The shipment the rules recommend, named as the packs control names it: expected on the planning date.
-    expect(screen.getByTestId('result-lead-caption').textContent).toBe(
-      `If today's ${count(qtyOf(d, pick))} packs are received (recommended by the rules)`,
+    const caption = screen.getByTestId('result-lead-caption');
+    expect(caption.querySelector('.cmp-name-main')!.textContent).toBe(
+      `Today's ${count(qtyOf(d, pick))} packs`,
+    );
+    expect(caption.querySelector('.cmp-name-sub')!.textContent).toBe(
+      `${pick.supplierName}, ${inboundStatusInSentence(pick, d.context.planningDate)} · recommended by the rules`,
     );
     expect(screen.getByTestId('result-shown-caption')).toHaveTextContent(
-      `If ${late.supplierName}' ${count(qtyOf(d, late))} packs of candy canes, ` +
-        `${inboundStatusInSentence(late, d.context.planningDate)}, are received`,
+      `The late ${count(qtyOf(d, late))} packs ${late.supplierName}, ` +
+        `${inboundStatusInSentence(late, d.context.planningDate)}`,
     );
     expect(screen.getByTestId('result-basis')).toHaveTextContent(A.BOTH_BASIS);
-    // Each figure stays with its words: "net" and its figure in one unbreakable part.
+    // Each figure stays whole: one line, its sign with it.
     const net = within(shown).getByTestId('result-net');
-    expect(net.closest('.sh-result-part')).toHaveTextContent(`net ${net.textContent}`);
+    expect(net.querySelector('.cmp-fig')).toHaveTextContent(
+      signed(late.whatItFrees.ordersGained! - late.whatItFrees.ordersLost!),
+    );
   });
 
   it('holds under the other reading of the 21st day: the 117 is still recommended, with the late shipment beside it', async () => {
@@ -1558,8 +1571,12 @@ describe('what to do first, and the tiles of the shipment the rules recommend', 
     expect(screen.getByTestId('shortage-aim')).toHaveTextContent(
       'The late 440 free more overall (net +95) but lose 9 ready orders.',
     );
-    expect(screen.getByTestId('lead-all-dates')).toHaveTextContent('+56 ready, none become short, net +56');
-    expect(screen.getByTestId('result-all-dates')).toHaveTextContent('+104 ready, 9 become short, net +95');
+    const row = (at: 'lead' | 'result') =>
+      (['gained', 'lost', 'net'] as const).map(
+        (c) => screen.getByTestId(`${at}-${c}`).querySelector('.cmp-fig')!.textContent,
+      );
+    expect(row('lead')).toEqual(['+56', 'none', '+56']);
+    expect(row('result')).toEqual(['+104', '9', '+95']);
   });
 
   it('names the late shipment when the rules put chasing it first, in one row of tiles', async () => {
@@ -1577,7 +1594,7 @@ describe('what to do first, and the tiles of the shipment the rules recommend', 
     expect(e.ordersLost).toBeGreaterThan(0);
     expect(screen.queryByTestId('shortage-aim')).toBeNull();
     expect(screen.queryByTestId('result-lead')).toBeNull();
-    expect(screen.getByTestId('result-all-dates')).toBeVisible();
+    expect(screen.getByTestId('result-lost')).toBeVisible();
   });
 
   it('says nothing to do once the decision is made, and leads the tiles with the decided shipment', async () => {
@@ -1603,7 +1620,7 @@ describe('what to do first, and the tiles of the shipment the rules recommend', 
     );
     expect(screen.queryByTestId('shortage-action')).toBeNull();
     expect(screen.getByTestId('result-lead-caption').textContent).toBe(
-      "If today's 117 packs are received (your decision)",
+      "Today's 117 packs Prairie Crunch Snacks, expected today · your decision",
     );
   });
 

@@ -9,12 +9,18 @@ import { createQueryClient } from '@/api/hooks';
 import type { InboundView, ShortageDetail } from '@/api/types';
 import { mockApi } from '@/devmock/testing';
 import { renderUi } from '@/test/render';
+import { NEXT_DECISION, decidedHint, nextAct, recordReceiptOf } from './afterWords';
 import { DecisionArea } from './DecisionArea';
 import { ProductSteps } from './FixBlock';
 import { optionEffect } from './OptionsAndProposal';
+import { controlShipment } from './packsWords';
 import { effectLines } from './optionWords';
 import { Inbound, suggestedShipment } from './ShortagePanel';
 import * as P from './words';
+
+/** What a shipment carries of the short ingredient. */
+const quantityOf = (d: ShortageDetail, s: InboundView) =>
+  s.lines.filter((l) => l.partId === d.shortage.partId).reduce((n, l) => n + l.quantity, 0);
 
 const ui = (node: React.ReactNode) => (
   <QueryClientProvider client={createQueryClient()}>{node}</QueryClientProvider>
@@ -93,6 +99,16 @@ describe('beside the options', () => {
     ).toBeTruthy();
   });
 
+  it("marks the rules' pick for the tour, on its tag", async () => {
+    mockApi();
+    const d = await getShortage('se-1-PART001-1');
+    renderUi(ui(<DecisionArea detail={d} timeZone="Europe/London" onRefresh={() => {}} />));
+    const tags = document.querySelectorAll('[data-kit-tour="shortage-pick"]');
+    expect(tags).toHaveLength(1);
+    expect(tags[0]).toHaveTextContent('Recommended by the rules');
+    expect(tags[0].closest(`[data-testid="option-${d.evidence.rulesPick}"]`)).not.toBeNull();
+  });
+
   it('says nothing of the kind where the pick is the marked shipment itself', async () => {
     mockApi();
     const d = await getShortage('se-1-PART001-1');
@@ -135,16 +151,14 @@ describe('after the decision', () => {
     expect(decided.whatItFrees.ordersLost).toBeGreaterThan(0);
     const marked = suggestedShipment(d.evidence.inbound)!;
     expect(marked.shipmentId).not.toBe(decided.shipmentId);
-    // The first line after the decided one says the next step, in one line. The button records another shipment than
-    // the one the dock is asked about, so the line names the shipment the button records.
+    // The first line after the decided one says the act the decision leaves to the reader, in one line; the button
+    // records another shipment than the one the dock is asked about, and names it.
     expect(screen.getByTestId('next-line')).toHaveTextContent(
-      /^Next: ask the dock yourself\. Meanwhile, when Prairie Crunch Snacks' 117 packs of candy canes are in, press the button below to record them\.$/,
+      /^Next: ask the dock yourself\. The decision sent no message and released no order\.$/,
     );
     const next = screen.getByTestId('next-step');
     expect(marked.supplierName).toBe('Prairie Crunch Snacks');
-    expect(next).toHaveTextContent(
-      /^Record Prairie Crunch Snacks' 117 packs of candy canes when they arrive$/,
-    );
+    expect(next).toHaveTextContent(/^Record receipt of today's 117 packs$/);
     // Above it, one sentence says why the step names another shipment than the one decided, in the marked row's words.
     expect(screen.getByTestId('next-why')).toHaveTextContent(
       /^Received alone, Cocoa Ridge Chocolatiers' 440 packs of candy canes would make 9 ready orders short; Prairie Crunch Snacks' 117 would free the 3 orders due now, with none becoming short\.$/,
@@ -183,12 +197,13 @@ describe('after the decision', () => {
     );
     const next = screen.getByTestId('next-step');
     expect(next).toHaveTextContent(
-      new RegExp(`^Record ${decided.supplierName}'s? \\d+ packs of candy canes when they arrive$`),
+      recordReceiptOf(controlShipment(d, decided), 'packs', quantityOf(d, decided)),
     );
+    expect(decided.supplierName).toBe('Prairie Crunch Snacks');
+    expect(next).toHaveTextContent(/^Record receipt of today's 117 packs$/);
     expect(screen.queryByTestId('next-why')).toBeNull();
-    // The button records the decided shipment itself, so the line's "the packs" are the ones the dock is asked about.
     expect(screen.getByTestId('next-line')).toHaveTextContent(
-      /^Next: ask the dock yourself; then, when the packs are in, press the button below to record them\.$/,
+      /^Next: ask the dock yourself\. The decision sent no message and released no order\.$/,
     );
     await userEvent.click(next);
     expect(onShow).toHaveBeenCalledWith(decided.shipmentId);
@@ -210,20 +225,9 @@ describe('after the decision', () => {
     );
     const next = screen.getByTestId('next-step');
     expect(next).toHaveTextContent("Review today's release");
+    expect(next).toHaveTextContent(P.NEXT_REVIEW_RELEASE);
     expect(screen.getByTestId('next-line')).toHaveTextContent(
-      /^Next: ask the dock yourself; meanwhile, review today's release with the button below\.$/,
-    );
-    expect(P.nextLine('hold_review', false)).toBe("Next: review today's release with the button below.");
-    expect(P.nextLine('chase_supplier', true)).toBe(
-      'Next: call the supplier yourself; then, when the packs are in, press the button below to record them.',
-    );
-    expect(
-      P.nextLine('chase_supplier', true, {
-        supplierName: 'Prairie Crunch Snacks',
-        quantity: '117 packs of candy canes',
-      }),
-    ).toBe(
-      "Next: call the supplier yourself. Meanwhile, when Prairie Crunch Snacks' 117 packs of candy canes are in, press the button below to record them.",
+      /^Next: ask the dock yourself\. The decision sent no message and released no order\.$/,
     );
     expect(next).toHaveAttribute('href', expect.stringMatching(/^#\//));
   });
@@ -440,5 +444,127 @@ describe("the product's three steps", () => {
       'https://example.test/worklist',
     );
     expect(within(places).getByTestId('product-steps-sign-in')).toBeInTheDocument();
+  });
+});
+
+/** The supplied decided shortage, decided instead as `optionId` (the product's sentence kept: it is the answer's own). */
+function decidedAs(
+  d: ShortageDetail,
+  optionId: 'ask_dock' | 'chase_supplier' | 'hold_review',
+): ShortageDetail {
+  const issue = d.shortage.decisionIssue!;
+  return {
+    ...d,
+    shortage: {
+      ...d.shortage,
+      actionOutstanding: { ...d.shortage.actionOutstanding!, optionId },
+      decisionIssue: { ...issue, chosen: { ...issue.chosen!, optionId } },
+    },
+  };
+}
+
+describe('after a decision: one line and one solid button', () => {
+  const lineOf = (optionId: 'ask_dock' | 'chase_supplier' | 'hold_review') =>
+    `${nextAct(optionId)} The decision sent no message and released no order.`;
+
+  it('after asking the dock: the act in bold, what the decision did not do, and the receipt as the solid button', async () => {
+    mockApi({ startState: 'decided' });
+    const d = decidedAs(await getShortage('se-1-PART001-1'), 'ask_dock');
+    const option = d.shortage.decisionIssue!.options.find((o) => o.optionId === 'ask_dock')!;
+    const ship = d.evidence.inbound.find((s) => s.shipmentId === option.shipmentId)!;
+    expect(ship.whatItFrees.ordersLost ?? 0).toBe(0);
+    const onShow = vi.fn();
+    renderUi(
+      ui(<DecisionArea detail={d} timeZone="Europe/London" onRefresh={() => {}} onShowShipment={onShow} />),
+    );
+    const line = screen.getByTestId('next-line');
+    expect(line.textContent).toBe(
+      'Next: ask the dock yourself. The decision sent no message and released no order.',
+    );
+    expect(line.textContent).toBe(lineOf('ask_dock'));
+    // Two beats: the act in weight 600, the rest of the line in the regular weight.
+    const act = screen.getByTestId('next-line-act');
+    expect(act.textContent).toBe('Next: ask the dock yourself.');
+    expect(getComputedStyle(act).fontWeight).toBe('600');
+    expect(getComputedStyle(line).fontWeight).toBe('400');
+    // The old paragraph about the call is gone: the line says it.
+    expect(screen.queryByTestId('decided-after')).toBeNull();
+    expect(screen.getByTestId('decision-area')).not.toHaveTextContent(/Contrast has not contacted/);
+    // The one solid button names the receipt of the shipment the dock is asked about, as the packs control names it.
+    const next = screen.getByTestId('next-step');
+    expect(next).toHaveAttribute('data-variant', 'filled');
+    expect(next.textContent).toBe(recordReceiptOf(controlShipment(d, ship), 'packs', quantityOf(d, ship)));
+    expect(next).toHaveAccessibleDescription(line.textContent!);
+    // Beside it, in the same row, the message to copy for the dock.
+    const row = screen.getByTestId('after-row');
+    expect(row).toHaveClass('sh-after-row');
+    expect(within(row).getByTestId('dock-brief-copy')).toHaveTextContent('Copy a message for the dock');
+    expect(row.firstElementChild).toBe(next);
+    await userEvent.click(next);
+    expect(onShow).toHaveBeenCalledWith(ship.shipmentId);
+    // What asks for a new decision now stands in the Decided line's explanation, after what its time is.
+    const decidedLine = screen.getByTestId('decided-line');
+    const hintText = document.getElementById(
+      decidedLine.getAttribute('aria-describedby')!.split(' ').at(-1)!,
+    )!;
+    expect(hintText).toHaveAttribute('data-kit-hint-text');
+    expect(hintText.textContent).toBe(decidedHint);
+    expect(hintText.textContent).toContain(NEXT_DECISION);
+  });
+
+  it('after chasing the supplier: asks the supplier, and keeps the sentence that says why the button names another shipment', async () => {
+    mockApi({ startState: 'decided' });
+    const supplied = await getShortage('se-1-PART001-1');
+    const d = decidedAs(
+      withIssue(supplied, {
+        options: supplied.shortage.decisionIssue!.options.map((o) =>
+          o.optionId === 'chase_supplier' ? { ...o, shipmentId: LATE } : o,
+        ),
+      }),
+      'chase_supplier',
+    );
+    renderUi(
+      ui(<DecisionArea detail={d} timeZone="Europe/London" onRefresh={() => {}} onShowShipment={vi.fn()} />),
+    );
+    expect(screen.getByTestId('next-line').textContent).toBe(
+      'Next: ask the supplier yourself. The decision sent no message and released no order.',
+    );
+    expect(screen.getByTestId('next-line-act').textContent).toBe('Next: ask the supplier yourself.');
+    expect(screen.queryByTestId('decided-after')).toBeNull();
+    // Receiving the late shipment alone would make ready orders short: the button names the marked row instead, and the
+    // one sentence above it says why.
+    const marked = suggestedShipment(d.evidence.inbound)!;
+    const next = screen.getByTestId('next-step');
+    expect(next).toHaveAttribute('data-variant', 'filled');
+    expect(next.textContent).toBe(
+      recordReceiptOf(controlShipment(d, marked), 'packs', quantityOf(d, marked)),
+    );
+    expect(screen.getByTestId('next-why')).toHaveTextContent(
+      /^Received alone, .+ would make \d+ ready orders? short; /,
+    );
+    expect(within(screen.getByTestId('after-row')).getByTestId('dock-brief-copy')).toHaveTextContent(
+      'Copy a message for the supplier',
+    );
+  });
+
+  it("after a hold: review again tomorrow, and today's release as the solid button", async () => {
+    mockApi({ startState: 'decided' });
+    const d = decidedAs(await getShortage('se-1-PART001-1'), 'hold_review');
+    renderUi(
+      ui(<DecisionArea detail={d} timeZone="Europe/London" onRefresh={() => {}} onShowShipment={vi.fn()} />),
+    );
+    const line = screen.getByTestId('next-line');
+    expect(line.textContent).toBe(
+      'Next: review again tomorrow. The decision sent no message and released no order.',
+    );
+    expect(screen.getByTestId('next-line-act').textContent).toBe('Next: review again tomorrow.');
+    expect(screen.queryByTestId('decided-after')).toBeNull();
+    const next = screen.getByTestId('next-step');
+    expect(next).toHaveAttribute('data-variant', 'filled');
+    expect(next.textContent).toBe(P.NEXT_REVIEW_RELEASE);
+    expect(next).toHaveAccessibleDescription(line.textContent!);
+    expect(screen.queryByTestId('next-why')).toBeNull();
+    // A hold leaves no call to make, so nothing to copy.
+    expect(screen.queryByTestId('dock-brief')).toBeNull();
   });
 });

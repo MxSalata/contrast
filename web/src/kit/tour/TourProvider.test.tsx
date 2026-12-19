@@ -693,3 +693,313 @@ describe('the card while the page moves under it', () => {
     await waitFor(() => expect(scrollTo).toHaveBeenCalledWith({ top: 84 + 16, behavior: 'smooth' }));
   });
 });
+
+/** A tour of two steps on one page, the first a bubble with both lines and its hood, the second in the page's flow. */
+const PAGE_TOUR = defineTour({
+  routes: [{ id: 'page', label: 'One page', finish: 'Done.' }],
+  chapters: [
+    {
+      id: 'p',
+      title: 'One page',
+      steps: [
+        {
+          id: 'one',
+          target: 'a-one',
+          title: 'Beside',
+          say: 'What you see.',
+          next: 'Next opens the second section.',
+          hood: { say: 'What runs it.', link: { text: 'Its page', href: '#/its-page', newTab: true } },
+          place: 'beside',
+          page: '/list',
+          routes: ['page'],
+        },
+        { id: 'two', target: 'a-two', title: 'Above', say: 'In the flow.', page: '/list', routes: ['page'] },
+      ],
+    },
+  ],
+});
+
+function renderPageTour(location: string, navigate = vi.fn()) {
+  renderUi(
+    <TourProvider
+      tour={PAGE_TOUR}
+      storageKey={KEY}
+      welcomeTitle="Welcome"
+      autoWelcome={false}
+      start="page"
+      navigate={navigate}
+      location={location}
+    >
+      <Page />
+    </TourProvider>,
+  );
+  return navigate;
+}
+
+describe('the bubble', () => {
+  it('draws a step placed beside its section outside the page flow, first in the body, and a step without in the flow', async () => {
+    const user = userEvent.setup();
+    renderPageTour('/list');
+    expect(await stepTitle('Beside')).toBeInTheDocument();
+    const bubble = await card();
+    expect(bubble.closest('.kit-tour-host')).toBeNull();
+    expect(bubble.closest('[data-kit-tour-bubble]')).toBe(document.body.firstElementChild);
+    await user.click(within(bubble).getByRole('button', { name: 'Next' }));
+    expect(await stepTitle('Above')).toBeInTheDocument();
+    expect((await card()).closest('.kit-tour-host')).not.toBeNull();
+    expect(document.querySelector('[data-kit-tour-bubble]')).toBeNull();
+  });
+
+  it('says what you see, then what happens next, then under the hood, in that order', async () => {
+    renderPageTour('/list');
+    const bubble = await card();
+    await within(bubble).findByRole('heading', { name: 'Beside' });
+    const say = within(bubble).getByText('What you see.');
+    const next = within(bubble).getByText('Next opens the second section.');
+    const hood = within(bubble).getByTestId('kit-tour-hood');
+    expect(say.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(next.compareDocumentPosition(hood) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(hood).getByText('Under the hood').tagName).toBe('SUMMARY');
+    expect(within(hood).getByRole('link', { name: /Its page/ })).toHaveAttribute('target', '_blank');
+  });
+});
+
+describe('a step on the page the reader is already on', () => {
+  it('leaves the page as it is: neither it nor the next step on that page moves the reader', async () => {
+    const user = userEvent.setup();
+    const navigate = renderPageTour('/list');
+    expect(await stepTitle('Beside')).toBeInTheDocument();
+    await user.click(within(await card()).getByRole('button', { name: 'Next' }));
+    expect(await stepTitle('Above')).toBeInTheDocument();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("still takes a reader who is elsewhere to the step's page", async () => {
+    const navigate = renderPageTour('/');
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/list'));
+  });
+});
+
+/** The asking page's tour, each step with a second line: the act's names the press still to make. */
+const LINE_TOUR = defineTour({
+  routes: [{ id: 'only', label: 'Lines', finish: 'Done.' }],
+  chapters: [
+    {
+      id: 'lines',
+      title: 'Second lines',
+      steps: [
+        {
+          id: 'act',
+          target: 'act',
+          title: 'Act',
+          say: 'Press the act button.',
+          next: 'Your turn: press Act now.',
+          turn: 'press',
+          press: ['[data-testid="act-press"]'],
+          routes: ['only'],
+        },
+        { id: 'last', target: 'last', title: 'Last', say: 'The end.', routes: ['only'] },
+      ],
+    },
+  ],
+});
+
+describe("the card's second line", () => {
+  it('names the press while it is still to make, and is gone once the reader has made it', async () => {
+    const user = userEvent.setup();
+    renderUi(
+      <TourProvider tour={LINE_TOUR} storageKey={KEY} welcomeTitle="W" start="only">
+        <AskPage open />
+      </TourProvider>,
+    );
+    await stepTitle('Act');
+    expect(within(await card()).getByTestId('kit-tour-next')).toHaveTextContent('Your turn: press Act now.');
+    const control = screen.getByTestId('act-press');
+    await waitFor(() => expect(control).toHaveAttribute('data-kit-tour-try'));
+    await user.click(control);
+    await waitFor(async () => expect(within(await card()).queryByTestId('kit-tour-next')).toBeNull());
+    expect(within(await card()).getByText('Press the act button.')).toBeInTheDocument();
+  });
+
+  it("leaves the step's second line out while a dock says the panel's own words", async () => {
+    renderUi(
+      <TourProvider tour={LINE_TOUR} storageKey={KEY} welcomeTitle="W" start="only">
+        <AskPage open />
+        <TourDock words={{ say: 'Press Record in this form.' }} />
+      </TourProvider>,
+    );
+    const dock = await screen.findByTestId('kit-tour-dock');
+    await waitFor(() => expect(dock).toContainElement(screen.getByRole('region', { name: 'Tour' })));
+    expect(within(dock).getByText('Press Record in this form.')).toBeInTheDocument();
+    expect(within(dock).queryByTestId('kit-tour-next')).toBeNull();
+    expect(within(dock).queryByText('Your turn: press Act now.')).toBeNull();
+  });
+
+  /**
+   * The act's page with a panel over it that offers the card a dock, as a release's review does: the act's press opens
+   * it, and so does another button, which is not the press the step asks for. The panel's own button closes it.
+   */
+  function PanelPage() {
+    const [open, setOpen] = useState(false);
+    return (
+      <main>
+        <section data-kit-tour="act">
+          <h2>Act</h2>
+          <button type="button" data-testid="act-press" onClick={() => setOpen(true)}>
+            Act now
+          </button>
+          <button type="button" data-testid="other-open" onClick={() => setOpen(true)}>
+            Open the panel another way
+          </button>
+        </section>
+        <section data-kit-tour="last">
+          <h2>Last</h2>
+        </section>
+        {open ? (
+          <div data-testid="panel">
+            <button type="button" data-testid="panel-close" onClick={() => setOpen(false)}>
+              Close
+            </button>
+            <TourDock />
+          </div>
+        ) : null}
+      </main>
+    );
+  }
+
+  it('is not asked again on Back onto the step while the panel its press opened is still open', async () => {
+    const user = userEvent.setup();
+    renderUi(
+      <TourProvider tour={LINE_TOUR} storageKey={KEY} welcomeTitle="W" start="only">
+        <PanelPage />
+      </TourProvider>,
+    );
+    await stepTitle('Act');
+    const control = screen.getByTestId('act-press');
+    await waitFor(() => expect(control).toHaveAttribute('data-kit-tour-try'));
+    await user.click(control);
+    const dock = await screen.findByTestId('kit-tour-dock');
+    await waitFor(() => expect(dock).toContainElement(screen.getByRole('region', { name: 'Tour' })));
+    await user.click(within(dock).getByTestId('kit-tour-forward'));
+    await stepTitle('Last');
+    await user.click(within(await card()).getByRole('button', { name: 'Back' }));
+    await stepTitle('Act');
+    // Back on the step, in the panel its press opened: the press is made, so neither the mark nor the line asks for it.
+    const back = await card();
+    expect(dock).toContainElement(back);
+    expect(within(back).queryByTestId('kit-tour-turn')).toBeNull();
+    expect(within(back).queryByTestId('kit-tour-next')).toBeNull();
+    expect(within(back).getByTestId('kit-tour-forward')).toHaveTextContent('Next');
+  });
+
+  it('asks for the press again on Back onto the step once the panel its press opened is closed', async () => {
+    const user = userEvent.setup();
+    renderUi(
+      <TourProvider tour={LINE_TOUR} storageKey={KEY} welcomeTitle="W" start="only">
+        <PanelPage />
+      </TourProvider>,
+    );
+    await stepTitle('Act');
+    const control = screen.getByTestId('act-press');
+    await waitFor(() => expect(control).toHaveAttribute('data-kit-tour-try'));
+    await user.click(control);
+    const dock = await screen.findByTestId('kit-tour-dock');
+    await waitFor(() => expect(dock).toContainElement(screen.getByRole('region', { name: 'Tour' })));
+    await user.click(screen.getByTestId('panel-close'));
+    await waitFor(() => expect(screen.queryByTestId('panel')).toBeNull());
+    await user.click(within(await card()).getByTestId('kit-tour-forward'));
+    await stepTitle('Last');
+    await user.click(within(await card()).getByRole('button', { name: 'Back' }));
+    await stepTitle('Act');
+    // The panel the press opened is gone, so the step asks for the press again, by its mark and its line.
+    const back = await card();
+    expect(within(back).getByTestId('kit-tour-turn')).toHaveTextContent('Your turn');
+    expect(within(back).getByTestId('kit-tour-next')).toHaveTextContent('Your turn: press Act now.');
+  });
+
+  it('still asks for the press in a panel that opened without it, on the step and back on it', async () => {
+    const user = userEvent.setup();
+    renderUi(
+      <TourProvider tour={LINE_TOUR} storageKey={KEY} welcomeTitle="W" start="only">
+        <PanelPage />
+      </TourProvider>,
+    );
+    await stepTitle('Act');
+    await user.click(screen.getByTestId('other-open'));
+    const dock = await screen.findByTestId('kit-tour-dock');
+    await waitFor(() => expect(dock).toContainElement(screen.getByRole('region', { name: 'Tour' })));
+    const asks = async () => {
+      const now = await card();
+      expect(dock).toContainElement(now);
+      expect(within(now).getByTestId('kit-tour-turn')).toHaveTextContent('Your turn');
+      expect(within(now).getByTestId('kit-tour-next')).toHaveTextContent('Your turn: press Act now.');
+      expect(within(now).getByTestId('kit-tour-forward')).toHaveTextContent('Skip this step');
+    };
+    await asks();
+    await user.click(within(dock).getByTestId('kit-tour-forward'));
+    await stepTitle('Last');
+    await user.click(within(await card()).getByRole('button', { name: 'Back' }));
+    await stepTitle('Act');
+    await asks();
+  });
+});
+
+describe("the hood's link", () => {
+  it('is underlined, so a reader tells it from its sentence by more than its colour', async () => {
+    renderPageTour('/list');
+    const bubble = await card();
+    const link = within(within(bubble).getByTestId('kit-tour-hood')).getByRole('link', { name: /Its page/ });
+    expect(link).toHaveAttribute('data-underline', 'always');
+  });
+});
+
+/** Two steps marking the same sections: the first's words number them, the second's do not. */
+const MARK_TOUR = defineTour({
+  routes: [{ id: 'marks', label: 'Marks', finish: 'Done.' }],
+  chapters: [
+    {
+      id: 'm',
+      title: 'Marks',
+      steps: [
+        {
+          id: 'numbered',
+          target: 'a-one',
+          title: 'Numbered',
+          say: '(1) The second section, (2) the third.',
+          marks: ['a-two', 'b-one'],
+          routes: ['marks'],
+        },
+        {
+          id: 'plain',
+          target: 'c-one',
+          title: 'Plain',
+          say: 'Words that number nothing.',
+          marks: ['a-two', 'b-one'],
+          routes: ['marks'],
+        },
+      ],
+    },
+  ],
+});
+
+describe("a step's numbered marks", () => {
+  it('are drawn where the words number them, and not where they number nothing', async () => {
+    const user = userEvent.setup();
+    renderTour({ tour: MARK_TOUR, start: 'marks' });
+    await stepTitle('Numbered');
+    await waitFor(() => expect(document.querySelectorAll('[data-kit-tour-mark]')).toHaveLength(2));
+    await user.click(within(await card()).getByTestId('kit-tour-forward'));
+    await stepTitle('Plain');
+    expect(document.querySelectorAll('[data-kit-tour-mark]')).toHaveLength(0);
+  });
+});
+
+describe('a card in the flow', () => {
+  it('is at most 720 px wide, as wide as the page allows up to that', async () => {
+    const user = userEvent.setup();
+    renderPageTour('/list');
+    await user.click(within(await card()).getByRole('button', { name: 'Next' }));
+    expect(await stepTitle('Above')).toBeInTheDocument();
+    expect((await card()).style.maxWidth).toMatch(/^calc\(45rem \* var\(--mantine-scale\)\)$|^720px$/);
+  });
+});

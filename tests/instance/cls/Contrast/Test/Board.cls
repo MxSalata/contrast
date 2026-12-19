@@ -28,7 +28,7 @@ Method TestMatchesPlan()
 	Set context = answer.context
 	Do $$$AssertEquals(context.workspaceId_" "_context.planId, "base "_..Current(), "the answer is the base workspace's current plan")
 	Do $$$AssertEquals(context.planningDate, board.planningDate, "the reference's planning date")
-	Do $$$AssertEquals(..Keys(answer), "context,summary,tabs,items,page,figures,runOut", "the answer's fields")
+	Do $$$AssertEquals(..Keys(answer), "context,summary,tabs,items,page,figures,runOut,nextLot", "the answer's fields")
 
 	// The summary and the tabs, every figure read by its key in fridayStatesByDueGroup.
 	Set states = "ready,short,no_lasting_stock,released", byGroup = extras.fridayStatesByDueGroup
@@ -321,7 +321,10 @@ Method TestStockLots()
 	Do $$$AssertEquals(got.lots, ..Count("SELECT COUNT(*) FROM Contrast_Data.LotEligibility WHERE workspaceId = 'base' AND band = 'inside_window'"), "lots: the base workspace's lot rows inside the window")
 	Set ws = ##class(Contrast.Data.Workspace).KeyIdxOpen("base")
 	If $$$AssertTrue($IsObject(ws), "the base workspace") {
-		Do $$$AssertEquals(got.lotsExpireBy, $ZDate(ws.planningDate + ws.shelfLifeDays - 1, 3), "lotsExpireBy: the day before the planning date plus the shelf life")
+		// A lot that expires on the last day is inside the window under the default reading (too soon), and may ship
+		// when the last day counts.
+		Set counts = (##class(Contrast.Setup).Setting("CONTRAST_SHELF_LIFE_LAST_DAY") = "counts")
+		Do $$$AssertEquals(got.lotsExpireBy, $ZDate(ws.planningDate + ws.shelfLifeDays - counts, 3), "lotsExpireBy: the planning date plus the shelf life, a day less when the last day counts")
 	}
 	For id = "supplier_on_time", "orders_past_committed", "humidity" {
 		If '$$$AssertTrue($Data(figure(id)), "figure "_id) Continue

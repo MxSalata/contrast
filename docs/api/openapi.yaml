@@ -74,7 +74,7 @@ paths:
       description: |-
         Says whether Contrast can be used yet. It comes back with state ok or not_ready, what Contrast was built from, the stages of the start and seven checks, each with one sentence on what it found.
 
-        Rules: 200 when every check passes, otherwise 503 with the same body (not the error format). The answer is worked out at most once every 5 seconds. The checks: data (the supplied data is loaded and counted), python (the planning engine runs inside IRIS), plan (the base workspace has a current plan), bi (the cubes, KPIs and dashboard are built), production (Supply Chain Orchestrator's production and Contrast's twelve items run), handoffs (no work for the product has failed or waits too long) and mode (the settings are valid). While a stage of the start is not done, the checks that depend on it say so; once that stage has failed, they say "stage <name> not done: " followed by the stage's own line. When the open orders in the product have changed since the plan was made, plan still passes and gives both counts; POST /plan/refresh plans them again. In demo mode the answer leaves out the figures that describe the host: the engine's file, the embedded Python's version, the licence units in use and the database's size.
+        Rules: 200 when every check passes, otherwise 503 with the same body (not the error format). The answer is worked out at most once every 5 seconds. The checks: data (the supplied data is loaded and counted), python (the planning engine runs inside IRIS), plan (the base workspace has a current plan), bi (the cubes, KPIs and dashboard are built), production (Supply Chain Orchestrator's production and Contrast's fourteen items run), handoffs (no work for the product has failed or waits too long) and mode (the settings are valid). While a stage of the start is not done, the checks that depend on it say so; once that stage has failed, they say "stage <name> not done: " followed by the stage's own line. When the open orders in the product have changed since the plan was made, plan still passes and gives both counts; POST /plan/refresh plans them again. In demo mode the answer leaves out the figures that describe the host: the engine's file, the embedded Python's version, the licence units in use and the database's size.
       security: [{}]
       responses:
         "200":
@@ -104,7 +104,7 @@ paths:
                       - {id: python, state: pass, detail: "Engine 1.0.0 self-test passed.", figures: {engineVersion: "1.0.0", selfTestMs: 41}}
                       - {id: plan, state: pass, detail: "Base plan pl-1-1 is current.", figures: {openOrders: 504, planOpenOrders: 504}}
                       - {id: bi, state: pass, detail: "Cubes, KPIs and dashboard present.", figures: {deliveredShipments: 1667, kpis: 7}}
-                      - {id: production, state: pass, detail: "Production and our twelve items running.", figures: {running: true, itemsRunning: 12, analysisIntervalSeconds: 2}}
+                      - {id: production, state: pass, detail: "Production and our fourteen items running.", figures: {running: true, itemsRunning: 14, analysisIntervalSeconds: 2}}
                       - {id: handoffs, state: pass, detail: "No failed hand-offs.", figures: {queued: 0, running: 0, failed: 0, oldestQueuedSeconds: 0}}
                       - id: mode
                         state: pass
@@ -130,7 +130,7 @@ paths:
                       - {id: python, state: pass, detail: "Engine 1.0.0 self-test passed.", figures: {engineVersion: "1.0.0", selfTestMs: 41}}
                       - {id: plan, state: pass, detail: "Base plan pl-1-1 stands, but the open orders have changed since it was calculated (503 now, 504 in the plan): POST /plan/refresh, or \"Calculate the plan again\" on the page, plans them again.", figures: {openOrders: 503, planOpenOrders: 504}}
                       - {id: bi, state: pass, detail: "Cubes, KPIs and dashboard present.", figures: {deliveredShipments: 1667, kpis: 7}}
-                      - {id: production, state: pass, detail: "Production and our twelve items running.", figures: {running: true, itemsRunning: 12, analysisIntervalSeconds: 2}}
+                      - {id: production, state: pass, detail: "Production and our fourteen items running.", figures: {running: true, itemsRunning: 14, analysisIntervalSeconds: 2}}
                       - {id: handoffs, state: pass, detail: "No failed hand-offs.", figures: {queued: 0, running: 0, failed: 0, oldestQueuedSeconds: 0}}
                       - id: mode
                         state: pass
@@ -238,7 +238,7 @@ paths:
       description: |-
         Says what this workspace is and how it is set up. It comes back with mode (local for an install of your own, demo for the public demo), the scenarios offered, the rules the plan is made with, who writes proposals, the humidity status, and the addresses the page links to.
 
-        Rules: ai.effectiveMode is rules unless a model is set up and switched on; a default start with no model answers effectiveMode rules, fallbackReason no_key. scenario=monday answers 404 not_found unless the install lists monday in CONTRAST_SCENARIOS. On a local install whose dashboard is linked, dashboardSignIn gives the dashboard's read-only sign-in; the demo never sends it. While the workspace is being reset (from another tab, say), the call waits for the new plan up to CONTRAST_LOCK_WAIT_SECONDS and then answers it; if the plan is still being made, it answers 503 workspace_busy.
+        Rules: ai.effectiveMode is rules unless a model is set up and switched on; a default start with no model answers effectiveMode rules, fallbackReason no_key. scenario=monday answers 404 not_found unless the install lists monday in CONTRAST_SCENARIOS. On a local install whose dashboard is linked, dashboardSignIn gives the dashboard's read-only sign-in, and where the worklist is linked, worklistSignIn gives the worklist's own; the demo never sends either. While the workspace is being reset (from another tab, say), the call waits for the new plan up to CONTRAST_LOCK_WAIT_SECONDS and then answers it; if the plan is still being made, it answers 503 workspace_busy.
       parameters:
         - $ref: "#/components/parameters/ScenarioGet"
         - $ref: "#/components/parameters/CorrelationId"
@@ -472,6 +472,7 @@ paths:
                   - {id: orders_past_committed, label: "Orders past their ship date", numerator: null, denominator: null, tenths: null, value: 82, unit: orders, formulaId: orders_past_committed_v1, formula: "Open orders committed before the planning date", calculatedAt: "2026-12-11T14:00:00Z", planId: pl-1-1, source: ours, secondary: null, bySupplier: null, lots: null, lotsExpireBy: null}
                   - {id: humidity, label: "Humidity", numerator: null, denominator: null, tenths: null, value: 11, unit: hours, formulaId: humidity_v1, formula: "Hours of the newest exposure episode", calculatedAt: "2026-12-11T14:00:00Z", planId: null, source: ours, secondary: null, bySupplier: null, lots: null, lotsExpireBy: null}
                 runOut: [{partId: PART001, partName: Candy Canes (12 ct), position: 89, usableUnits: 70}]
+                nextLot: {partId: PART004, partName: Gingerbread Cookies (10 ct), lotId: 7c6c1fec-05e8-4c04-864c-c1be8d6d942e, expiry: "2027-01-04T16:46:00"}
         "304": {$ref: "#/components/responses/NotModified"}
         "400": {$ref: "#/components/responses/BadRequestRead"}
         "401": {$ref: "#/components/responses/VisitorRequired"}
@@ -1515,6 +1516,160 @@ paths:
         "429": {$ref: "#/components/responses/TooMany"}
         "500": {$ref: "#/components/responses/ServerError"}
         "503": {$ref: "#/components/responses/Unavailable"}
+  /releases/{releaseId}/picks:
+    post:
+      tags: [releases]
+      operationId: recordPick
+      summary: "Record one scan of a packing list: a pick, or the reason it is refused."
+      description: |-
+        Records that one line of a release's packing list was picked, from a scan or a typed lot. It comes back with the pick or the reason the scan is refused, and with how many lines of the order and of the release are picked.
+
+        Changes: one line of the list reads picked: the first line, in queue order, that takes from the lot scanned and is not picked yet. Stock, reservations and the plan do not change. The scan goes through Supply Chain Orchestrator's production, as a message from the business service Contrast.BS.PickScanner to the business operation Contrast.BO.PickRecorder, so each scan is a session of the product's message trace; trace names that session, with the address of its visual trace on a local install.
+
+        Undo: POST /releases/{releaseId}/picks/{pickId}/undo with the pickId of the answer.
+
+        Rules: code is the lot as the packing list prints it (its first 8 characters), the whole lot id, or the three words releaseId, partId and lotId separated by spaces. A refusal comes back with result refused and a reason, tested in this order: another_release (a three-word code of another release's list), unknown_code, ambiguous_code, already_picked (every line of that lot is picked), may_not_ship (the shelf-life rule passes the lot over for the ship date), earlier_lot_first (a lot of the same ingredient that expires earlier still has a line to pick: useLot names it), not_in_release, part_not_in_release. A cancelled release answers 409 invalid_state. While Supply Chain Orchestrator's production is stopped: 503 production_stopped.
+      parameters:
+        - $ref: "#/components/parameters/ReleaseId"
+        - $ref: "#/components/parameters/Scenario"
+        - $ref: "#/components/parameters/ContrastRequest"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/Generation"
+        - $ref: "#/components/parameters/CorrelationId"
+      requestBody:
+        description: "The code scanned or typed: the lot as the packing list's Lot column shows it, from GET /releases/{releaseId}."
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/PickScan"}
+            examples:
+                printedLot: {value: {code: 111f92ef, source: api}}
+      responses:
+        "200":
+          description: "The pick, or the reason the scan is refused. The example is the first line of the first release of a first start."
+          headers:
+            X-Correlation-Id: {$ref: "#/components/headers/XCorrelationId"}
+            Idempotency-Replayed: {$ref: "#/components/headers/IdempotencyReplayed"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/PickAnswer"}
+              example:
+                context: {workspaceId: base, kind: base, scenario: friday, state: active, generation: 1, revision: 1, planId: pl-1-2, planRevision: 2, planningDate: "2026-12-11", rulesHash: 9f2c4a7e0b1d3c5f6a8e9d0c1b2a3f4e5d6c7b8a9f0e1d2c3b4a5f6e7d8c9b0a, snapshotId: crunchco-2026-12-11, readOnly: false, expiresAt: null}
+                result: picked
+                reason: null
+                message: "Picked 2 from lot 111f92ef: Butter Sugar Cookies (12 ct) for queue 1, Hearthside Gifts (1 of 5 lines)."
+                pick: {pickId: pi-1, orderId: 6b5b39c2-515d-4611-a47b-e6fb13c4052d, position: 1, customerName: Hearthside Gifts, lotId: 111f92ef-a269-4ef6-8e60-475015b0d418, partId: PART003, partName: Butter Sugar Cookies (12 ct), quantity: 2, state: picked, source: api, pickedAt: "2026-12-18T19:00:00Z", undoneAt: null}
+                order: {orderId: 6b5b39c2-515d-4611-a47b-e6fb13c4052d, position: 1, lines: 5, picked: 1}
+                release: {lines: 534, picked: 1}
+                lot: null
+                useLot: null
+                rule: null
+                trace: {sessionId: 295, href: "/csp/sc/EnsPortal.VisualTrace.zen?SESSIONID=295&$NAMESPACE=SC"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/VisitorRequired"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "410": {$ref: "#/components/responses/Gone"}
+        "413": {$ref: "#/components/responses/TooLarge"}
+        "429": {$ref: "#/components/responses/TooMany"}
+        "500": {$ref: "#/components/responses/ServerError"}
+        "503": {$ref: "#/components/responses/Unavailable"}
+    get:
+      tags: [releases]
+      operationId: listPicks
+      summary: "The picks of one release, with what is left to pick."
+      description: |-
+        Lists what has been picked from a release's packing list. It comes back with how many of the release's lines are picked, the same for each order in queue order, and every pick with its time, undone ones too. tryRefused names lots a scan of this list refuses, each with the code a scanner would send, so the refusals can be tried without a scanner.
+
+        Rules: a line is one lot for one order, as the release's orders list their picks. tryRefused holds at most two lots, none of them the release's: first a free lot that may ship but expires after the release's earliest lot of the same ingredient with a line left to pick (earlier_lot_first), then a lot the shelf-life rule passes over (may_not_ship), each where one is found; which lots they are can change with the reading of the shelf life's last day and as lines are picked. A cancelled release's picks are still read. An id from before the last reset answers 409 generation_ended.
+      parameters:
+        - $ref: "#/components/parameters/ReleaseId"
+        - $ref: "#/components/parameters/ScenarioGet"
+        - $ref: "#/components/parameters/CorrelationId"
+        - $ref: "#/components/parameters/IfNoneMatch"
+      responses:
+        "200":
+          description: "The picks. The example is the first release of a first start after one scan, cut to three of its 94 orders."
+          headers:
+            ETag: {$ref: "#/components/headers/ETagBody"}
+            X-Correlation-Id: {$ref: "#/components/headers/XCorrelationId"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Picks"}
+              example:
+                context: {workspaceId: base, kind: base, scenario: friday, state: active, generation: 1, revision: 1, planId: pl-1-2, planRevision: 2, planningDate: "2026-12-11", rulesHash: 9f2c4a7e0b1d3c5f6a8e9d0c1b2a3f4e5d6c7b8a9f0e1d2c3b4a5f6e7d8c9b0a, snapshotId: crunchco-2026-12-11, readOnly: false, expiresAt: null}
+                releaseId: rel-1-1
+                lines: 534
+                picked: 1
+                orders:
+                  - {orderId: 6b5b39c2-515d-4611-a47b-e6fb13c4052d, position: 1, lines: 5, picked: 1}
+                  - {orderId: ad061191-222e-43c2-9e75-a5d703dac452, position: 2, lines: 7, picked: 0}
+                  - {orderId: bd761a44-c58b-4fd0-9861-26de811d52f4, position: 3, lines: 5, picked: 0}
+                picks:
+                  - {pickId: pi-1, orderId: 6b5b39c2-515d-4611-a47b-e6fb13c4052d, position: 1, customerName: Hearthside Gifts, lotId: 111f92ef-a269-4ef6-8e60-475015b0d418, partId: PART003, partName: Butter Sugar Cookies (12 ct), quantity: 2, state: picked, source: api, pickedAt: "2026-12-18T19:00:00Z", undoneAt: null}
+                tryRefused:
+                  - {code: "rel-1-1 PART016 c6556972-5662-48dc-944a-6d19e3ad777a", lotId: c6556972-5662-48dc-944a-6d19e3ad777a, partId: PART016, partName: "Gift Basket & Wrap Set", expiry: "2027-01-29", reason: earlier_lot_first}
+                  - {code: "rel-1-1 PART016 e8df585d-7a65-4cfa-8c0c-ad79a49d7bdd", lotId: e8df585d-7a65-4cfa-8c0c-ad79a49d7bdd, partId: PART016, partName: "Gift Basket & Wrap Set", expiry: "2026-11-30", reason: may_not_ship}
+        "304": {$ref: "#/components/responses/NotModified"}
+        "400": {$ref: "#/components/responses/BadRequestRead"}
+        "401": {$ref: "#/components/responses/VisitorRequired"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/ConflictRead"}
+        "410": {$ref: "#/components/responses/Gone"}
+        "429": {$ref: "#/components/responses/TooMany"}
+        "500": {$ref: "#/components/responses/ServerError"}
+        "503": {$ref: "#/components/responses/Unavailable"}
+  /releases/{releaseId}/picks/{pickId}/undo:
+    post:
+      tags: [releases]
+      operationId: undoPick
+      summary: "Undo one pick."
+      description: |-
+        Takes back one pick of a release's packing list, as when a scan ticked the wrong line. It comes back with the pick, now undone, and how many lines are picked.
+
+        Changes: the pick reads undone; it is kept, with the time it was undone. Stock, reservations and the plan do not change. The undo goes through the production as a scan does.
+
+        Undo: scan the same lot again with POST /releases/{releaseId}/picks; the same line is picked again when it is the first not picked.
+
+        Rules: the body is none or {}. A pick already undone comes back with result refused and reason not_picked. A pickId that is not this release's answers 404 not_found. While the production is stopped: 503 production_stopped.
+      parameters:
+        - $ref: "#/components/parameters/ReleaseId"
+        - name: pickId
+          in: path
+          required: true
+          example: "pi-1"
+          description: "A pick's id, from POST /releases/{releaseId}/picks or GET /releases/{releaseId}/picks."
+          schema: {type: string, pattern: "^pi-[1-9][0-9]*$"}
+        - $ref: "#/components/parameters/Scenario"
+        - $ref: "#/components/parameters/ContrastRequest"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/Generation"
+        - $ref: "#/components/parameters/CorrelationId"
+      requestBody:
+        description: "No body, or {}."
+        required: false
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/Empty"}
+      responses:
+        "200":
+          description: "The pick undone, or refused when it was undone already."
+          headers:
+            X-Correlation-Id: {$ref: "#/components/headers/XCorrelationId"}
+            Idempotency-Replayed: {$ref: "#/components/headers/IdempotencyReplayed"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/PickAnswer"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/VisitorRequired"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "410": {$ref: "#/components/responses/Gone"}
+        "429": {$ref: "#/components/responses/TooMany"}
+        "500": {$ref: "#/components/responses/ServerError"}
+        "503": {$ref: "#/components/responses/Unavailable"}
   /shortages:
     get:
       tags: [shortages]
@@ -1735,7 +1890,7 @@ paths:
                   "context": {"workspaceId": "base", "kind": "base", "scenario": "friday", "state": "active", "generation": 1, "revision": 0, "planId": "pl-1-1", "planRevision": 1, "planningDate": "2026-12-11", "rulesHash": "1bcba1a1592577472425a05e4242ec85c0d7fd3e99d62fb7273ef6cb4292d16f", "snapshotId": "crunchco-2026-12-11", "readOnly": false, "expiresAt": null},
                   "packs": {"shipmentId": "d9882c88-e199-4d8b-a7c6-42243814230c", "partId": "PART001", "partName": "Candy Canes (12 ct)", "fullQuantity": 440, "otherLines": [{"partId": "PART002", "partName": "Peppermint Bark (8 oz)", "quantity": 370}, {"partId": "PART015", "partName": "Chocolate Covered Pretzels (8 oz)", "quantity": 60}], "basis": "verified_receipt_with_expiry", "steps": [{"basketsGained": 0, "basketsLost": 0, "from": 0, "gainedDueNow": 0, "netBaskets": 0, "netOrders": 0, "ordersGained": 0, "ordersLost": 0, "to": 0}, {"basketsGained": 1, "basketsLost": 0, "from": 1, "gainedDueNow": 0, "netBaskets": 1, "netOrders": 1, "ordersGained": 1, "ordersLost": 0, "to": 1}, {"basketsGained": 1, "basketsLost": 0, "from": 2, "gainedDueNow": 1, "netBaskets": 1, "netOrders": 1, "ordersGained": 1, "ordersLost": 0, "to": 2}, {"basketsGained": 225, "basketsLost": 15, "from": 229, "gainedDueNow": 3, "netBaskets": 210, "netOrders": 95, "ordersGained": 104, "ordersLost": 9, "to": 440}], "firstLoss": 120, "lossAtEveryQuantityFrom": 124, "eachAlone": {"ordersGained": 111, "ordersGainedSum": 898, "ordersLost": 9, "ordersLostSum": 65, "shipments": 10}},
                   "order": {"customerName": "Lakeview Supermarket", "fewest": 6, "orderId": "ee05a91c-f442-4a86-847b-0d0cd7c277d9", "position": 93, "readyFrom": 6},
-                  "at": {"basketsGained": 128, "basketsLost": 1, "gained": {"more": 56, "orders": [{"committedShipDate": "2026-12-11", "customerName": "Main Street Market", "dueGroup": "today", "orderId": "de9a5575-66ce-4c5f-ba9e-02d317e45ac9", "position": 92, "remainingBaskets": 1, "shortOf": []}, {"committedShipDate": "2026-12-11", "customerName": "Lakeview Supermarket", "dueGroup": "today", "orderId": "ee05a91c-f442-4a86-847b-0d0cd7c277d9", "position": 93, "remainingBaskets": 2, "shortOf": []}, {"committedShipDate": "2026-12-11", "customerName": "Riverbend Pharmacy", "dueGroup": "today", "orderId": "f294c2d5-434b-457e-93dc-c4f3388fcf41", "position": 95, "remainingBaskets": 1, "shortOf": []}], "total": 59}, "gainedDueNow": 3, "lost": {"more": 0, "orders": [{"committedShipDate": "2026-12-27", "customerName": "Evergreen Grocers", "dueGroup": "later", "orderId": "f24cc5c8-8484-40ce-9a83-07fe78b20833", "position": 287, "remainingBaskets": 1, "shortOf": [{"partId": "PART004", "partName": "Gingerbread Cookies (10 ct)", "takenBy": {"more": 33, "orders": [{"customerName": "Snowcap Outfitters", "orderId": "92082282-7185-46bf-9dea-4be668e45b66", "position": 195}, {"customerName": "Main Street Market", "orderId": "846732b0-95a5-4b89-ad8b-8547934c195b", "position": 194}, {"customerName": "Riverbend Pharmacy", "orderId": "b1a0589f-420d-4392-82d5-b8f90e1a63e5", "position": 192}], "total": 36}}]}], "total": 1}, "lostByPart": [{"baskets": 1, "orders": 1, "partId": "PART004", "partName": "Gingerbread Cookies (10 ct)"}], "netBaskets": 127, "netOrders": 58, "ordersGained": 59, "ordersLost": 1, "quantity": 120}
+                  "at": {"basketsGained": 128, "basketsLost": 1, "gained": {"more": 56, "orders": [{"committedShipDate": "2026-12-11", "customerName": "Main Street Market", "dueGroup": "today", "orderId": "de9a5575-66ce-4c5f-ba9e-02d317e45ac9", "position": 92, "remainingBaskets": 1, "shortOf": []}, {"committedShipDate": "2026-12-11", "customerName": "Lakeview Supermarket", "dueGroup": "today", "orderId": "ee05a91c-f442-4a86-847b-0d0cd7c277d9", "position": 93, "remainingBaskets": 2, "shortOf": []}, {"committedShipDate": "2026-12-11", "customerName": "Riverbend Pharmacy", "dueGroup": "today", "orderId": "f294c2d5-434b-457e-93dc-c4f3388fcf41", "position": 95, "remainingBaskets": 1, "shortOf": []}], "total": 59}, "gainedDueNow": 3, "lost": {"more": 0, "orders": [{"committedShipDate": "2026-12-27", "customerName": "Evergreen Grocers", "dueGroup": "later", "orderId": "f24cc5c8-8484-40ce-9a83-07fe78b20833", "position": 287, "remainingBaskets": 1, "shortOf": [{"availableAtTurn": 2, "needed": 3, "partId": "PART004", "partName": "Gingerbread Cookies (10 ct)", "shortfall": 1, "takenBy": {"more": 33, "orders": [{"customerName": "Snowcap Outfitters", "orderId": "92082282-7185-46bf-9dea-4be668e45b66", "position": 195}, {"customerName": "Main Street Market", "orderId": "846732b0-95a5-4b89-ad8b-8547934c195b", "position": 194}, {"customerName": "Riverbend Pharmacy", "orderId": "b1a0589f-420d-4392-82d5-b8f90e1a63e5", "position": 192}], "total": 36}}]}], "total": 1}, "lostByPart": [{"baskets": 1, "orders": 1, "partId": "PART004", "partName": "Gingerbread Cookies (10 ct)"}], "netBaskets": 127, "netOrders": 58, "ordersGained": 59, "ordersLost": 1, "quantity": 120}
                 }
         "304": {$ref: "#/components/responses/NotModified"}
         "400": {$ref: "#/components/responses/BadRequestRead"}
@@ -2243,6 +2398,7 @@ paths:
                     opened: []
                     closed: []
                 conditionalEffect: {computed: true, ordersGained: 56, basketsGained: 121, ordersLost: 0, basketsLost: 0, netOrders: 56, netBaskets: 121, basis: verified_receipt_with_expiry, lostByPart: []}
+                productWrite: {writes: false, why: practice}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/VisitorRequired"}
         "403": {$ref: "#/components/responses/Forbidden"}
@@ -2262,7 +2418,7 @@ paths:
       description: |-
         Records that a shipment arrived and plans the orders again with it. It comes back with the receipt, the new plan's id and the change order by order, the same figures the preview gave.
 
-        Changes: the packs entered count as stock in this workspace's plan, a new plan becomes current, and the shortages are looked at again. Only this workspace's plan changes: the lots and shipments in Supply Chain Orchestrator stay as they are. A shipment is received once: a line recorded with less than its shipped quantity leaves the rest no longer expected in this workspace.
+        Changes: the packs entered count as stock in this workspace's plan, a new plan becomes current, and the shortages are looked at again. Only this workspace's plan changes. In the warehouse's own workspace, with CONTRAST_RESERVATION_MIRROR on, each line is also added to Supply Chain Orchestrator's inventory as a lot whose uid starts contrast- (productWrite says so): the plan leaves those lots out, since it counts the receipt itself, and POST /workspace/reset takes them out again. In any other workspace the lots and shipments in Supply Chain Orchestrator stay as they are. A shipment is received once: a line recorded with less than its shipped quantity leaves the rest no longer expected in this workspace.
 
         Undo: only POST /workspace/reset (returns the workspace to the first start; the ids of shortages, decisions, releases and plans change).
 
@@ -2333,6 +2489,7 @@ paths:
                     continuing: [{partId: PART001, partName: Candy Canes (12 ct), ordersBlocked: 193, dueNowBlocked: 0}]
                     opened: []
                     closed: []
+                productWrite: {writes: false, why: practice}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/VisitorRequired"}
         "403": {$ref: "#/components/responses/Forbidden"}
@@ -2571,13 +2728,13 @@ paths:
       description: |-
         Reads, live from the product, one group of the records Contrast keeps there, so they can be seen without a sign-in to the product's own pages. kpis: the KPI definitions whose name starts Contrast, each with the value the product works out now and, for a percentage, the two counts it is worked out from. issues: this workspace's decision issues in its current generation, each read from the product's issue API with its status, what raised it, its latest analysis's status and its decision task. tasks: this workspace's tasks in the product's worklist, open and completed in the last 24 hours, each under its own subject there. lots: the lots this workspace's releases reserved in the product's inventory, their count and units, beside Contrast's own reservations on the product's lots.
 
-        Rules: each group is read only when asked, and nothing is written. readFrom names the product's own calls or tables the group was read from. The answer is 200 whatever the product did: failure is null when the group was read, no_answer when the product did not answer within 5 seconds (one product call that gets no answer ends the group's reads), refused when it answered with an error (httpStatus says which; for issues, refused when no issue's read gave its record and one was answered with an error; the product's 500 while it analyses a newly raised issue, and its 404 for an issue it does not hold yet, are not, and that issue reads with no record until a read a minute later), and not_read when the read failed in Contrast; the group's own member is then null, or holds what was read. Only the base workspace writes the product's reserved quantities, so lots reads mirrored false with why practice in a visitor's workspace, and why off on an install that writes none. A group that is not kpis, issues, tasks or lots answers 404 not_found.
+        Rules: each group is read only when asked, and nothing is written. readFrom names the product's own calls or tables the group was read from. The answer is 200 whatever the product did: failure is null when the group was read, no_answer when the product did not answer within 5 seconds (one product call that gets no answer ends the group's reads), refused when it answered with an error (httpStatus says which; for issues, refused when no issue's read gave its record and one was answered with an error; the product's 500 while it analyses a newly raised issue, and its 404 for an issue it does not hold yet, are not, and that issue reads with no record until a read a minute later), and not_read when the read failed in Contrast; the group's own member is then null, or holds what was read. Only the base workspace writes the product's reserved quantities, so lots reads mirrored false with why practice in a visitor's workspace, and why off on an install that writes none; receipts, the lots Contrast added for the workspace's receipts, reads the same way. A group that is not kpis, issues, tasks, lots or receipts answers 404 not_found.
       parameters:
         - name: group
           in: path
           required: true
-          description: "Which group, such as kpis: one of kpis, issues, tasks and lots."
-          schema: {type: string, enum: [kpis, issues, tasks, lots]}
+          description: "Which group, such as kpis: one of kpis, issues, tasks, lots and receipts."
+          schema: {type: string, enum: [kpis, issues, tasks, lots, receipts]}
           example: kpis
         - $ref: "#/components/parameters/ScenarioGet"
         - $ref: "#/components/parameters/CorrelationId"
@@ -2606,7 +2763,7 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/Error"}
-              example: {code: not_found, message: "There is no group by that name: the groups are kpis, issues, tasks and lots.", correlationId: c-649bfba4c4980405e9cde346}
+              example: {code: not_found, message: "There is no group by that name: the groups are kpis, issues, tasks, lots and receipts.", correlationId: c-649bfba4c4980405e9cde346}
         "409": {$ref: "#/components/responses/ConflictRead"}
         "410": {$ref: "#/components/responses/Gone"}
         "429": {$ref: "#/components/responses/TooMany"}
@@ -3126,6 +3283,18 @@ components:
         releaseId: {type: [string, "null"], description: "The release that holds the order; null until it is released."}
         packingState: {oneOf: [{$ref: "#/components/schemas/PackingState"}, {type: "null"}], description: "Where the release's packing task stands; null until the order is released."}
         expiryBoundary: {$ref: "#/components/schemas/Date", description: "The date the order's ingredients must keep until: its ship date for planning plus the shelf life."}
+    BoardNextLot:
+      description: "The next lot of the workspace's example ingredient, as the plan stored it when it was published."
+      type: object
+      additionalProperties: false
+      required: [partId, partName, lotId, expiry]
+      properties:
+        partId: {$ref: "#/components/schemas/PartId", description: "The ingredient links.lotApiExample names."}
+        partName: {type: string, description: "The ingredient's name."}
+        lotId: {type: [string, "null"], description: "The lot to ship from first: the one that may ship and expires soonest; null when no lot of the ingredient may ship."}
+        expiry:
+          description: "When that lot expires; null exactly when lotId is null."
+          oneOf: [{$ref: "#/components/schemas/SuppliedDateTime"}, {type: "null"}]
     RunOut:
       description: Where the usable units of one short part run out in the queue, as the plan stored it.
       type: object
@@ -3198,7 +3367,7 @@ components:
       description: "The board: the plan's counts, one page of orders in queue order, and the four figures."
       type: object
       additionalProperties: false
-      required: [context, summary, tabs, items, page, figures, runOut]
+      required: [context, summary, tabs, items, page, figures, runOut, nextLot]
       properties:
         context: {$ref: "#/components/schemas/Context"}
         summary: {$ref: "#/components/schemas/BoardSummary", description: "The counts of the whole plan, whatever the tab and the filters."}
@@ -3228,6 +3397,11 @@ components:
           oneOf:
             - type: array
               items: {$ref: "#/components/schemas/RunOut"}
+            - type: "null"
+        nextLot:
+          description: "The lot GET /lots/next names first for one unit of the workspace's example ingredient (links.lotApiExample) on the planning date, under the reading in force, as the plan stored it; lotId and expiry null where no lot of it may ship; null where the data does not hold that ingredient or the plan was stored before it was kept."
+          oneOf:
+            - {$ref: "#/components/schemas/BoardNextLot"}
             - type: "null"
     ConditionalEffect:
       description: "What a checked receipt of one shipment would change in the plan. It is given for every shipment on its way. When one answer holds more than 12 shipments, 12 are calculated (the overdue ones first, then by promised date, then by id); the others have computed false and their counts null, and the page says \"not calculated: more than 12 shipments\". On a shortage's answer, an effect still being calculated after a receipt has calculating true instead."
@@ -3735,6 +3909,132 @@ components:
       properties:
         context: {$ref: "#/components/schemas/Context"}
         release: {$ref: "#/components/schemas/Release", description: "The release."}
+    PickScan:
+      description: "One scan of a packing list."
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code: {type: string, minLength: 1, maxLength: 200, description: "The lot as the packing list prints it (its first 8 characters), the whole lot id, or releaseId, partId and lotId separated by spaces."}
+        source: {type: string, enum: [page, api], description: "page for the packing list's own scan bar; api, the default, for any other caller, such as a handheld scanner."}
+    PickRecord:
+      description: "One line of a packing list scanned as picked, or a pick undone since."
+      type: object
+      additionalProperties: false
+      required: [pickId, orderId, position, customerName, lotId, partId, partName, quantity, state, source, pickedAt, undoneAt]
+      properties:
+        pickId: {type: string, pattern: "^pi-[1-9][0-9]*$", description: "The pick's id, for its undo."}
+        orderId: {$ref: "#/components/schemas/Uuid", description: "The order the line is for."}
+        position: {type: [integer, "null"], description: "The order's place in the queue."}
+        customerName: {type: [string, "null"], description: "The store's name."}
+        lotId: {type: string, description: "The lot the line takes from."}
+        partId: {$ref: "#/components/schemas/PartId", description: "The ingredient."}
+        partName: {type: string, description: "The ingredient's name."}
+        quantity: {type: integer, minimum: 1, description: "The units of the line, as the release reserved them."}
+        state: {type: string, enum: [picked, undone], description: "picked, or undone once its undo was recorded."}
+        source: {type: string, enum: [page, api], description: "Where the scan came from."}
+        pickedAt: {$ref: "#/components/schemas/Instant", description: "When the line was last picked."}
+        undoneAt: {oneOf: [{$ref: "#/components/schemas/Instant"}, {type: "null"}], description: "When the pick was undone; null while it stands."}
+    PickCount:
+      description: "How many lines are picked."
+      type: object
+      additionalProperties: false
+      required: [lines, picked]
+      properties:
+        lines: {type: integer, minimum: 0, description: "The lines: one per lot of each order."}
+        picked: {type: integer, minimum: 0, description: "How many of them are picked now."}
+    PickOrderCount:
+      description: "How many lines of one order are picked."
+      type: object
+      additionalProperties: false
+      required: [orderId, position, lines, picked]
+      properties:
+        orderId: {$ref: "#/components/schemas/Uuid", description: "The order."}
+        position: {type: integer, description: "The order's place in the queue."}
+        lines: {type: integer, minimum: 0, description: "The order's lines: one per lot."}
+        picked: {type: integer, minimum: 0, description: "How many of them are picked now."}
+    PickLot:
+      description: "A lot a refused scan names."
+      type: object
+      additionalProperties: false
+      required: [lotId, partId, partName, expiry, status]
+      properties:
+        lotId: {type: string, description: "The lot's whole id."}
+        partId: {$ref: "#/components/schemas/PartId", description: "The ingredient the lot holds."}
+        partName: {type: string, description: "The ingredient's name."}
+        expiry: {oneOf: [{$ref: "#/components/schemas/Date"}, {type: "null"}], description: "The day the lot expires; null where it was not read."}
+        status: {type: [string, "null"], description: "What the next-lot rule does with the lot, as GET /parts/{partId}/next-lot gives it, such as candidate, expired or shelf_life_too_short; null where it was not asked."}
+    PickAnswer:
+      description: "The answer to one scan or one undo."
+      type: object
+      additionalProperties: false
+      required: [context, result, reason, message, pick, order, release, lot, useLot, rule, trace]
+      properties:
+        context: {$ref: "#/components/schemas/Context"}
+        result: {type: string, enum: [picked, undone, refused], description: "picked or undone when the scan or undo was recorded; refused when nothing was recorded."}
+        reason: {type: [string, "null"], enum: [unknown_code, ambiguous_code, another_release, already_picked, may_not_ship, earlier_lot_first, not_in_release, part_not_in_release, not_picked, null], description: "Why nothing was recorded; null when something was."}
+        message: {type: string, description: "The outcome in one or two sentences."}
+        pick: {oneOf: [{$ref: "#/components/schemas/PickRecord"}, {type: "null"}], description: "The pick recorded or undone, or the one refused as undone already; null for a refused scan."}
+        order: {oneOf: [{$ref: "#/components/schemas/PickOrderCount"}, {type: "null"}], description: "The pick's order and how many of its lines are picked; null with no pick."}
+        release: {$ref: "#/components/schemas/PickCount", description: "How many of the release's lines are picked."}
+        lot: {oneOf: [{$ref: "#/components/schemas/PickLot"}, {type: "null"}], description: "The lot a refused scan names; null for a code that names none and when something was recorded."}
+        useLot: {oneOf: [{$ref: "#/components/schemas/PickLot"}, {type: "null"}], description: "With earlier_lot_first: the release's lot of the same ingredient to pick first. Otherwise null."}
+        rule:
+          description: "With may_not_ship and earlier_lot_first: the shelf-life rule the lot was read under. Otherwise null."
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required: [shipDate, boundary, shelfLifeDays, shelfLifeLastDay]
+              properties:
+                shipDate: {$ref: "#/components/schemas/Date", description: "The ship date the lot is read for: the planning date."}
+                boundary: {$ref: "#/components/schemas/Date", description: "The date a lot must keep until to ship."}
+                shelfLifeDays: {type: integer, description: "How many days an ingredient must still keep after the ship date."}
+                shelfLifeLastDay: {$ref: "#/components/schemas/LastDayReading", description: "The reading of the shelf life's last day in force."}
+            - type: "null"
+        trace: {$ref: "#/components/schemas/PickTrace", description: "The session of the product's message trace that carried this scan or undo."}
+    PickTrace:
+      description: "Where one scan or undo is found in Supply Chain Orchestrator's production."
+      type: object
+      additionalProperties: false
+      required: [sessionId, href]
+      properties:
+        sessionId: {type: integer, minimum: 1, description: "The session of the message trace: the request from Contrast.BS.PickScanner to Contrast.BO.PickRecorder and its response."}
+        href: {type: [string, "null"], description: "The product's visual trace of that session on a local install (its Management Portal sign-in comes first), such as /csp/sc/EnsPortal.VisualTrace.zen?SESSIONID=295&$NAMESPACE=SC; null on the demo, where a visitor has no sign-in."}
+    PickTry:
+      description: "A lot a scan of the list refuses, to try a refusal without a scanner."
+      type: object
+      additionalProperties: false
+      required: [code, lotId, partId, partName, expiry, reason]
+      properties:
+        code: {type: string, description: "The code a scanner sends for the lot: releaseId, partId and lotId separated by spaces."}
+        lotId: {type: string, description: "The lot's whole id."}
+        partId: {$ref: "#/components/schemas/PartId", description: "The ingredient the lot holds."}
+        partName: {type: string, description: "The ingredient's name."}
+        expiry: {oneOf: [{$ref: "#/components/schemas/Date"}, {type: "null"}], description: "The day the lot expires."}
+        reason: {type: string, enum: [earlier_lot_first, may_not_ship], description: "The reason its scan is refused with."}
+    Picks:
+      description: "The picks of one release."
+      type: object
+      additionalProperties: false
+      required: [context, releaseId, lines, picked, orders, picks, tryRefused]
+      properties:
+        context: {$ref: "#/components/schemas/Context"}
+        releaseId: {type: string, description: "The release."}
+        lines: {type: integer, minimum: 0, description: "The release's lines: one per lot of each order."}
+        picked: {type: integer, minimum: 0, description: "How many of them are picked now."}
+        orders:
+          description: "Each order of the release in queue order, with how many of its lines are picked."
+          type: array
+          items: {$ref: "#/components/schemas/PickOrderCount"}
+        picks:
+          description: "Every pick of the release, undone ones too, in the order they were first made."
+          type: array
+          items: {$ref: "#/components/schemas/PickRecord"}
+        tryRefused:
+          description: "At most two lots outside the release whose scan is refused: a later lot first, then one that may not ship, each where one is found."
+          type: array
+          maxItems: 2
+          items: {$ref: "#/components/schemas/PickTry"}
     ReleaseCreated:
       description: "The release just made."
       type: object
@@ -4367,6 +4667,14 @@ components:
           properties:
             userName: {type: string, const: contrast_viewer, description: "The dashboard's read-only user."}
             password: {type: string, description: "That user's password on this install."}
+        worklistSignIn:
+          description: "On a local install whose worklist is linked (links.worklist), the sign-in of the worklist's own account, contrast_worklist, with the password the first start generated for it, so the board can show it beside the link. Left out on the demo, always, and wherever the password cannot be read. The account holds the role Contrast_WorklistRole alone, with the one resource %Ens_Portal:U: the worklist lists the open tasks, and a task's contents, the production, the messages and the SQL page refuse it."
+          type: object
+          additionalProperties: false
+          required: [userName, password]
+          properties:
+            userName: {type: string, const: contrast_worklist, description: "The worklist's own user."}
+            password: {type: string, description: "That user's password on this install."}
         links:
           description: "Addresses the page links to."
           type: object
@@ -4462,7 +4770,7 @@ components:
               type: [boolean, integer]
               minimum: 0
               description: "Check production: true while Supply Chain Orchestrator's production runs, else false. Check handoffs: the hand-offs running over all workspaces, a whole number."
-            itemsRunning: {type: integer, minimum: 0, maximum: 12, description: "Check production: how many of Contrast's twelve production items are running."}
+            itemsRunning: {type: integer, minimum: 0, maximum: 14, description: "Check production: how many of Contrast's fourteen production items are running."}
             analysisIntervalSeconds: {type: [integer, "null"], description: "Check production: the interval of the product's analysis queue, in seconds; null when it cannot be read."}
             queued: {type: integer, minimum: 0, description: "Check handoffs: the hand-offs queued over all workspaces."}
             failed: {type: integer, minimum: 0, description: "Check handoffs: the hand-offs failed over all workspaces."}
@@ -4758,10 +5066,13 @@ components:
                 items:
                   type: object
                   additionalProperties: false
-                  required: [partId, partName, takenBy]
+                  required: [partId, partName, needed, availableAtTurn, shortfall, takenBy]
                   properties:
                     partId: {$ref: "#/components/schemas/PartId", description: "The ingredient."}
                     partName: {type: string, description: "Its name."}
+                    needed: {type: integer, minimum: 1, description: "The units of it the order needs."}
+                    availableAtTurn: {type: integer, minimum: 0, description: "The units of it left for the order when its turn comes in the queue, with the units received."}
+                    shortfall: {type: integer, minimum: 1, description: "The units of it the order misses: needed less availableAtTurn."}
                     takenBy:
                       description: "The orders the units make ready that come earlier in the queue and take this ingredient, nearest first, at most 50."
                       type: object
@@ -4860,7 +5171,7 @@ components:
       description: "What recording this receipt would change. Nothing is recorded."
       type: object
       additionalProperties: false
-      required: [context, basis, shipment, lines, change, conditionalEffect]
+      required: [context, basis, shipment, lines, change, conditionalEffect, productWrite]
       properties:
         context: {$ref: "#/components/schemas/Context"}
         basis:
@@ -4890,6 +5201,17 @@ components:
         conditionalEffect:
           description: The effect cached for the basis plan, which assumes packs that keep long enough for every order; null when none is cached. Shown beside change only when the figures differ.
           oneOf: [{type: "null"}, {$ref: "#/components/schemas/ConditionalEffect"}]
+        productWrite: {$ref: "#/components/schemas/ProductWrite"}
+    ProductWrite:
+      description: "Whether recording this receipt also adds each line to Supply Chain Orchestrator's inventory as a lot. writes is true only in the warehouse's own workspace with CONTRAST_RESERVATION_MIRROR on; why is then null, else practice (any other workspace, whose receipts stay in Contrast) or off (the installation writes none)."
+      type: object
+      additionalProperties: false
+      required: [writes, why]
+      properties:
+        writes: {type: boolean, description: "True when the receipt's lots are added to the product's inventory."}
+        why:
+          description: "Why they are not: practice or off; null when they are."
+          oneOf: [{type: "null"}, {type: string, enum: [practice, "off"]}]
     ReceiptPreviewLine:
       description: "One entered line with what its date suits. waitingOrders: the basis plan's orders with a blocker of the part; suitedOrders and suitedDueNow: of them, those whose expiry boundary is on or before expiryDate; gainedUsingLot: the orders gained whose picks take this line's lot; unitsPicked: the units of the lot the new plan picks; earliestBoundary and everyOrderFrom: the earliest and the latest expiry boundary of the waiting orders, null when none waits; expiredOnArrival: expiryDate is before the planning date, so no order can use the packs."
       type: object
@@ -4992,13 +5314,14 @@ components:
       description: The recorded receipt and the plan made with it. planId is context.planId; change is the preview's function run on previousPlanId with this receipt's lines.
       type: object
       additionalProperties: false
-      required: [context, receipt, planId, previousPlanId, change]
+      required: [context, receipt, planId, previousPlanId, change, productWrite]
       properties:
         context: {$ref: "#/components/schemas/Context"}
         receipt: {$ref: "#/components/schemas/ReceiptView", description: "The receipt as recorded."}
         planId: {type: string, pattern: "^pl-[0-9]+-[0-9]+$", description: "The plan made with the receipt, now current."}
         previousPlanId: {type: string, pattern: "^pl-[0-9]+-[0-9]+$", description: "The plan that was current before."}
         change: {$ref: "#/components/schemas/ReceiptChange", description: "What the receipt changes in the plan, order by order."}
+        productWrite: {$ref: "#/components/schemas/ProductWrite"}
     ProductRecord:
       description: "The product's own record of a decision issue, read only: its issue, the issue's latest analysis and the decision task, with only the fields below copied and the product's texts as stored. Field names and values are the product's; a field the product does not give reads null."
       type: object
@@ -5300,7 +5623,7 @@ components:
       additionalProperties: false
       required: [group, readFrom, readAt, failure, context]
       properties:
-        group: {type: string, enum: [kpis, issues, tasks, lots], description: "The group read."}
+        group: {type: string, enum: [kpis, issues, tasks, lots, receipts], description: "The group read."}
         readFrom: {type: array, items: {type: string}, description: "The product's own calls or tables the group was read from, in the product's spelling."}
         readAt: {type: string, format: date-time, description: "When the read ended, UTC."}
         failure:
@@ -5425,8 +5748,37 @@ components:
                   type: object
                   additionalProperties: false
                   required: [lots, units]
-                  description: "Contrast's own active reservations in the current generation on lots the product holds. A received lot is Contrast's own record, never a lot of the product, so it is not counted here."
+                  description: "Contrast's own active reservations in the current generation on lots the product holds: a supplied lot by its uid, a received lot once Contrast has added it to the product's inventory, by its product uid (contrast- and the lot id with a hyphen for its dot)."
                   properties:
                     lots: {type: integer, description: "The lots Contrast's own reservations hold."}
                     units: {type: number, description: "The units they hold."}
+        receipts:
+          description: "The group receipts: the lots Contrast added to the product's inventory for the receipts recorded in the workspace, read from SC_Data.ProductInventory, with where each write stands from Contrast_Data.Handoff."
+          oneOf:
+            - type: "null"
+            - type: object
+              additionalProperties: false
+              required: [mirrored, why, lots, units, items]
+              properties:
+                mirrored: {type: boolean, description: "Whether this workspace's receipts are added to the product's inventory."}
+                why: {type: ["string", "null"], enum: [practice, "off", null], description: "Why not: practice for a visitor's workspace, off for an install that writes none."}
+                lots: {type: integer, description: "The lots of this workspace's receipts the product holds now."}
+                units: {type: number, description: "The sum of their quantity."}
+                items:
+                  type: array
+                  description: "Each lot the product holds or the current generation's receipts want."
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [uid, productId, partName, quantity, expiryDate, reserved, state, message, again]
+                    properties:
+                      uid: {type: string, description: "The lot's uid in the product: contrast- and Contrast's lot id with a hyphen for its dot."}
+                      productId: {type: string, description: "The ingredient the lot holds."}
+                      partName: {type: string, description: "The ingredient's name in the product."}
+                      quantity: {type: number, description: "The lot's quantity: the product's, or the receipt line's while it is being added."}
+                      expiryDate: {type: string, format: date, description: "The lot's expiry date."}
+                      reserved: {type: number, description: "Its reserved quantity: the product's, or Contrast's while it is being added."}
+                      state: {type: string, enum: [written, adding, removing, failed], description: "written: the product holds it as the receipt wants; adding: not yet; removing: a reset took the receipt out of the plan and the product still holds the lot; failed: the last write of a lot still to add failed."}
+                      message: {type: ["string", "null"], description: "For failed, what the product or Contrast answered; null otherwise."}
+                      again: {type: boolean, description: "For failed, whether Contrast tries the write again; false otherwise."}
         context: {$ref: "#/components/schemas/Context"}

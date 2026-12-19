@@ -366,7 +366,12 @@ function Parts({ evidence, onLots }: { evidence: OrderEvidence; onLots: (partId:
         <Table.Thead>
           <Table.Tr>
             {E.PART_COLUMNS.map((c, i) => (
-              <Table.Th key={c} scope="col" ta={i === 1 || i === 2 ? 'right' : undefined}>
+              <Table.Th
+                key={c}
+                scope="col"
+                ta={i === 1 || i === 2 ? 'right' : undefined}
+                data-kit-tour={i === 1 ? 'why-not-needs' : i === 2 ? 'why-not-left' : undefined}
+              >
                 {c}
               </Table.Th>
             ))}
@@ -506,7 +511,7 @@ function Inbound({ evidence }: { evidence: OrderEvidence }) {
   // Effects past the limit say "not calculated" each; the reason is said once, under the list.
   const left = evidence.inbound.filter((s) => !s.whatItFrees.computed).length;
   return (
-    <Box className="ev-block" data-testid="evidence-inbound">
+    <Box className="ev-block" data-testid="evidence-inbound" data-kit-tour="why-not-shipments">
       <Group gap="xs" align="center" wrap="wrap">
         <IconTruckDelivery size={18} aria-hidden />
         <Title order={3} className="ev-h3" id={headingId}>

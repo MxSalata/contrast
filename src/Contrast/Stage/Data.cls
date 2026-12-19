@@ -405,14 +405,16 @@ ClassMethod Folder() As %String
 	Quit root_"data/dataset/"
 }
 
-/// The row counts of the 17 target tables, by table name, in the files' order.
+/// The row counts of the 17 target tables, by table name, in the files' order. The lots Contrast added to the product
+/// for its own receipts (<method>Contrast.Handoff.ReceiptMirror.NotOurs</method>) are not counted.
 ClassMethod Counts(Output counts As %DynamicObject) As %Status
 {
 	Set counts = {}, sc = $$$OK
 	Try {
 		Set iter = ##class(Contrast.Import.Check).Files().%GetIterator()
 		While iter.%GetNext(, .file) {
-			Set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT COUNT(*) FROM SC_Data."_file.table)
+			// The lots Contrast added for its own receipts are not the supplied files' rows.
+			Set rs = ##class(%SQL.Statement).%ExecDirect(, "SELECT COUNT(*) FROM SC_Data."_file.table_$Select(file.table = "ProductInventory": " WHERE "_##class(Contrast.Handoff.ReceiptMirror).NotOurs(), 1: ""))
 			If rs.%SQLCODE < 0 {
 				Set sc = $$$ERROR($$$GeneralError, "counting SC_Data."_file.table_": SQLCODE "_rs.%SQLCODE)
 				Quit

@@ -395,3 +395,138 @@ ul.header-rules {
 :root:not([data-kit-contrast='high']) .header-tour .mantine-Button-root:hover {
   background: var(--mantine-color-default-hover);
 }
+
+/* The colour scheme's switch, right after "Limits": one outlined group as tall as it, with its edge and its corners,
+   the two sides apart by a line. The chosen side stands out by its filled icon, its weight and the page's own
+   background on the grey line, never by a hue: colour means state only. */
+.header-scheme {
+  flex: none;
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+}
+.header-scheme-side {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 8px;
+  min-height: calc(1.43 * var(--mantine-font-size-sm));
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 400;
+  line-height: 1.43;
+  color: var(--mantine-color-text);
+}
+.header-scheme-side:first-child {
+  border-start-start-radius: calc(var(--mantine-radius-sm) - 1px);
+  border-end-start-radius: calc(var(--mantine-radius-sm) - 1px);
+}
+.header-scheme-side:last-child {
+  border-inline-start: 1px solid var(--mantine-color-default-border);
+  border-start-end-radius: calc(var(--mantine-radius-sm) - 1px);
+  border-end-end-radius: calc(var(--mantine-radius-sm) - 1px);
+}
+.header-scheme-side[aria-checked='true'] {
+  font-weight: 600;
+  background: var(--mantine-color-body);
+}
+.header-scheme-side[aria-checked='false']:hover {
+  background: var(--mantine-color-default-hover);
+}
+.header-scheme-side:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 1px;
+}
+.header-scheme-icon {
+  flex: none;
+}
+/* From 900 to 1,099 px the line has room for the icons only: the words stay for a screen reader and in the hint. */
+@media (max-width: 68.6875em) and (min-width: 56.25em) {
+  .header-scheme-side {
+    padding: 0 6px;
+  }
+  .header-scheme-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/* Opened from "More" on a phone, each side is a finger's height. */
+.app-header[data-folded] .header-scheme-side {
+  min-height: 44px;
+  padding: 0 12px;
+}
+/* Under high contrast the group's edge is 2 px in the text's colour, and the chosen side is filled with that colour
+   with its words in the page's. */
+:root[data-kit-contrast='high'] .header-scheme {
+  border: 2px solid var(--mantine-color-text);
+}
+:root[data-kit-contrast='high'] .header-scheme-side:last-child {
+  border-inline-start: 2px solid var(--mantine-color-text);
+}
+:root[data-kit-contrast='high'] .header-scheme-side[aria-checked='true'] {
+  background: var(--mantine-color-text);
+  color: var(--mantine-color-body);
+}
+/* Forced colours (Windows): the chosen side keeps the system's own highlight, so it stays told apart. */
+@media (forced-colors: active) {
+  .header-scheme {
+    border: 2px solid CanvasText;
+  }
+  .header-scheme-side[aria-checked='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+/* From 900 px, where the second line is one row, the practice line takes no more room than the sentences it shows (the
+   header measures them and leaves out those the row has no room for), so the switch has its room beside "Limits"; and
+   the row never wraps while a sentence is being left out: for the moment before the header has measured, the line
+   is cut at its end instead of the header growing a row taller. */
+@media (min-width: 56.25em) {
+  .app-limits.header-limits {
+    flex-wrap: nowrap;
+  }
+  .header-limits .app-limits-text {
+    min-width: 0;
+    overflow: hidden;
+  }
+}
+/* On a phone the practice line keeps the room it needs beside its icon and "Limits", so the switch goes to the next
+   line, with the reset, rather than squeezing the line into a narrow column. */
+@media (max-width: 48em) {
+  .header-limits .app-limits-text {
+    min-width: min(12rem, 100%);
+  }
+}
+/* From 900 px, where not even the practice line's first sentence fits beside the controls (larger text, or a zoom), or
+   in a browser that cannot measure the row, the header marks the row (data-practice-wrap) and it takes the narrow
+   screen's form: the line on a row of its own beside its icon, its words wrapping, then "Limits", the switch and the
+   workspace's line on the next, the workspace's line wrapping inside itself where it must. Nothing runs past the row's
+   right edge. The header lifts the mark while it measures, so the sentences are always measured as one row. */
+@media (min-width: 56.25em) {
+  .app-limits.header-limits[data-practice-wrap] {
+    flex-wrap: wrap;
+  }
+  .header-limits[data-practice-wrap] .app-limits-text {
+    flex: 1 1 calc(100% - 2.5rem);
+    min-width: 0;
+    overflow: visible;
+  }
+  .header-limits[data-practice-wrap] .header-practice-sentence {
+    white-space: normal;
+  }
+  .header-limits[data-practice-wrap] .header-limits-control {
+    margin-inline-start: 23px;
+  }
+  .header-limits[data-practice-wrap] .header-workspace {
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+}
