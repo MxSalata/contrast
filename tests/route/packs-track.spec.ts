@@ -105,10 +105,14 @@ test('draws its marks over the slider, each where the browser puts its quantity'
   }
   await expect(block.getByTestId(phone ? 'packs-captions' : 'packs-legend')).toHaveCount(0);
 
-  // (d) The figures right under the captions, or the legend: at most 16 px between.
+  // (d) The figures right under the captions, or the legend, or the strip's key where it is drawn below them: at most
+  // 16 px between the lowest of these and the figures.
   const figures = (await block.getByTestId('packs-figures').boundingBox())!;
-  const above = (await under.boundingBox())!;
-  const room = figures.y - (above.y + above.height);
+  const marksAbove = [(await under.boundingBox())!];
+  const key = block.getByTestId('packs-strip-key');
+  if ((await key.count()) > 0) marksAbove.push((await key.boundingBox())!);
+  const lowest = Math.max(...marksAbove.map((b) => b.y + b.height));
+  const room = figures.y - lowest;
   expect(room, 'the room between the marks and the figures').toBeGreaterThanOrEqual(0);
   expect(room, 'the room between the marks and the figures').toBeLessThanOrEqual(16);
 

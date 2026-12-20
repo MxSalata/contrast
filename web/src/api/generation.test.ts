@@ -185,6 +185,80 @@ describe('a reset', () => {
     expect(changes.map((x) => x.reason)).toEqual(['reset']);
   });
 
+  it("announces the generation as ended, once, when the page's own reset meets a reset made elsewhere first", async () => {
+    const changes: Client.GenerationChange[] = [];
+    c.onGenerationChange((change) => changes.push(change));
+    const legacy = vi.fn();
+    c.setGenerationEndedHandler(legacy);
+    let current = 2;
+    const held = later<Response>();
+    serve((path) => {
+      if (path === '/workspace/reset') return held.promise;
+      return json({ ...ctx(current), items: [] });
+    });
+    await c.getWorkspace();
+    // Another tab resets first; a read answered while this reset is on its way already carries the newer generation.
+    const resetting = c.resetWorkspace(c.newAction()).catch((e: unknown) => e);
+    current = 3;
+    await c.listReleases();
+    expect(changes).toEqual([]);
+    held.settle(refusal(409, 'generation_ended', 'This workspace was reset.'));
+    expect(await resetting).toMatchObject({ status: 409, code: 'generation_ended' });
+    expect(changes).toEqual([{ reason: 'ended', previous: 2, next: null, context: null, ownReset: true }]);
+    expect(legacy).toHaveBeenCalledOnce();
+  });
+
+  it("does not mark as the page's own reset a refusal of another call made while that reset is on its way", async () => {
+    const changes: Client.GenerationChange[] = [];
+    c.onGenerationChange((change) => changes.push(change));
+    const held = later<Response>();
+    serve((path) => {
+      if (path === '/workspace/reset') return held.promise;
+      if (path === '/workspace') return json(ctx(2));
+      return refusal(409, 'generation_ended', 'This workspace was reset.');
+    });
+    await c.getWorkspace();
+    // The reset's own answer then belongs to the generation announced as ended: it is a stale answer nobody shows.
+    const resetting = c.resetWorkspace(c.newAction()).catch(() => undefined);
+    // The page's own reset has ended generation 2 on the server; a change sent with it meanwhile is refused.
+    await expect(c.cancelRelease('rel-2-1', c.newAction())).rejects.toMatchObject({
+      code: 'generation_ended',
+    });
+    held.settle(json(ctx(3)));
+    await resetting;
+    expect(changes[0]).toEqual({ reason: 'ended', previous: 2, next: null, context: null });
+    expect(changes.some((change) => change.ownReset)).toBe(false);
+  });
+
+  it("keeps the reset's own refusal generation_ended when a read refused meanwhile announced the end first", async () => {
+    const changes: Client.GenerationChange[] = [];
+    c.onGenerationChange((change) => changes.push(change));
+    const held = later<Response>();
+    serve((path) => {
+      if (path === '/workspace/reset') return held.promise;
+      if (path === '/workspace') return json(ctx(2));
+      return refusal(409, 'generation_ended', 'This workspace was reset.');
+    });
+    await c.getWorkspace();
+    const resetting = c.resetWorkspace(c.newAction()).catch((e: unknown) => e);
+    await expect(c.listReleases()).rejects.toMatchObject({ code: 'generation_ended' });
+    held.settle(refusal(409, 'generation_ended', 'This workspace was reset.'));
+    expect(await resetting).toMatchObject({ status: 409, code: 'generation_ended' });
+    expect(changes).toEqual([{ reason: 'ended', previous: 2, next: null, context: null }]);
+  });
+
+  it('announces a reset made elsewhere once when its refusal of the reset is the first to tell of it', async () => {
+    const changes: Client.GenerationChange[] = [];
+    c.onGenerationChange((change) => changes.push(change));
+    serve((path) => {
+      if (path === '/workspace') return json(ctx(2));
+      return refusal(409, 'generation_ended', 'This workspace was reset.');
+    });
+    await c.getWorkspace();
+    await expect(c.resetWorkspace(c.newAction())).rejects.toMatchObject({ code: 'generation_ended' });
+    expect(changes).toEqual([{ reason: 'ended', previous: 2, next: null, context: null, ownReset: true }]);
+  });
+
   it('asks nothing for an address kept from an older generation, and announces nothing', async () => {
     const changes: Client.GenerationChange[] = [];
     c.onGenerationChange((change) => changes.push(change));

@@ -46,7 +46,7 @@ export interface MarkSpot {
  * its far side), any other section over its top left corner. While that place is below the box that scrolls the
  * section (a window's content), the mark stands just inside that box's foot, at its left edge, pointing down to
  * it, so it is never off the screen; above the box, none, so it never floats over a window's title bar. None while it would meet the
- * tour's bar on a phone, so a mark never stands over the card's buttons there.
+ * tour's bar on a phone or stand below it, so a mark never stands over the card's buttons there nor off the screen's foot.
  */
 export function spotOf(el: HTMLElement): MarkSpot | null {
   const box = el.getBoundingClientRect();
@@ -87,7 +87,6 @@ export function spotOf(el: HTMLElement): MarkSpot | null {
     bar.height > 0 &&
     x < bar.right &&
     x + MARK_PX > bar.left &&
-    y < bar.bottom &&
     y + MARK_PX > bar.top;
   if (onBar) return null;
   return away ? { x: Math.round(x), y: Math.round(y), away } : { x: Math.round(x), y: Math.round(y) };

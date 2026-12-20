@@ -1,7 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createWorkspace, getProductRecord } from '@/api/client';
 import { createQueryClient } from '@/api/hooks';
 import type { MockOptions } from '@/devmock/api';
@@ -40,6 +40,21 @@ const rowsOf = (panel: HTMLElement) =>
   );
 
 describe("the product's own record", () => {
+  it('is brought into view once opened, so the press is seen to do something', async () => {
+    const seen: Element[] = [];
+    const before = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = vi.fn(function (this: Element) {
+      seen.push(this);
+    });
+    try {
+      const { user } = show();
+      const panel = await open(user);
+      expect(seen).toContain(panel);
+    } finally {
+      Element.prototype.scrollIntoView = before;
+    }
+  });
+
   it('opens under the three steps with the issue, its analysis, options and task as the product holds them', async () => {
     const { user, calls } = show();
     const panel = await open(user);
@@ -179,6 +194,29 @@ describe("the product's own record", () => {
       'This demo simulates Supply Chain Orchestrator for visitors: there is no product record for this issue.',
     );
     expect(reads(calls)).toHaveLength(0);
+  });
+});
+
+describe("the reader's own run of the deliveries in the record", () => {
+  it('run row after the action row', async () => {
+    const { user } = show({ startState: 'decided', scoRuns: { stepMs: 10 } });
+    await user.click(await screen.findByTestId('sco-start', {}, { timeout: 4000 }));
+    await screen.findByTestId('sco-note', {}, { timeout: 4000 });
+    const panel = await open(user);
+    await waitFor(() => expect(rowsOf(panel).at(-1)).toMatch(/^Scenario analysis: /), { timeout: 4000 });
+    const rows = rowsOf(panel);
+    expect(rows.at(-2)).toMatch(/^Action taken: /);
+    expect(rows.at(-1)).toMatch(
+      /^Scenario analysis: ContrastDeliveries, run [0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}: Complete$/,
+    );
+  });
+
+  it('no run row when stale', async () => {
+    const { user } = show({ startState: 'decided', scoRuns: { staleRun: 'plan_changed' } });
+    await screen.findByTestId('sco-stale', {}, { timeout: 4000 });
+    const panel = await open(user);
+    await waitFor(() => expect(rowsOf(panel).at(-1)).toMatch(/^Action taken: /), { timeout: 4000 });
+    expect(rowsOf(panel).some((r) => r.startsWith('Scenario analysis'))).toBe(false);
   });
 });
 

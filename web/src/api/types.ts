@@ -183,8 +183,14 @@ export type ReadyWithBuild = Ready;
 /** The other reading's lots in a next-lot answer, and the two readings of the shelf life's last day side by side. */
 export type OtherReadingLots = S['OtherReadingLots'];
 export type LastDayReadingsResponse = S['LastDayReadingsResponse'];
+export type DayAheadResponse = S['DayAheadResponse'];
 export type LastDayCounts = S['LastDayCounts'];
 export type LastDayLot = S['LastDayLot'];
+
+// One supplier's record behind its row of the list of late deliveries (GET /suppliers/{supplierId}/deliveries), and one
+// shipment of it.
+export type SupplierDeliveries = S['SupplierDeliveries'];
+export type SupplierShipment = S['SupplierShipment'];
 
 // What Supply Chain Orchestrator holds now of the workspace's work, one group at a time (GET /product-held/{group}),
 // and the rows of each group.
@@ -198,3 +204,15 @@ export type ProductHeldLot = NonNullable<ProductHeld['lots']>['items'][number];
 // One line of an expected shipment with the purchase order it belongs to (InboundView.lines[].purchaseOrderId), null
 // where the data names none. The page reads it through this type until the generated types carry the field.
 export type InboundLineWithOrder = InboundView['lines'][number] & { purchaseOrderId?: string | null };
+
+// A run of the shortage's deliveries in Supply Chain Orchestrator's Scenario Analysis (POST /shortages/{episodeId}/sco-runs
+// and GET /shortages/{episodeId}/sco-runs/latest give the same answer), with its rows: one per delivery tried, then
+// the snapshot that received neither.
+export type ScoRunRequest = S['ScoRunRequest'];
+export type ScoRunAnswer = S['ScoRunAnswer'];
+export type ScoRun = S['ScoRun'];
+export type ScoRunRow = S['ScoRunRow'];
+export type ScoFigures = S['ScoFigures'];
+export type ScoReceivedLot = S['ScoReceivedLot'];
+export type ScoDifference = S['ScoDifference'];
+export type ScoFailure = S['ScoFailure'];

@@ -1,0 +1,158 @@
+/* The header's "Menu" button: a quiet control at the start of the header's second line, drawn as "Limits" is, so the
+   line keeps its height. There it shows its icon and no word, in the room the line's own icon had, so the practice line keeps
+   every sentence; its name is still read out. On a phone it is the first thing the open "More" shows, with its word,
+   as tall as a finger needs. */
+.menu-button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  line-height: 1.43;
+  color: var(--mantine-color-text);
+  background: var(--mantine-color-body);
+}
+.header-limits .menu-button {
+  padding: 2px 3px;
+}
+.header-limits .menu-button-word {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* From a window wide enough for the practice line whole and the word beside the icon, the button shows its word, as
+   tall as the icon alone was (the word's line is the icon's height and its padding), so the header keeps its height. */
+@media (min-width: 1440px) {
+  .header-limits .menu-button {
+    padding: 0 8px 0 6px;
+  }
+  .header-limits .menu-button-word {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+}
+.menu-button:hover {
+  background: var(--mantine-color-default-hover);
+}
+.menu-button:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 1px;
+}
+.header-menu {
+  flex: 1 0 100%;
+  display: flex;
+}
+.app-header[data-folded] .menu-button {
+  min-height: 44px;
+  padding: 0 14px;
+}
+.menu-title {
+  font-weight: 600;
+}
+.menu-body {
+  padding-top: 0;
+}
+/* The list: one entry a row, its icon in a column of its own, its state or count on the line under its name. */
+.menu-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.menu-group {
+  margin: 14px 0 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--mantine-color-default-border);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  color: var(--mantine-color-dimmed);
+}
+.menu-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 7px 10px;
+  border-radius: var(--mantine-radius-sm);
+  border-inline-start: 3px solid transparent;
+  color: var(--mantine-color-text);
+  text-decoration: none;
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.35;
+}
+a.menu-entry:hover,
+button.menu-entry:hover {
+  background: var(--mantine-color-default-hover);
+}
+.menu-entry:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: -2px;
+}
+/* The view open now: a bar at its start in the brand's colour and its name in bold, as the API page marks its own. */
+.menu-entry[aria-current] {
+  border-inline-start-color: var(--mantine-primary-color-filled);
+  background: var(--mantine-color-default-hover);
+}
+.menu-entry[aria-current] .menu-name {
+  font-weight: 700;
+}
+.menu-entry-waiting {
+  color: var(--mantine-color-dimmed);
+}
+.menu-icon {
+  flex: none;
+  display: inline-flex;
+  margin-top: 1px;
+  color: var(--mantine-color-dimmed);
+}
+.menu-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.menu-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.menu-note {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+}
+.menu-count {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 0 5px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 999px;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.menu-out {
+  color: var(--mantine-color-dimmed);
+}
+@media (pointer: coarse) {
+  .menu-entry {
+    min-height: 44px;
+  }
+}
+@media print {
+  .menu-button {
+    display: none;
+  }
+}

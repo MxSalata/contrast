@@ -1,0 +1,195 @@
+/*
+ * "Would Supply Chain Orchestrator agree?": under the options, the run of the table's deliveries in Supply Chain
+ * Orchestrator. A quiet box in the page's own tokens: the default border, ink and dimmed, the brand bar on the row the
+ * run recommends; the figures in tabular digits so the two columns read across.
+ */
+.sco {
+  margin: 8px 0 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+/* The run's button grows to hold its label, which wraps onto as many lines as it needs within the box's width, so on a
+   phone its words stay inside the button rather than running past its edge. */
+.sco-start.mantine-Button-root {
+  height: auto;
+  min-height: var(--button-height);
+  max-width: 100%;
+  padding-block: 4px;
+}
+.sco-start .mantine-Button-label {
+  height: auto;
+  line-height: 1.3;
+  white-space: normal;
+  text-align: start;
+}
+.sco-stale .sco-result {
+  opacity: 0.55;
+}
+/* A run that is complete and agrees reads so at a glance: a leading rule in the ready state's colour, and its status
+   line led by a tick in that colour. */
+.sco:is([data-view='complete-same'], [data-view='complete-counts']) {
+  border-inline-start: 3px solid var(--kit-state-ready-text);
+}
+/* The status region, drawn once the run is complete: it leaves the hidden box it keeps while the run goes on. */
+.sco-live.sco-done {
+  position: static;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  height: auto;
+  margin: 6px 0 0;
+  overflow: visible;
+  clip: auto;
+  white-space: normal;
+  color: var(--kit-state-ready-text);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  line-height: var(--mantine-line-height);
+}
+/* A complete run that disagrees with the plan keeps its tick in the ink colour, so the ready colour reads as "agrees". */
+.sco[data-view='differs'] .sco-live.sco-done {
+  color: var(--mantine-color-text);
+}
+.sco-done-icon {
+  flex: none;
+}
+.sco-status,
+.sco-line {
+  margin-top: 6px;
+}
+/* Its sentences keep to the view's line length on a wide screen. */
+.sco-line {
+  max-width: 44em;
+}
+.sco-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+  margin-top: 6px;
+}
+.sco-table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--mantine-font-size-sm);
+}
+.sco-caption {
+  caption-side: top;
+  text-align: left;
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xs);
+}
+/* The two columns of figures start under their headings, so "+56 ready" and "+104 ready" line up down each column. */
+.sco-table :is(th, td) {
+  padding: 2px 12px;
+  text-align: left;
+  white-space: nowrap;
+}
+.sco-table :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.sco-table thead th {
+  font-weight: 600;
+  color: var(--mantine-color-dimmed);
+}
+.sco-table thead :is(th, td) {
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+/* The run's recommendation stands on a line of its own, apart from the sentences on each delivery above it, and keeps
+   to one line wherever the panel is wide enough for it. */
+.sco-line.sco-recommended {
+  max-width: none;
+  margin-top: 10px;
+  padding-top: 6px;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+/* On a phone the table keeps to the panel: its cells wrap and its columns close up, so the run's own figures are in
+   view beside the plan's without scrolling. */
+@media (max-width: 40em) {
+  .sco-table {
+    width: 100%;
+    font-size: var(--mantine-font-size-xs);
+  }
+  .sco-table :is(th, td) {
+    padding: 2px 4px;
+    white-space: normal;
+  }
+}
+/* Every row's name stands clear of the bar the recommended row carries at its side. */
+.sco-table tbody .sco-name {
+  padding-left: 10px;
+  font-weight: 600;
+}
+.sco-table tbody .sco-pick .sco-name {
+  box-shadow: inset 3px 0 0 var(--mantine-primary-color-filled);
+}
+.sco-inspect-box {
+  margin-top: 6px;
+}
+.sco-inspect {
+  margin-top: 6px;
+  padding: 6px 0 2px 10px;
+  border-left: 3px solid var(--mantine-color-default-border);
+}
+.sco-fields {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 2px;
+  margin: 6px 0 0;
+  font-size: var(--mantine-font-size-sm);
+}
+.sco-fields > div {
+  display: contents;
+}
+.sco-fields dt {
+  color: var(--mantine-color-dimmed);
+}
+.sco-fields dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+/* On a phone each field's name stands above its value, so the longer names keep the values inside the window. */
+@media (max-width: 40em) {
+  .sco-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sco-fields dd {
+    margin-bottom: 4px;
+  }
+}
+/* The ids and the call line break anywhere, so a long id wraps inside the panel and never runs past it. */
+.sco-inspect {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sco-snap {
+  margin-top: 8px;
+}
+.sco-tag {
+  margin-left: 8px;
+  font-weight: 400;
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+}
+.sco-lots {
+  margin: 0;
+  padding-left: 1.1em;
+}
+.sco-ids {
+  display: block;
+  max-height: 6.5em;
+  overflow-y: auto;
+  font-size: var(--mantine-font-size-xs);
+  overflow-wrap: anywhere;
+}
+/* On a window wider than 1280 px the view's sentences keep a measure of 84 characters' width in their own size; the note
+   under the run is in the smaller size, whose narrower letters would fit more on a line than the view's other sentences,
+   so it keeps a slightly shorter measure. */
+@media (min-width: 80.0625em) {
+  .sh-body .sco p.sco-note {
+    max-width: 80ch;
+  }
+}

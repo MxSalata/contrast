@@ -56,8 +56,10 @@ import { addDays, quantityWithUnit } from '@/api/format';
 import { weatherFixture } from '@/panels/humidity/replay';
 import type { WeatherStatus, WeatherStatusEnvelope } from '@/panels/humidity';
 import { basketLinesOf } from './basketLines';
+import { dayAheadReference } from './dayAhead';
 import { calendarAnswer } from './calendar';
 import { packsReply } from './packs';
+import { createScoRuns, type ScoMockOptions } from './scoRuns';
 import { orderFirstReply } from './orderFirst';
 import { workNextLot } from './nextLot';
 import {
@@ -281,6 +283,11 @@ export interface MockOptions {
    * does not answer, and was never read). Default: it answers, and has closed what ended.
    */
   productRecord?: 'pending' | 'stale' | 'no-answer';
+  /**
+   * Runs of a shortage's deliveries in Supply Chain Orchestrator's Scenario Analysis (`scoRuns.ts`): how they go and end.
+   * Default: the feature is off on this installation (GET .../sco-runs/latest answers state off).
+   */
+  scoRuns?: ScoMockOptions;
   /**
    * How each group of "In Supply Chain Orchestrator now" (GET /product-held/{group}) fails: `no_answer` (the product
    * does not answer in time), `refused` (it answers 503), `not_read` (Contrast cannot read it) or `error` (Contrast's
@@ -616,6 +623,7 @@ export function createMockApi(options: MockOptions = {}) {
   const decisionMs = options.decisionMs ?? 1500;
   const retryAnswer = options.retry ?? 'succeeds';
   const productRecordAnswer = options.productRecord;
+  const scoRuns = options.scoRuns ? createScoRuns(options.scoRuns, now) : null;
   const packingTaskIdMs = options.packingTaskIdMs;
   const packingTaskRole = options.packingTaskRole === undefined ? 'ContrastPacking' : options.packingTaskRole;
   /** The product's own task for a packing task with its workflow task id, as the product confirms it. */
@@ -1178,6 +1186,7 @@ export function createMockApi(options: MockOptions = {}) {
       allLateInTen: Math.floor((20 * late(all) + all.delivered) / (2 * all.delivered)),
       inTransit: onTheWay.length,
     };
+    const onHand = ref.parts.reduce((sum, p) => sum + p.onHand, 0);
     return [
       {
         ...blank,
@@ -1207,6 +1216,10 @@ export function createMockApi(options: MockOptions = {}) {
         id: 'stock_inside_window',
         label: 'Stock too close to expiry to ship',
         value: strip.stock_inside_window.value,
+        // The same units over every unit in stock, the units of every ingredient's lots.
+        numerator: strip.stock_inside_window.value,
+        denominator: onHand,
+        tenths: tenths(strip.stock_inside_window.value, onHand),
         lots: strip.stock_inside_window.lots,
         lotsExpireBy: strip.stock_inside_window.to,
         unit: 'units',
@@ -3657,7 +3670,7 @@ export function createMockApi(options: MockOptions = {}) {
     return {
       state: 'ok',
       version: '1.0.0',
-      build: { commit: null, tag: null, summary: 'The commit and tag it was built from were not recorded.' },
+      build: { commit: null, tag: null, summary: 'Built from a copy that names no commit or tag.' },
       checkedAt: iso(now()),
       stages,
       checks: [
@@ -3795,6 +3808,7 @@ export function createMockApi(options: MockOptions = {}) {
     }
     if (path === '/board' && method === 'GET') return board(url, cid);
     if (path === '/rules/last-day' && method === 'GET') return json(200, lastDayReadings(), cid);
+    if (path === '/days/next' && method === 'GET') return json(200, dayAheadReference(context()), cid);
     if (path === '/calendar' && method === 'GET') {
       if (url.searchParams.get('planId') && url.searchParams.get('planId') !== context().planId)
         return error(409, 'plan_changed', 'The plan changed. Read the board again.', cid);
@@ -4120,6 +4134,48 @@ export function createMockApi(options: MockOptions = {}) {
       return task
         ? json(200, { task, context: context() }, cid)
         : error(404, 'not_found', 'There is no workflow task by that number in this workspace.', cid);
+    }
+    // The deliveries tried in Scenario Analysis: off unless the options turn them on.
+    const sco = /^\/shortages\/([^/]+)\/sco-runs(\/latest)?$/.exec(path);
+    if (sco && (method === 'GET') === !!sco[2]) {
+      const e = episodes.find((x) => x.episodeId === decodeURIComponent(sco[1]));
+      if (!e) return error(404, 'not_found', 'No shortage has this id in this workspace.', cid);
+      if (method === 'GET')
+        return json(
+          200,
+          scoRuns
+            ? scoRuns.answer(detail(e))
+            : {
+                context: context(),
+                state: 'off',
+                stale: false,
+                staleReason: null,
+                untouched: true,
+                canStart: false,
+                cannotStart: 'off',
+                productAnswered: true,
+                run: null,
+                baseRun: null,
+              },
+          cid,
+        );
+      return keyed(request, path, body, cid, () => {
+        if (!scoRuns)
+          return error(503, 'not_ready', 'Contrast is not ready yet.', cid, {
+            failedChecks: ['scenario_template'],
+          });
+        const r = scoRuns.start(detail(e), body as { shipmentIds?: unknown });
+        return r.status === 202
+          ? json(202, r.body, cid)
+          : error(
+              r.status,
+              r.code!,
+              r.message!,
+              cid,
+              undefined,
+              r.retryAfter ? { 'Retry-After': String(r.retryAfter) } : {},
+            );
+      });
     }
     const sh = /^\/shortages\/([^/]+)(\/analyse|\/decide|\/retry|\/product-record|\/packs)?$/.exec(path);
     if (sh) {

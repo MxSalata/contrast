@@ -37,7 +37,7 @@ group('a call as a curl command', () => {
 
   it('gives every change of the API its change header, and a body wherever the call needs one', () => {
     const changes = model.operations.filter((o) => o.method !== 'get');
-    expect(changes).toHaveLength(18);
+    expect(changes).toHaveLength(19);
     for (const o of changes) {
       const curl = curlOf(o, prefillOf(o), KEY);
       // A workflow task's number is the one id the description cannot give: the product numbers its tasks itself.

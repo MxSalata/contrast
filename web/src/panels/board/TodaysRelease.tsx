@@ -52,7 +52,7 @@ export function TodaysReleaseButton({
     );
   if (!first)
     return (
-      <Button variant="default" leftSection={icon} disabled>
+      <Button variant="default" leftSection={icon} disabled className="board-review-today">
         {W.REVIEW_TODAY}
       </Button>
     );
@@ -72,6 +72,7 @@ export function TodaysReleaseButton({
       disabled={orders === 0}
       onClick={onReview}
       loading={loading}
+      className="board-review-today"
       data-testid="review-today"
     >
       {ticked > 0 ? W.reviewAllToday(orders) : W.reviewToday(orders)}

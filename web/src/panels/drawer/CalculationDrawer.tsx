@@ -7,6 +7,7 @@
 import { Anchor, Button, Drawer, Stack, Text, Title } from '@mantine/core';
 import { useMediaQuery, useReducedMotion } from '@mantine/hooks';
 import { IconRefresh } from '@tabler/icons-react';
+import { WindowClose } from '@/kit/components/WindowClose';
 import type { ReactNode } from 'react';
 import { isStaleAnswer } from '@/api/client';
 import { actionTime, packSize, shortPartName } from '@/api/format';
@@ -321,28 +322,34 @@ export function CalculationDrawer({ opened, onClose }: CalculationDrawerProps) {
   const phone = useMediaQuery('(max-width: 36em)', false);
   const reduced = useReducedMotion();
   return (
-    <Drawer
+    <Drawer.Root
       opened={opened}
       onClose={onClose}
       position="right"
       size={phone ? '100%' : 'md'}
-      title={W.HOW_CALCULATED}
-      closeButtonProps={{ 'aria-label': D.CLOSE }}
       transitionProps={reduced ? { duration: 0 } : undefined}
       data-testid="calculation-drawer"
-      classNames={{ title: 'drawer-title' }}
     >
-      <Stack gap="lg">
-        <WordsLink />
-        <RulesSection />
-        <PlanSection />
-        <WordsSection />
-        <CountedSection />
-        <EffectsSection />
-        <SwitchesSection />
-        <ImportSection />
-        <AuditSection />
-      </Stack>
-    </Drawer>
+      <Drawer.Overlay />
+      <Drawer.Content>
+        <Drawer.Header>
+          <Drawer.Title className="drawer-title">{W.HOW_CALCULATED}</Drawer.Title>
+          <WindowClose onClick={onClose} label={D.CLOSE} />
+        </Drawer.Header>
+        <Drawer.Body>
+          <Stack gap="lg">
+            <WordsLink />
+            <RulesSection />
+            <PlanSection />
+            <WordsSection />
+            <CountedSection />
+            <EffectsSection />
+            <SwitchesSection />
+            <ImportSection />
+            <AuditSection />
+          </Stack>
+        </Drawer.Body>
+      </Drawer.Content>
+    </Drawer.Root>
   );
 }

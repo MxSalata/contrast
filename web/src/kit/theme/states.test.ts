@@ -1,6 +1,6 @@
 import { DEFAULT_THEME } from '@mantine/core';
 import { describe, expect, it } from 'vitest';
-import { brandSurfaceDark } from '@/brand/brand';
+import { brandPrimary, brandSurfaceDark } from '@/brand/brand';
 import { STATE_PALETTE, STATE_SURFACES, STATE_TINT, stateTokens, type StateKey } from './states';
 import { categoryVariables, type Swatch } from './theme';
 
@@ -33,6 +33,11 @@ const DEUTAN: Matrix = [
   [0.280085, 0.672501, 0.047413],
   [-0.01182, 0.04294, 0.968881],
 ];
+const TRITAN: Matrix = [
+  [1.255528, -0.076749, -0.178779],
+  [-0.078411, 0.930809, 0.147602],
+  [0.004733, 0.691367, 0.3039],
+];
 const apply = (m: Matrix, v: number[]) => m.map((row) => row.reduce((sum, x, i) => sum + x * v[i], 0));
 const clamp = (v: number[]) => v.map((x) => Math.min(1, Math.max(0, x)));
 const OKLAB_M1: Matrix = [
@@ -53,6 +58,24 @@ const distance = (x: string, y: string, vision: Matrix) =>
 /** The closer of the two readings, protanopia and deuteranopia, for one part of two swatches. */
 const apart = (a: Swatch, b: Swatch, part: 'fg' | 'bg') =>
   Math.min(distance(a[part], b[part], PROTAN), distance(a[part], b[part], DEUTAN));
+/** The closest of the three readings, red-green (protanopia, deuteranopia) and blue-yellow (tritanopia). */
+const apartAll = (a: Swatch, b: Swatch, part: keyof Swatch) =>
+  Math.min(...[PROTAN, DEUTAN, TRITAN].map((vision) => distance(a[part], b[part], vision)));
+const NORMAL: Matrix = [
+  [1, 0, 0],
+  [0, 1, 0],
+  [0, 0, 1],
+];
+/** A colour's hue in OKLab, in degrees, and its chroma, for normal vision. */
+const hue = (hex: string) => {
+  const [, a, b] = seen(hex, NORMAL);
+  return ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360;
+};
+const chroma = (hex: string) => Math.hypot(...seen(hex, NORMAL).slice(1));
+/** The brand's orange: the solid button's fill (brand 7) and the mark's (brand 6). */
+const BRAND_ORANGES = [brandPrimary[7], brandPrimary[6]] as const;
+/** The three states of an open order, which the due boxes' bars and the table's pills set side by side. */
+const openStates: StateKey[] = ['ready', 'short', 'no_lasting_stock'];
 
 const keys = Object.keys(STATE_PALETTE) as StateKey[];
 const pills = keys.filter((k) => k !== 'question');
@@ -98,6 +121,36 @@ describe('the state palette', () => {
             apart(STATE_PALETTE[a][scheme], STATE_PALETTE[b][scheme], 'bg'),
             `${a} and ${b}`,
           ).toBeGreaterThanOrEqual(6);
+    });
+
+    it(`keeps ready, short and "stock expires too soon" apart for red-green and blue-yellow colour blindness in ${scheme}`, () => {
+      for (const [i, a] of openStates.entries())
+        for (const b of openStates.slice(i + 1)) {
+          const [x, y] = [STATE_PALETTE[a][scheme], STATE_PALETTE[b][scheme]];
+          expect(apartAll(x, y, 'fg'), `${a} and ${b}: their words`).toBeGreaterThanOrEqual(4.5);
+          expect(apartAll(x, y, 'bg'), `${a} and ${b}: their fills`).toBeGreaterThanOrEqual(6);
+          expect(apartAll(x, y, 'bd'), `${a} and ${b}: their edges and bars`).toBeGreaterThanOrEqual(6);
+        }
+    });
+
+    it(`draws short redder than the brand's orange and "stock expires too soon" in amber, in ${scheme}`, () => {
+      const { short, no_lasting_stock: expires, ready } = STATE_PALETTE;
+      // In OKLab hue, short's edge leans further to red than the button's orange (brand 7) and the brand's own (brand 6),
+      // amber lies past both towards yellow, and ready's green further on.
+      for (const orange of BRAND_ORANGES)
+        expect(hue(short[scheme].bd), `short's edge redder than ${orange}`).toBeLessThanOrEqual(
+          hue(orange) - 6,
+        );
+      expect(hue(expires[scheme].bd)).toBeGreaterThan(hue(BRAND_ORANGES[1]) + 10);
+      expect(hue(ready[scheme].bd)).toBeGreaterThan(hue(expires[scheme].bd) + 40);
+      // Neither state's edge is taken for the button's orange: 6 or more apart for normal vision, and short as vivid.
+      for (const orange of BRAND_ORANGES)
+        for (const k of ['short', 'no_lasting_stock'] as const)
+          expect(
+            distance(STATE_PALETTE[k][scheme].bd, orange, NORMAL),
+            `${k} and ${orange}`,
+          ).toBeGreaterThanOrEqual(6);
+      expect(chroma(short[scheme].bd)).toBeGreaterThanOrEqual(0.1);
     });
   }
 

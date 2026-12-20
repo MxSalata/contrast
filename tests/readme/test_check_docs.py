@@ -113,7 +113,7 @@ def test_a_preflight_line_on_the_first_screen_fails(complete_tree):
 
 
 def test_what_a_start_needs_after_the_start_lines_fails(complete_tree):
-    edit(complete_tree / "README.md", "Port 8080 taken (", "You need Git and Docker. Port 8080 taken (")
+    edit(complete_tree / "README.md", "Port 8080 taken?", "You need Git and Docker. Port 8080 taken?")
     fails_with(complete_tree, "what a start needs comes after the three start lines")
 
 
@@ -122,23 +122,23 @@ PLATFORM = ("Tested on x86-64; not yet run on a Mac ([supported platforms](https
 
 
 def test_a_platform_below_the_line_after_the_address_fails(complete_tree):
-    edit(complete_tree / "README.md", "Port 8080 taken (", "Not yet run on a Mac. Port 8080 taken (")
+    edit(complete_tree / "README.md", "Port 8080 taken?", "Not yet run on a Mac. Port 8080 taken?")
     fails_with(complete_tree, "the first screen names a platform (Mac) away from the line after the address")
 
 
 def test_a_platform_above_the_start_lines_fails(complete_tree):
-    edit(complete_tree / "README.md", "See which orders have every ingredient they need",
-         "Tested on arm64 under emulation. See which orders have every ingredient they need")
+    edit(complete_tree / "README.md", '<a name="run-it-yourself"></a>',
+         'Tested on arm64 under emulation.\n\n<a name="run-it-yourself"></a>')
     fails_with(complete_tree, "the first screen names a platform (arm64) away from the line after the address")
 
 
 def test_a_platform_beside_what_a_start_needs_fails(complete_tree):
-    edit(complete_tree / "README.md", " or later; ", " or later (not yet run on a Mac); ")
+    edit(complete_tree / "README.md", " 2.24+; ", " 2.24+ (not yet run on a Mac); ")
     fails_with(complete_tree, "the first screen names a platform (Mac) away from the line after the address")
 
 
 def test_no_word_of_what_a_start_needs_before_the_start_lines_fails(complete_tree):
-    edit(complete_tree / "README.md", "**Run it yourself.** You need Docker with Compose ", "**Run it yourself.** On Docker with Compose ")
+    edit(complete_tree / "README.md", "**Run it yourself.** You need Git and Docker with Compose ", "**Run it yourself.** On Git and Docker with Compose ")
     fails_with(complete_tree, "the first screen does not say what a start needs (\"You need ...\") before the three start lines")
 
 
@@ -154,18 +154,16 @@ def test_the_platform_without_its_link_fails(complete_tree):
 
 def test_no_address_after_the_start_lines_fails(complete_tree):
     edit(complete_tree / "README.md", "Open <http://localhost:8080/contrast/> in a browser", "Open the board in a browser")
-    edit(complete_tree / "README.md", "contrast ready: open http://localhost:8080/contrast/\n", "contrast ready: open the board\n")
-    edit(complete_tree / "README.md", "dashboard: 7 KPIs, http://localhost:8080/contrast/bi/", "dashboard: 7 KPIs, /bi/")
     fails_with(complete_tree, "the address to open, http://localhost:8080/contrast/, does not follow the start block")
 
 
 def test_no_install_guide_after_the_start_lines_fails(complete_tree):
-    edit(complete_tree / "README.md", "Watch it start: [the six stages](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#the-six-stages-of-the-first-start).", "")
+    edit(complete_tree / "README.md", "[the install guide](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#the-six-stages-of-the-first-start)",
+         "the install guide")
     edit(complete_tree / "README.md", PLATFORM, "Tested on x86-64; not yet run on a Mac.")
-    edit(complete_tree / "README.md", "[the check before the first start](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#with-docker)",
-         "the check before the first start")
     edit(complete_tree / "README.md", "[what changes](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#on-windows-on-docker-desktop-or-with-many-cpus)",
          "what changes")
+    edit(complete_tree / "README.md", " ([remove everything](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#start-again-stop-update-remove))", "")
     fails_with(complete_tree, "no link to the install guide (docs/INSTALL.md) follows the start block")
 
 
@@ -204,8 +202,8 @@ def test_a_table_of_proofs_out_of_the_organisers_form_fails(complete_tree):
 
 
 def test_a_row_of_proofs_without_its_plus_fails(complete_tree):
-    edit(complete_tree / "README.md", "on a clean instance of the product's community image | + |\n| Build",
-         "on a clean instance of the product's community image |  |\n| Build")
+    edit(complete_tree / "README.md", "the report gives its steps to reproduce | + |\n| Build",
+         "the report gives its steps to reproduce |  |\n| Build")
     fails_with(complete_tree, "a row of the organisers' table is not a title, a proof with its link and a +")
 
 

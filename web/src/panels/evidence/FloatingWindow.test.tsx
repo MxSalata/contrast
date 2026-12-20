@@ -159,6 +159,31 @@ describe('the window as a modal dialog', () => {
     expect(root()).not.toHaveAttribute('inert');
   });
 
+  it("gives the focus back to the row's button when the page follows the close a frame later", async () => {
+    const { button } = await openWhyNot();
+    // As a browser does, an element inside an inert page refuses the focus.
+    const focus = HTMLElement.prototype.focus;
+    const refuse = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (
+      this: HTMLElement,
+      options?: FocusOptions,
+    ) {
+      if (!this.closest('[inert]')) focus.call(this, options);
+    });
+    // The next frame comes before the page has followed the close to the board's address.
+    vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => {
+      run(0);
+      return 0;
+    });
+    try {
+      fireEvent.keyDown(screen.getByTestId('evidence-heading'), { key: 'Escape' });
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(root()).not.toHaveAttribute('inert');
+      expect(button).toHaveFocus();
+    } finally {
+      refuse.mockRestore();
+    }
+  });
+
   it('tells Minimise from Close in their tooltips', async () => {
     await openWhyNot();
     expect(screen.getByRole('button', { name: 'Minimise' })).toHaveAccessibleDescription(
@@ -344,6 +369,11 @@ describe('its title bar', () => {
     );
     const css = readFileSync(resolve(process.cwd(), 'src/panels/evidence/window.css'), 'utf8');
     expect(css).toMatch(/\.evidence-window-head-movable \{[^}]*cursor: move;[^}]*user-select: none;/);
+    // The bar takes the slate surface and grey rule of the page's other windows, not a tint of the brand's orange.
+    const head = css.slice(css.indexOf('.evidence-modal .evidence-window-head {'));
+    expect(head.slice(0, head.indexOf('}'))).toMatch(
+      /background: var\(--mantine-color-body\);\s+border-bottom: 1px solid var\(--mantine-color-default-border\);/,
+    );
   });
 
   it('says for a few seconds which order it showed before, once another order takes its place', async () => {
@@ -411,8 +441,8 @@ describe('its title bar', () => {
     await screen.findByRole('dialog', { name: new RegExp(` · queue ${ready.position} · Ready$`) });
     await user.click(screen.getByRole('button', { name: 'Minimise' }));
     const tab = screen.getByTestId('evidence-tab');
-    expect(within(tab).getByRole('button', { name: /^Restore Why not\?/ })).toHaveAccessibleName(
-      `Restore Why not? ${ready.customerName} · queue ${ready.position}`,
+    expect(within(tab).getByRole('button', { name: /^Restore the order's window/ })).toHaveAccessibleName(
+      `Restore the order's window ${ready.customerName} · queue ${ready.position}`,
     );
     const other = api.rows().find((r) => r.state === 'short' && r.position !== 93)!;
     await user.click(screen.getByTestId(`why-not-${other.position}`));
@@ -777,7 +807,6 @@ it('closes, open or minimised, when the reader goes to another view, and is not 
   await user.click(await screen.findByRole('link', { name: 'Lakeview Supermarket' }));
   await screen.findByRole('dialog', { name: TITLE });
   await user.click(screen.getByRole('button', { name: 'Minimise' }));
-  const start = window.location.hash;
   await user.click(
     await within(screen.getByRole('region', { name: 'Shortages' })).findByRole('link', {
       name: 'See the shortage',
@@ -786,7 +815,8 @@ it('closes, open or minimised, when the reader goes to another view, and is not 
   await screen.findByRole('link', { name: /Back to the board/ }, { timeout: 20_000 });
   expect(screen.queryByTestId('evidence-tab')).toBeNull();
   await user.click(screen.getByRole('link', { name: /Back to the board/ }));
-  await waitFor(() => expect(window.location.hash).toBe(start));
+  // The board comes back with no window, so its address is the board's own.
+  await waitFor(() => expect(window.location.hash).toBe('#/'));
   await within(await screen.findByRole('region', { name: 'Orders' })).findByRole('table', { name: 'Orders' });
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(screen.queryByTestId('evidence-tab')).toBeNull();

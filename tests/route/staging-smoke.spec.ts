@@ -76,6 +76,41 @@ function send(method: string, path: string, headers: Record<string, string> = {}
   });
 }
 
+// One request whose headers go at once and whose one byte of body waits for release(), so it stays in flight.
+function sendHeld(method: string, path: string, to = origin) {
+  const url = new URL(to);
+  const open: typeof http.request = url.protocol === 'https:' ? https.request : http.request;
+  let release = () => {};
+  let answered = false;
+  let sent: () => void = () => {};
+  const flushed = new Promise<void>((done) => (sent = done));
+  const answer = new Promise<Answer>((resolve, reject) => {
+    const req = open(
+      { host: url.hostname, port: url.port || undefined, method, path, headers: { 'Content-Type': 'text/plain', 'Content-Length': '1' }, agent: false },
+      (res) => {
+        answered = true;
+        const parts: Buffer[] = [];
+        res.on('data', (c: Buffer) => parts.push(c));
+        res.on('end', () => resolve({ status: res.statusCode ?? 0, headers: res.headers, body: Buffer.concat(parts).toString('utf8') }));
+        res.on('error', reject);
+      },
+    );
+    req.setTimeout(30_000, () => req.destroy(new Error(`no answer to ${method} ${path} within 30 s`)));
+    req.on('error', (e) => {
+      // A socket that never connects still counts as sent, so the wait for all of them ends and its refusal is read.
+      sent();
+      if (!answered) reject(e);
+    });
+    req.on('socket', (socket) => socket.once(url.protocol === 'https:' ? 'secureConnect' : 'connect', () => setTimeout(sent, 50)));
+    req.flushHeaders();
+    release = () => {
+      // A request refused at once (429) has its answer already and sends no body.
+      if (!answered && !req.writableEnded) req.end('x');
+    };
+  });
+  return { answer, sent: flushed, release: () => release() };
+}
+
 const header = (a: Answer, name: string) => {
   const v = a.headers[name.toLowerCase()];
   return Array.isArray(v) ? v.join(', ') : (v ?? '');
@@ -337,8 +372,14 @@ test('paths', async ({}, testInfo) => {
     await apiAnswersAgain();
 
     // In flight: 50 at once, fewer than the 60 the rate lets through at once, so every 429 is the limit in flight's.
+    // Each request holds its one byte of body until all 50 are sent: the edge counts a request in flight from its
+    // headers, so the 50 overlap however slowly the machine answers, and those over 40 are refused at once.
     await refill();
-    const together = await Promise.all(Array.from({ length: 50 }, () => send('GET', live)));
+    const held = Array.from({ length: 50 }, () => sendHeld('GET', live));
+    await Promise.all(held.map((h) => h.sent));
+    await new Promise((done) => setTimeout(done, 1_000));
+    for (const h of held) h.release();
+    const together = await Promise.all(held.map((h) => h.answer));
     const inFlight = busyLine('50 requests at once', together);
     testInfo.annotations.push({ type: 'in flight', description: `50 at once: ${inFlight.passed} answered 200, ${inFlight.busy} answered 429` });
     await apiAnswersAgain();

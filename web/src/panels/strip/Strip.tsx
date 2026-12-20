@@ -2,14 +2,15 @@
 // humidity, then the dashboard. Each figure comes from the board's own answer or the workspace's; each tile says how it
 // is calculated on demand. The supplier list and the dashboard's picture open over the board at their own addresses.
 import { ActionIcon, Anchor, Button, Group, Loader, Paper, Text, Tooltip } from '@mantine/core';
-import { IconChevronRight, IconInfoCircle } from '@tabler/icons-react';
+import { IconChevronRight, IconDroplet, IconInfoCircle } from '@tabler/icons-react';
 import { useRef, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { count, percent } from '@/api/format';
 import { useWorkspaceInfo } from '@/api/hooks';
 import type { WorkspaceInfo } from '@/api/types';
 import * as W from '@/api/words';
-import { useOneLineOr } from '@/panels/board/oneLine';
+import { Hint } from '@/kit/components/Hint';
+import { useOneLineOf } from '@/panels/board/oneLine';
 import {
   useBoardFigures,
   useDashboardTarget,
@@ -19,8 +20,12 @@ import {
 } from './boardFigures';
 import { DashboardCell, DashboardPicture } from './DashboardCell';
 import {
+  barWidth,
   figureById,
+  inTen,
   olderThanBoard,
+  shareOf,
+  supplierSpread,
   TILE_ORDER,
   type FigureId,
   type HumidityStatus,
@@ -144,7 +149,13 @@ function StripBody({ board, info, dashboard, humidityPanel, humidity, onRetry }:
     <div className="strip-row">
       {tiles.map((figure) => (
         <Tile key={figure.id} figure={figure} info={info} older={olderThanBoard(figure, board.boardPlanId)}>
-          <TileBody figure={figure} info={info} humidityPanel={humidityPanel} humidity={humidity} />
+          <TileBody
+            figure={figure}
+            info={info}
+            humidityPanel={humidityPanel}
+            humidity={humidity}
+            openOrders={olderThanBoard(figure, board.boardPlanId) ? undefined : board.openOrders}
+          />
         </Tile>
       ))}
       <DashboardCell target={dashboard} signIn={info?.dashboardSignIn} />
@@ -179,13 +190,23 @@ function Tile({
     >
       <div className="strip-tile-head">
         <Text component="div" className="strip-tile-title">
+          {id === 'humidity' ? <IconDroplet size={14} aria-hidden className="strip-title-icon" /> : null}
           <span id={titleId}>{title}</span>
           {id === 'supplier_on_time' && figure.denominator !== null ? (
-            <span className="strip-faint"> · {S.deliveries(figure.denominator)}</span>
+            // The separator stays at the end of the title's first line: a wrap never starts a line with it.
+            <span className="strip-faint">
+              {'\u00a0· '}
+              {S.deliveries(figure.denominator)}
+            </span>
           ) : null}
         </Text>
         <Tooltip
-          label={S.formulaText(figure.formula, figure.formulaId, figure.calculatedAt, info?.rules.timeZone)}
+          label={S.formulaText(
+            S.tileFormula(id, figure.formula, !!figure.secondary),
+            figure.formulaId,
+            figure.calculatedAt,
+            info?.rules.timeZone,
+          )}
           events={{ hover: true, focus: true, touch: true }}
           multiline
           w={280}
@@ -220,11 +241,13 @@ function TileBody({
   info,
   humidityPanel,
   humidity,
+  openOrders,
 }: {
   figure: StripFigure;
   info: WorkspaceInfo | undefined;
   humidityPanel?: HumidityPanelLink;
   humidity?: HumidityStatus | null;
+  openOrders?: number;
 }) {
   switch (figure.id) {
     case 'supplier_on_time':
@@ -232,22 +255,67 @@ function TileBody({
     case 'stock_inside_window':
       return <StockBody figure={figure} shelfLifeDays={info?.rules.shelfLifeDays} />;
     case 'orders_past_committed':
-      return (
-        <>
-          <Value figure={figure}>{figure.value !== null ? count(figure.value) : null}</Value>
-          <Text className="strip-small">{S.PAST_COMMITTED}</Text>
-        </>
-      );
+      return <OrdersBody figure={figure} openOrders={openOrders} />;
     case 'humidity':
       return <HumidityBody figure={figure} info={info} humidityPanel={humidityPanel} humidity={humidity} />;
   }
 }
 
-function Value({ figure, children }: { figure: StripFigure; children: ReactNode }) {
+function Value({
+  figure,
+  children,
+  whole,
+}: {
+  figure: StripFigure;
+  children: ReactNode;
+  whole?: string | null;
+}) {
   return (
     <Text className="strip-value" data-testid={`tile-${figure.id}-value`}>
       {children ?? <span className="strip-faint">{S.NO_FIGURE}</span>}
+      {children && whole ? (
+        <>
+          {' '}
+          <span className="strip-whole" data-testid={`tile-${figure.id}-whole`}>
+            {whole}
+          </span>
+        </>
+      ) : null}
     </Text>
+  );
+}
+
+/**
+ * A share drawn as a bar in the neutral ink, its percentage and which way is better beside it. The bar is a picture of
+ * the words beside it, so it is hidden from a screen reader; the ticks, where given, mark other shares on the same
+ * scale (the least and most often on time of the suppliers).
+ */
+function ShareBar({
+  testId,
+  tenths,
+  words,
+  better,
+  ticks = [],
+}: {
+  testId: string;
+  tenths: number | null;
+  words: string | null;
+  better: string;
+  ticks?: (number | null)[];
+}) {
+  return (
+    <div className="strip-share" data-testid={testId}>
+      <span className="strip-bar" aria-hidden>
+        <span className="strip-bar-fill" style={{ width: barWidth(tenths) }} />
+        {ticks.map((t, i) => (
+          <span key={i} className="strip-bar-tick" style={{ left: barWidth(t) }} />
+        ))}
+      </span>
+      <span>
+        {words ? `${words} · ` : null}
+        <span className="strip-better">{better}</span>
+      </span>
+    </div>
   );
 }
 
@@ -255,40 +323,60 @@ function SuppliersBody({ figure }: { figure: StripFigure }) {
   const id: FigureId = figure.id;
   const list = figure.bySupplier;
   // The small line names the most often late supplier with both of its figures where that fits on one line at the
-  // tile's width; elsewhere, and where the answer lacks a figure, the share late out of ten.
+  // tile's width; elsewhere, and where the answer lacks a figure, the share late out of ten in short, with the
+  // whole sentence as its explanation and description. Where neither fits on one line, the one that takes fewer
+  // lines is drawn.
   const worst = list?.rows[0];
-  const inTen = list ? S.lateInTenAgainstPromised(list.allLateInTen) : '';
+  const inTenLine = list ? S.lateInTenAgainstPromised(list.allLateInTen) : '';
+  const inTenShort = list ? S.lateInTenArrived(list.allLateInTen) : '';
   const named =
     worst && worst.lateCommitted.tenths !== null && worst.lateRequested.tenths !== null
       ? S.mostOftenLateNote(worst.supplierName, percent(worst.lateCommitted), percent(worst.lateRequested))
-      : inTen;
+      : inTenShort;
   const noteBox = useRef<HTMLParagraphElement>(null);
-  const note = useOneLineOr(noteBox, named, inTen);
+  const note = useOneLineOf(noteBox, [named, inTenShort], { fewestLines: true }) === 1 ? inTenShort : named;
+  const spread = supplierSpread(list);
   return (
     <>
       {figure.secondary ? (
-        <Text className="strip-pair" data-testid={`tile-${id}-committed`}>
-          <b>{S.onTimeFigure(figure.secondary)}</b> {S.BY_PROMISED}{' '}
-          <span className="strip-faint">{S.onTimeCount(figure.secondary)}</span>
-        </Text>
+        <>
+          <Text className="strip-pair" data-testid={`tile-${id}-committed`}>
+            <span className="strip-pair-main">
+              <b>{S.onTimeFigure(figure.secondary)}</b> {S.BY_PROMISED}
+            </span>{' '}
+            <span className="strip-faint">{S.onTimeCount(figure.secondary)}</span>
+          </Text>
+          <ShareBar
+            testId={`tile-${id}-bar`}
+            tenths={figure.secondary.tenths}
+            words={spread ? S.supplierRange(percent(spread.worst), percent(spread.best)) : null}
+            better={S.HIGHER_IS_BETTER}
+            ticks={spread ? [spread.worst.tenths, spread.best.tenths] : []}
+          />
+        </>
       ) : null}
       {figure.numerator !== null && figure.denominator !== null ? (
         <Text className="strip-pair" data-testid={`tile-${id}-requested`}>
-          <b>
-            {S.onTimeFigure({
-              numerator: figure.numerator,
-              denominator: figure.denominator,
-              tenths: figure.tenths,
-            })}
-          </b>{' '}
-          {S.BY_ASKED} <span className="strip-faint">({count(figure.numerator)})</span>
+          <span className="strip-pair-main">
+            <b>
+              {S.onTimeFigure({
+                numerator: figure.numerator,
+                denominator: figure.denominator,
+                tenths: figure.tenths,
+              })}
+            </b>{' '}
+            {S.BY_ASKED}
+          </span>{' '}
+          <span className="strip-faint">({count(figure.numerator)})</span>
         </Text>
       ) : null}
       {list ? (
         <>
-          <Text ref={noteBox} className="strip-small" data-testid={`tile-${id}-late-in-ten`}>
-            {note}
-          </Text>
+          <Hint label={note === inTenShort ? inTenLine : null}>
+            <Text ref={noteBox} className="strip-small" data-testid={`tile-${id}-late-in-ten`}>
+              {note}
+            </Text>
+          </Hint>
           <Anchor
             component={Link}
             to={SUPPLIERS_PATH}
@@ -311,16 +399,61 @@ function StockBody({ figure, shelfLifeDays }: { figure: StripFigure; shelfLifeDa
       ? S.lotsExpire(figure.lots, figure.lotsExpireBy)
       : null;
   const rule = shelfLifeDays !== undefined ? S.shelfRule(shelfLifeDays) : null;
+  // The whole the units are part of: every unit in stock, when the answer carries it.
+  const share =
+    figure.numerator !== null && figure.denominator !== null && figure.denominator > 0
+      ? shareOf(figure.numerator, figure.denominator)
+      : null;
   return (
     <>
-      <Value figure={figure}>{figure.value !== null ? S.units(figure.value) : null}</Value>
+      <Value figure={figure} whole={share ? S.ofInStock(share.denominator) : null}>
+        {figure.value !== null ? S.units(figure.value) : null}
+      </Value>
+      {share ? (
+        <>
+          <ShareBar
+            testId={`tile-${figure.id}-bar`}
+            tenths={share.tenths}
+            words={percent(share)}
+            better={S.LOWER_IS_BETTER}
+          />
+          <Text className="strip-meaning" data-testid={`tile-${figure.id}-meaning`}>
+            {S.stockInTen(inTen(share))}
+          </Text>
+        </>
+      ) : null}
       {lots || rule ? (
-        <Text className="strip-small">
+        <Text className="strip-small strip-foot">
           {lots ? <span data-testid={`tile-${figure.id}-lots`}>{lots}</span> : null}
-          {lots && rule ? ' · ' : null}
+          {/* The separator stays at the end of the lots' line: a wrap never starts a line with it. */}
+          {lots && rule ? '\u00a0· ' : null}
           {rule ? <span className="strip-nowrap">{rule}</span> : null}
         </Text>
       ) : null}
+    </>
+  );
+}
+
+/** The orders past their ship date, out of every open order of the plan when the board's answer carries the count. */
+function OrdersBody({ figure, openOrders }: { figure: StripFigure; openOrders?: number }) {
+  const share =
+    figure.value !== null && openOrders !== undefined && openOrders > 0
+      ? shareOf(figure.value, openOrders)
+      : null;
+  return (
+    <>
+      <Value figure={figure} whole={share ? S.ofOpenOrders(share.denominator) : null}>
+        {figure.value !== null ? count(figure.value) : null}
+      </Value>
+      {share ? (
+        <ShareBar
+          testId={`tile-${figure.id}-bar`}
+          tenths={share.tenths}
+          words={percent(share)}
+          better={S.LOWER_IS_BETTER}
+        />
+      ) : null}
+      <Text className="strip-small strip-foot">{S.PAST_COMMITTED}</Text>
     </>
   );
 }
@@ -348,6 +481,7 @@ function HumidityBody({
   const hours = status ? (status.episode ? status.episode.hours : readings ? 0 : null) : figure.value;
   const line =
     hours === null ? S.NO_READINGS : S.humidityLine(status?.episodesInWindow, hours, status?.episode?.peak);
+  const link = !!humidityPanel && hours !== null && !!status?.episode;
   return (
     <>
       {label ? (
@@ -358,7 +492,14 @@ function HumidityBody({
       <Text className="strip-line" data-testid="tile-humidity-line">
         {line}
       </Text>
-      {humidityPanel && hours !== null && status?.episode ? (
+      {status ? (
+        // The rule is the tile's last line where no link to the panel follows it.
+        <Text className={link ? 'strip-small' : 'strip-small strip-foot'} data-testid="tile-humidity-rule">
+          {S.dampRule(status.threshold, status.minHours)} ·{' '}
+          <span className="strip-better">{S.LOWER_IS_BETTER}</span>
+        </Text>
+      ) : null}
+      {link ? (
         <Anchor component={Link} to="/humidity" className="strip-link" data-testid="open-damp-spell">
           {S.HUMIDITY_ALERTS}
           <IconChevronRight size={12} aria-hidden className="strip-link-icon" />

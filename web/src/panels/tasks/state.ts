@@ -1,28 +1,49 @@
 // The state a workflow task is shown in: waiting on the role it is routed to, being recorded (the reader has sent its
 // answer through one of the page's own actions and the product has not answered the task yet), done, or ended. Each
-// takes its colour from the page's state tokens, one meaning each: waiting takes the short state's amber (it needs a
-// person's attention, as a short order does), being recorded the released state's blue (handed on, as a release is),
-// done the ready state's green, and ended (withdrawn, or answered with something that is not one of its answers) the
-// grey of no lasting stock.
+// takes its colour from the page's tokens, one meaning each: a decision waiting takes the short state's vermilion (it
+// needs a person's choice, as a short order needs a look), being recorded the released state's blue (handed on, as a
+// release is), done the ready state's green, and a task waiting in its normal course (packing waiting to start, an
+// inspection waiting for its inspector) and ended (withdrawn, or answered with something that is not one of its
+// answers) the kit's neutral slate, which is no order's state, so neither reads as an alarm.
 import { notifyManager, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { keys, readSinceClosed, taskClosedAt, useHeldShortage, useReleasesHeld } from '@/api/hooks';
 import { shownDecision, shownRelease, useHolder, useOwnVersion } from '@/api/ownChange';
-import type { Release, ReleaseEnvelope, ShortageDetail, Task, WeatherStatusEnvelope } from '@/api/types';
+import type {
+  Release,
+  ReleaseEnvelope,
+  ShortageDetail,
+  Task,
+  TaskKind,
+  WeatherStatusEnvelope,
+} from '@/api/types';
 import { MARKING_PACKING_STARTED } from '@/api/words';
 import type { StateKey } from '@/kit/theme/states';
 import * as T from './words';
 
 export type TaskShown = 'waiting' | 'recording' | 'answered' | 'done' | 'ended';
 
-/** The state token each shown state takes its colours from. */
-export const TASK_TOKEN: Record<TaskShown, StateKey> = {
+/** The token each shown state takes its colours from: an order state's, or `neutral`, the kit's slate. */
+export const TASK_TOKEN: Record<TaskShown, StateKey | 'neutral'> = {
   waiting: 'short',
   recording: 'released',
-  answered: 'no_lasting_stock',
+  answered: 'neutral',
   done: 'ready',
-  ended: 'no_lasting_stock',
+  ended: 'neutral',
 };
+
+/** The kinds whose waiting asks a person to choose: the decisions. */
+export const DECISION_KINDS: readonly TaskKind[] = ['shortage_decision', 'humidity_decision'];
+
+/** Whether a task waits for a person's decision: an open decision task. */
+export const waitsForDecision = (task: Pick<Task, 'kind' | 'open'>) =>
+  task.open && DECISION_KINDS.includes(task.kind);
+
+/** The token a task's pill takes: a decision waiting keeps the attention colour, other waiting the neutral slate. */
+export function taskToken(shown: TaskShown, kind: TaskKind): StateKey | 'neutral' {
+  if (shown === 'waiting' && !DECISION_KINDS.includes(kind)) return 'neutral';
+  return TASK_TOKEN[shown];
+}
 
 /** Whether a closed task's answer is one of the answers it takes: a decision's letter, or Started or Done. */
 function answeredAsAsked(task: Task): boolean {

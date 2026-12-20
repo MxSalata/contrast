@@ -6,27 +6,34 @@
   align-items: stretch;
   margin-bottom: 4px;
 }
-/* A due box is a button: pressed, it shows its group's orders. The box whose group the table shows has the bright
-   edge; the others take it on hover. */
+/* A due box is a button: pressed, it shows its group's orders. The box whose group the table shows has the strong
+   edge, two pixels in the text's colour; the others keep a quieter edge and take the grey one on hover. Under more
+   contrast every box keeps the full border. */
 .board-card {
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
   min-width: 0;
   padding: 3px 12px 4px;
-  border: 1px solid var(--mantine-color-default-border);
+  border: 1px solid color-mix(in srgb, var(--mantine-color-default-border) 65%, transparent);
   border-radius: var(--mantine-radius-md);
   text-align: start;
   color: inherit;
   cursor: pointer;
 }
-.board-card[aria-pressed='true'] {
-  border-color: var(--mantine-color-dimmed);
-  box-shadow: inset 0 0 0 1px var(--mantine-color-dimmed);
+:root[data-kit-contrast='high'] .board-card {
+  border-color: var(--mantine-color-default-border);
+}
+.board-card[aria-pressed='true'],
+:root[data-kit-contrast='high'] .board-card[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--mantine-color-text) 85%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mantine-color-text) 85%, transparent);
 }
 .board-card:hover {
-  border-color: var(--mantine-color-dimmed);
   background: var(--mantine-color-default-hover);
+}
+.board-card:not([aria-pressed='true']):hover {
+  border-color: var(--mantine-color-dimmed);
 }
 .board-card:focus-visible {
   outline: 2px solid var(--mantine-primary-color-filled);
@@ -181,19 +188,20 @@
   text-decoration: underline;
 }
 /* The start order's pointer: an outlined tag in the brand's orange, so "See the shortage" stays the board's one solid
-   orange. Its edge is drawn inside its box, so the tag keeps the size the filled one had. Light takes the links' darker
+   orange. It is drawn at the table's own text size with a heavy edge, so it reads as the place to start at a glance and
+   is not taken for small print under the store's name. Its edge is drawn inside its box. Light takes the links' darker
    shade, dark a light one, so its words read on the highlighted row in both. */
 .board-start {
   display: inline-flex;
   align-items: center;
-  gap: 1px;
-  padding: 0 8px 0 4px;
+  gap: 2px;
+  padding: 0 9px 0 5px;
   border-radius: 999px;
   background: transparent;
-  box-shadow: inset 0 0 0 1px currentColor;
+  box-shadow: inset 0 0 0 2px currentColor;
   color: var(--mantine-color-brand-3);
-  font-size: 0.72rem;
-  font-weight: 650;
+  font-size: 0.8125rem;
+  font-weight: 700;
   line-height: 1.25;
   white-space: nowrap;
 }
@@ -217,11 +225,11 @@
 }
 /*
  * "Why not?": a real button in the question's own colour, which nothing else on the page wears, with the question's
- * mark. On every row but the one marked "Start here" it is a light tint of that colour with its words and its edge in
- * a darker shade of it, so "See the shortage" stays the one solid button among the ordinary rows; on the row marked
- * "Start here" it is filled: the one filled question on the page is the one to press first. The sentence that tells
- * the reader to press it carries the same mark (app.css), so the eye goes from one to the other. The order the panel
- * shows has its button ringed.
+ * mark. On every row it is drawn the same, a light tint of that colour with its words and its edge in a darker shade
+ * of it, so "See the shortage" stays the one solid button among the ordinary rows; the row to press first is told by
+ * its "Start here" alone. The sentence that tells the reader to press it carries the same mark (app.css), so the eye
+ * goes from one to the other. The marked row's own tint and edge say which order is selected, so the button takes
+ * no ring of its own.
  */
 .board-why-not.mantine-Button-root {
   padding-inline: 5px 8px;
@@ -235,29 +243,15 @@
 .board-why-not.mantine-Button-root:hover {
   background: color-mix(in srgb, var(--kit-state-question-bg) 22%, var(--mantine-color-body));
 }
-.board-why-not.mantine-Button-root[data-start] {
-  background: var(--kit-state-question-bg);
-  color: var(--kit-state-question-fg);
-}
-.board-why-not.mantine-Button-root[data-start]:hover {
-  background: var(--kit-state-question-bg);
-  filter: brightness(1.1);
-}
 .board-why-not .mantine-Button-section {
   margin-inline-end: 4px;
 }
-.board-why-not[data-start] .app-question-mark {
-  background: var(--kit-state-question-fg);
-  color: var(--kit-state-question-bg);
-}
-.board-why-not[data-selected] {
-  box-shadow:
-    0 0 0 2px var(--mantine-color-body),
-    0 0 0 4px var(--kit-state-question-bg);
-}
-/* The filled "Why not?" already marks its order: it takes no second ring when its order is the one shown. */
-.board-why-not[data-selected][data-start] {
-  box-shadow: none;
+/* A released row's next step, its release's packing list, with the packing task's number after it: one line. */
+.board-next-packing {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  white-space: nowrap;
 }
 /* A released row's packing task beside its Released chip: small and grey, so the row is one line. */
 .board-next-task {
@@ -286,6 +280,20 @@
 }
 .board-approved {
   min-height: 36px;
+}
+/* The release's review button grows to hold its label, which wraps within the Release box's width, so with larger text
+   its words stay inside the box and the page never scrolls sideways. */
+.board-review-today.mantine-Button-root {
+  height: auto;
+  min-height: var(--button-height);
+  max-width: 100%;
+  padding-block: 4px;
+}
+.board-review-today .mantine-Button-label {
+  height: auto;
+  line-height: 1.3;
+  white-space: normal;
+  text-align: start;
 }
 /* A row brought into view clears the sticky header above it and keeps a little room below it. */
 .app-board tr[data-order-id] {
@@ -386,6 +394,67 @@
 :root[data-kit-contrast='high'] .board-run-out-text {
   color: var(--mantine-color-text);
 }
+/*
+ * The queue's breakpoint: a fine rule in the text's colour across the table where the usable units run out, the
+ * breakpoint's mark in the queue's column under the queue numbers, and the place named in a pill of the page's ground
+ * with the text's colour for its words and the short state's edge, one treatment that reads the same on the band in
+ * light and dark. The pill is drawn inline, so the line keeps
+ * the band's height; the rule takes the place of the dashed edge under the fold above it.
+ */
+.app-board tbody tr.board-run-out > td {
+  border-top: 1px solid color-mix(in srgb, var(--mantine-color-text) 75%, transparent);
+}
+.app-board .board-break-gutter {
+  justify-content: flex-end;
+  width: calc(var(--board-w-select) + var(--board-w-queue) - var(--board-pad));
+  padding-inline-end: calc(2 * var(--board-pad));
+}
+.queue-break-mark {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-inline: 2px;
+  background: currentColor;
+  transform: rotate(45deg);
+  vertical-align: 0.05em;
+}
+.board-break-gutter .queue-break-mark {
+  color: var(--mantine-color-text);
+}
+.board-break-pill {
+  padding: 0 7px;
+  border: 1px solid var(--kit-state-short-bd);
+  border-radius: 9px;
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-text);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.board-break-words {
+  min-width: 0;
+}
+/* Forced colours: the mark is drawn in the system's text colour, and the pill keeps an edge where its ground goes. */
+@media (forced-colors: active) {
+  .queue-break-mark {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+  .board-break-pill {
+    outline: 1px solid CanvasText;
+  }
+}
+/*
+ * While the calendar shows on a screen wider than a phone, the table's own tabs and its two definitions step aside, so
+ * the calendar's days come above the fold of a laptop's screen; the three due boxes above still choose the group.
+ */
+@media (min-width: 48em) {
+  .app-orders:has(section.calendar) :is(.board-tabs-row, .board-definitions) {
+    display: none;
+  }
+}
 /* The Released tab's banner: in the released state's colour once a release stands, plain before. */
 .board-released-banner {
   margin: 6px 0 8px;
@@ -444,6 +513,13 @@
 }
 .board-plan {
   line-height: 1.35;
+}
+/* On a phone the heading's line has no room for whose clock the plan's time is: it reads "Calculated 16:09 EST" and
+   keeps the heading, the time and the switch on one row; the time's title says whose clock it is. */
+@media (max-width: 36em) {
+  .board-plan-whose {
+    display: none;
+  }
 }
 /* The tabs, then the search by store and the filter by state, on one line where there is room. */
 .board-tabs-row {
@@ -873,5 +949,63 @@
   }
   .board-find > .board-state-filter {
     flex: 2 1 0;
+  }
+}
+/*
+ * The table reads as one engineered grid: every figure in tabular digits, the headings small, calm and in the dimmed
+ * ink, so the rows carry the weight. Beside the evidence panel the cells are 3 px from their neighbours, so the
+ * places where a figure or a pill meets the next column's words get a gutter of their own: the store's name stands
+ * clear of its queue number, the committed ship date clear of the count of baskets ("1" then "Today" never reads
+ * "1 Today"), the blocking ingredient clear of the state's pill and "Why not?", and the next action clear of the
+ * blocking ingredient, so each of those three columns stands at least 10 px from the next. Heading and cell move
+ * together, so each heading stays over its column; the gutters come out of the store's and the blocking ingredient's
+ * own widths, so the table fits its box in every engine and its rows keep their height.
+ */
+.app-board {
+  font-variant-numeric: tabular-nums;
+}
+.app-board thead th {
+  font-weight: 600;
+  color: var(--mantine-color-dimmed);
+}
+@media (min-width: 36em) {
+  .app-board thead th {
+    font-size: 0.78rem;
+  }
+}
+@media (min-width: 68em) {
+  .app-home:has(> .app-evidence) .app-board thead th {
+    font-size: 0.75rem;
+  }
+  .app-home:has(> .app-evidence) .app-board :is(th, td).board-col-store {
+    width: calc(10.3em + 2 * var(--board-pad));
+    padding-inline-start: calc(var(--board-pad) + 5px);
+  }
+  .app-home:has(> .app-evidence) .app-board :is(th, td).board-col-date {
+    padding-inline-start: calc(var(--board-pad) + 5px);
+  }
+  .app-home:has(> .app-evidence) .app-board :is(th, td).board-col-blocking {
+    padding-inline-start: calc(var(--board-pad) + 8px);
+  }
+  .app-home:has(> .app-evidence) .app-board :is(th, td).board-col-next {
+    padding-inline-start: calc(var(--board-pad) + 4px);
+  }
+  .app-home:has(> .app-evidence) .app-board td.board-blocking {
+    min-width: 10.6em;
+  }
+  /* The blocking ingredient reads as two lines in every engine, the part on the first and its cause whole on the
+     second: the cause never breaks, so the column is never narrower than its words and each row keeps its 36 px. */
+  .app-home:has(> .app-evidence) .app-board .board-cause {
+    white-space: nowrap;
+  }
+  /* Where no order in the table has a blocking ingredient (the released orders, say), that column takes no more room
+     than its heading needs, so each order's next action keeps one line. */
+  .app-home:has(> .app-evidence)
+    .app-board:not(:has(td.board-col-blocking:not([data-none])))
+    td.board-blocking {
+    min-width: 0;
+  }
+  .app-home:has(> .app-evidence) .app-board:not(:has(td.board-col-blocking:not([data-none]))) td.board-next {
+    white-space: nowrap;
   }
 }

@@ -54,6 +54,8 @@ describe("a packing task's form", () => {
     );
     expect(screen.getByTestId('task-routed')).toHaveTextContent(ROUTED);
     expect(screen.getByTestId('task-state')).toHaveTextContent('Waiting to start');
+    // Waiting to start is the task's normal course, so its pill takes the neutral slate, not the attention colour.
+    expect(screen.getByTestId('task-state')).toHaveAttribute('data-state', 'neutral');
     // The release in four figures, its totals by ingredient, and its whole packing list.
     const figures = screen.getByTestId('task-release-figures');
     expect(

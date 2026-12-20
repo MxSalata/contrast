@@ -43,7 +43,7 @@ and answer `quota_exceeded` with the limit's name in `details.limit`.
 | `CONTRAST_NEW_VISITORS_PER_ADDRESS_HOUR`, `CONTRAST_NEW_VISITORS_PER_HOUR` | `10`, `120` | `POST /workspace` | Limit `new_visitors`, per address and in all |
 | `CONTRAST_MAX_ISSUES_PER_WORKSPACE`, `CONTRAST_MAX_OPEN_VISITOR_ISSUES`, `CONTRAST_MAX_VISITOR_ISSUES_PER_DAY` | `6`, `40`, `300` | analyse route, hand-off worker; a shortage's retry route | Limits `issues`, `open_issues`, `daily_issues`; one visitor's address takes a quarter of `open_issues` and of `daily_issues` at most |
 | `CONTRAST_MAX_ANALYSES_PER_WORKSPACE` | `12` | analyse route; a shortage's retry route, when the retry starts an analysis again | Limit `analyses` |
-| `CONTRAST_MAX_ANALYSES_AHEAD` | `0` | a visitor's workspace made or reset, in demo mode | Analyses its shortages as it is made, before anyone opens them, while fewer visitors' analyses than this are under way, while fewer than half of `open_issues` and of `daily_issues` are taken by the demo, and while the visitor's address holds fewer than half of its share of each; each takes the analyse route's limits. `0` analyses a shortage only when it is opened |
+| `CONTRAST_MAX_ANALYSES_AHEAD` | `0` | a visitor's workspace made or reset, in demo mode | Analyses its shortages as it is made, before anyone opens them, while fewer visitors' analyses than this are under way, while fewer than half of `open_issues` and of `daily_issues` are taken by the demo, and while the visitor's address holds fewer than half of its share of each; each takes the analyse route's limits. `0` starts none ahead. Where a workspace gets no analysis ahead, the board's first card asks for it a few seconds after it shows, and every other shortage is analysed when it is opened |
 | `CONTRAST_MAX_EVENTS_PER_GENERATION`, `CONTRAST_MAX_RELEASES_PER_GENERATION` | `100`, `10` | every workspace event; release | Limits `events`, `releases` |
 | `CONTRAST_MAX_VISITOR_TASKS_PER_DAY` | `500` | release (`POST /releases`) | Limit `daily_tasks`; one visitor's address takes a quarter of it at most |
 | `CONTRAST_MAX_RESETS_PER_HOUR` | `20` | reset route | Limit `resets` |
@@ -60,6 +60,14 @@ and answer `quota_exceeded` with the limit's name in `details.limit`.
 | `CONTRAST_RESERVATION_MIRROR` | `1` | release, cancel, receipt, reset | Fallback switch |
 | `CONTRAST_PACKING_ROUTE` | `workflow` | release | Fallback switch |
 | `CONTRAST_MAX_PACKS_AHEAD` | `3` | plan publication, in demo mode | The most plans the instance's work ahead of the packs control may hold before a newly published one. A plan published with more ahead of it is not worked out ahead, and its first packs read works the quantities out, as it would without the work ahead. A whole number |
+| `CONTRAST_SCO_RUNS` | `auto` | the two run routes, the page, the base run | `auto` or `1`: on once the start has installed and checked the template ContrastDeliveries; `0`: off, so the page shows nothing new, the routes answer `off` or 503 and no run is made in the product |
+| `CONTRAST_MAX_SCO_RUNS_PER_GENERATION` | `5` | starting a run, in demo mode | The most runs one workspace may start in Supply Chain Orchestrator between two resets. A whole number |
+| `CONTRAST_MAX_ACTIVE_SCO_RUNS` | `4` | starting a run | The most runs the instance holds in Supply Chain Orchestrator at once; another start is answered 503 `product_busy`. A whole number |
+| `CONTRAST_SCO_RUN_TIMEOUT_SECONDS` | `60` | reading a run, the housekeeping pass | How long a run may take in the product before Contrast marks it failed. A whole number of seconds |
+| `CONTRAST_SCO_POOL` | `4` | the last start stage | How many Scenario Analysis runs the product runs at once (the pool of its item Run Scenario Analysis), 1 to 16 |
+| `CONTRAST_SCO_POLL_SECONDS` | `2` | the last start stage | How often the product starts queued Scenario Analysis runs (the call interval of its item Queue Scenario Analysis), in seconds |
+| `CONTRAST_SCO_BASE_RUN` | `0` | the start | `1`: once ready, the instance runs the shown deliveries of the base workspace's shortages once, and a workspace that has changed nothing sees that run before pressing, which makes the shortage view longer than its first screen; `0`: no such run |
+| `CONTRAST_SCO_SINGLE_PART` | `0` | starting a run | `1`: a delivery that carries more than one ingredient is not tried in the run; `0`: each ingredient of a delivery is received |
 
 Two build arguments are not settings of the instance: `CONTRAST_BUILD_COMMIT` and `CONTRAST_BUILD_TAG`, from the shell or `.env`, name the commit and the tag the image is built from. Left unset, the build reads them from the Git checkout, if there is one.
 

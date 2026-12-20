@@ -99,7 +99,7 @@ For each revision that needs a decision, Contrast raises one issue in Supply Cha
 | `chase_supplier`, "Chase the supplier" | `B` | A shipment of the part is on its way |
 | `hold_review`, "Hold and review tomorrow" | `C` | Always |
 
-The rules' pick is the first legal option. A language model, when switched on with a key, may only rank legal options, citing facts from the evidence it was given; without one the page says "Rules mode". The decision issue goes `raising`, `analysing`, `awaiting_decision`, `deciding`, `decided`, or ends `superseded`, `cancelled` or `failed`. A decision names its evidence revision: a stale one answers `stale_evidence`, a second one `already_decided`. A choice is a record: it sends no task and releases nothing.
+The rules' pick is the first legal option. A language model, when switched on with a key, may only rank legal options, citing facts from the evidence it was given; without one the page says "Ranked by rules, no language model". The decision issue goes `raising`, `analysing`, `awaiting_decision`, `deciding`, `decided`, or ends `superseded`, `cancelled` or `failed`. A decision names its evidence revision: a stale one answers `stale_evidence`, a second one `already_decided`. A choice is a record: it sends no task and releases nothing.
 
 ## A release, from preview to packing
 
@@ -130,7 +130,7 @@ All routes are under `/contrast/api/v1/`. All answer JSON but the two API pages'
 |---|---|
 | Health | `GET /health/live`, `GET /health/ready` |
 | Workspace | `POST /workspace`, `GET /workspace`, `POST /workspace/reset`, `GET /operations/{operationId}`, `GET /audit` |
-| Board | `GET /board`, `GET /calendar`, `GET /orders/{orderId}/evidence`, `GET /orders/{orderId}/first`, `GET /parts/{partId}`, `GET /lots/next`, `GET /parts/{partId}/next-lot`, `GET /rules/last-day`, `POST /plan/refresh`, `GET /import/report` |
+| Board | `GET /board`, `GET /calendar`, `GET /orders/{orderId}/evidence`, `GET /orders/{orderId}/first`, `GET /parts/{partId}`, `GET /lots/next`, `GET /parts/{partId}/next-lot`, `GET /rules/last-day`, `GET /days/next`, `POST /plan/refresh`, `GET /import/report` |
 | Releases | `POST /releases/preview`, `POST /releases`, `GET /releases`, `GET /releases/{releaseId}`, `POST /releases/{releaseId}/cancel`, `POST /releases/{releaseId}/packing/start`, `POST /releases/{releaseId}/packing/send` |
 | Shortages | `GET /shortages`, `GET /shortages/{episodeId}`, `POST /shortages/{episodeId}/analyse`, `GET /shortages/{episodeId}/packs`, `POST /shortages/{episodeId}/decide`, `POST /shortages/{episodeId}/retry`, `GET /shortages/{episodeId}/product-record` |
 | Receipts | `GET /shipments/{shipmentId}`, `POST /receipts/preview`, `POST /receipts` |
@@ -156,11 +156,11 @@ Compose runs `contrast`, built on `containers.intersystems.com/intersystems/supp
 | `code` | Loads the `contrast` package, the two custom attributes and the two cubes that read them |
 | `data` | Loads the 17 files into empty tables and runs the 31 checks |
 | `workspace` | Publishes the first plan: `504 open orders: 173 ready, 139 short, 192 whose stock expires too soon` |
-| `product_loop` | Registers fourteen production items in the product's production, the packing sender and the pick scanner and recorder among them, builds the cubes, starts the services |
+| `product_loop` | Registers fifteen production items in the product's production, the call action of the Scenario Analysis runs, the packing sender and the pick scanner and recorder among them, builds the cubes, starts the services |
 
 A finished stage is skipped at the next start. The last line says Contrast is ready, with its address, or at which stage it stopped and what to do. `GET /health/ready` answers `200` only when its seven checks pass (`data`, `python`, `plan`, `bi`, `production`, `handoffs`, `mode`). `--wait` returns once the start has printed its last line and, after a ready line, once four of them pass (`data`, `python`, `production`, `mode`): `plan`, `bi` and `handoffs` may still be failing then.
 
-With IPM, the same package loads into an existing Supply Chain Orchestrator instance with `zpm "load <folder>"`. It loads no business data unless asked: `-Dload=1` loads the 17 files into empty tables, `-Dload=bom` only the recipes. The page is then `/contrast/index.html`. `zpm "uninstall contrast"` removes it: it prints a line for each of its steps and ends with `contrast uninstalled; left: the custom attributes contrastDecisionRequired and contrastHumidityAlert (false now), the closed issues Contrast raised and the product's business data, the loaded snapshot included`.
+With IPM, the same package loads into an existing Supply Chain Orchestrator instance with `zpm "load <folder>"`. It loads no business data unless asked: `-Dload=1` loads the 17 files into empty tables, `-Dload=bom` only the recipes. The page is then `/contrast/index.html`. `zpm "uninstall contrast"` removes it: it prints a line for each of its steps and ends with `contrast uninstalled; left: the custom attributes contrastDecisionRequired and contrastHumidityAlert (false now), the closed issues Contrast raised and the product's business data, the loaded snapshot included, the runs' snapshots`.
 
 No setting is needed. Each is an environment variable (with Docker, a line in `.env`), read through one method, `Contrast.Setup.Setting`. The rules a plan depends on (planning date `2026-12-11`, shelf life `21` days, priority `committed_placed_id`, overdue basis `past_committed`, time zone `America/New_York`) are hashed into each plan as `rulesHash`. Five switches choose how Contrast uses the product, not what it decides:
 

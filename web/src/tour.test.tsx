@@ -13,7 +13,7 @@ import {
   WORD_BUDGET,
   wordCount,
 } from '@/kit/tour';
-import { dueNowCalmLine } from '@/api/words';
+import { dueNowCalmLine, releaseThese } from '@/api/words';
 import { renderUi } from '@/test/render';
 import {
   APPROVE_STEP,
@@ -29,7 +29,10 @@ import {
   TOUR,
   TOUR_ROUTE,
   TOUR_TITLES,
+  cardTitle,
   decisionOf,
+  RECEIPT_TITLE_UNRELEASED,
+  shownTitle,
   EVERY_STATE,
   finishOf,
   HELD_CARD,
@@ -38,6 +41,9 @@ import {
   RECEIPT_VIEW_CARD,
   RESET_OFFER,
   roleOf,
+  routeEnded,
+  TOUR_CHAPTER,
+  NEXT,
   type Work,
   choiceLineOf,
 } from '@/tour';
@@ -92,8 +98,34 @@ describe("the tour's data", () => {
       'Record the 117 packs and release the last 3',
     ]);
     expect(TOUR_TITLES).toEqual(file);
-    expect(steps().map((s) => s.title)).toEqual(file);
+    // Shown, a title keeps a short figure at its end on one line with the word before it: the seventh's "last 3".
+    expect(steps().map((s) => s.title)).toEqual(TOUR_TITLES.map(shownTitle));
+    expect(steps()[6].title).toBe('Record the 117 packs and release the last\u00a03');
+    expect(
+      steps()
+        .slice(0, 6)
+        .map((s) => s.title),
+    ).toEqual(TOUR_TITLES.slice(0, 6));
     expect(TOUR.order[TOUR_ROUTE]).toHaveLength(7);
+  });
+
+  it("titles the seventh card by the release made: the last 3 once one is made, today's orders while none is", () => {
+    for (const w of EVERY_STATE) {
+      const shown = stepForRole(steps()[6], roleOf(w)).title;
+      expect(shown, roleOf(w)).toBe(
+        w.released ? 'Record the 117 packs and release the last\u00a03' : RECEIPT_TITLE_UNRELEASED,
+      );
+      expect(cardTitle(6, w), roleOf(w)).toBe(shown);
+      expect(wordCount(shown)).toBeLessThanOrEqual(WORD_BUDGET.title);
+      // The other cards keep the list's titles in every state.
+      for (let n = 0; n < 6; n += 1) expect(stepForRole(steps()[n], roleOf(w)).title).toBe(TOUR_TITLES[n]);
+    }
+  });
+
+  it("names the review's own Release button on the sixth card, as the review draws it for today's 94 orders", () => {
+    expect(TOUR_TITLES[5]).toBe(releaseThese(94));
+    expect(NEXT.approve).toBe(`Your turn: press ${releaseThese(94)} in Review today's release.`);
+    expect(NEXT.approve).not.toMatch(/the Release button/);
   });
 
   it('points each step at a section the page carries, and names no figure', () => {
@@ -280,10 +312,12 @@ describe('the tour says only what is so, in every state', () => {
       expect([state, /Refresh/.test(card.decide)]).toEqual([state, w.decision === 'changed']);
       // The third: the options and their pick only while the pick line names one; else when they come, or that the
       // analysis did not finish and "Try again".
-      expect([state, /the options the rules produce, \(3\) their pick/.test(card.options)]).toEqual([
+      expect([
         state,
-        !w.noOptions,
-      ]);
+        /the options the rules produce, kept in Supply Chain Orchestrator's issue analysis, \(3\) their pick/.test(
+          card.options,
+        ),
+      ]).toEqual([state, !w.noOptions]);
       expect([state, /appear once Supply Chain Orchestrator has analysed it/.test(card.options)]).toEqual([
         state,
         w.noOptions && !['failed', 'kept', 'worklist'].includes(w.decision),
@@ -413,11 +447,12 @@ describe('the tour says only what is so, in every state', () => {
 
   it('keeps every card within its word budget and names no figure, in every state', () => {
     for (const w of EVERY_STATE)
-      for (const s of steps()) {
+      for (const [n, s] of steps().entries()) {
         const words = stepForRole(s, roleOf(w));
         expect(wordCount(words.say)).toBeLessThanOrEqual(WORD_BUDGET.say);
         expect(words.say.replace(MARK_NUMBERS, '')).not.toMatch(/\d/);
-        expect(words.title).toBe(s.title);
+        // Each state's title is the list's, but for the seventh's while no release is made (its own test, above).
+        expect(words.title).toBe(cardTitle(n, w));
         if (words.offer) {
           expect(wordCount(words.offer.say)).toBeLessThanOrEqual(WORD_BUDGET.offer);
           expect(words.offer.say).not.toMatch(/\d/);
@@ -501,7 +536,9 @@ describe("the header's tour button", () => {
     );
     const button = screen.getByRole('button', { name: 'Take the tour' });
     expect(button).toHaveAttribute('data-marked', 'true');
-    expect(screen.getByRole('button', { name: 'Hide the tour hint' })).toBeInTheDocument();
+    // Beside it, a visible "Hide" whose name says in full what it hides; the button itself carries no unexplained mark.
+    expect(screen.getByRole('button', { name: 'Hide the tour hint' })).toHaveTextContent(/^Hide$/);
+    expect(button.querySelector('.mantine-Button-section[data-position="right"]')).toBeNull();
     expect(screen.queryByRole('region', { name: 'Tour' })).toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
 
@@ -525,11 +562,11 @@ describe("the header's tour button", () => {
     expect(screen.queryByRole('region', { name: 'Tour' })).toBeNull();
   });
 
-  it('says what its cross does, on hover and focus, in a tooltip', async () => {
+  it('says in full what Hide does, on hover and focus, in a tooltip', async () => {
     const user = userEvent.setup();
     renderUi(<Tour>{null}</Tour>);
-    const cross = screen.getByRole('button', { name: 'Hide the tour hint' });
-    await user.hover(cross);
+    const hide = screen.getByRole('button', { name: 'Hide the tour hint' });
+    await user.hover(hide);
     expect(
       await screen.findByTestId('header-tour-dismiss-tooltip', {}, { timeout: 2_000 }),
     ).toHaveTextContent('Hide the tour hint');
@@ -537,7 +574,7 @@ describe("the header's tour button", () => {
 
   it('keeps the widest it has been, so nothing beside it moves when its mark goes', async () => {
     const user = userEvent.setup();
-    // jsdom lays nothing out: the button's place measures 190 px wide while its mark and cross are drawn, 130 px after.
+    // jsdom lays nothing out: the button's place measures 190 px wide while Hide is drawn, 130 px after.
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
       const marked = !!this.querySelector('[data-testid="header-tour-dismiss"]');
       const width = this.dataset.testid === 'header-tour-place' ? (marked ? 190 : 130) : 0;
@@ -570,6 +607,44 @@ describe("the header's tour button", () => {
     expect(
       await within(await card()).findByRole('heading', { name: "What Lakeview Supermarket's order needs" }),
     ).toBeInTheDocument();
+  });
+
+  it('offers the tour again once it was taken to its end, and starts it from its first card', async () => {
+    const user = userEvent.setup();
+    const ended = roleOf(EVERY_STATE.find(routeEnded)!);
+    const going = roleOf(EVERY_STATE.find((w) => !routeEnded(w))!);
+    const leftAt = (at: string | null, completed: string[]) =>
+      localStorage.setItem(
+        tourKey('tour-test'),
+        JSON.stringify({ version: 1, route: TOUR_ROUTE, at, completed, dismissed: at === null }),
+      );
+    // Left at the last card while its act is still to do: the button takes it up again there.
+    leftAt(RECEIPT_STEP, []);
+    const first = renderUi(
+      <Tour role={going}>
+        <section data-kit-tour="board-queue" aria-label="Orders" />
+      </Tour>,
+    );
+    expect(screen.getByRole('button', { name: 'Resume at step 7' })).toBeInTheDocument();
+    first.unmount();
+    // Left at the last card once the route's end is reached: no step is left, so it offers the tour again.
+    const second = renderUi(
+      <Tour role={ended}>
+        <section data-kit-tour="board-queue" aria-label="Orders" />
+      </Tour>,
+    );
+    expect(screen.queryByRole('button', { name: 'Resume at step 7' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Take the tour again' }));
+    expect(await within(await card()).findByRole('heading', { name: 'The board' })).toBeInTheDocument();
+    second.unmount();
+    // Finished: the same offer.
+    leftAt(null, [TOUR_CHAPTER]);
+    renderUi(
+      <Tour role={going}>
+        <section data-kit-tour="board-queue" aria-label="Orders" />
+      </Tour>,
+    );
+    expect(screen.getByRole('button', { name: 'Take the tour again' })).toBeInTheDocument();
   });
 });
 
@@ -776,7 +851,7 @@ describe('the seventh step', () => {
     const host = async () => {
       const c = await card();
       expect(
-        within(c).getByRole('heading', { name: 'Record the 117 packs and release the last 3' }),
+        within(c).getByRole('heading', { name: 'Record the 117 packs and release the last\u00a03' }),
       ).toBeInTheDocument();
       expect(within(c).getByText('The tour: step 7 of 7')).toBeInTheDocument();
       return c;

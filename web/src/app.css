@@ -148,10 +148,11 @@ html {
   outline: none;
 }
 /*
- * Where the page itself puts the focus back on the board ("Back to the board"), the element shows the page's focus
- * mark, the controls' own ring, whether it is a control or the board's heading and however the press before came.
+ * Where the page itself puts the focus back on a control of the board ("Back to the board"), the control shows the
+ * page's focus mark, the controls' own ring, however the press before came. A heading focused for a screen reader's
+ * sake (tabindex -1) never shows it.
  */
-:root [data-focus-mark]:focus {
+:root [data-focus-mark]:not(:is(h1, h2, h3, h4, h5, h6)[tabindex='-1']):focus {
   outline: 2px solid var(--kit-focus-ring, var(--mantine-primary-color-filled));
   outline-offset: 2px;
 }
@@ -172,17 +173,22 @@ label:has(> input:is([type='radio'], [type='checkbox']):focus-visible) {
   outline-width: var(--kit-focus-ring-width) !important;
 }
 /*
- * The text boxes, number boxes and lists of the library (the Store box, the state filter, the packs number box) take
- * away the outline when focused and show only their border, which in the dark scheme stands too close to the box and
- * the panel around it. They draw the same ring as every other control, just outside their edge: this rule comes after
- * the library's and is more specific than it.
+ * The text boxes, number boxes and lists of the library (the Store box, the state filter, the packs number box, the
+ * scan field) take away the outline when focused and show only their border, which in the dark scheme stands too close
+ * to the box and the panel around it. They draw the same ring as every other control, just outside their edge: this
+ * rule comes after the library's and is more specific than it. Their border keeps its resting grey under the ring, so a
+ * focused box shows one ring (2 px, 2 px apart) rather than a second orange edge inside it; a box in error keeps its red.
  */
 :root .mantine-Input-input:focus-visible {
   outline-style: solid;
 }
+:root .mantine-Input-input:focus-visible:not([data-error]) {
+  --input-bd: var(--mantine-color-default-border);
+}
 /*
- * A link inside a sentence is told from the words around it by more than its colour: it is underlined. (A link that
- * stands alone, as a button or a store's name in a table, is not inside a sentence and keeps its own look.)
+ * The page's one convention for links: a link is drawn in the link colour. Inside a sentence it is told from the words
+ * around it by more than its colour: it is underlined. A link that stands alone (a line that opens a window, a link in
+ * the header's bar, a link in a table's cell, a store's name) is underlined under the pointer and the focus, not at rest.
  */
 .mantine-Anchor-root[data-inherit] {
   text-decoration: underline;
@@ -658,8 +664,8 @@ label:has(> input:is([type='radio'], [type='checkbox']):focus-visible) {
 }
 
 /*
- * The question's mark, "?" in a disc of the question's colour: on "Why not?" itself (board.css draws it in reverse on
- * the button) and before the sentence that tells the reader to press it, so the eye goes from the one to the other.
+ * The question's mark, "?" in a disc of the question's colour: on "Why not?" itself and before the sentence that tells
+ * the reader to press it, so the eye goes from the one to the other.
  */
 .app-question-mark,
 [data-testid='evidence-none'] > .mantine-Text-root::before {
@@ -736,17 +742,11 @@ label:has(> input:is([type='radio'], [type='checkbox']):focus-visible) {
   --app-header-height: var(--app-header-now, 86px);
 }
 
-/* The header's tour button and, on a first visit, the dot that marks it and the button that hides the mark. */
+/* The header's tour button and, on a first visit, "Hide" beside it. */
 .tour-offer {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-}
-.tour-offer-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: currentColor;
 }
 
 /* The page once the workspace has expired: the notice alone, near the top. */

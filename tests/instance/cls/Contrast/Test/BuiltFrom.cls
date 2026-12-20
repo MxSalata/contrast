@@ -36,7 +36,7 @@ Method TestRecorded()
 /// file), and a file that cannot be read all say the same, with both values null: never an invented value.
 Method TestNotRecorded()
 {
-	Set sentence = "The commit and tag it was built from were not recorded."
+	Set sentence = "Built from a copy that names no commit or tag."
 	For text = "{""commit"": null, ""tag"": null}", "", "not json", "[]", "{""commit"": 7, ""tag"": true}" {
 		Set build = ..BuildOf(text)
 		Do $$$AssertEquals(build.%GetTypeOf("commit"), "null", "commit null for "_text)

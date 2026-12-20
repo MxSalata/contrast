@@ -23,6 +23,8 @@ export type BoardFigures =
       boardPlanId: string;
       /** The next lot of the workspace's example ingredient, as the plan stored it; null or left out when none. */
       nextLot?: BoardResponse['nextLot'];
+      /** Every open order of the plan, released ones included: the whole the orders past their ship date are part of. */
+      openOrders?: number;
     };
 
 const LOADING: BoardFigures = { state: 'loading' };
@@ -65,6 +67,7 @@ function figuresOf(cache: QueryCache): BoardFigures {
       figures: page.figures as StripFigure[],
       boardPlanId: page.context.planId,
       nextLot: page.nextLot ?? null,
+      openOrders: page.summary?.openOrders,
     };
   }
   kept.set(cache, { query: newest, at, result });

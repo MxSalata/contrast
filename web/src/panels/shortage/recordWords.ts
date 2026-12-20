@@ -36,6 +36,8 @@ export const ROW_ANALYSIS = 'Analysis';
 export const ROW_OPTIONS = 'Options';
 export const ROW_TASK = 'Decision task';
 export const ROW_ACTION = 'Action taken';
+export const ROW_RUN = 'Scenario analysis';
+export const runRow = (uid: string, status: string) => `ContrastDeliveries, run ${uid}: ${status}`;
 export const ROOT_CAUSE = 'Root cause';
 export const IMPACT = 'Impact';
 export const RECOMMENDATION = 'Recommendation';

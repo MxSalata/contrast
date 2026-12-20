@@ -47,6 +47,7 @@ import type { DecisionIssueState } from '@/api/types';
 import { standInDashboardPicture } from '@/panels/strip';
 import { createMockApi, type MockOptions } from './api';
 import { STAND_IN_PICTURE } from './dashboardPicture';
+import type { ScoMockOptions } from './scoRuns';
 
 /** The decision issue's states the address can start the shortage in. */
 const ISSUE_STATES: readonly DecisionIssueState[] = ['raising', 'analysing', 'decided', 'failed'];
@@ -86,6 +87,15 @@ export function installMockApi(): void {
     humidityDecision: humidityDecisionOf(search.get('humidityDecision')),
     failureCause: search.get('cause') === 'worklist' ? 'worklist' : undefined,
     productRecord: productRecordOf(search.get('record')),
+    // `?sco=same` (or counts, differs, failed, row-failed): the deliveries can be tried in Scenario Analysis, ending so;
+    // `&scoBase=1` offers the product's run for the untouched snapshot, `&scoBusy=1` makes every press busy.
+    scoRuns: search.get('sco')
+      ? {
+          outcome: (search.get('sco') === 'on' ? 'same' : search.get('sco')) as ScoMockOptions['outcome'],
+          baseRun: search.get('scoBase') === '1',
+          busy: search.get('scoBusy') === '1',
+        }
+      : undefined,
     // The dashboard is linked only where it opens something: the development data gives no dashboard address unless
     // `?bi=local` asks for one.
     biDashboard:

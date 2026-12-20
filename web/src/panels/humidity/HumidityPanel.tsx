@@ -3,7 +3,7 @@
 // place, hours, peak and start, the readings as a table, the source and the replay's own check. Every figure, time,
 // date and name comes from GET /weather/status and the workspace's answer.
 import { Alert, Badge, Button, Group, Loader, Modal, Stack, Text, Title } from '@mantine/core';
-import { IconAlertTriangle, IconDroplet, IconInfoCircle, IconX } from '@tabler/icons-react';
+import { IconAlertTriangle, IconDroplet, IconInfoCircle } from '@tabler/icons-react';
 import { useId, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { ApiError } from '@/api/client';
@@ -31,6 +31,7 @@ import {
 } from './status';
 import * as H from './words';
 import './humidity.css';
+import { WindowClose } from '@/kit/components/WindowClose';
 
 /** The spell's place, and whether it was still above at the last reading. */
 function Head({ status, timeZone }: { status: WeatherStatus; timeZone: string }) {
@@ -350,15 +351,7 @@ export function HumidityPanel({ opened = true, onClose = () => {} }: HumidityPan
             </Modal.Title>
           </Stack>
           {/* The title bar stays in view while the panel scrolls, with its Close at the top. */}
-          <Button
-            variant="default"
-            onClick={onClose}
-            leftSection={<IconX size={18} aria-hidden />}
-            className="hum-close"
-            data-testid="humidity-close"
-          >
-            {H.CLOSE}
-          </Button>
+          <WindowClose onClick={onClose} label={H.CLOSE} className="hum-close" testId="humidity-close" />
         </Modal.Header>
         <Modal.Body className="hum-dialog-body">{opened ? <PanelBody /> : null}</Modal.Body>
       </Modal.Content>

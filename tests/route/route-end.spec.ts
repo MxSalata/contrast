@@ -10,7 +10,8 @@ import { DONE_TAB } from './page-words';
 // the page: the sentence's count is the Due box's, each link's count is its release's line on the Released tab and its
 // packing list's own total. Tab from the Due now tab reaches the first link. The route is walked through the API as
 // the guide's steps make it (the receipt's quantity and date are the reference's), from a reset of the workspace, and
-// the workspace is put back to its first start at the end. Run at 1280 by 800 and 390 by 844 in Chromium, Firefox and
+// the workspace is put back to its first start at the end. The shortage left for later dates reads as calm on the board:
+// no warning, no "Decision needed." and no filled button. Run at 1280 by 800 and 390 by 844 in Chromium, Firefox and
 // WebKit (projects of playwright.config.ts), on either reading of the 21st day.
 
 const pagePath = process.env.CONTRAST_PAGE_PATH || '/contrast/';
@@ -92,6 +93,24 @@ for (const size of SIZES)
     try {
       await page.goto(pagePath);
       await expect(page.getByTestId('board-summary')).toBeVisible({ timeout: 60_000 });
+      // The end looks finished: a shortage left for later dates carries a clock in place of the warning, asks for no
+      // decision as if it were due, and its "See the shortage" is not the filled button.
+      // The Shortages region is found by its class: in our runs Firefox's page process has crashed on a search of the whole
+      // page by role in the first seconds of this view, while the board is still drawing. The region's name is checked where
+      // the first screen is read.
+      const shortages = page.locator('.app-shortages').first();
+      const seeLinks = shortages.getByTestId('shortage-list-link');
+      await expect(seeLinks.first()).toBeVisible({ timeout: 60_000 });
+      await expect(shortages.locator('[data-testid^="shortage-later-"]').first()).toBeVisible();
+      await expect(shortages.locator('.app-warn')).toHaveCount(0);
+      for (const variant of await seeLinks.evaluateAll((all) => all.map((a) => a.getAttribute('data-variant'))))
+        expect(variant, 'See the shortage at the end is not filled').toBe('default');
+      for (const text of await shortages.locator('[data-testid^="shortage-line-"]').allTextContents())
+        expect(text, 'the line at the end').not.toContain('Decision needed.');
+      await testInfo.attach('end-lines', {
+        body: JSON.stringify(await shortages.locator('[data-testid^="shortage-line-"]').allTextContents()),
+        contentType: 'application/json',
+      });
       const done = await dueNowTab(page);
       await expect(done).toBeVisible({ timeout: 30_000 });
       await expect(page.getByText('No order is in this tab.')).toHaveCount(0);

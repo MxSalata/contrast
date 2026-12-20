@@ -79,7 +79,7 @@ describe('the shortage line', () => {
         blocked: { overdue: 0, today: 0, total: 249 },
         issueState: 'awaiting_decision',
       }),
-    ).toBe('Candy canes short: none due now; 249 orders due later blocked. Decision needed.');
+    ).toBe('Candy canes short: none due now; 249 orders due later blocked. Decide when you are ready.');
   });
 
   it('gives the recorded action, and the time a shortage ended', () => {
@@ -132,6 +132,22 @@ describe("the shortage's first line on the board", () => {
     ).toBe('Candy canes short: 3 due now blocked. Not confirmed yet: your decision is kept.');
     expect(W.boardShortageLine({ ...board, issueState: null })).toBe(
       'Candy canes short: 3 due now blocked. Decision needed. Open to analyse.',
+    );
+  });
+
+  it('asks calmly for a decision where the shortage blocks no order due now', () => {
+    const later = { ...board, blocked: { overdue: 0, today: 0, total: 193 } };
+    expect(W.boardShortageLine({ ...later, issueState: 'awaiting_decision' })).toBe(
+      'Candy canes short: none due now; 193 orders due later blocked. Decide when you are ready.',
+    );
+    expect(W.boardShortageLine({ ...later, issueState: 'superseded' })).toBe(
+      'Candy canes short: none due now; 193 orders due later blocked. Decide when you are ready.',
+    );
+    expect(W.boardShortageLine({ ...later, issueState: 'raising' })).toBe(
+      'Candy canes short: none due now; 193 orders due later blocked. Checking.',
+    );
+    expect(W.boardShortageLine({ ...later, issueState: null })).toBe(
+      'Candy canes short: none due now; 193 orders due later blocked. Decide when you are ready. Open to analyse.',
     );
   });
 

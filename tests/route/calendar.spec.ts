@@ -55,9 +55,11 @@ test('calendar: each day says its count on top of its bar and its date on one li
   // The key to the marks above the days: each mark drawn beside its words.
   const key = page.getByTestId('calendar-mark-key');
   await expect(key).toHaveText(
-    /^Marks above the days:\s*an undelivered shipment on its expected day\s*carries a short ingredient\s*past its date and not received$/,
+    /^Marks above the days:\s*an undelivered shipment on its expected day\s*carries a short ingredient\s*past its date and not received\s*a line along the top: the board's tab's days$/,
   );
   await expect(key.locator('.calendar-shipment')).toHaveCount(3);
+  // The tab's line, drawn as along the top of the tab's columns.
+  await expect(key.locator('.calendar-key-tab')).toHaveCSS('box-shadow', /inset$/);
   const drawn = await key.locator('.calendar-shipment').evaluateAll((els) =>
     els.map((el) => {
       const s = getComputedStyle(el);

@@ -55,31 +55,44 @@ describe("a decision task's form", () => {
     await userEvent.setup().click(cards[1]);
     expect(screen.getByTestId('task-decide')).toHaveTextContent('Decide: chase the supplier');
     expect(screen.getByTestId('task-decide-note')).toHaveTextContent('the call to the supplier is yours.');
-    // Each card says what its choice does, in the shortage view's words; the rules' pick is tagged.
+    // Each card says what its choice does, in the shortage view's words, with the shipment and its ingredient named in
+    // place of the product's "a shipment of the part"; the rules' pick is tagged.
     const d = await getShortage(EPISODE);
-    for (const o of d.shortage.decisionIssue!.options)
-      expect(screen.getByTestId(`task-choice-${o.letter}`)).toHaveTextContent(o.sentence);
+    for (const o of d.shortage.decisionIssue!.options) {
+      const card = screen.getByTestId(`task-choice-${o.letter}`);
+      expect(card).not.toHaveTextContent('a shipment of the part');
+      const ship = d.evidence.inbound.find((s) => s.shipmentId === o.shipmentId);
+      for (const piece of o.sentence.split('a shipment of the part'))
+        expect(card).toHaveTextContent(piece.trim());
+      if (ship) expect(card).toHaveTextContent(`packs of candy canes from ${ship.supplierName}`);
+    }
     const pick = d.shortage.decisionIssue!.options.find((o) => o.optionId === d.evidence.rulesPick)!;
     expect(screen.getByTestId(`task-choice-${pick.letter}`)).toHaveTextContent('Recommended by the rules');
     expect(screen.getAllByText('Recommended by the rules')).toHaveLength(1);
     // Asking the dock gains and costs what receiving its shipment does, in the shortage view's figures: on the supplied
-    // data its shipment leaves no ready order short. The other two receive nothing today, so they show no gains or
-    // costs.
+    // data its shipment leaves no ready order short. Chasing the supplier shows its shipment's the same way; holding
+    // names no shipment, so it shows no gains or costs.
     const dock = d.shortage.decisionIssue!.options.find((o) => o.optionId === 'ask_dock')!;
     const effect = d.evidence.inbound.find((s) => s.shipmentId === dock.shipmentId)!.whatItFrees;
     const trade = screen.getByTestId(`task-trade-${dock.letter}`);
     expect(trade).toHaveTextContent(
-      new RegExp(`^Gains${effect.ordersGained} more orders ready, ${effect.basketsGained} baskets`),
+      new RegExp(`^Gains: ${effect.ordersGained} more orders ready, ${effect.basketsGained} baskets`),
     );
     expect(effect.ordersLost).toBe(0);
-    expect(trade).toHaveTextContent(/CostsNo order that is ready now becomes short$/);
+    expect(trade).toHaveTextContent(/Costs: No order that is ready now becomes short$/);
     expect(screen.getByTestId(`task-choice-${dock.letter}`)).toHaveTextContent(
       'If the shipment is received, after a verified receipt with an expiry date.',
     );
-    expect(screen.queryByTestId('task-trade-B')).toBeNull();
+    const chase = d.shortage.decisionIssue!.options.find((o) => o.optionId === 'chase_supplier')!;
+    const late = d.evidence.inbound.find((s) => s.shipmentId === chase.shipmentId)!.whatItFrees;
+    const tradeB = screen.getByTestId(`task-trade-${chase.letter}`);
+    expect(tradeB).toHaveTextContent(
+      new RegExp(`^Gains: ${late.ordersGained} more orders ready, ${late.basketsGained} baskets`),
+    );
+    expect(tradeB).toHaveTextContent(new RegExp(`Costs: ${late.ordersLost} orders ready now become short`));
     expect(screen.queryByTestId('task-trade-C')).toBeNull();
     // What Contrast knows around it: the shipment the shortage view weighs first, and the way to it. The gains, the
-    // costs and their condition are on the first card only, not repeated above the choices.
+    // costs and their condition are on the cards, not repeated above the choices.
     expect(screen.getByTestId('task-around-shipment')).toHaveTextContent(/^Shipment from /);
     expect(screen.getByTestId('task-around')).not.toHaveTextContent(/If it is received|verified receipt/);
     expect(screen.getByTestId('task-see-shortage')).toHaveAttribute('href', `#/shortages/${EPISODE}`);
@@ -115,11 +128,11 @@ describe("a decision task's form", () => {
     expect(effect.ordersLost).toBeGreaterThan(1);
     const trade = await screen.findByTestId(`task-trade-${dock.letter}`, {}, { timeout: WAIT });
     expect(trade).toHaveTextContent(
-      new RegExp(`^Gains${effect.ordersGained} more orders ready, ${effect.basketsGained} baskets`),
+      new RegExp(`^Gains: ${effect.ordersGained} more orders ready, ${effect.basketsGained} baskets`),
     );
     expect(trade).toHaveTextContent(
       new RegExp(
-        `Costs${effect.ordersLost} orders ready now become short of .+, ${effect.basketsLost} baskets$`,
+        `Costs: ${effect.ordersLost} orders ready now become short of .+, ${effect.basketsLost} baskets$`,
       ),
     );
   }, 60_000);

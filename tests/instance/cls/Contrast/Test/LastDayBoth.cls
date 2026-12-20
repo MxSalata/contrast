@@ -63,7 +63,8 @@ Method TestBothReadingsChangeNothing()
 	Set before = ..Rows(), boardBefore = board.context.%ToJSON()_board.summary.%ToJSON()
 	If '..Get("/rules/last-day", .both) Quit
 	If '..Get("/rules/last-day", .again) Quit
-	Do $$$AssertEquals(..Rows(), before, "the workspace's rows are as they were")
+	Set after = ..Rows()
+	Do $$$AssertEquals(after, before, "the workspace's rows are as they were (before: "_before_"; after: "_after_")")
 	If ..Get("/board", .board) Do $$$AssertEquals(board.context.%ToJSON()_board.summary.%ToJSON(), boardBefore, "GET /board answers the same context and summary")
 	Do $$$AssertEquals(again.%ToJSON(), both.%ToJSON(), "asked twice, the same answer")
 

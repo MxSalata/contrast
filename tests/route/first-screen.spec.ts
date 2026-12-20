@@ -235,11 +235,16 @@ function boardLine(d: Detail): RegExp | null {
       return is(BOARD_TAIL.analysing);
     case 'failed':
       return is(s.decisionIssue.chosen ? BOARD_TAIL.choiceKept : BOARD_TAIL.failed);
-    case undefined:
-      return is(`${BOARD_TAIL.decisionNeeded} ${OPEN_TO_ANALYSE}`);
+    case undefined: {
+      const dueNow = s.figures.blockedOrders.overdue + s.figures.blockedOrders.today > 0;
+      return is(`${dueNow ? BOARD_TAIL.decisionNeeded : BOARD_TAIL.decideLater} ${OPEN_TO_ANALYSE}`);
+    }
     default: {
       const forms = actFirstForms(d);
-      return forms ? new RegExp(`^(${forms.map(escape).join('|')})$`) : is(BOARD_TAIL.decisionNeeded);
+      const blocksDueNow = s.figures.blockedOrders.overdue + s.figures.blockedOrders.today > 0;
+      return forms
+        ? new RegExp(`^(${forms.map(escape).join('|')})$`)
+        : is(blocksDueNow ? BOARD_TAIL.decisionNeeded : BOARD_TAIL.decideLater);
     }
   }
 }
@@ -258,6 +263,7 @@ const anyOpenLine = new RegExp(
     ...Object.values(BOARD_TAIL).map(escape),
     escape(FIRST_LINES.readingAction),
     escape(`${BOARD_TAIL.decisionNeeded} ${OPEN_TO_ANALYSE}`),
+    escape(`${BOARD_TAIL.decideLater} ${OPEN_TO_ANALYSE}`),
   ].join('|')}))?|(${actPattern}) ((They clear|It clears) (all [\\d,]+ orders|the order) due now\\.|${blockedSentence})|${boardDecidedPattern()} ${blockedSentence})$`,
 );
 
@@ -554,7 +560,9 @@ test("shows the ring around the tour card's title after a key and not after a cl
 test('opens the board at its top with the starting order selected and no window', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(pagePath);
-  await expect(page).toHaveURL(/#\/orders\//);
+  // The starting order is marked on the board; the address stays the board's own, as nothing but the board is shown.
+  await expect(page.locator('tr[aria-selected="true"]').getByTestId('start-here')).toHaveCount(1, { timeout: 30_000 });
+  expect(new URL(page.url()).hash).toMatch(/^(#\/?)?$/);
   await expect(page.locator('.evidence-window')).toHaveCount(0);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   // The tab holds the starting order, so the ready orders from queue 1 are one fold at the table's top.
@@ -597,8 +605,8 @@ test("keeps the highlighted order and its Why not? whole on the first screen at 
   }
 });
 
-// The header does not rearrange itself when the tour's button changes size: on a first visit the button is marked,
-// with a dot and a cross beside it; once the tour starts both go, and every fact of the rules line stays where it was.
+// The header does not rearrange itself when the tour's button changes size: on a first visit the button has "Hide"
+// beside it; once the tour starts it goes, and every fact of the rules line stays where it was.
 test("keeps the header's facts in place when the tour's button loses its mark", async ({ browser, baseURL }, testInfo) => {
   test.skip(testInfo.project.name === 'phone', 'The header is checked at desktop widths.');
   test.setTimeout(120_000);
@@ -856,7 +864,7 @@ test('opens the starting order\'s window from "Start here"', async ({ page }, te
   await page.goto(pagePath);
   const workspace = await (await page.request.get('api/v1/workspace')).json();
   const row = page.locator(`tr[data-order-id="${workspace.startOrderId}"]`);
-  const start = row.getByRole('button', { name: 'Start here' });
+  const start = row.getByRole('button', { name: 'Start here', exact: true });
   await expect(start).toBeVisible({ timeout: 60_000 });
   await expect(page.locator('.evidence-window')).toHaveCount(0);
   await start.click();
@@ -1044,8 +1052,9 @@ test('keeps both lines of the shortage on one line with wider type, the line und
 });
 
 // Colour spent once on the first screen: the header's Workflow entry, humidity chip and tour button take the quiet
-// outline "Limits" has (no fill, the same edge), "Start here" is an outlined tag, and "See the shortage" is the one
-// element inside the window filled with the primary orange, at 1280 by 800 in both colour schemes.
+// outline "Limits" has (no fill, the same edge), but for the humidity chip while the damp spell awaits a decision,
+// which takes the humidity panel's amber; "Start here" is an outlined tag, and "See the shortage" is the one element
+// inside the window filled with the primary orange, at 1280 by 800 in both colour schemes.
 test('spends the solid orange once on the first screen, with the header quiet and Start here outlined', async ({
   browser,
   baseURL,
@@ -1068,9 +1077,16 @@ test('spends the solid orange once on the first screen, with the header quiet an
         const css = (el: Element | null) => (el ? getComputedStyle(el) : null);
         const limits = css(document.querySelector('[data-testid="header-limits-control"]'));
         const controls = ['[data-testid="workflow-entry"]', '[data-testid="humidity-chip"]', '[data-testid="header-tour"]'].map((q) => {
-          const c = css(document.querySelector(q));
-          return { q, found: !!c, bg: c?.backgroundColor, edge: c?.borderTopColor };
+          const el = document.querySelector(q);
+          const c = css(el);
+          return { q, found: !!c, bg: c?.backgroundColor, edge: c?.borderTopColor, attention: el?.getAttribute('data-attention') === 'true' };
         });
+        // The damp spell's amber, as the humidity panel draws it: the fill and edge a chip awaiting a decision takes.
+        const probe = document.body.appendChild(document.createElement('span'));
+        probe.style.background = 'var(--hum-warn-fill)';
+        probe.style.border = '1px solid var(--hum-warn-edge)';
+        const amber = { bg: getComputedStyle(probe).backgroundColor, edge: getComputedStyle(probe).borderTopColor };
+        probe.remove();
         const start = css(document.querySelector('[data-testid="start-here"]'));
         const fill = css(document.querySelector('[data-testid="shortage-list-link"]'))!.backgroundColor;
         const filled = Array.from(document.querySelectorAll('body *')).filter((el) => {
@@ -1082,6 +1098,7 @@ test('spends the solid orange once on the first screen, with the header quiet an
         return {
           limitsEdge: limits?.borderTopColor,
           controls,
+          amber,
           startBg: start?.backgroundColor,
           filled: filled.map((el) => el.getAttribute('data-testid') || el.className.toString().slice(0, 60)),
         };
@@ -1089,6 +1106,13 @@ test('spends the solid orange once on the first screen, with the header quiet an
       testInfo.annotations.push({ type: `colour on the first screen, ${colorScheme}`, description: JSON.stringify(look) });
       for (const c of look.controls) {
         expect(c.found, `${c.q} on the first screen (${colorScheme})`).toBe(true);
+        if (c.attention) {
+          // The humidity chip while the damp spell awaits a decision: the panel's amber, never the primary orange.
+          expect(c.q, 'the one control that calls for attention').toBe('[data-testid="humidity-chip"]');
+          expect(c.bg, `${c.q} takes the damp spell's amber fill (${colorScheme})`).toBe(look.amber.bg);
+          expect(c.edge, `${c.q} takes the damp spell's amber edge (${colorScheme})`).toBe(look.amber.edge);
+          continue;
+        }
         expect(c.bg, `${c.q} has no fill (${colorScheme})`).toBe('rgba(0, 0, 0, 0)');
         expect(c.edge, `${c.q} has the edge of Limits (${colorScheme})`).toBe(look.limitsEdge);
       }
@@ -1480,7 +1504,7 @@ test('gives the headline the only large number on the first screen: the date box
   }
 });
 
-test('draws "Why not?" filled on the starting order alone and as a light tint of its colour on every other row, in both schemes', async ({
+test('draws "Why not?" the same on every row, the starting order\'s too, as a light tint of its colour, in both schemes', async ({
   browser,
   baseURL,
   request,
@@ -1504,7 +1528,7 @@ test('draws "Why not?" filled on the starting order alone and as a light tint of
           question,
           rows: list.map((b) => {
             const c = getComputedStyle(b);
-            return { start: b.closest('tr')!.getAttribute('data-order-id') === start, bg: c.backgroundColor, color: c.color, edge: c.borderTopColor };
+            return { start: b.closest('tr')!.getAttribute('data-order-id') === start, bg: c.backgroundColor, color: c.color, edge: c.borderTopColor, ring: c.boxShadow };
           }),
         };
       }, workspace.startOrderId as string);
@@ -1513,14 +1537,16 @@ test('draws "Why not?" filled on the starting order alone and as a light tint of
       const others = raw.rows.filter((r) => !r.start);
       expect(starts.length, 'the starting order has its "Why not?"').toBe(1);
       expect(others.length, 'other rows have their "Why not?"').toBeGreaterThan(0);
-      const [question] = await rgbOf(page, [raw.question]);
-      const [startBg] = await rgbOf(page, [starts[0].bg]);
-      expect(startBg, `the starting order's "Why not?" filled with the question's colour (${colorScheme})`).toEqual(question);
+      // "Start here" alone marks the row to press first: its "Why not?" wears the same tint, words, edge and no ring, as the rest.
       for (const r of others) {
+        expect([r.bg, r.color, r.edge, r.ring], `the starting order's "Why not?" drawn as the others (${colorScheme})`).toEqual([starts[0].bg, starts[0].color, starts[0].edge, starts[0].ring]);
+      }
+      const [question] = await rgbOf(page, [raw.question]);
+      for (const r of raw.rows) {
         expect(r.bg.replace(/\s/g, ''), `a tint, not an outline with no fill (${colorScheme})`).not.toBe('rgba(0,0,0,0)');
         const [bg, ink, edge] = await rgbOf(page, [r.bg, r.color, r.edge]);
-        // A light tint: much nearer the page than the fill, in the question's hue (its blue above its green).
-        expect(Math.abs(luminance(bg) - luminance(question)), `the tint far from the solid fill (${colorScheme})`).toBeGreaterThan(0.15);
+        // A light tint: much nearer the page than the question's solid colour, in the question's hue (its blue above its green).
+        expect(Math.abs(luminance(bg) - luminance(question)), `the tint far from the solid colour (${colorScheme})`).toBeGreaterThan(0.15);
         expect(bg[2], `the tint in the question's hue (${colorScheme})`).toBeGreaterThan(bg[1]);
         // Its words and edge in one darker shade of the same hue, readable on the tint.
         expect(ink, `the words and the edge in the same shade (${colorScheme})`).toEqual(edge);

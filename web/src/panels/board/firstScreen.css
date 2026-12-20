@@ -1,4 +1,25 @@
 /*
+ * The first card on a laptop-wide window: the line under the shortage says what each delivery frees and the ready
+ * orders it loses in the page's body size, as large as the shortage's line above it, so the cost of taking the late
+ * delivery reads as the point of the card and not as its quietest line. It keeps its grey and its cost in the short
+ * state's colour and weight 700. Its one line of room, at that size, is kept from the first paint: the shortage list's
+ * place keeps the room of the shortage's line and this one until the list comes, and this line keeps its own until its
+ * figures come, so the board under the card does not move. From 75em the card's text column holds the line's words with
+ * their cost at that size; narrower, the larger line would fall back to a shorter form that leaves out the late
+ * delivery, so narrower windows and phones keep the smaller line.
+ */
+@media (min-width: 75em) {
+  .app-home .app-shortage-trade {
+    font-size: 0.9375rem;
+    line-height: 1.35;
+    min-height: calc(0.9375rem * 1.35);
+  }
+  .app-home .app-shortage-wait {
+    min-height: calc(0.9375rem * 1.35 * 2);
+  }
+}
+
+/*
  * The first card on a phone: the headline, the shortage with the line under it, and its button read as three things
  * apart. The headline stands 12 px over the shortage's line, the line under it 4 px under that line, and the button
  * 16 px under them. The line under the shortage takes the room of the lines it draws, with no empty line under it.
@@ -82,14 +103,15 @@
 }
 
 /*
- * A faint tint of the state's own colour behind each figure that counts a state: the headline's short orders, each due
- * box's ready or released count, and each count in a box's state lines. Only the inline padding is added, so no line
- * grows taller. Under high contrast the tint is transparent and the figures stand on the card in their colours.
+ * A faint tint of the state's own colour behind each figure that counts a state that needs a look: the headline's short
+ * orders, each due box's released count, and each count of short, "stock expires too soon" and released in a box's
+ * state lines. A ready count stands plain: ready needs nothing, so the tints mark only what does, and the box's ready
+ * figure keeps its size, its weight and its green bar. Only the inline padding is added, so no line grows taller.
+ * Under high contrast the tint is transparent and the figures stand on the card in their colours.
  */
 .headline-short > .headline-num,
-.board-card-figure[data-figure='ready'] .board-card-num:not(.board-card-of),
 .board-card-figure[data-figure='released'] > .board-card-num,
-.board-card-state > .board-card-count {
+.board-card-state:not([data-state='ready']) > .board-card-count {
   border-radius: 4px;
   padding: 0 0.2em;
   -webkit-box-decoration-break: clone;
@@ -98,14 +120,8 @@
 .headline-short > .headline-num {
   background: var(--kit-state-short-tint);
 }
-.board-card-figure[data-figure='ready'] .board-card-num:not(.board-card-of) {
-  background: var(--kit-state-ready-tint);
-}
 .board-card-figure[data-figure='released'] > .board-card-num {
   background: var(--kit-state-released-tint);
-}
-.board-card-state[data-state='ready'] > .board-card-count {
-  background: var(--kit-state-ready-tint);
 }
 .board-card-state[data-state='short'] > .board-card-count {
   background: var(--kit-state-short-tint);
@@ -120,9 +136,26 @@
 :root[data-kit-contrast='high']
   :is(
     .headline-short > .headline-num,
-    .board-card-figure[data-figure='ready'] .board-card-num:not(.board-card-of),
     .board-card-figure[data-figure='released'] > .board-card-num,
     .board-card-state > .board-card-count
   ) {
   padding: 0;
+}
+
+/*
+ * The headline's card reads first: a leading edge of three pixels in the page's own orange on its start side, and in
+ * the dark scheme a surface a little lighter than the cards beside it (in the light scheme a soft shadow under it).
+ * The edge is the card's own border with a shadow inside it, so nothing in the card moves.
+ */
+.app-shortages > .app-region {
+  border-inline-start-color: var(--mantine-primary-color-filled);
+  box-shadow: inset 2px 0 0 var(--mantine-primary-color-filled);
+}
+:root[data-mantine-color-scheme='dark'] .app-shortages > .app-region {
+  background: color-mix(in srgb, var(--mantine-color-text) 4%, var(--mantine-color-body));
+}
+:root[data-mantine-color-scheme='light'] .app-shortages > .app-region {
+  box-shadow:
+    inset 2px 0 0 var(--mantine-primary-color-filled),
+    0 1px 4px rgb(0 0 0 / 8%);
 }

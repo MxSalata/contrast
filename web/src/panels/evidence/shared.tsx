@@ -3,6 +3,7 @@ import { IconAlertTriangle, IconCircleCheck, IconHourglassLow, IconPackage } fro
 import type { ReactNode } from 'react';
 import { cellDate } from '@/api/format';
 import type { EvidencePart, OrderEvidence, OrderState, RunOut } from '@/api/types';
+import { QueueBreakMark, namedBreakpoint } from '@/panels/board/QueueBreakMark';
 import * as E from './words';
 
 // The pieces both views of the panel show: the heading's choice, the store's title row and the first lines.
@@ -46,6 +47,24 @@ export function figuresFor(evidence: OrderEvidence, partId: string, board: Board
   };
 }
 
+/**
+ * The first line's words, with the queue's breakpoint marked where the line names it ("... by position 89."): the same
+ * mark the board's run-out line carries, drawn inline before the place, so the line keeps its height.
+ */
+function FirstLineWords({ words, runOutAt }: { words: string; runOutAt: number | null }) {
+  const named = namedBreakpoint(words, runOutAt);
+  if (!named) return <>{words}</>;
+  return (
+    <>
+      {named.before}
+      <span className="ev-break-place">
+        <QueueBreakMark />
+        {named.place}
+      </span>
+    </>
+  );
+}
+
 /** The panel's first lines: item one for the primary blocker, then the ingredients too little of which lasts. */
 export function FirstLines({ evidence, board }: { evidence: OrderEvidence; board: BoardFigures }) {
   const primary = evidence.blockers[0];
@@ -55,6 +74,7 @@ export function FirstLines({ evidence, board }: { evidence: OrderEvidence; board
   const factOf = (partId: string) =>
     evidence.parts.find((p) => p.partId === partId)?.factId ?? `part:${partId}`;
   const lasting = evidence.blockers.filter((b) => b.cause === 'shelf_life' && b !== primary);
+  const figures = figuresFor(evidence, primary.partId, board);
   return (
     <Stack gap={4} className="ev-first" data-state={evidence.order.state}>
       <Group gap={6} wrap="nowrap" align="flex-start">
@@ -65,7 +85,10 @@ export function FirstLines({ evidence, board }: { evidence: OrderEvidence; board
           data-fact-id={factOf(primary.partId)}
           className="ev-first-text"
         >
-          {E.firstLine(primary, figuresFor(evidence, primary.partId, board), boundary, lastDay)}
+          <FirstLineWords
+            words={E.firstLine(primary, figures, boundary, lastDay)}
+            runOutAt={figures.runOutAt}
+          />
         </Text>
       </Group>
       {lasting.length ? (

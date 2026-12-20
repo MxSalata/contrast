@@ -725,7 +725,9 @@ it('draws each mark of the lane above the days in its key, beside its words', as
     </MantineProvider>,
   );
   const key = screen.getByTestId('calendar-mark-key');
-  expect(key).toHaveTextContent(`${C.MARKS_ABOVE}${C.MARK_SHIPMENT}${C.MARK_SHORT}${C.MARK_LATE}`);
+  expect(key).toHaveTextContent(
+    `${C.MARKS_ABOVE}${C.MARK_SHIPMENT}${C.MARK_SHORT}${C.MARK_LATE}${C.MARK_TAB}`,
+  );
   const [plain, short, late] = Array.from(key.querySelectorAll<HTMLElement>('.calendar-shipment'));
   // Drawn as the lane draws its marks: a plain border, the short state's colours, and a dashed border.
   expect(plain.getAttribute('style')).toBeNull();
@@ -964,4 +966,26 @@ it("on a phone's width, brings the calendar's heading into view with the focus e
   expect(scrolled).toHaveBeenCalledTimes(1);
   client.clear();
   delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+});
+
+it("marks the board's tab's days along the top and names their range, while the whole window stays drawn", async () => {
+  const { data } = await setup();
+  const { rerender } = render(calendarView(data, 'next_7_days'));
+  const marked = [...document.querySelectorAll('.calendar-column[data-in-tab="true"]')];
+  // The seven days after the planning date, of all the window's columns.
+  expect(marked).toHaveLength(7);
+  expect(document.querySelectorAll('.calendar-column').length).toBeGreaterThan(7);
+  expect(screen.getByTestId('calendar-tab-days')).toHaveTextContent(
+    /^Next 7 days: Sat 12 Dec to Fri 18 Dec, marked along the top\.$/,
+  );
+  // The key names the line beside the other marks above the days, drawn as the columns draw it.
+  const keyed = within(screen.getByTestId('calendar-mark-key')).getByTestId('calendar-key-tab');
+  expect(keyed).toHaveTextContent(C.MARK_TAB);
+  expect(keyed.querySelector('.calendar-key-tab')).not.toBeNull();
+  rerender(calendarView(data, 'due_now'));
+  const today = screen.getByRole('button', { name: /^Fri 11 Dec: .*today/ }).closest('.calendar-column')!;
+  expect(today).toHaveAttribute('data-in-tab', 'true');
+  expect(screen.getByTestId('calendar-tab-days')).toHaveTextContent(
+    /^Due now: .+ to Fri 11 Dec, marked along the top\.$/,
+  );
 });

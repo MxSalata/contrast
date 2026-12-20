@@ -11,8 +11,10 @@
   --muted: #495057;
   --border: #dee2e6;
   --field-border: #868e96;
-  --accent: #b8400b;
-  --on-accent: #ffffff;
+  /* The board page's own orange: its links' shade for words, its buttons' shade for a fill under white words. */
+  --accent: #9c3609;
+  --accent-fill: #b8400b;
+  --on-accent-fill: #ffffff;
   --ok: #237032;
   --warn: #8a5a00;
   --fail: #c92a2a;
@@ -30,8 +32,9 @@
   --muted: #8e99a8;
   --border: #363f4c;
   --field-border: #6b7686;
-  --accent: #ffa94d;
-  --on-accent: #11161c;
+  --accent: #ffc078;
+  --accent-fill: #b8400b;
+  --on-accent-fill: #ffffff;
   --ok: #69db7c;
   --warn: #ffd43b;
   --fail: #ff8787;
@@ -50,8 +53,9 @@
     --muted: #8e99a8;
     --border: #363f4c;
     --field-border: #6b7686;
-    --accent: #ffa94d;
-    --on-accent: #11161c;
+    --accent: #ffc078;
+    --accent-fill: #b8400b;
+    --on-accent-fill: #ffffff;
     --ok: #69db7c;
     --warn: #ffd43b;
     --fail: #ff8787;
@@ -256,7 +260,7 @@ a.home:hover h1 {
 .call[aria-current='true'] {
   background: var(--current);
   color: var(--text);
-  box-shadow: inset 3px 0 0 var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent-fill);
 }
 .call .method {
   flex: none;
@@ -358,8 +362,8 @@ a.home:hover h1 {
   padding: 7px 24px;
   border: 0;
   border-radius: 6px;
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--accent-fill);
+  color: var(--on-accent-fill);
   font: inherit;
   font-weight: 700;
   cursor: pointer;

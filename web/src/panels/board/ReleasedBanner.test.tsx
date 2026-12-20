@@ -77,6 +77,12 @@ describe("the Released banner's controls", () => {
     const { banner, release, user, calls } = await releasedTab();
     const opener = within(banner).getByRole('button', { name: 'Cancel release' });
     expect(opener).toHaveAttribute('data-testid', `released-cancel-${release.releaseId}`);
+    // Packing list keeps the line's one bordered button; the step back is a quiet text button, as on the packing list.
+    expect(within(banner).getByRole('link', { name: 'Packing list' })).toHaveAttribute(
+      'data-variant',
+      'default',
+    );
+    expect(opener).toHaveAttribute('data-variant', 'subtle');
     await user.click(opener);
     const dialog = await screen.findByRole('dialog', { name: 'Cancel this release' });
     await user.click(within(dialog).getByRole('button', { name: 'Cancel release' }));
@@ -116,7 +122,11 @@ describe('the Released tab after an approval', () => {
     const user = userEvent.setup();
     const orders = await screen.findByRole('region', { name: 'Orders' }, { timeout: WAIT });
     const start = page.api.reference.demonstration.orderId;
-    await waitFor(() => expect(window.location.hash).toBe(`#/orders/${start}`), { timeout: WAIT });
+    // The first visit marks the start order on the board, at the board's own address.
+    await waitFor(() => expect(localStorage.getItem('contrast.board.selectedOrder')).toBe(start), {
+      timeout: WAIT,
+    });
+    expect(window.location.hash).toBe('#/');
     await user.click(await screen.findByRole('link', { name: 'Lakeview Supermarket' }));
     await screen.findByTestId('evidence-panel', {}, { timeout: WAIT });
     const release = await approveToday(user);
@@ -170,11 +180,15 @@ describe('one packing state on every view of a release', () => {
     expect(within(banner).getByTestId(`released-line-${release.releaseId}`)).toHaveTextContent(
       'Creating the packing task in Supply Chain Orchestrator.',
     );
+    // The row says no packing state of its own: its next step is the release's packing list.
     await waitFor(
       () =>
-        expect(within(orders).getByTestId('order-row-1')).toHaveTextContent('Released; packing task pending'),
+        expect(
+          within(within(orders).getByTestId('order-row-1')).getByRole('link', { name: 'Packing list' }),
+        ).toHaveAttribute('href', `#/releases/${release.releaseId}/packing`),
       { timeout: WAIT },
     );
+    expect(within(orders).getByTestId('order-row-1')).not.toHaveTextContent('packing task pending');
     await user.click(within(banner).getByRole('link', { name: 'Packing list' }));
     const state = await screen.findByTestId('packing-state', {}, { timeout: WAIT });
     expect(state).toHaveTextContent('Released; packing task pending');
@@ -263,17 +277,19 @@ describe('one packing state on every view of a release', () => {
     expect(line).not.toHaveTextContent(/, for /);
   }, 90_000);
 
-  it('says the task is being created on the banner and the rows while the product has not given its id', async () => {
+  it('says once, on the banner, that the task is being created while the product has not given its id, and the rows offer the packing list', async () => {
     const { banner, release } = await releasedTab({ handoffMs: 200, packingTaskIdMs: 600_000 });
     const line = within(banner).getByTestId(`released-line-${release.releaseId}`);
     const row = within(screen.getByRole('region', { name: 'Orders' })).getByTestId('order-row-1');
-    // The task opens without its id: the board reads the row again, and both still say it is being created.
-    await waitFor(
-      () => expect(row).toHaveTextContent('Creating the packing task in Supply Chain Orchestrator.'),
-      {
-        timeout: WAIT,
-      },
-    );
+    // The task opens without its id: the board reads the row again; the banner still says it is being created, and
+    // the row, without a number to give, offers the packing list alone.
+    const taskState = async () =>
+      (await listReleases()).items.find((r) => r.releaseId === release.releaseId)?.packingTask.state;
+    await waitFor(async () => expect(await taskState()).toBe('open'), { timeout: WAIT });
+    await waitFor(() => expect(within(row).getByRole('link', { name: 'Packing list' })).toBeVisible(), {
+      timeout: WAIT,
+    });
+    expect(row).not.toHaveTextContent(/Creating the packing task|packing task pending|Task \d/);
     expect(line).toHaveTextContent('Creating the packing task in Supply Chain Orchestrator.');
     expect(screen.getByTestId('released-banner')).not.toHaveTextContent(/kept by Contrast|Packing task open/);
   }, 90_000);

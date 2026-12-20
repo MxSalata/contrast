@@ -92,6 +92,11 @@ describe('the search and the filter above the table', () => {
     renderPage();
     const orders = await ready();
     const user = userEvent.setup();
+    // Its visible hint says what it searches, as its name does.
+    expect(within(orders).getByRole('searchbox', { name: B.SEARCH_LABEL })).toHaveAttribute(
+      'placeholder',
+      "Store's name",
+    );
     await user.type(within(orders).getByRole('searchbox', { name: B.SEARCH_LABEL }), 'lakeVIEW');
     const line = await within(orders).findByTestId('board-find-line');
     const expected = reference().orders.filter(
@@ -182,7 +187,8 @@ describe('an address that names an order the plan does not hold', () => {
   it('says nothing of the kind for an order the plan holds', async () => {
     renderPage();
     const orders = await ready();
-    await waitFor(() => expect(window.location.hash).toMatch(/^#\/orders\//));
+    // The first visit marks the start order on the board.
+    await waitFor(() => expect(localStorage.getItem('contrast.board.selectedOrder')).not.toBeNull());
     expect(within(orders).queryByTestId('board-not-in-plan')).toBeNull();
   });
 });

@@ -1,12 +1,16 @@
 /// <p><b>In short.</b> Answers the board's reads from the rows the current plan stored. The routes of
 /// <class>Contrast.API.Dispatch</class> enter by <method>getBoard</method>, <method>getOrderEvidence</method>,
-/// <method>getPart</method>, <method>getNextLot</method> and <method>getLastDayReadings</method>. It never computes a
+/// <method>getPart</method>, <method>getNextLot</method>, <method>getLastDayReadings</method> and
+/// <method>getSupplierDeliveries</method>. It never computes a
 /// plan figure of its own.</p>
 /// The board routes of <code>/contrast/api/v1</code>. <code>GET /board</code> is the first screen: the summary of the
 /// current plan by due group, the four tab counts, the orders in queue order and the four board figures. Beside it,
 /// <code>GET /orders/{orderId}/evidence</code> answers "Why not?" for one order, <code>GET /parts/{partId}</code> shows
-/// one ingredient, and <code>GET /lots/next</code> names the next lot to use for an ingredient.
-/// <p>Everything it answers is read from what the current plan stored: its <code>PlanLine</code> rows, its four
+/// one ingredient, <code>GET /lots/next</code> names the next lot to use for an ingredient, and
+/// <code>GET /suppliers/{supplierId}/deliveries</code> lists the supply shipments behind one supplier's row of the list of
+/// late deliveries, read from the product's records by the rules the list counts by.
+/// <p>Everything it answers, except <method>getSupplierDeliveries</method>, which reads the product's supply shipment
+/// records, is read from what the current plan stored: its <code>PlanLine</code> rows, its four
 /// <code>BoardFigure</code> rows and the run-out positions and next lots on its <code>PlanRun</code> row, the workspace's shortage episodes and packing tasks, and the customer and product
 /// names of the product's own records, so a store and an ingredient show by name. It computes no plan figure of its
 /// own. The answer is workspace data (<code>private, no-cache</code>, a tag of the plan, the revision and the body, <code>304</code> on a
@@ -48,6 +52,14 @@ Parameter LATESTSHIPDAYS = 3650;
 /// The day number of 0001-01-01, the first calendar date a <code>shipDate</code> may name (earlier ones are raised to
 /// the planning date like any past date).
 Parameter FIRSTDAY = -672045;
+
+/// The sentence of a <code>404</code> for a supplier id that names no row of the current plan's list of late
+/// deliveries by supplier.
+Parameter NOSUPPLIER = "No supplier with this id in the current plan's list of late deliveries.";
+
+/// The most delivered shipments one supplier's record lists, newest first; the busiest supplier of the snapshot
+/// delivered 304.
+Parameter LARGESTDELIVERIES = 400;
 
 /// <code>GET /board</code>. Query: <code>scenario</code>, <code>tab</code> (default <code>due_now</code>),
 /// <code>state</code>, <code>blockedBy</code> (a part id), <code>around</code> (an order id: the page that holds it,
@@ -329,6 +341,158 @@ ClassMethod getLastDayReadings() As %Status
 	}
 	If $$$ISERR(sc) Quit ##class(Contrast.Engine).SendError(sc)
 	Quit ..Respond(answer)
+}
+
+/// <code>GET /suppliers/{supplierId}/deliveries</code>: one supplier's record behind its row of the list "Late
+/// deliveries by supplier". Query: <code>scenario</code>.
+/// <p>Answers <code>200 {"context", "supplier", "overdue", "deliveries", "deliveriesTotal", "rule"}</code> (see
+/// <method>SupplierDeliveries</method>); <code>404 not_found</code> for an id that names no row of the current plan's
+/// list; <code>409 plan_changed</code> when the plan changed twice while the answer was built; <code>503
+/// not_ready</code> while the data, the engine or the plan is not ready. It reads only. The tag covers the whole
+/// body.</p>
+ClassMethod getSupplierDeliveries(supplierId As %String) As %Status
+{
+	If '##class(Contrast.Workspace).Resolve(0, .ws, .body, 0) Quit $$$OK
+	If '##class(Contrast.Workspace).Guard("data,python,plan", ws) Quit $$$OK
+	If '$Match(supplierId, "[A-Za-z0-9_.-]{1,64}") Quit ##class(Contrast.API.Errors).Send("not_found", , ..#NOSUPPLIER)
+	Set context = ##class(Contrast.Workspace).Context(ws.workspaceId)
+	If '$IsObject(context) Quit ##class(Contrast.API.Errors).Send("not_ready", {"failedChecks": ["plan"]})
+	Set sc = $$$OK, answer = "", none = 0
+	Try {
+		// Given only on a context that still holds once it is built, so the row and the shipments are of one plan.
+		For attempt = 1, 2 {
+			If attempt = 2 Set context = ##class(Contrast.Workspace).Context(ws.workspaceId) Quit:'$IsObject(context)
+			Set built = ..SupplierDeliveries(ws.workspaceId, ws.generation, context, supplierId)
+			If ##class(Contrast.Evidence).Unchanged(ws.workspaceId, context) Set answer = built, none = '$IsObject(built) Quit
+		}
+		If '$IsObject(answer) && 'none {
+			Set now = ##class(Contrast.Workspace).Context(ws.workspaceId)
+			$$$ThrowStatus(##class(Contrast.Engine).Error("plan_changed", {"currentPlanId": ($Select($IsObject(now): now.planId, 1: ""))}, "the plan changed twice while the answer was built"))
+		}
+	} Catch ex {
+		Set sc = ex.AsStatus()
+	}
+	If $$$ISERR(sc) Quit ##class(Contrast.Engine).SendError(sc)
+	If none Quit ##class(Contrast.API.Errors).Send("not_found", , ..#NOSUPPLIER)
+	Quit ..Respond(answer)
+}
+
+/// The answer of <method>getSupplierDeliveries</method> for supplier <var>supplierId</var> of workspace
+/// <var>workspaceId</var> in <var>generation</var>, on <var>context</var>; "" when the current plan's list of late
+/// deliveries by supplier has no row for it. Everything is read from the product's supply shipment records by the
+/// rules the list's own counts follow:
+/// <ul><li><code>supplier</code>: the supplier's row of the list, exactly as the board's answer sends it.</li>
+/// <li><code>deliveries</code>: its delivered shipments that the list counts (status Delivered, the dates asked for,
+/// promised and delivered all given, delivered on or before the planning date), newest delivery first, then by
+/// shipment id; at most 400 of them (<code>LARGESTDELIVERIES</code>), and <code>deliveriesTotal</code> counts
+/// them all.</li>
+/// <li><code>overdue</code>: its shipments still on the way (status Shipped, no receipt in this workspace) whose
+/// promised date is before the planning date, the longest overdue first, then by shipment id.</li></ul>
+/// Each shipment gives its lines (ingredient, name and quantity, by ingredient id), the date asked for, the date
+/// promised and the date delivered, as dates, and the days late against each of the two dates (0 when on time: a
+/// delivery on the day itself is on time), or, still on the way, the days overdue on the planning date.
+ClassMethod SupplierDeliveries(workspaceId As %String, generation As %Integer, context As %DynamicObject, supplierId As %String) As %DynamicObject
+{
+	Set row = ""
+	Set figures = ..Figures(workspaceId), iter = figures.%GetIterator()
+	While iter.%GetNext(, .figure) {
+		Continue:(figure.id '= "supplier_on_time")||(figure.%GetTypeOf("bySupplier") '= "object")
+		Set rows = figure.bySupplier.rows.%GetIterator()
+		While rows.%GetNext(, .one) {
+			If one.supplierId = supplierId Set row = one Quit
+		}
+	}
+	If '$IsObject(row) Quit ""
+	Set planning = $ZDateH(context.planningDate, 3)
+	Do ..Names("SC_Data.Product", .product)
+	Kill lines, received, done, late
+	Set rs = ..Rows("SELECT l.supplyShipmentId, l.productId, l.quantityShipped FROM SC_Data.SupplyShipmentLine l JOIN SC_Data.SupplyShipment s ON s.uid = l.supplyShipmentId WHERE s.supplierId = ?", supplierId)
+	While rs.%Next() {
+		Set shipment = rs.%GetData(1), id = rs.%GetData(2)
+		If (shipment = "") || (id = "") Continue
+		Set lines(" "_shipment, " "_id) = $Get(lines(" "_shipment, " "_id)) + rs.%GetData(3)
+	}
+	Do ..Ended(rs)
+	Set rs = ..Rows("SELECT DISTINCT %EXACT(shipmentId) FROM Contrast_Data.Receipt WHERE workspaceId = ? AND generation = ?", workspaceId, generation)
+	While rs.%Next() { Set received(" "_rs.%GetData(1)) = "" }
+	Do ..Ended(rs)
+	Set rs = ..Rows("SELECT uid, status, requestedTimeOfArrival, committedTimeOfArrival, actualTimeOfArrival FROM SC_Data.SupplyShipment WHERE supplierId = ?", supplierId)
+	While rs.%Next() {
+		Set shipment = rs.%GetData(1), status = rs.%GetData(2)
+		If shipment = "" Continue
+		Set requested = ..Day(rs.%GetData(3)), committed = ..Day(rs.%GetData(4)), delivered = ..Day(rs.%GetData(5))
+		If status = "Delivered" {
+			// Counted as the list counts a delivery: all three dates given, delivered on or before the planning date.
+			If (requested = "") || (committed = "") || (delivered = "") || (delivered > planning) Continue
+			Set done(-delivered, " "_shipment) = $ListBuild(requested, committed, delivered)
+		} ElseIf (status = "Shipped") && '$Data(received(" "_shipment)) && (committed '= "") && (committed < planning) {
+			Set late(committed, " "_shipment) = $ListBuild(requested, committed, "")
+		}
+	}
+	Do ..Ended(rs)
+	Set overdue = [], day = ""
+	For {
+		Set day = $Order(late(day)) Quit:day=""
+		Set shipment = ""
+		For {
+			Set shipment = $Order(late(day, shipment), 1, dates) Quit:shipment=""
+			Do overdue.%Push(..SupplierShipment($Extract(shipment, 2, *), dates, planning, .lines, .product))
+		}
+	}
+	Set deliveries = [], total = 0, day = ""
+	For {
+		Set day = $Order(done(day)) Quit:day=""
+		Set shipment = ""
+		For {
+			Set shipment = $Order(done(day, shipment), 1, dates) Quit:shipment=""
+			Set total = total + 1
+			If total '> ..#LARGESTDELIVERIES Do deliveries.%Push(..SupplierShipment($Extract(shipment, 2, *), dates, planning, .lines, .product))
+		}
+	}
+	Set answer = {}
+	Do answer.%Set("context", context), answer.%Set("supplier", row)
+	Do answer.%Set("overdue", overdue), answer.%Set("deliveries", deliveries)
+	Do answer.%Set("deliveriesTotal", total, "number")
+	Do answer.%Set("rule", "same_day_on_time")
+	Quit answer
+}
+
+/// One shipment of <method>SupplierDeliveries</method>: <var>dates</var> holds the day numbers asked for, promised
+/// and delivered ("" while still on the way).
+ClassMethod SupplierShipment(shipmentId As %String, dates As %List, planning As %Integer, ByRef lines, ByRef product) As %DynamicObject [ Private ]
+{
+	Set requested = $List(dates, 1), committed = $List(dates, 2), delivered = $List(dates, 3)
+	Set view = {"shipmentId": (shipmentId)}
+	Set out = [], id = ""
+	For {
+		Set id = $Order(lines(" "_shipmentId, id), 1, quantity) Quit:id=""
+		Set line = {"partId": ($Extract(id, 2, *))}
+		Set name = $Get(product(id))
+		If name = "" { Do line.%Set("partName", "", "null") } Else { Do line.%Set("partName", name) }
+		Do line.%Set("quantity", quantity, "number")
+		Do out.%Push(line)
+	}
+	Do view.%Set("lines", out)
+	Do view.%Set("requested", $ZDate(requested, 3)), view.%Set("committed", $ZDate(committed, 3))
+	If delivered = "" {
+		Do view.%Set("delivered", "", "null")
+		Do view.%Set("daysLateRequested", "", "null"), view.%Set("daysLateCommitted", "", "null")
+		Do view.%Set("daysOverdue", planning - committed, "number")
+	} Else {
+		Do view.%Set("delivered", $ZDate(delivered, 3))
+		Do view.%Set("daysLateRequested", $Select(delivered > requested: delivered - requested, 1: 0), "number")
+		Do view.%Set("daysLateCommitted", $Select(delivered > committed: delivered - committed, 1: 0), "number")
+		Do view.%Set("daysOverdue", "", "null")
+	}
+	Quit view
+}
+
+/// The day number of the date part of a time the product's data gives (<code>YYYY-MM-DD</code> first), or "" when
+/// there is none or it is no date.
+ClassMethod Day(value As %String) As %String [ Private ]
+{
+	If $Length(value) < 10 Quit ""
+	Quit $ZDateH($Extract(value, 1, 10), 3, , , , , , , "")
 }
 
 /// One <code>LotView</code> of the API from one of the engine's: the same fields, with the expiry written

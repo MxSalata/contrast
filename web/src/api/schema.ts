@@ -34,7 +34,7 @@ export type paths = {
          * Whether Contrast is ready, check by check.
          * @description Says whether Contrast can be used yet. It comes back with state ok or not_ready, what Contrast was built from, the stages of the start and seven checks, each with one sentence on what it found.
          *
-         *     Rules: 200 when every check passes, otherwise 503 with the same body (not the error format). The answer is worked out at most once every 5 seconds. The checks: data (the supplied data is loaded and counted), python (the planning engine runs inside IRIS), plan (the base workspace has a current plan), bi (the cubes, KPIs and dashboard are built), production (Supply Chain Orchestrator's production and Contrast's fourteen items run), handoffs (no work for the product has failed or waits too long) and mode (the settings are valid). While a stage of the start is not done, the checks that depend on it say so; once that stage has failed, they say "stage <name> not done: " followed by the stage's own line. When the open orders in the product have changed since the plan was made, plan still passes and gives both counts; POST /plan/refresh plans them again. In demo mode the answer leaves out the figures that describe the host: the engine's file, the embedded Python's version, the licence units in use and the database's size.
+         *     Rules: 200 when every check passes, otherwise 503 with the same body (not the error format). The answer is worked out at most once every 5 seconds. The checks: data (the supplied data is loaded and counted), python (the planning engine runs inside IRIS), plan (the base workspace has a current plan), bi (the cubes, KPIs and dashboard are built), production (Supply Chain Orchestrator's production and Contrast's fifteen items run), handoffs (no work for the product has failed or waits too long) and mode (the settings are valid). While a stage of the start is not done, the checks that depend on it say so; once that stage has failed, they say "stage <name> not done: " followed by the stage's own line. When the open orders in the product have changed since the plan was made, plan still passes and gives both counts; POST /plan/refresh plans them again. In demo mode the answer leaves out the figures that describe the host: the engine's file, the embedded Python's version, the licence units in use and the database's size.
          */
         get: operations["getReady"];
         put?: never;
@@ -271,6 +271,28 @@ export type paths = {
          *     Rules: the plan is worked out once under each reading when this is asked, from the same data, and nothing is kept: the plan in force, the board and the workspace stay as they are. The reading in force is the one in shelfLifeLastDay and in each reading's inForce, and its counts are the board's.
          */
         get: operations["getLastDayReadings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/days/next": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The next working day previewed, recording nothing.
+         * @description What waiting a day costs. The plan is worked out for the planning date and for the next working day (the next day from Monday to Friday) from the same data, with nothing received in between, and the two are set side by side: for each day, the open orders due on it (overdue or due that day) and how many of them are ready, short, with no stock that lasts and released; then the orders ready on the planning date that would be short on the next working day, with the ingredients that stop them.
+         *
+         *     Rules: both plans are worked out when this is asked, and nothing is kept: the planning date, the plan in force, the board and the workspace stay as they are, and recorded is always false. The releases, receipts and settings of the workspace count on both days. The figures for the planning date are the board's.
+         */
+        get: operations["getDayAhead"];
         put?: never;
         post?: never;
         delete?: never;
@@ -687,6 +709,54 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/shortages/{episodeId}/sco-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try the shown deliveries in Supply Chain Orchestrator's Scenario Analysis.
+         * @description Asks Supply Chain Orchestrator to run the template ContrastDeliveries: it makes a snapshot per delivery named and one with neither, receives each delivery in a snapshot of its own, and runs Contrast's allocation rule in each; the product stores the figures and the changed orders. It comes back at once with the run as Contrast holds it, in the same form as GET .../sco-runs/latest.
+         *
+         *     Changes: Contrast records the run, and Supply Chain Orchestrator makes the run and its snapshots, writing the received deliveries into those snapshots and nowhere else. Your stock, your plan and the product's live data are not changed.
+         *
+         *     Undo: nothing in your stock or plan needs undoing. The run's snapshots are handed back to the product when the workspace starts its next run of the shortage, after a reset, and a day after the run; POST /workspace/reset (returns the workspace to the first start; the ids of shortages, decisions, releases and plans change) also starts the count of runs again.
+         *
+         *     Rules: one or two shipment ids, each a delivery on its way for this shortage. One run at a time per workspace (409 run_active). On the demo a workspace may start CONTRAST_MAX_SCO_RUNS_PER_GENERATION runs per reset (429 quota_exceeded, limit runs), and the demo holds at most CONTRAST_MAX_ACTIVE_SCO_RUNS runs at once (503 product_busy). When the template is not installed and checked, 503 not_ready names the check scenario_template. A replay with the same Idempotency-Key gives the answer as it was first given; GET .../sco-runs/latest gives the run as it is now. Your stock is not touched.
+         */
+        post: operations["startScoRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shortages/{episodeId}/sco-runs/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The latest run of this shortage's deliveries in Supply Chain Orchestrator, read back.
+         * @description Shows the newest run for this shortage as Contrast last read it from the product, beside Contrast's own figures for the same deliveries, and says per delivery whether they agree, order by order where the run stored its orders. The run's figures, orders and received lots are read from the product's run record and its notes; Contrast's are its plan's.
+         *
+         *     Rules: the product is read at most every 2 seconds, for 2 seconds at most; when it does not answer, productAnswered is false and the last stored figures stand. A run made before a reset, release or receipt is marked stale. State off means the feature is switched off on this instance.
+         */
+        get: operations["getLatestScoRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/operations/{operationId}": {
         parameters: {
             query?: never;
@@ -1015,6 +1085,28 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/suppliers/{supplierId}/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One supplier's shipments behind its row of late deliveries: each delivery against its two dates, and the overdue ones still on the way.
+         * @description Shows the evidence behind one row of the list Late deliveries by supplier. It comes back with the supplier's row exactly as GET /board sends it in bySupplier, every delivered shipment that row counts, newest delivery first, and the shipments still on the way that are past the date the supplier promised, the longest overdue first.
+         *
+         *     Rules: every shipment comes from the product's supply shipment records by the rules the row counts by, so the deliveries listed number supplier.delivered, those with daysLateCommitted above 0 number supplier.lateCommitted.numerator, those with daysLateRequested above 0 number supplier.lateRequested.numerator, and the overdue ones number supplier.overdueShipments. A delivery is counted when it has the dates asked for, promised and delivered and was delivered on or before the planning date; a delivery on the target day itself is on time. An overdue shipment is one marked Shipped, with no receipt in this workspace, whose promised date is before the planning date. At most 400 deliveries are listed; deliveriesTotal counts them all. It reads only. An id that is no row of the current plan's list answers 404 not_found; when the plan changes twice while the answer is built it answers 409 plan_changed with details.currentPlanId.
+         */
+        get: operations["getSupplierDeliveries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 };
 export type webhooks = Record<string, never>;
 export type components = {
@@ -1040,7 +1132,7 @@ export type components = {
          * @description What went wrong, as one word a program can test. The HTTP status and the code always go together.
          * @enum {string}
          */
-        ErrorCode: "bad_request" | "idempotency_key_required" | "visitor_required" | "csrf" | "read_only" | "not_found" | "method_not_allowed" | "idempotency_conflict" | "stale_preview" | "preview_expired" | "already_released" | "stale_evidence" | "already_decided" | "option_not_legal" | "cancel_refused" | "invalid_state" | "generation_ended" | "plan_changed" | "workspace_expired" | "too_large" | "data_error" | "rate_limited" | "quota_exceeded" | "server_error" | "product_call_failed" | "workspace_busy" | "not_ready" | "production_stopped";
+        ErrorCode: "bad_request" | "idempotency_key_required" | "visitor_required" | "csrf" | "read_only" | "not_found" | "method_not_allowed" | "idempotency_conflict" | "stale_preview" | "preview_expired" | "already_released" | "stale_evidence" | "already_decided" | "option_not_legal" | "cancel_refused" | "invalid_state" | "generation_ended" | "plan_changed" | "run_active" | "workspace_expired" | "too_large" | "data_error" | "rate_limited" | "quota_exceeded" | "server_error" | "product_call_failed" | "workspace_busy" | "not_ready" | "production_stopped" | "product_busy";
         /** @description Every error answer. A program reads code; message is a sentence for a person. */
         Error: {
             /** @description What went wrong, as one word a program can test, such as not_found or bad_request. */
@@ -1437,13 +1529,13 @@ export type components = {
             id: "supplier_on_time" | "stock_inside_window" | "orders_past_committed" | "humidity";
             /** @description The tile title shown on screen. */
             label: string;
-            /** @description For a share, the count that meets the condition; null for a figure that is not a share. */
+            /** @description For a share, the count that meets the condition; null for a figure that is not a share. On stock_inside_window, the units inside the window, equal to value. */
             numerator: number | null;
-            /** @description For a share, the count it is taken out of; null for a figure that is not a share. */
+            /** @description For a share, the count it is taken out of; null for a figure that is not a share. On stock_inside_window, every unit on hand: the units in all of the lots the plan counts, expired ones included. */
             denominator: number | null;
             /** @description For a share, the percentage in tenths (947 means 94.7%); null when there is none. */
             tenths: number | null;
-            /** @description The figure as one number in its unit, for a figure that is not a share; null otherwise. */
+            /** @description The figure as one number in its unit, for a figure that is not a share; null otherwise. On stock_inside_window, the units inside the window, as numerator. */
             value: number | null;
             /**
              * @description What the figure counts: percent, units, orders or hours.
@@ -1619,6 +1711,49 @@ export type components = {
             inTransit: number;
             /** @description Of inTransit, the shipments past their promised date: the date part of the committed time of arrival before the workspace's planning date, never a clock, whatever overdueBasis says; a shipment with no promised date is not counted. Never more than inTransit, and 0 for a supplier with none. In all, every one of them, a shipment with no supplier or no delivered shipment included, so the rows may add up to less. The same rule as the report's view Contrast_Report.Suppliers (overdueShipments) on the base workspace (22 on the snapshot, 8 of them from Cocoa Ridge Chocolatiers). */
             overdueShipments: number;
+        };
+        /** @description One supplier's record behind its row of the list Late deliveries by supplier: the row, its delivered shipments and its overdue shipments still on the way. */
+        SupplierDeliveries: {
+            context: components["schemas"]["Context"];
+            /** @description The supplier's row of the list, exactly as GET /board sends it. */
+            supplier: components["schemas"]["SupplierLate"];
+            /** @description Its shipments still on the way past the promised date, the longest overdue first, then by shipment id; as many as supplier.overdueShipments. */
+            overdue: components["schemas"]["SupplierShipment"][];
+            /** @description Its delivered shipments the row counts, newest delivery first, then by shipment id; at most 400. */
+            deliveries: components["schemas"]["SupplierShipment"][];
+            /** @description Every delivered shipment the row counts, listed or not: supplier.delivered again. */
+            deliveriesTotal: number;
+            /**
+             * @description How late is judged: a delivery on the target day itself counts as on time.
+             * @constant
+             */
+            rule: "same_day_on_time";
+        };
+        /** @description One supply shipment of a supplier's record, with the dates as dates. */
+        SupplierShipment: {
+            /** @description The shipment's id in the product's supply shipment records. */
+            shipmentId: string;
+            /** @description What the shipment carried, by ingredient id, the quantities of one ingredient added together. */
+            lines: {
+                /** @description The ingredient carried. */
+                partId: string;
+                /** @description The ingredient's name; null when the data gives none. */
+                partName: string | null;
+                /** @description How many units of it. */
+                quantity: number;
+            }[];
+            /** @description The date we asked the supplier to deliver. */
+            requested: components["schemas"]["Date"];
+            /** @description The date the supplier promised to deliver. */
+            committed: components["schemas"]["Date"];
+            /** @description The date it was delivered; null while it is still on the way. */
+            delivered: components["schemas"]["Date"] | null;
+            /** @description Days delivered after the date asked for, 0 when on time; null while it is still on the way. */
+            daysLateRequested: number | null;
+            /** @description Days delivered after the promised date, 0 when on time; null while it is still on the way. */
+            daysLateCommitted: number | null;
+            /** @description Still on the way: days from the promised date to the planning date. Null once delivered. */
+            daysOverdue: number | null;
         };
         /** @description One shipment that is on its way and has no receipt in this workspace. It is expected, not stock. */
         InboundView: {
@@ -2941,7 +3076,7 @@ export type components = {
             commit: string | null;
             /** @description The tag that names that commit; null when none was recorded. */
             tag: string | null;
-            /** @description One sentence, as "How this was calculated" writes it: "Built from tag v1.0.0, commit 442ce0cb25a9.", "Built from commit 442ce0cb25a9.", "Built from tag v1.0.0, commit not recorded." or "The commit and tag it was built from were not recorded." */
+            /** @description One sentence, as "How this was calculated" writes it: "Built from tag v1.0.0, commit 442ce0cb25a9.", "Built from commit 442ce0cb25a9.", "Built from tag v1.0.0, commit not recorded." or "Built from a copy that names no commit or tag." */
             summary: string;
         };
         /** @description One readiness check. */
@@ -2987,7 +3122,7 @@ export type components = {
                 kpis?: number;
                 /** @description Check production: true while Supply Chain Orchestrator's production runs, else false. Check handoffs: the hand-offs running over all workspaces, a whole number. */
                 running?: boolean | number;
-                /** @description Check production: how many of Contrast's fourteen production items are running. */
+                /** @description Check production: how many of Contrast's fifteen production items are running. */
                 itemsRunning?: number;
                 /** @description Check production: the interval of the product's analysis queue, in seconds; null when it cannot be read. */
                 analysisIntervalSeconds?: number | null;
@@ -3686,6 +3821,162 @@ export type components = {
                 readAt: components["schemas"]["Instant"];
             };
         };
+        /** @description The deliveries to try, as the shortage view's two-delivery table shows them, in its order. */
+        ScoRunRequest: {
+            /** @description One or two shipment ids, each a delivery on its way for this shortage; joined by commas they hold at most 128 characters. */
+            shipmentIds: string[];
+        };
+        /** @description A shortage's newest run in Supply Chain Orchestrator's Scenario Analysis as Contrast holds it, with what the workspace may do next. */
+        ScoRunAnswer: {
+            context: components["schemas"]["Context"];
+            /**
+             * @description off: runs are switched off on this instance; idle: no run of this shortage yet; otherwise the run's state.
+             * @enum {string}
+             */
+            state: "off" | "idle" | "requested" | "queued" | "running" | "complete" | "failed" | "retired";
+            /** @description True when the run was made before the workspace's reset, or before its current plan (a release or a receipt since). */
+            stale: boolean;
+            /**
+             * @description Why the run is stale; null when it is not.
+             * @enum {string|null}
+             */
+            staleReason: "reset" | "plan_changed" | null;
+            /** @description True while the workspace has changed nothing since it was made or reset (revision 0). */
+            untouched: boolean;
+            /** @description True when POST .../sco-runs would start a run now. */
+            canStart: boolean;
+            /**
+             * @description Why a run cannot start now: off, a run of the workspace still going (active), the workspace's runs of this generation used up on the demo (quota), the demo holding all the runs it allows (busy), or the shared base workspace on the demo (read_only); null when one can.
+             * @enum {string|null}
+             */
+            cannotStart: "off" | "active" | "quota" | "busy" | "read_only" | null;
+            /** @description False when the product did not answer this read within 2 seconds; the run then stands as last read. */
+            productAnswered: boolean;
+            /** @description The run; null when there is none. */
+            run: null | components["schemas"]["ScoRun"];
+            /** @description The product's run for the untouched snapshot, made at start; null when none is offered. */
+            baseRun: null | components["schemas"]["ScoRun"];
+        };
+        /** @description One run of template ContrastDeliveries: its fields, one receive row per delivery sent in the order sent, then one neither row. */
+        ScoRun: {
+            /** @description Contrast's id of the run. */
+            runId: string;
+            /** @description The run's uid in the product, which GET /api/SC/scsam/v1/scenarioanalysis/{uid} reads on a local start. */
+            productRunUid: string;
+            /**
+             * @description The template the run ran.
+             * @enum {string}
+             */
+            templateName: "ContrastDeliveries";
+            /**
+             * @description own: asked for in this workspace; base: made at start for the untouched snapshot.
+             * @enum {string}
+             */
+            kind: "own" | "base";
+            /**
+             * @description requested: written, not yet taken by the product; queued and running as the product says; complete: the figures and notes are stored; failed and retired: see failure.
+             * @enum {string}
+             */
+            state: "requested" | "queued" | "running" | "complete" | "failed" | "retired";
+            /** @description The product's own word for the run's status as last read, such as Created, In Progress or Complete; null before it is read. */
+            productStatus: string | null;
+            requestedAt: components["schemas"]["Instant"];
+            /** @description When the product started the run, from its record. */
+            startedAt: components["schemas"]["Instant"] | null;
+            /** @description When the run ended: the product's end time, or when Contrast marked it failed. */
+            endedAt: components["schemas"]["Instant"] | null;
+            /** @description When the product's record of the run was last read. */
+            readAt: components["schemas"]["Instant"] | null;
+            /** @description Seconds from the request to the end, or to now while the run is going. */
+            elapsedSeconds: number;
+            /** @description The workspace generation the run was asked in. */
+            generation: number;
+            /** @description The workspace's plan when the run was asked for. */
+            planId: string;
+            /** @description Why the run failed or was retired; null otherwise. */
+            failure: null | components["schemas"]["ScoFailure"];
+            /** @description One receive row per delivery sent, in the order sent, then the neither row. */
+            rows: components["schemas"]["ScoRunRow"][];
+            /**
+             * @description differs when a delivery's row differs; same_orders when every delivery's row has the same orders; same_counts when every delivery's row agrees and one by its counts alone. Null until the run is complete, and when a delivery was not tried or not compared. The row of neither does not count.
+             * @enum {string|null}
+             */
+            agreement: "same_orders" | "same_counts" | "differs" | null;
+            /** @description The delivery whose snapshot the run recommends; null for none, or for the neither row (then its run.recommended is true). */
+            recommendedShipmentId: string | null;
+            /** @description True when the run noted its order ids for every receive row, so the rows compare orders as well as counts. */
+            orderIdsCompared: boolean;
+        };
+        /** @description One row of a run: a delivery received alone, or neither, with the run's figures beside Contrast's plan. */
+        ScoRunRow: {
+            /**
+             * @description receive: the delivery received in its own snapshot; neither: the snapshot that receives nothing.
+             * @enum {string}
+             */
+            role: "receive" | "neither";
+            /** @description The delivery; null for neither. */
+            shipmentId: string | null;
+            /** @description The product's snapshot of this option; null before the run is complete or when the option is missing. */
+            snapshotId: string | null;
+            /** @description Why the run has no option for this delivery: no_option (the product left it out of its report) or multi_part (the delivery carries more than one ingredient while runs try deliveries of one ingredient); null otherwise. */
+            failure: null | components["schemas"]["ScoFailure"];
+            /** @description The lots the run noted it received in this snapshot; empty for neither. */
+            received: components["schemas"]["ScoReceivedLot"][];
+            /** @description The run's stored figures, read from its record and notes; null before it is complete or when the option is missing. */
+            run: null | components["schemas"]["ScoFigures"];
+            /** @description Contrast's own figures for the same delivery under the run's plan (zero for neither); null when they cannot be read. */
+            contrast: null | components["schemas"]["ScoFigures"];
+            /**
+             * @description same_orders: counts equal and the same order ids; same_counts: counts equal, the run noted no ids; differs: see difference. Null while there is nothing to compare.
+             * @enum {string|null}
+             */
+            agreement: "same_orders" | "same_counts" | "differs" | null;
+            /** @description How the row differs; null unless agreement is differs. */
+            difference: null | components["schemas"]["ScoDifference"];
+        };
+        /** @description The orders receiving a delivery alone makes ready, and the ready orders it makes short, with their ids in queue order. */
+        ScoFigures: {
+            /** @description Orders made ready; null when the run stored no figure. */
+            ordersMadeReady: number | null;
+            /** @description Ready orders made short; null when the run stored no figure. */
+            readyOrdersMadeShort: number | null;
+            /** @description The ids of the orders made ready; null when the run noted none. */
+            madeReadyOrderIds: string[] | null;
+            /** @description The ids of the ready orders made short; null when the run noted none. */
+            madeShortOrderIds: string[] | null;
+            /** @description In the run's figures, not in Contrast's: whether the run recommends this option. */
+            recommended?: boolean;
+        };
+        /** @description A lot the run received in a snapshot, as its rule noted it. */
+        ScoReceivedLot: {
+            /** @description The lot's uid in the snapshot, starting sam-. */
+            lotUid: string;
+            partId: components["schemas"]["PartId"];
+            /** @description Its units. */
+            quantity: number;
+            /** @description Its expiry as written in the snapshot: one day after the latest lot of the ingredient held there. */
+            expiry: string;
+        };
+        /** @description How a row of a run differs from Contrast's plan. */
+        ScoDifference: {
+            /**
+             * @description counts: a count differs; orders: the counts agree and the ids differ; run_value_missing: the run stored no figure for this row.
+             * @enum {string}
+             */
+            code: "counts" | "orders" | "run_value_missing";
+            /** @description The first order, in Contrast's queue order then the run's, that is in one list and not the other; null when not known. */
+            firstOrderId: string | null;
+        };
+        /** @description Why a run or one of its rows has no result, in Contrast's own words. */
+        ScoFailure: {
+            /**
+             * @description start_refused: the run could not be started, whether the product refused it, did not answer or was never asked; product_failed: the product reported it failed; timeout: not complete within CONTRAST_SCO_RUN_TIMEOUT_SECONDS; no_option: no option stored; multi_part: a delivery of several ingredients while runs try deliveries of one ingredient; result_unreadable: the stored figures could not be read; reset and expired: the workspace was reset or expired while it ran.
+             * @enum {string}
+             */
+            code: "start_refused" | "product_failed" | "timeout" | "no_option" | "multi_part" | "result_unreadable" | "reset" | "expired";
+            /** @description One sentence for a person. */
+            text: string;
+        };
         /** @description One workflow task in Supply Chain Orchestrator's worklist that belongs to this workspace. */
         Task: {
             /** @description The task's number in the product, the id of its EnsLib.Workflow.TaskResponse; the product's issue names it as its workflowId. */
@@ -3865,6 +4156,51 @@ export type components = {
             readings: components["schemas"]["LastDayCounts"][];
             /** @description The lots that expire on the boundary day, by ingredient and lot id: the lots the two readings treat differently. */
             lotsOnTheLastDay: components["schemas"]["LastDayLot"][];
+        };
+        /** @description The planning date and the next working day side by side on the workspace's current data, worked out when asked and never kept. */
+        DayAheadResponse: {
+            context: components["schemas"]["Context"];
+            /** @description The planning date, as the board counts it. */
+            today: components["schemas"]["DayAheadDay"];
+            /** @description The next working day, with nothing received in between. */
+            next: components["schemas"]["DayAheadDay"];
+            becomeShort: components["schemas"]["DayAheadShort"];
+            /**
+             * @description Always false: nothing is written.
+             * @enum {boolean}
+             */
+            recorded: false;
+        };
+        /** @description The open orders due on one day: overdue or due that day, in orders. */
+        DayAheadDay: {
+            /** @description The day the plan is worked out for. */
+            date: components["schemas"]["Date"];
+            /** @description The open orders due on the day: overdue or due that day. */
+            due: number;
+            /** @description Of those, the orders ready. */
+            ready: number;
+            /** @description Of those, the orders short. */
+            short: number;
+            /** @description Of those, the orders whose stock expires too soon. */
+            noLastingStock: number;
+            /** @description Of those, the orders already released. */
+            released: number;
+        };
+        /** @description The orders ready on the planning date that would be short on the next working day. */
+        DayAheadShort: {
+            /** @description How many orders. */
+            orders: number;
+            /** @description Their ids in queue order, at most 50. */
+            orderIds: string[];
+            /** @description The ingredients that stop them, most orders first, then by id; an order stopped by two counts under both. */
+            parts: {
+                /** @description The ingredient's id. */
+                partId: string;
+                /** @description The ingredient's name, or its id when the data holds none. */
+                partName: string;
+                /** @description The orders it stops. */
+                orders: number;
+            }[];
         };
         /** @description What putting one order first in the queue would change against the current plan: gained, lost and net, never one without the others. Nothing is recorded. */
         OrderFirst: {
@@ -4254,7 +4590,7 @@ export type components = {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description The request is well formed but does not fit the workspace as it is now. code says why, and currentRevision is the workspace's revision now. idempotency_conflict: this Idempotency-Key was already used for a different request. generation_ended: the workspace was reset since. plan_changed: the plan changed; read again. The other codes belong to the call and are named in its rules. For stale_preview, each item of details.changes is {orderId, change, before, after}, change one of state_changed, picks_changed, no_longer_open and rules_changed; rules_changed has orderId null and the old and new rulesHash as before and after. */
+        /** @description The request is well formed but does not fit the workspace as it is now. code says why, and currentRevision is the workspace's revision now. idempotency_conflict: this Idempotency-Key was already used for a different request. generation_ended: the workspace was reset since. plan_changed: the plan changed; read again. run_active: a run of this workspace in Supply Chain Orchestrator is still going; details.runId names it. The other codes belong to the call and are named in its rules. For stale_preview, each item of details.changes is {orderId, change, before, after}, change one of state_changed, picks_changed, no_longer_open and rules_changed; rules_changed has orderId null and the old and new rulesHash as before and after. */
         Conflict: {
             headers: {
                 [name: string]: unknown;
@@ -4337,7 +4673,7 @@ export type components = {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description Try again shortly; Retry-After says when. workspace_busy: another change to the workspace is under way. not_ready: Contrast is still starting or a readiness check fails (details.failedChecks). production_stopped: Supply Chain Orchestrator's production is stopped, which stops the calls that need it. */
+        /** @description Try again shortly; Retry-After says when. workspace_busy: another change to the workspace is under way. not_ready: Contrast is still starting or a readiness check fails (details.failedChecks). production_stopped: Supply Chain Orchestrator's production is stopped, which stops the calls that need it. product_busy: Supply Chain Orchestrator holds all the runs the instance allows at once (details.activeRuns and details.cap); Retry-After is 15. */
         Unavailable: {
             headers: {
                 "Retry-After": components["headers"]["RetryAfter"];
@@ -4477,7 +4813,7 @@ export interface operations {
                      *       "build": {
                      *         "commit": null,
                      *         "tag": null,
-                     *         "summary": "The commit and tag it was built from were not recorded."
+                     *         "summary": "Built from a copy that names no commit or tag."
                      *       },
                      *       "checkedAt": "2026-12-11T14:05:02Z",
                      *       "stages": [
@@ -5552,9 +5888,9 @@ export interface operations {
                      *         {
                      *           "id": "stock_inside_window",
                      *           "label": "Stock too close to expiry to ship",
-                     *           "numerator": null,
-                     *           "denominator": null,
-                     *           "tenths": null,
+                     *           "numerator": 64569,
+                     *           "denominator": 122783,
+                     *           "tenths": 526,
                      *           "value": 64569,
                      *           "unit": "units",
                      *           "formulaId": "stock_inside_window_v1",
@@ -7163,6 +7499,105 @@ export interface operations {
                 };
             };
             304: components["responses"]["NotModified"];
+            401: components["responses"]["VisitorRequired"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["ConflictRead"];
+            410: components["responses"]["Gone"];
+            422: components["responses"]["DataError"];
+            429: components["responses"]["TooMany"];
+            500: components["responses"]["ServerError"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    getDayAhead: {
+        parameters: {
+            query?: {
+                /** @description Which prepared day to read: friday (the default) or monday; on the public demo also base, the shared workspace. monday answers 404 not_found unless the install offers it; base on an install of your own answers 400 bad_request. */
+                scenario?: components["parameters"]["ScenarioGet"];
+            };
+            header?: {
+                /** @description An id of your own for this request: 8 to 64 letters, digits, dots, underscores or hyphens. The answer and the instance's log carry it; one is made when none is sent. */
+                "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
+                /** @description The ETag of an earlier answer. While nothing has changed the call answers 304 with no body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Both days, worked out now. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETagBody"];
+                    "X-Correlation-Id": components["headers"]["XCorrelationId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "context": {
+                     *         "workspaceId": "v-5f0c9a1e77b2d340-friday",
+                     *         "kind": "visitor",
+                     *         "scenario": "friday",
+                     *         "state": "active",
+                     *         "generation": 1,
+                     *         "revision": 0,
+                     *         "planId": "pl-1-1",
+                     *         "planRevision": 1,
+                     *         "planningDate": "2026-12-11",
+                     *         "rulesHash": "9f2c4a7e0b1d3c5f6a8e9d0c1b2a3f4e5d6c7b8a9f0e1d2c3b4a5f6e7d8c9b0a",
+                     *         "snapshotId": "crunchco-2026-12-11",
+                     *         "readOnly": false,
+                     *         "expiresAt": "2026-12-12T10:00:00Z"
+                     *       },
+                     *       "today": {
+                     *         "date": "2026-12-11",
+                     *         "due": 97,
+                     *         "ready": 94,
+                     *         "short": 3,
+                     *         "noLastingStock": 0,
+                     *         "released": 0
+                     *       },
+                     *       "next": {
+                     *         "date": "2026-12-14",
+                     *         "due": 140,
+                     *         "ready": 117,
+                     *         "short": 23,
+                     *         "noLastingStock": 0,
+                     *         "released": 0
+                     *       },
+                     *       "becomeShort": {
+                     *         "orders": 11,
+                     *         "orderIds": [
+                     *           "b8e0e0c0-f30e-404b-8a63-cf5e938ca4d3",
+                     *           "e7ffbddd-8c73-447b-bf22-59daada08ebb",
+                     *           "acae8c74-591d-42b8-9944-dbdf97470e04",
+                     *           "72578952-4f23-415e-bcbc-4cef7f837de8",
+                     *           "15de9d9c-1819-41fc-b581-713bf4e67bf8",
+                     *           "1cda14d6-378b-4bcb-b798-6db10e03a302",
+                     *           "53d7fca0-931f-4dcc-a48e-1daf6bafc25d",
+                     *           "303deaa9-d47c-4c7c-8d10-b728d6e7ca4a",
+                     *           "e832aa68-75e7-4d08-bd57-d95d3165bfe6",
+                     *           "9b68eb0d-76a4-4415-98f7-c99cc63ff0d1",
+                     *           "f24cc5c8-8484-40ce-9a83-07fe78b20833"
+                     *         ],
+                     *         "parts": [
+                     *           {
+                     *             "partId": "PART004",
+                     *             "partName": "Gingerbread Cookies (10 ct)",
+                     *             "orders": 11
+                     *           }
+                     *         ]
+                     *       },
+                     *       "recorded": false
+                     *     }
+                     */
+                    "application/json": components["schemas"]["DayAheadResponse"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequestRead"];
             401: components["responses"]["VisitorRequired"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["ConflictRead"];
@@ -9097,6 +9532,292 @@ export interface operations {
             503: components["responses"]["Unavailable"];
         };
     };
+    startScoRun: {
+        parameters: {
+            query?: {
+                /** @description Which prepared day to work on: friday (the default) or monday. monday answers 404 not_found unless the install offers it. base, the shared workspace of the public demo, cannot be changed: 403 read_only on the demo, 400 bad_request on an install of your own. */
+                scenario?: components["parameters"]["Scenario"];
+            };
+            header: {
+                /** @description Send the value 1 with every call that changes something. Without it the call answers 403 csrf. */
+                "X-Contrast-Request": components["parameters"]["ContrastRequest"];
+                /** @description A new UUID (version 4, lower case) for each change. The same request sent again with the same key gets the first answer again and changes nothing twice; only a success is kept for its key. Without it the call answers 400 idempotency_key_required. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description The workspace's generation you believe current. When the workspace was reset since, the call answers 409 generation_ended, so a change is never made on a workspace other than the one you read. */
+                "X-Contrast-Generation"?: components["parameters"]["Generation"];
+                /** @description An id of your own for this request: 8 to 64 letters, digits, dots, underscores or hyphens. The answer and the instance's log carry it; one is made when none is sent. */
+                "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
+            };
+            path: {
+                /**
+                 * @description A shortage's id, from GET /shortages. Ids change at a reset: se-1-PART001-1 becomes se-2-PART001-1.
+                 * @example se-1-PART001-1
+                 */
+                episodeId: components["parameters"]["EpisodeId"];
+            };
+            cookie?: never;
+        };
+        /** @description The deliveries the shortage view's two-delivery table shows, in its order: the shipmentId of each, from GET /shortages/{episodeId} (evidence.inbound). The example is the candy canes' 117 packs expected today and 440 packs that are late. */
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "shipmentIds": [
+                 *         "a91f55ee-528e-43a5-9dfc-97b445ea05e6",
+                 *         "d9882c88-e199-4d8b-a7c6-42243814230c"
+                 *       ]
+                 *     }
+                 */
+                "application/json": components["schemas"]["ScoRunRequest"];
+            };
+        };
+        responses: {
+            /** @description The run, as GET .../sco-runs/latest would give it now. */
+            202: {
+                headers: {
+                    "X-Correlation-Id": components["headers"]["XCorrelationId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "context": {
+                     *         "workspaceId": "base",
+                     *         "kind": "base",
+                     *         "scenario": "friday",
+                     *         "state": "active",
+                     *         "generation": 1,
+                     *         "revision": 0,
+                     *         "planId": "pl-1-1",
+                     *         "planRevision": 1,
+                     *         "planningDate": "2026-12-11",
+                     *         "rulesHash": "9f2c4a7e0b1d3c5f6a8e9d0c1b2a3f4e5d6c7b8a9f0e1d2c3b4a5f6e7d8c9b0a",
+                     *         "snapshotId": "crunchco-2026-12-11",
+                     *         "readOnly": false,
+                     *         "expiresAt": null
+                     *       },
+                     *       "state": "requested",
+                     *       "stale": false,
+                     *       "staleReason": null,
+                     *       "untouched": true,
+                     *       "canStart": false,
+                     *       "cannotStart": "active",
+                     *       "productAnswered": true,
+                     *       "run": {
+                     *         "runId": "sr-1-4f0c2a9b7d1e",
+                     *         "productRunUid": "308AA850-FC1B-11F1-8DC1-D267BE91B253",
+                     *         "templateName": "ContrastDeliveries",
+                     *         "kind": "own",
+                     *         "state": "requested",
+                     *         "productStatus": null,
+                     *         "requestedAt": "2026-12-11T14:02:11Z",
+                     *         "startedAt": null,
+                     *         "endedAt": null,
+                     *         "readAt": null,
+                     *         "elapsedSeconds": 0,
+                     *         "generation": 1,
+                     *         "planId": "pl-1-1",
+                     *         "failure": null,
+                     *         "rows": [
+                     *           {
+                     *             "role": "receive",
+                     *             "shipmentId": "a91f55ee-528e-43a5-9dfc-97b445ea05e6",
+                     *             "snapshotId": null,
+                     *             "failure": null,
+                     *             "received": [],
+                     *             "run": null,
+                     *             "contrast": {
+                     *               "ordersMadeReady": 56,
+                     *               "readyOrdersMadeShort": 0,
+                     *               "madeReadyOrderIds": [
+                     *                 "ee05a91c-f442-4a86-847b-0d0cd7c277d9"
+                     *               ],
+                     *               "madeShortOrderIds": []
+                     *             },
+                     *             "agreement": null,
+                     *             "difference": null
+                     *           },
+                     *           {
+                     *             "role": "neither",
+                     *             "shipmentId": null,
+                     *             "snapshotId": null,
+                     *             "failure": null,
+                     *             "received": [],
+                     *             "run": null,
+                     *             "contrast": {
+                     *               "ordersMadeReady": 0,
+                     *               "readyOrdersMadeShort": 0,
+                     *               "madeReadyOrderIds": [],
+                     *               "madeShortOrderIds": []
+                     *             },
+                     *             "agreement": null,
+                     *             "difference": null
+                     *           }
+                     *         ],
+                     *         "agreement": null,
+                     *         "recommendedShipmentId": null,
+                     *         "orderIdsCompared": false
+                     *       },
+                     *       "baseRun": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ScoRunAnswer"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["VisitorRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            410: components["responses"]["Gone"];
+            429: components["responses"]["TooMany"];
+            500: components["responses"]["ServerError"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    getLatestScoRun: {
+        parameters: {
+            query?: {
+                /** @description Which prepared day to read: friday (the default) or monday; on the public demo also base, the shared workspace. monday answers 404 not_found unless the install offers it; base on an install of your own answers 400 bad_request. */
+                scenario?: components["parameters"]["ScenarioGet"];
+            };
+            header?: {
+                /** @description An id of your own for this request: 8 to 64 letters, digits, dots, underscores or hyphens. The answer and the instance's log carry it; one is made when none is sent. */
+                "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
+            };
+            path: {
+                /**
+                 * @description A shortage's id, from GET /shortages. Ids change at a reset: se-1-PART001-1 becomes se-2-PART001-1.
+                 * @example se-1-PART001-1
+                 */
+                episodeId: components["parameters"]["EpisodeId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The latest run, or state idle or off. The example is a run of the candy canes' two deliveries, complete, with the same orders on both sides. */
+            200: {
+                headers: {
+                    "X-Correlation-Id": components["headers"]["XCorrelationId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "context": {
+                     *         "workspaceId": "base",
+                     *         "kind": "base",
+                     *         "scenario": "friday",
+                     *         "state": "active",
+                     *         "generation": 1,
+                     *         "revision": 0,
+                     *         "planId": "pl-1-1",
+                     *         "planRevision": 1,
+                     *         "planningDate": "2026-12-11",
+                     *         "rulesHash": "9f2c4a7e0b1d3c5f6a8e9d0c1b2a3f4e5d6c7b8a9f0e1d2c3b4a5f6e7d8c9b0a",
+                     *         "snapshotId": "crunchco-2026-12-11",
+                     *         "readOnly": false,
+                     *         "expiresAt": null
+                     *       },
+                     *       "state": "complete",
+                     *       "stale": false,
+                     *       "staleReason": null,
+                     *       "untouched": true,
+                     *       "canStart": true,
+                     *       "cannotStart": null,
+                     *       "productAnswered": true,
+                     *       "run": {
+                     *         "runId": "sr-1-4f0c2a9b7d1e",
+                     *         "productRunUid": "308AA850-FC1B-11F1-8DC1-D267BE91B253",
+                     *         "templateName": "ContrastDeliveries",
+                     *         "kind": "own",
+                     *         "state": "complete",
+                     *         "productStatus": "Complete",
+                     *         "requestedAt": "2026-12-11T14:02:11Z",
+                     *         "startedAt": "2026-12-11T14:02:13Z",
+                     *         "endedAt": "2026-12-11T14:02:17Z",
+                     *         "readAt": "2026-12-11T14:02:18Z",
+                     *         "elapsedSeconds": 6,
+                     *         "generation": 1,
+                     *         "planId": "pl-1-1",
+                     *         "failure": null,
+                     *         "rows": [
+                     *           {
+                     *             "role": "receive",
+                     *             "shipmentId": "a91f55ee-528e-43a5-9dfc-97b445ea05e6",
+                     *             "snapshotId": "23863568-5D3C-4B2E-9A61-0F2E7C1B8A44",
+                     *             "failure": null,
+                     *             "received": [
+                     *               {
+                     *                 "lotUid": "sam-5f0c2a9b-7d1e-4c3a-8b2f-1e0d9c8b7a65",
+                     *                 "partId": "PART001",
+                     *                 "quantity": 117,
+                     *                 "expiry": "2028-12-06 11:13:00"
+                     *               }
+                     *             ],
+                     *             "run": {
+                     *               "ordersMadeReady": 1,
+                     *               "readyOrdersMadeShort": 0,
+                     *               "madeReadyOrderIds": [
+                     *                 "ee05a91c-f442-4a86-847b-0d0cd7c277d9"
+                     *               ],
+                     *               "madeShortOrderIds": [],
+                     *               "recommended": true
+                     *             },
+                     *             "contrast": {
+                     *               "ordersMadeReady": 1,
+                     *               "readyOrdersMadeShort": 0,
+                     *               "madeReadyOrderIds": [
+                     *                 "ee05a91c-f442-4a86-847b-0d0cd7c277d9"
+                     *               ],
+                     *               "madeShortOrderIds": []
+                     *             },
+                     *             "agreement": "same_orders",
+                     *             "difference": null
+                     *           },
+                     *           {
+                     *             "role": "neither",
+                     *             "shipmentId": null,
+                     *             "snapshotId": "256536E2-1A7B-4C0D-8E3F-9B2A6D5C4E10",
+                     *             "failure": null,
+                     *             "received": [],
+                     *             "run": {
+                     *               "ordersMadeReady": 0,
+                     *               "readyOrdersMadeShort": 0,
+                     *               "madeReadyOrderIds": [],
+                     *               "madeShortOrderIds": [],
+                     *               "recommended": false
+                     *             },
+                     *             "contrast": {
+                     *               "ordersMadeReady": 0,
+                     *               "readyOrdersMadeShort": 0,
+                     *               "madeReadyOrderIds": [],
+                     *               "madeShortOrderIds": []
+                     *             },
+                     *             "agreement": "same_orders",
+                     *             "difference": null
+                     *           }
+                     *         ],
+                     *         "agreement": "same_orders",
+                     *         "recommendedShipmentId": "a91f55ee-528e-43a5-9dfc-97b445ea05e6",
+                     *         "orderIdsCompared": true
+                     *       },
+                     *       "baseRun": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ScoRunAnswer"];
+                };
+            };
+            400: components["responses"]["BadRequestRead"];
+            401: components["responses"]["VisitorRequired"];
+            404: components["responses"]["NotFound"];
+            410: components["responses"]["Gone"];
+            429: components["responses"]["TooMany"];
+            500: components["responses"]["ServerError"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
     getOperation: {
         parameters: {
             query?: {
@@ -10761,6 +11482,152 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            409: components["responses"]["ConflictRead"];
+            410: components["responses"]["Gone"];
+            429: components["responses"]["TooMany"];
+            500: components["responses"]["ServerError"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    getSupplierDeliveries: {
+        parameters: {
+            query?: {
+                /** @description Which prepared day to read: friday (the default) or monday; on the public demo also base, the shared workspace. monday answers 404 not_found unless the install offers it; base on an install of your own answers 400 bad_request. */
+                scenario?: components["parameters"]["ScenarioGet"];
+            };
+            header?: {
+                /** @description An id of your own for this request: 8 to 64 letters, digits, dots, underscores or hyphens. The answer and the instance's log carry it; one is made when none is sent. */
+                "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
+                /** @description The ETag of an earlier answer. While nothing has changed the call answers 304 with no body. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /**
+                 * @description A supplier's id as its row of the list gives it, such as SUP-0001 (North Pole Confections).
+                 * @example SUP-0001
+                 */
+                supplierId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The supplier's record. The example is North Pole Confections (SUP-0001), cut to one of its three overdue shipments and two of its 304 deliveries. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETagBody"];
+                    "X-Correlation-Id": components["headers"]["XCorrelationId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "context": {
+                     *         "workspaceId": "base",
+                     *         "kind": "base",
+                     *         "scenario": "friday",
+                     *         "state": "active",
+                     *         "generation": 1,
+                     *         "revision": 0,
+                     *         "planId": "pl-1-1",
+                     *         "planRevision": 1,
+                     *         "planningDate": "2026-12-11",
+                     *         "rulesHash": "9f2c4a7e0b1d3c5f6a8e9d0c1b2a3f4e5d6c7b8a9f0e1d2c3b4a5f6e7d8c9b0a",
+                     *         "snapshotId": "crunchco-2026-12-11",
+                     *         "readOnly": false,
+                     *         "expiresAt": null
+                     *       },
+                     *       "supplier": {
+                     *         "rank": 1,
+                     *         "supplierId": "SUP-0001",
+                     *         "supplierName": "North Pole Confections",
+                     *         "delivered": 304,
+                     *         "lateCommitted": {
+                     *           "numerator": 135,
+                     *           "denominator": 304,
+                     *           "tenths": 444
+                     *         },
+                     *         "lateRequested": {
+                     *           "numerator": 17,
+                     *           "denominator": 304,
+                     *           "tenths": 56
+                     *         },
+                     *         "inTransit": 13,
+                     *         "overdueShipments": 3
+                     *       },
+                     *       "overdue": [
+                     *         {
+                     *           "shipmentId": "43e9dae9-06d5-4746-b104-cbab2fdcd4ac",
+                     *           "lines": [
+                     *             {
+                     *               "partId": "PART009",
+                     *               "partName": "Hot Cocoa Mix (6 pk)",
+                     *               "quantity": 260
+                     *             },
+                     *             {
+                     *               "partId": "PART012",
+                     *               "partName": "Mixed Holiday Nuts (16 oz)",
+                     *               "quantity": 390
+                     *             },
+                     *             {
+                     *               "partId": "PART015",
+                     *               "partName": "Chocolate Covered Pretzels (8 oz)",
+                     *               "quantity": 220
+                     *             }
+                     *           ],
+                     *           "requested": "2026-12-05",
+                     *           "committed": "2026-12-04",
+                     *           "delivered": null,
+                     *           "daysLateRequested": null,
+                     *           "daysLateCommitted": null,
+                     *           "daysOverdue": 7
+                     *         }
+                     *       ],
+                     *       "deliveries": [
+                     *         {
+                     *           "shipmentId": "e94382bb-cdcb-46fe-ab63-e24b7e3311c1",
+                     *           "lines": [
+                     *             {
+                     *               "partId": "PART004",
+                     *               "partName": "Gingerbread Cookies (10 ct)",
+                     *               "quantity": 200
+                     *             }
+                     *           ],
+                     *           "requested": "2026-12-11",
+                     *           "committed": "2026-12-05",
+                     *           "delivered": "2026-12-11",
+                     *           "daysLateRequested": 0,
+                     *           "daysLateCommitted": 6,
+                     *           "daysOverdue": null
+                     *         },
+                     *         {
+                     *           "shipmentId": "b53def08-a1fd-45e7-80a7-554ea7dff0b3",
+                     *           "lines": [
+                     *             {
+                     *               "partId": "PART007",
+                     *               "partName": "Milk Chocolate Truffles (12 ct)",
+                     *               "quantity": 440
+                     *             }
+                     *           ],
+                     *           "requested": "2026-12-12",
+                     *           "committed": "2026-12-04",
+                     *           "delivered": "2026-12-10",
+                     *           "daysLateRequested": 0,
+                     *           "daysLateCommitted": 6,
+                     *           "daysOverdue": null
+                     *         }
+                     *       ],
+                     *       "deliveriesTotal": 304,
+                     *       "rule": "same_day_on_time"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["SupplierDeliveries"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequestRead"];
+            401: components["responses"]["VisitorRequired"];
+            404: components["responses"]["NotFound"];
             409: components["responses"]["ConflictRead"];
             410: components["responses"]["Gone"];
             429: components["responses"]["TooMany"];

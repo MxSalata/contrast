@@ -25,12 +25,42 @@ import { Fragment, useEffect, useState, type ReactNode, type RefObject } from 'r
 import type { TourPosition } from './controller';
 import { bringToHand, pressers, toTry, tryControl, type Motion } from './motion';
 import { tourSelector, useMenuHandOver } from './reveal';
+import { tourKey } from './storage';
 import { TourButton } from './TourButton';
 import type { Side } from './place';
 import { forwardLabel, type TourStep } from './types';
 
-/** Where "Under the hood" is open by itself: a window at least this wide and this high; folded elsewhere. */
-export const HOOD_OPEN_QUERY = '(min-width: 48em) and (min-height: 700px)';
+/**
+ * Where "Under the hood" may stand open on a card: a window at least this wide and this high. Elsewhere (a phone, a
+ * short window) it is always folded, so the card stays small over the page.
+ */
+export const HOOD_ROOM_QUERY = '(min-width: 48em) and (min-height: 700px)';
+
+/**
+ * "Under the hood" is folded on every card until the reader opens it; once opened it stays open on the cards after,
+ * and after a reload, until the reader folds it again. The choice is kept on this device under this key (in memory for
+ * the visit where storage refuses).
+ */
+export const HOOD_KEY = `${tourKey()}:hood-open`;
+let hoodInMemory: boolean | null = null;
+
+function hoodRemembered(): boolean {
+  try {
+    return window.localStorage.getItem(HOOD_KEY) === 'true';
+  } catch {
+    return hoodInMemory === true;
+  }
+}
+
+function rememberHood(open: boolean) {
+  hoodInMemory = open;
+  try {
+    if (open) window.localStorage.setItem(HOOD_KEY, 'true');
+    else window.localStorage.removeItem(HOOD_KEY);
+  } catch {
+    // Storage refuses (a private window, blocked site data): the choice lasts for the visit.
+  }
+}
 
 /**
  * A card's first line with each mark's number, "(1)", as a button that shows its section: the words around them stay
@@ -56,15 +86,20 @@ function withMarks(say: string, marks: readonly string[], onMark?: (n: number) =
   });
 }
 
-/** The card's "Under the hood": folded or open, with its one link. */
+/** The card's "Under the hood": folded until the reader opens it, then open where there is room; with its one link. */
 function Hood({ step }: { step: TourStep }) {
   const [open] = useState(
-    () => typeof window !== 'undefined' && !!window.matchMedia?.(HOOD_OPEN_QUERY).matches,
+    () => typeof window !== 'undefined' && !!window.matchMedia?.(HOOD_ROOM_QUERY).matches && hoodRemembered(),
   );
   if (!step.hood) return null;
   const { say, link } = step.hood;
   return (
-    <details className="kit-tour-hood" open={open} data-testid="kit-tour-hood">
+    <details
+      className="kit-tour-hood"
+      open={open}
+      data-testid="kit-tour-hood"
+      onToggle={(event) => rememberHood(event.currentTarget.open)}
+    >
       <summary>Under the hood</summary>
       <Text fz="sm" className="kit-tour-hood-say">
         {say}

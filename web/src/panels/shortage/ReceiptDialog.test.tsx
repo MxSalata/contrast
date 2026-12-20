@@ -376,6 +376,37 @@ describe('the dock receipt', () => {
     expect(buttons.map((b) => b.getAttribute('aria-label'))).toContain(
       'Record receipt: Prairie Crunch Snacks, 117 packs of candy canes',
     );
+    // Each row's name says which shipment it records: no two of the ten are named alike, and each starts with the
+    // words the button shows.
+    const names = buttons.map((b) => b.getAttribute('aria-label') ?? '');
+    expect(new Set(names).size).toBe(buttons.length);
+    for (const name of names) expect(name).toMatch(/^Record receipt: .+, \d[\d,]* /);
+  });
+
+  it('opens the receipt of the shipment the decision names straight from the step under it', async () => {
+    const { user } = show({ startState: 'decided' });
+    const next = await screen.findByTestId('next-step', {}, { timeout: 20_000 });
+    expect(next).toHaveTextContent(/^Record receipt of today's 117 packs$/);
+    expect(next).toHaveAttribute('aria-haspopup', 'dialog');
+    // With the shipments folded away, the step opens their fold too, so the marked row is in sight after the dialog.
+    const fold = screen.getByTestId('fold-shipments') as HTMLDetailsElement;
+    if (fold.open) await user.click(screen.getByTestId('fold-shipments-summary'));
+    await waitFor(() => expect(fold.open).toBe(false));
+    await user.click(next);
+    await waitFor(() => expect(fold.open).toBe(true));
+    // The same dialog the row's own button opens, on the same shipment, with nothing more to press first.
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      await within(dialog).findByText(
+        'Record a receipt: Prairie Crunch Snacks, 117 packs of candy canes, expected Fri 11 Dec',
+      ),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText('shipment a91f55ee')).toBeInTheDocument();
+    expect(screen.getByTestId(`inbound-${A91}`)).toHaveAttribute('data-pointed', 'true');
+    // Closed without a receipt (the cross in its title bar), the focus is back on the step that opened it.
+    await user.click(within(dialog).getAllByRole('button', { name: H.CLOSE })[0]!);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.getByTestId('next-step')).toHaveFocus());
   });
 
   it('says on the shared view that receipts are recorded in your own workspace, with no button', async () => {
@@ -972,7 +1003,7 @@ describe('the state before his own change is never shown as current', () => {
         await waitFor(() => expect(screen.getByTestId('decided-line')).toBeInTheDocument(), {
           timeout: 5000,
         });
-        expect(screen.getByTestId('shortage-state-line').textContent).toMatch(/Still short/);
+        expect(screen.getByTestId('shortage-state-line').textContent).toBe('3 orders due now blocked.');
       } else await screen.findByRole('group', { name: 'Decide' });
       slow.arm();
       const view = sampleView();
@@ -1167,6 +1198,14 @@ describe('after the receipt settles', () => {
     );
     expect(screen.getByTestId('shortage-title')).toHaveClass('sh-title', 'sh-title-ink');
     expect(screen.getByTestId('shortage-title')).not.toHaveClass('sh-title-closed');
+    // The title follows the receipt: no order due now is short.
+    expect(screen.getByTestId('shortage-title')).toHaveTextContent(/^Candy canes: none short due now$/);
+    expect(screen.queryByText('Candy canes: short')).toBeNull();
+    // The way back to the board, to release the orders the receipt made ready, is the filled button.
+    expect(screen.getByTestId('receipt-back-to-board')).toHaveTextContent(
+      /^Back to the board to release [\d,]+ orders? due now$/,
+    );
+    expect(screen.getByTestId('receipt-back-to-board')).toHaveAttribute('data-variant', 'filled');
     // The class draws the title in the body's colour, never the short state's.
     const shortageCss = readFileSync(join(process.cwd(), 'src/panels/shortage/shortage.css'), 'utf8');
     expect(shortageCss).toMatch(/\.sh-title\.sh-title-ink\s*\{\s*color:\s*var\(--mantine-color-text\);/);

@@ -286,9 +286,12 @@ describe('the next lot to use', () => {
   it('closes back to where it was opened from within the page (its contest task), also after the request was changed', async () => {
     const user = userEvent.setup();
     renderPage('#/');
-    // A first visit selects the start order, whose address the board then shows.
-    await waitFor(() => expect(window.location.hash).toMatch(/^#\/orders\//), { timeout: 20_000 });
+    // A first visit marks the start order on the board, which keeps its own address.
+    await waitFor(() => expect(localStorage.getItem('contrast.board.selectedOrder')).not.toBeNull(), {
+      timeout: 20_000,
+    });
     const opener = window.location.hash;
+    expect(opener).toBe('#/');
     await user.click(screen.getByTestId('contest-task-next-lot'));
     await screen.findByRole('dialog', { name: 'Next lot to use' }, { timeout: 20_000 });
     await answered();

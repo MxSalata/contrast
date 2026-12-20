@@ -3,11 +3,21 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clockTime } from '@/api/format';
 import { keys } from '@/api/hooks';
 import { axeViolations } from '@/test/a11y';
-import { EXPECTED_EPISODE, TIME_ZONE, live, noReadings, replay } from './fixture';
+import { EXPECTED_EPISODE, TIME_ZONE, awaitingDecision, live, noReadings, replay } from './fixture';
 import { fakeWeather, mockRoutes, renderWithPage } from './harness';
 import { ChipLink, HUMIDITY_HREF, useHumidityChip } from './HumidityChip';
 import { connectHumidity } from './hooks';
-import { chipName, chipState, chipText, chipTitle, labelLine, liveLabel, windowLabel } from './status';
+import {
+  chipAttention,
+  chipName,
+  chipState,
+  chipText,
+  chipTitle,
+  labelLine,
+  liveLabel,
+  windowLabel,
+} from './status';
+import { STATE_AWAITING } from './words';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -33,7 +43,7 @@ describe('the chip on the replay (F1)', () => {
       'Replay of recorded humidity (13 to 15 Nov 2026), shown as 9 to 11 Dec. Open the damp spell.',
     );
     expect(chipName(replay(), TIME_ZONE)).toBe(
-      'Humidity: damp spell, 11 hours (replay). Replay of recorded humidity (13 to 15 Nov 2026), shown as 9 to 11 Dec. Open the damp spell.',
+      'Humidity: damp spell, 11 hours (replay). Awaiting a decision. Replay of recorded humidity (13 to 15 Nov 2026), shown as 9 to 11 Dec. Open the damp spell.',
     );
   });
 
@@ -136,6 +146,41 @@ describe('the chip as drawn', () => {
     expect(chip).toHaveAttribute('data-kit-tour', 'humidity');
     expect(chip).toHaveTextContent('Humidity: damp spell, 11 hours (replay)');
     expect(await axeViolations(document.body)).toEqual([]);
+  });
+
+  it('calls for attention while the damp spell awaits a decision, and says so in its name', async () => {
+    const status = replay();
+    expect(status.humidityDecision?.state).toBe('awaiting_decision');
+    expect(chipAttention(status)).toBe(true);
+    renderWithPage(
+      <header>
+        <ChipLink status={status} timeZone={TIME_ZONE} />
+      </header>,
+    );
+    const chip = screen.getByTestId('humidity-chip');
+    expect(chip).toHaveAttribute('data-attention', 'true');
+    expect(chip).toHaveAccessibleName(chipName(status, TIME_ZONE));
+    expect(chip.getAttribute('aria-label')).toContain(
+      `(replay). ${STATE_AWAITING} Replay of recorded humidity`,
+    );
+    // Its visible words stay as they were: the colour and the name carry the attention, so the chip is no wider.
+    expect(chip).toHaveTextContent(/^Humidity: damp spell, 11 hours \(replay\)$/);
+    expect(await axeViolations(document.body)).toEqual([]);
+  });
+
+  it('is calm once the decision is made, and with no decision', () => {
+    for (const status of [
+      replay({ humidityDecision: { ...awaitingDecision(), state: 'decided' } }),
+      replay({ humidityDecision: { ...awaitingDecision(), state: 'deciding' } }),
+      replay({ episode: null, humidityDecision: null }),
+      live({ humidityDecision: null }),
+    ]) {
+      expect(chipAttention(status)).toBe(false);
+      expect(chipName(status, TIME_ZONE)).not.toContain(STATE_AWAITING);
+      const { unmount } = renderWithPage(<ChipLink status={status} timeZone={TIME_ZONE} />);
+      expect(screen.getByTestId('humidity-chip')).not.toHaveAttribute('data-attention');
+      unmount();
+    }
   });
 
   it('is reached by the keyboard', async () => {

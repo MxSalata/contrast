@@ -11,8 +11,9 @@ import { test, expect, type Page, type Route, type TestInfo } from '@playwright/
 // - The due boxes: one under another, full width, each count with its state on one line, every state line one line,
 //   nothing past a box's edge, the figures starting at one place, no empty room in a box; with the root's text at 130 %
 //   nothing passes its box and the ready state stays whole. axe finds no contrast, name or nesting fault in them.
-// - A faint tint of its own state's colour behind each figure that counts a state, at a phone's size and at a desk's,
-//   with the text at 4.5:1 or more on it, and no tint under more contrast; at a desk the tint adds no height.
+// - A faint tint of its own state's colour behind each figure that counts a state that needs a look, at a phone's size
+//   and at a desk's, with the text at 4.5:1 or more on it, a ready count plain on the card, and no tint under more
+//   contrast; at a desk the tint adds no height.
 // Run at 320, 360, 390 and 430 by 844, light and dark, in Chromium (`phone`, Pixel 7, a finger), Firefox (a mouse) and
 // WebKit (iPhone 14, a finger) (projects of playwright.config.ts), fresh and on the fixture after the release of the
 // orders due now; every figure is read from the page. The move test puts the workspace back to its first start before
@@ -490,8 +491,16 @@ for (const size of SIZES)
       // The headline's short count (fresh), each box's ready or released count and each count in the state lines.
       expect(figures.filter((f) => f.state === 'released').length > 0, 'a released count after the release').toBe(after);
       expect(figures.length, `figures at ${size.width} ${scheme}`).toBeGreaterThanOrEqual(after ? 4 : 7);
+      expect(figures.some((f) => f.state === 'ready'), `a ready count at ${size.width} ${scheme}`).toBe(true);
       for (const f of figures) {
         const of = `"${f.text}" (${f.state}) at ${size.width} ${scheme}`;
+        if (f.state === 'ready') {
+          // A ready count stands plain on the card: the tints mark only what needs a look.
+          expect(f.background, `${of}: no tint`).toBe('rgba(0, 0, 0, 0)');
+          expect(f.padding, `${of}: no room for a tint`).toBe('0px');
+          expect(f.contrast, `${of} reads on the card`).toBeGreaterThanOrEqual(4.5);
+          continue;
+        }
         expect(f.tint, `${of}: the tint is drawn`).not.toBe('rgba(0, 0, 0, 0)');
         expect(f.background, of).toBe(f.tint);
         expect(f.contrast, `${of} reads on its tint`).toBeGreaterThanOrEqual(4.5);

@@ -1,9 +1,9 @@
-/// <p><b>In short.</b> Removes Contrast from an instance in nine steps, each safe to repeat. <code>zpm "uninstall
+/// <p><b>In short.</b> Removes Contrast from an instance in ten steps, each safe to repeat. <code>zpm "uninstall
 /// contrast"</code> enters by <method>Run</method>, which runs the steps through <method>RunSteps</method>. It never
 /// removes what is not Contrast's, never deletes a product issue and never completes a decision or packing task with an
 /// action.</p>
 /// Removes Contrast from an instance: what <code>zpm "uninstall contrast"</code> runs before the package manager
-/// removes the module's classes. Nine steps, in order, each safe to repeat: a step that finds nothing to do says so and
+/// removes the module's classes. Ten steps, in order, each safe to repeat: a step that finds nothing to do says so and
 /// the next one runs, so a second uninstall, or one run again after a stop, finds the work done and goes on.
 /// <p>Only what is Contrast's is removed. A production item, web application, IRIS role or IRIS user is ours when its
 /// own free-text field (<code>Comment</code> or <code>Description</code>) starts with the marker <code>Contrast:</code>;
@@ -13,7 +13,7 @@
 /// closed with the note <code>Contrast: uninstalled</code>, which also ends their decision tasks, and open packing and
 /// inspection tasks are withdrawn from the worklist (an inspection task whose process still waits is answered
 /// <code>Withdrawn</code>, which ends that process).</p>
-/// <p>Every step prints one line, <code>contrast uninstall step &lt;n&gt; of 9 done: ...</code> or <code>skipped:
+/// <p>Every step prints one line, <code>contrast uninstall step &lt;n&gt; of 10 done: ...</code> or <code>skipped:
 /// ...</code>. A step that cannot do its work prints one line saying what failed and what to do, and the uninstall
 /// stops there with that sentence as its error, before anything later is removed: the package manager then keeps the
 /// module, and the same command runs the uninstall again once that is put right. The last line lists what is left.</p>
@@ -72,11 +72,12 @@ Parameter INSPECTIONROLE = "ContrastInspectors,ContrastInspection";
 
 /// What the uninstall always leaves, and why: the product has no call that removes a custom attribute, the issues
 /// Contrast raised stay in the product's history, closed, and the product's own records are the product's, the
-/// snapshot Contrast loaded into them included.
-Parameter KEPT = "the custom attributes contrastDecisionRequired and contrastHumidityAlert (false now), the closed issues Contrast raised and the product's business data, the loaded snapshot included";
+/// snapshot Contrast loaded into them included, and so are the snapshots of Contrast's runs of Scenario Analysis, which
+/// the product keeps with their tables once a run is resolved.
+Parameter KEPT = "the custom attributes contrastDecisionRequired and contrastHumidityAlert (false now), the closed issues Contrast raised and the product's business data, the loaded snapshot included, the runs' snapshots";
 
-/// The nine steps, in order, each a class method of this class.
-Parameter STEPS = "StopItems,CloseIssues,WithdrawTasks,ClearMarks,RemoveKpis,RemoveItems,RemoveDashboard,RemoveSecurity,RemovePackage";
+/// The ten steps, in order, each a class method of this class.
+Parameter STEPS = "StopItems,CloseIssues,WithdrawTasks,ClearMarks,RemoveKpis,RemoveScenario,RemoveItems,RemoveDashboard,RemoveSecurity,RemovePackage";
 
 /// The longest line a stopped uninstall prints, in characters.
 Parameter MAXLINE = 200;
@@ -93,7 +94,7 @@ Parameter ANALYSING = "run zpm ""uninstall contrast"" again once that analysis e
 /// The seconds a read or close of an issue waits, at most, while the product answers that it is still analysing it.
 Parameter WAITANALYSIS = 120;
 
-/// The module's <code>Unconfigure</code> entry: runs the nine steps in order and prints one line for each, then the
+/// The module's <code>Unconfigure</code> entry: runs the ten steps in order and prints one line for each, then the
 /// line of what is left. Stops at the first step that fails, with that step's sentence as the error.
 ClassMethod Run() As %Status
 {
@@ -151,7 +152,7 @@ ClassMethod StopLine(n As %Integer, total As %Integer, detail As %String) As %St
 ClassMethod Fit(what As %String, why As %String, remedy As %String) As %String
 {
 	// The stop line's own words: its start, the brackets, and "; " before the remedy.
-	Set room = ..#MAXLINE - $Length("contrast uninstall stopped at step 9 of 9: ") - $Length(what) - 3 - 2 - $Length(remedy)
+	Set room = ..#MAXLINE - $Length("contrast uninstall stopped at step 10 of 10: ") - $Length(what) - 3 - 2 - $Length(remedy)
 	Set:room<20 room = 20
 	Set:$Length(why)>room why = $Extract(why, 1, room - 3) _ "..."
 	Quit what _ " (" _ why _ ")"
@@ -171,7 +172,7 @@ ClassMethod LastLine(ByRef left) As %String
 
 /// Step 1: our production's services, which start Contrast's work, are disabled, and the running production takes the
 /// change, so no new work of ours starts while the later steps run. Our processes and operations keep running until
-/// step 6 removes them: the product's analysis of an issue runs in our process, and while that process is stopped the
+/// step 7 removes them: the product's analysis of an issue runs in our process, and while that process is stopped the
 /// product can neither read nor close the issue, so step 2 could never close it; running, the process ends when step 2
 /// closes the issue, its decision task answered <code>Cancelled</code>.
 ClassMethod StopItems(cid As %String, Output result As %String, Output detail As %String, ByRef left) As %Status
@@ -646,22 +647,37 @@ ClassMethod CloseKpiIssues(name As %String, cid As %String, Output detail As %St
 	Quit sc
 }
 
-/// Step 6: our production items are removed, and the analysis queue's interval is put back to the one it had before
-/// the install changed it. The running production takes the change, and then none of our items may run any more. An
-/// uninstall run again after an update that failed finds none of our items left in the saved production while some
-/// still run: it has the running production take the change again rather than going on while they run.
+/// Step 6: Contrast's Scenario Analysis template is removed with its parts, after every run Contrast started is
+/// cleaned up, and so is the task that deletes the product's old snapshots
+/// (<method>Contrast.Stage.Scenario.Remove</method>). What the product refuses is named on the last line, and the
+/// uninstall goes on.
+ClassMethod RemoveScenario(cid As %String, Output result As %String, Output detail As %String, ByRef left) As %Status
+{
+	Set result = "skipped", detail = "no Scenario Analysis template of Contrast's"
+	Quit:..PastProduct(.result, .detail) $$$OK
+	Quit:'..Compiled("Contrast.Stage.Scenario") $$$OK
+	Quit ##class(Contrast.Stage.Scenario).Remove(cid, .result, .detail, .left)
+}
+
+/// Step 7: our production items are removed, and the analysis queue's interval and the Scenario Analysis items' pool
+/// and interval are put back to the ones they had before the install changed them. The running production takes the
+/// change, and then none of our items may run any more. An uninstall run again after an update that failed finds
+/// none of our items left in the saved production while some still run: it has the running production take the
+/// change again rather than going on while they run.
 ClassMethod RemoveItems(cid As %String, Output result As %String, Output detail As %String, ByRef left) As %Status
 {
 	Set result = "skipped", detail = "no production item of Contrast's, and the queue's interval is as it was"
 	Set production = ..Production()
 	Quit:'$IsObject(production) $$$OK
 	Set restored = ..PutIntervalBack(production, .interval)
-	Set sc = ..RemoveMarked(production, "", restored, .removed, .stopped, .why)
+	Set scenario = ##class(Contrast.Stage.ProductLoop).PutScenarioItemsBack(production)
+	Set sc = ..RemoveMarked(production, "", restored || scenario, .removed, .stopped, .why)
 	If $$$ISERR(sc) Set detail = why Quit sc
-	Quit:'(removed + restored + stopped) $$$OK
+	Quit:'(removed + restored + stopped + scenario) $$$OK
 	Set result = "done", detail = removed _ " production item" _ ..Plural(removed) _ " removed"
 	Set:'removed&&stopped detail = stopped _ " production item" _ ..Plural(stopped) _ " of Contrast's, removed by an earlier run, stopped"
 	Set:restored detail = detail _ ", the analysis queue's interval put back to " _ interval _ " s"
+	Set:scenario detail = detail _ ", the Scenario Analysis items' pool and interval put back"
 	Quit $$$OK
 }
 
@@ -670,7 +686,7 @@ ClassMethod RemoveItems(cid As %String, Output result As %String, Output detail 
 /// was removed, when <var>changed</var> says the caller changed the production too, or when an item of a kept name
 /// still runs, the production is saved and the running production takes the change, and then no item of a kept name
 /// may run any more. <var>removed</var> is how many were removed; <var>stopped</var> how many still ran when none was
-/// left to remove, as after an earlier run whose update failed. Step 9 removes the names with the rest of
+/// left to remove, as after an earlier run whose update failed. Step 10 removes the names with the rest of
 /// <code>^Contrast.Install</code>.
 ClassMethod RemoveMarked(production As Ens.Config.Production, only As %List, changed As %Boolean, Output removed As %Integer, Output stopped As %Integer, Output detail As %String) As %Status
 {
@@ -738,7 +754,7 @@ ClassMethod PutIntervalBack(production As Ens.Config.Production, Output interval
 	Quit 0
 }
 
-/// Step 7: our dashboard and its pivots are removed from the folders, and the data of our five cubes is killed.
+/// Step 8: our dashboard and its pivots are removed from the folders, and the data of our five cubes is killed.
 ClassMethod RemoveDashboard(cid As %String, Output result As %String, Output detail As %String, ByRef left) As %Status
 {
 	Set result = "skipped", detail = "no dashboard item or cube data of Contrast's"
@@ -797,9 +813,9 @@ ClassMethod RemoveFolder() As %Status
 	Quit ##class(%DeepSee.UserLibrary.Folder).%DeleteId(id)
 }
 
-/// Whether an earlier run of the uninstall reached step 8, which removes the user and the credential Contrast signs
+/// Whether an earlier run of the uninstall reached step 9, which removes the user and the credential Contrast signs
 /// in to the product with: then the steps that call the product were done in that run, and a step calling this
-/// returns 1 with its <var>result</var> and <var>detail</var> saying so, and makes no call. Step 9 removes the record
+/// returns 1 with its <var>result</var> and <var>detail</var> saying so, and makes no call. Step 10 removes the record
 /// with the rest of <code>^Contrast.Install</code>, and an install removes it too.
 ClassMethod PastProduct(Output result As %String, Output detail As %String) As %Boolean
 {
@@ -808,7 +824,7 @@ ClassMethod PastProduct(Output result As %String, Output detail As %String) As %
 	Quit 1
 }
 
-/// Step 8: our web applications, IRIS roles and users, workflow roles and users, the credential, the client SSL
+/// Step 9: our web applications, IRIS roles and users, workflow roles and users, the credential, the client SSL
 /// configuration and the file of our generated passwords are removed (<method>RemoveSecurityOf</method>, given our
 /// names and the manager's folder).
 ClassMethod RemoveSecurity(cid As %String, Output result As %String, Output detail As %String, ByRef left) As %Status
@@ -819,7 +835,7 @@ ClassMethod RemoveSecurity(cid As %String, Output result As %String, Output deta
 	Quit ..RemoveSecurityOf($ListFromString(..#WORKFLOWROLES), $ListFromString(..#WORKFLOWUSERS), $ListFromString(..#WEBAPPS), $ListFromString(..#ROLES), $ListFromString(..#USERS), ..#CREDENTIAL, ..#SSLCONFIG, ..PasswordsFolder(), .result, .detail, .left)
 }
 
-/// Step 8's removals, of the names given: the workflow roles and users, the web applications, the IRIS roles and
+/// Step 9's removals, of the names given: the workflow roles and users, the web applications, the IRIS roles and
 /// users (each only when it carries the marker), the credential <var>credential</var>, the SSL configuration
 /// <var>ssl</var>, and the file of generated passwords in <var>folder</var>. A failure stops at once with
 /// <var>detail</var> saying what could not be removed; for the passwords file it names the file whole, so the stop
@@ -863,7 +879,7 @@ ClassMethod KeptUser(name As %String) As %String
 	Quit "the workflow user " _ name _ ", kept without its place in Contrast's roles"
 }
 
-/// Step 8's done detail, within 80 characters: each kind removed with its count, IRIS and workflow roles together,
+/// Step 9's done detail, within 80 characters: each kind removed with its count, IRIS and workflow roles together,
 /// a person who was an IRIS user and a workflow user once; then the credential and the SSL configuration when they
 /// went. The file of generated passwords is named only when nothing else went with it.
 ClassMethod SecurityDetail(apps As %Integer, roles As %Integer, users As %Integer, credentials As %Integer, ssl As %Integer, files As %Integer) As %String
@@ -1017,14 +1033,14 @@ ClassMethod RemoveSSL(name As %String, Output count As %Integer) As %Status
 	Quit sc
 }
 
-/// What a stop at step 8 says when the file of our generated passwords, <var>file</var>, could not be deleted: the
+/// What a stop at step 9 says when the file of our generated passwords, <var>file</var>, could not be deleted: the
 /// file's path whole when the stop line holds it within <parameter>MAXLINE</parameter> characters. A longer path in
 /// the manager's folder <var>manager</var> is named from that folder instead, so the line is never cut inside it.
 ClassMethod PasswordsKept(file As %String, manager As %String = {$SYSTEM.Util.ManagerDirectory()}) As %String
 {
 	Set whole = "Contrast's passwords file " _ file _ " could not be deleted"
 	// The stop line cuts a detail that does not fit; one it holds whole is kept as it is.
-	Quit:..StopLine(8, 9, whole)[whole whole
+	Quit:..StopLine(9, 10, whole)[whole whole
 	Quit:((manager = "") || ($Extract(file, 1, $Length(manager)) '= manager)) whole
 	Quit "Contrast's passwords file " _ $Extract(file, $Length(manager) + 1, *) _ " in this instance's manager folder could not be deleted"
 }
@@ -1051,7 +1067,7 @@ ClassMethod RemovePasswords(Output count As %Integer, folder As %String = "") As
 	Quit $$$OK
 }
 
-/// Step 9: every class of the package <code>Contrast</code> but this one, which the package manager removes with the
+/// Step 10: every class of the package <code>Contrast</code> but this one, which the package manager removes with the
 /// module, then every global whose name starts <code>^Contrast.</code>, which holds the data of every table of ours,
 /// and <code>^Contrast.Install</code> last. Run by hand, outside the package manager, this class is left and the last
 /// line says how to remove it.

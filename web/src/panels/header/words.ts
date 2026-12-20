@@ -14,6 +14,12 @@ export const RESET_CONFIRM_BODY =
 /** What the product does with what it holds of the workspace before the reset. */
 export const RESET_CONFIRM_PRODUCT = 'Supply Chain Orchestrator keeps the earlier issues and tasks, closed.';
 export const KEEP_WORKING = 'Keep working';
+/**
+ * In the confirmation, where the reset pressed here met a reset made first in another tab or browser: what happened,
+ * and that the page already shows the workspace as that reset left it.
+ */
+export const RESET_ELSEWHERE =
+  'This workspace had already been reset, in another tab or browser. The page now shows it as that reset left it.';
 
 /**
  * Where the mark and the name go, said to a screen reader after the name it shows ("Contrast CrunchCo"), so the link's
@@ -21,7 +27,11 @@ export const KEEP_WORKING = 'Keep working';
  */
 export const HOME_LINK_WHERE = 'back to the board';
 
-/** The name of the cross beside the marked tour button, which hides the mark: said on hover, focus and a tap. */
+/**
+ * Beside the tour button on a first visit: the word it shows, and its name in full, which begins with that word and is
+ * said on hover, focus and a tap.
+ */
+export const HIDE_TOUR = 'Hide';
 export const HIDE_TOUR_HINT = 'Hide the tour hint';
 
 /** The line a visitor's workspace carries in the header. */

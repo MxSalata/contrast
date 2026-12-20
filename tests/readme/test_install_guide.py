@@ -129,14 +129,12 @@ def test_the_guide_and_the_readme_say_what_the_start_command_ends_on():
     assert "a line for each container that keeps running (`contrast-init`, which prepares the volumes and stops, reads `Exited`)" in docker
     assert "the last line of the start names the address" not in GUIDE
     ends = README.index("docker compose up -d --wait\n# once it ends on Healthy lines, open http://localhost:8080/contrast/\n```")
-    opened = README.index("```\n\nOpen <http://localhost:8080/contrast/> in a browser; ")
-    logs = README.index("After its last `Waiting` line the command may print nothing for a minute or more; that is normal. "
-                        "It prints no address: the start's own lines, read with "
-                        "`docker compose logs --no-log-prefix contrast | grep \"^contrast \"`, "
-                        "end with the address and the four contest tasks' answers, within seconds of the command's end:\n\n```text\n"
-                        "contrast ready: open http://localhost:8080/contrast/\ncontrast task 1, ")
-    board = README.index("The board for Fri 11 Dec 2026 opens on \"Due now: 94 of 97 orders ready to pack, 3 short.\"")
-    assert ends < opened < logs < board
+    logs = README.index("```\n\nThe first run builds three images and prints a long build log before its `Waiting` lines. "
+                        "After its last `Waiting` line the command may print nothing for a minute or more; that is normal. "
+                        "The start prints no address by itself: `docker compose logs --no-log-prefix contrast | grep \"^contrast \"` "
+                        "prints it and the four contest tasks' answers.")
+    opened = README.index("\n\nOpen <http://localhost:8080/contrast/> in a browser; ")
+    assert ends < logs < opened
     windows = GUIDE[GUIDE.index("\n### On Windows, on Docker Desktop, or with many CPUs\n"):GUIDE.index("\n### The six stages of the first start\n")]
     for said in ("`$env:CONTRAST_WEB_PORT=8090; docker compose up -d --wait`", "`findstr /B /C:\"contrast \"` in place of `grep \"^contrast \"`",
                  "On Docker Desktop the start takes a few minutes.", "`COMPOSE_FILE=docker-compose.yml:docker-compose.cores.yml` in `.env`"):
@@ -192,15 +190,14 @@ def test_the_install_by_name_is_recorded_as_run_with_its_command_in_both_guides(
     assert "`" + BY_NAME + "`, then `Verify`" in row, row
 
 
-def test_the_readme_gives_the_install_by_name_inline_after_the_load_from_a_copy():
+def test_the_readme_gives_the_load_from_a_copy_and_its_table_the_install_by_name_then_the_check():
     """The README prints one line to paste, the load from a copy; the install by name, the same command the route gives
-    on a line of its own, is one sentence after it, and the check follows both."""
+    on a line of its own, is in the IPM row of its table of technologies, before the check that it worked."""
     assert re.search("^" + re.escape(BY_NAME) + "$", ROUTE, re.M)
     section = readme_section()
-    said = "Once IPM lists the community package registry, `" + BY_NAME + "` installs it by name."
-    assert said in section, section
-    block = section.index("```text\n" + loads(ROUTE)[0] + "\n```")
-    assert block < section.index(said) < section.index("Then `do ##class(Contrast.Setup).Verify()` checks that it worked.")
+    assert "```text\n" + loads(ROUTE)[0] + "\n```" in section, section
+    row = next(line for line in README.splitlines() if line.startswith("| IPM Package Deployment |"))
+    assert row.index("`" + BY_NAME + "`") < row.index("`do ##class(Contrast.Setup).Verify()`"), row
 
 
 def by_name_step():

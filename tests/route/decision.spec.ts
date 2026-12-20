@@ -31,6 +31,9 @@ import {
   type OrderList,
 } from './page-words';
 
+// The options' heading once the product has analysed the issue: its issue analysis keeps them.
+const OPTIONS_IN_PRODUCT = "Options the rules produce, kept in Supply Chain Orchestrator's issue analysis";
+
 // AC-33: the candy-cane shortage raised, analysed, decided and recorded on one screen, in a real browser against a
 // fresh warm F1 of its own. The test opens the shortage from the shortage list, waits for the rules' proposal, chooses
 // "Ask the dock" and reloads. On a fixture where the shortage has been decided already, "Ask the dock" is never offered
@@ -251,6 +254,13 @@ test('thin slice', async ({ page, browserName }, testInfo) => {
       await expect(record).toHaveAttribute('aria-label', recordReceiptLabel(s.supplierName, firstQuantity(qty, partName)));
     } else await expect(record).toHaveCount(0);
   }
+  // No two rows' buttons are named alike: each name says which shipment it records.
+  if (recording) {
+    const names = await table.locator('[data-testid^="record-receipt-"]').evaluateAll((list) =>
+      list.map((b) => b.getAttribute('aria-label') ?? ''),
+    );
+    expect(new Set(names).size, 'each row names its own shipment').toBe(inbound.length);
+  }
   await expect(table.getByTestId('suggested-shipment')).toHaveCount(1);
   await expect(table.getByTestId('suggested-shipment')).toHaveText(/^Frees .+; none become short$/);
   // Before any receipt the marked row reads as the judges' guide quotes it, word for word: the three orders due now
@@ -352,6 +362,12 @@ test('thin slice', async ({ page, browserName }, testInfo) => {
   const rankingNote = 'A language model may re-rank the options the rules allow when a provider, a priced model and its key are set; they are not all set here.';
   await expect(page.getByTestId('proposal-source')).toHaveText('Ranked by rules', { timeout: analysisWait });
   await expect(page.getByTestId('proposal-source')).toHaveAccessibleDescription(rankingNote);
+  // Beside the ranking, the options' heading names where the product keeps them; under the advice, the rule it follows.
+  await expect(page.getByRole('heading', { level: 3, name: OPTIONS_IN_PRODUCT, exact: true })).toBeVisible();
+  await expect(page.getByTestId('shortage-rule')).toHaveText(
+    'The rules ask first about the delivery that makes the most orders due now ready without making a ready order short.',
+    { timeout: 30_000 },
+  );
   // How the options were ranked stands beside their heading, once, and the lower box that weighed the same shipment
   // again is gone.
   await expect(
@@ -364,7 +380,7 @@ test('thin slice', async ({ page, browserName }, testInfo) => {
   // reached that state on this screen. Choosing a card decides nothing: the one Decide button under the cards, which
   // then names the chosen option, makes the decision.
   const dockCard = page
-    .getByRole('radiogroup', { name: 'Options the rules produce' })
+    .getByRole('radiogroup', { name: OPTIONS_IN_PRODUCT, exact: true })
     .getByRole('radio', { name: /^A Ask the dock/ });
   await expect(dockCard).toBeEnabled({ timeout: analysisWait });
   await dockCard.check();
@@ -472,6 +488,24 @@ test('thin slice', async ({ page, browserName }, testInfo) => {
   // failed; ten seconds more cover the page's next read.
   const decisionArea = page.getByTestId('decision-area');
   await expect(decisionArea).toContainText(/Decided \d\d:\d\d \S+: ask the dock/, { timeout: 70_000 });
+  // The result and the next step come into view together, below the sticky header, without a scroll by the reader.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const header = document.querySelector('.app-header')?.getBoundingClientRect().bottom ?? 0;
+          const line = document.querySelector('[data-testid="decided-line"]')?.getBoundingClientRect();
+          const step = document.querySelector('[data-testid="next-step"]')?.getBoundingClientRect();
+          return !!line && !!step && line.top >= header && step.bottom <= window.innerHeight;
+        }),
+      { timeout: 5_000 },
+    )
+    .toBe(true);
+  await page.screenshot({ path: join(out, 'after-decide-in-view.png') });
+  // The decision is said once: the title goes on saying what is still short, as before the decision, and the decided
+  // line under the cards is the one line that says "Decided".
+  await expect(page.getByTestId('shortage-title').getByTestId('shortage-state-line')).toHaveText(/^[\d,]+ orders? due now blocked\.$/);
+  expect((await page.locator('.sh-panel').innerText()).match(/Decided \d\d:\d\d/g) ?? [], 'one line says Decided').toHaveLength(1);
   // The decided text states the decision once, in the product's own sentence from the shortage route; under it, that the
   // decision is saved and frees no order by itself, with the product's issue id behind "Details"; then that Contrast
   // contacted nobody, and what asks for the next decision.
@@ -482,7 +516,9 @@ test('thin slice', async ({ page, browserName }, testInfo) => {
   await expect(decisionArea.getByTestId('decided-line')).toHaveText(
     new RegExp(`^${escape(sentence).replace(/^Decided (\d\d:\d\d)/, 'Decided $1 \\S+')}$`),
   );
-  await expect(decisionArea.getByTestId('decided-saved')).toHaveText(decisionSaved(decided.shortage.figures.blockedOrders.total));
+  await expect(decisionArea.getByTestId('decided-saved')).toHaveText(
+    decisionSaved(decided.shortage.figures.blockedOrders, decided.shortage.partName),
+  );
   const uid: string | null = decided.shortage.decisionIssue.productIssueUid ?? null;
   if (uid) {
     const ids = decisionArea.getByTestId('decided-issue');
@@ -498,10 +534,10 @@ test('thin slice', async ({ page, browserName }, testInfo) => {
   await expect(decisionArea.getByTestId('next-line-act')).toHaveCSS('font-weight', '600');
   await expect(decisionArea.getByTestId('next-line')).toHaveCSS('font-weight', '400');
   await expect(decisionArea.getByTestId('decided-after')).toHaveCount(0);
-  // The chosen card says it is the decision, with its time; the others are greyed; one next step is named: the
-  // receipt, from the shipment's own row.
-  await expect(page.getByTestId('option-ask_dock').getByTestId('your-decision')).toHaveText(/^Your decision, \d\d:\d\d \S+$/);
-  for (const r of await page.getByRole('radiogroup', { name: 'Options the rules produce' }).getByRole('radio').all())
+  // The chosen card says it is the decision (its time is the decided line's); the others are greyed; one next step is
+  // named: the receipt, from the shipment's own row.
+  await expect(page.getByTestId('option-ask_dock').getByTestId('your-decision')).toHaveText(/^Your decision$/);
+  for (const r of await page.getByRole('radiogroup', { name: OPTIONS_IN_PRODUCT, exact: true }).getByRole('radio').all())
     await expect(r).toBeDisabled();
   // The shipment asked about is the table's marked row, the one that frees orders with none becoming short, so the step
   // names it and points at its row.
@@ -539,10 +575,18 @@ test('thin slice', async ({ page, browserName }, testInfo) => {
   );
   // The step names the shipment asked about, so no sentence says why it names another.
   await expect(decisionArea.getByTestId('next-why')).toHaveCount(0);
+  // The step opens that shipment's receipt at once, the same dialog its row's own button opens, and marks its row.
+  await expect(next).toHaveAttribute('aria-haspopup', 'dialog');
   await next.click();
-  await expect(page.getByTestId(`record-receipt-${markedShipment}`)).toBeFocused();
-  await expect(page.getByTestId(`record-receipt-${markedShipment}`)).toBeInViewport();
+  const receipt = page.getByRole('dialog');
+  await expect(receipt).toBeVisible();
+  await expect(receipt.getByTestId('receipt-shipment-id')).toHaveText(`shipment ${markedShipment.slice(0, 8)}`);
   await expect(markedRow).toHaveAttribute('data-pointed', 'true');
+  await page.screenshot({ path: join(out, 'a-33-receipt-from-step.png') });
+  // Closed without a receipt (the cross in its title bar), the focus is back on the step.
+  await receipt.getByRole('button', { name: 'Close', exact: true }).first().click();
+  await expect(receipt).toHaveCount(0);
+  await expect(next).toBeFocused();
   // While the call is outstanding the message stays one press away, the same message as before the decision.
   await expect(decisionArea.getByTestId('dock-brief-copy')).toHaveText(DOCK_BRIEF.copyForDock);
   // Once decided, the block no longer offers to decide.

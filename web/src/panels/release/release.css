@@ -31,10 +31,9 @@
 .release-line[data-state='cancelled'] {
   border-left-color: var(--mantine-color-default-border);
 }
+/* The tour's instruction takes the guide's edge and tint (guide.css). */
 .release-tour-wait {
   padding: 8px 10px;
-  border: 1.5px dashed var(--mantine-color-brand-6);
-  border-radius: var(--mantine-radius-md);
   font-size: var(--mantine-font-size-sm);
 }
 
@@ -82,7 +81,20 @@
     border-radius: 0;
   }
 }
+/* The tour's card in the review that fills a phone's screen keeps at most 60% of it, as the tour's own card does at the
+   foot of a phone, and scrolls inside itself beyond that, so the review's own page and its foot with the Release
+   button always keep the rest. */
+@media (max-width: 36em), (max-height: 40em) {
+  .mantine-Modal-content.release-review > .kit-tour-dock {
+    max-height: 60dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+/* The page that scrolls holds its own positioned words (those kept for a screen reader, beside a button far down a
+   list), so they scroll with it and never reach past the review's foot. */
 .release-review-scroll {
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -158,6 +170,12 @@
 .release-review-expires {
   flex: none;
 }
+.release-review-corner {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .release-chips {
   display: flex;
   flex-wrap: wrap;
@@ -186,6 +204,12 @@
 .release-excluded p {
   margin: 0;
 }
+/* A left-out order is pressed like a link: underlined, in the text's own size, wrapping as the words around it. */
+.release-excluded-order {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-align: start;
+}
 .release-excluded ul {
   margin: 2px 0 0;
   padding: 0;
@@ -201,9 +225,24 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 28px;
-  padding: 14px 22px 12px;
+  padding: 14px 22px 18px;
   margin-top: 12px;
   border-top: 1px solid var(--mantine-color-default-border);
+}
+/* Where the lists scroll under the foot, the rows fade out over their last 32 px, so a row cut at the foot reads as
+   one that goes on; the lists end with that much room under their last row, so scrolled to the end nothing fades.
+   A control that keyboard focus brings into view stops above the fade. The scroll bar keeps its strip unfaded. */
+.release-review > .release-review-body {
+  padding-bottom: 36px;
+  scroll-padding-bottom: 32px;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent), linear-gradient(#000, #000);
+  mask-size:
+    calc(100% - 16px) 100%,
+    16px 100%;
+  mask-position:
+    left top,
+    right top;
+  mask-repeat: no-repeat;
 }
 .release-col {
   min-width: 0;
@@ -244,8 +283,11 @@
 .release-show-all {
   margin-top: 6px;
   font-size: var(--mantine-font-size-sm);
-  text-decoration: underline;
   color: var(--mantine-color-anchor);
+}
+.release-show-all:hover,
+.release-show-all:focus-visible {
+  text-decoration: underline;
 }
 .release-show-all:focus-visible {
   outline: 2px solid var(--mantine-primary-color-filled);
@@ -261,12 +303,16 @@
 .release-review-foot .release-approving {
   margin-top: 0;
 }
+/* The foot stays under the lists: a line and a soft shadow at its top edge say the lists pass under it, and the lists end
+   with room under their last row, so scrolled to the end no row is cut by the foot. */
 .release-review-foot {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 10px;
   padding: 12px 22px 16px;
   border-top: 1px solid var(--mantine-color-default-border);
+  box-shadow: 0 -6px 10px -8px rgb(0 0 0 / 0.35);
 }
 .release-foot-note {
   flex: 1 1 320px;
@@ -466,5 +512,26 @@
   }
   body:has(.selection-bar) > #root {
     padding-bottom: var(--selection-bar-room, 0px);
+  }
+}
+
+/*
+ * On a phone, before any release stands, the Release card is compact, so the orders come higher on the first screen:
+ * its heading is out of sight and kept for a screen reader (the button under it names the release), and its padding
+ * is smaller.
+ * Once a release stands, the card keeps its heading and its room for the release's lines.
+ */
+@media (max-width: 36em) {
+  .app-release > .app-region:not(:has(.release-line)) {
+    padding-block: 10px;
+  }
+  .app-release > .app-region:not(:has(.release-line)) > .app-region-head {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 }

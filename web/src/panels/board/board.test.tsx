@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { MantineProvider } from '@mantine/core';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -20,10 +22,13 @@ import { axeViolations } from '@/test/a11y';
 import { BoardPanel, type BoardView } from './BoardPanel';
 import { dueCell, dueText } from './dueWords';
 import { foldRows } from './fold';
-import { openBaskets } from './words';
+import { openBaskets, whyNotName } from './words';
 import { useReadPlanAgain } from './plan';
 import { pathOfView, viewInPath } from './selection';
 import { askRowOnBoard, endRowAsked, rowAskedWithin } from '@/routes';
+
+// A row's "Why not?": its name is the visible words, then the store and its place in the queue.
+const WHY_NOT_NAMED = /^Why not\? /;
 
 const STORE_KEY = 'contrast.board.selectedOrder';
 
@@ -152,16 +157,23 @@ describe('the board on the Friday snapshot', () => {
     ).toBeEnabled();
     const at = new Date(planAt).toISOString();
     expect(screen.getByTestId('board-plan')).toHaveTextContent(
-      `Calculated ${clockTime(at, 'America/New_York')} ${zoneName(at, 'America/New_York')}`,
+      `Calculated ${clockTime(at, 'America/New_York')} warehouse time (${zoneName(at, 'America/New_York')})`,
     );
-    // The zone's short name once, made from the zone the answer gives; the plan's id and the full moment in the page's
-    // tooltip, never in the browser's own title.
-    expect(screen.getByTestId('board-plan').textContent).toBe('Calculated 09:00 EST');
+    // Whose clock it is, in words, with the zone's short name once, made from the zone the answer gives; the plan's id
+    // and the full moment in the page's tooltip, never in the browser's own title.
+    expect(screen.getByTestId('board-plan').textContent).toBe('Calculated 09:00 warehouse time (EST)');
     expect(screen.getByTestId('board-plan')).toHaveAttribute('data-plan', 'pl-1-1');
     expect(screen.getByTestId('board-plan')).toHaveAccessibleDescription(
-      'Plan pl-1-1, calculated Fri 11 Dec 2026, 09:00 EST',
+      'Plan pl-1-1, calculated Fri 11 Dec 2026, 09:00 warehouse time (EST)',
     );
     expect(screen.getByTestId('board-plan')).not.toHaveAttribute('title');
+    // Where the heading's line has no room (a phone), the words whose clock it is are left out of sight, round the
+    // zone's name, so the line still reads "Calculated 09:00 EST".
+    const whose = [...screen.getByTestId('board-plan').querySelectorAll('.board-plan-whose')];
+    expect(whose.map((w) => w.textContent)).toEqual(['warehouse time (', ')']);
+    expect(
+      readFileSync(join(process.cwd(), 'src/panels/board/board.css'), 'utf8').replace(/\s+/g, ' '),
+    ).toContain('@media (max-width: 36em) { .board-plan-whose { display: none; } }');
     // The first line is about today, in the heading's weight; the all-dates sentence, labelled, follows under it, and
     // the plan stands at the end of the heading's line.
     const today = cards[0][1];
@@ -361,7 +373,9 @@ describe('"Start here" and the first visit', () => {
     });
     const { api } = renderPage();
     const start = api.reference.demonstrationOrderId;
-    await waitFor(() => expect(window.location.hash).toBe(`#/orders/${start}`));
+    // Marked on the board, not named in the address: the board keeps its own.
+    await waitFor(() => expect(localStorage.getItem(STORE_KEY)).toBe(start));
+    expect(window.location.hash).toBe('#/');
     const t = await table();
     const row = api.rows().find((r) => r.orderId === start)!;
     const tr = within(t).getByTestId(`order-row-${row.position}`);
@@ -376,7 +390,9 @@ describe('"Start here" and the first visit', () => {
     await act(() => new Promise((done) => setTimeout(done, 400)));
     expect(screen.queryByRole('tooltip')).toBeNull();
     fireEvent.mouseLeave(store);
-    expect(within(tr).getByRole('button', { name: W.WHY_NOT })).toHaveAttribute('data-kit-tour', 'why-not');
+    expect(
+      within(tr).getByRole('button', { name: whyNotName(row.customerName, row.position, true) }),
+    ).toHaveAttribute('data-kit-tour', 'why-not');
     // The page opens at its top whatever the shortage's state: nothing scrolls on load.
     await act(async () => {});
     expect(scrolled).toEqual([]);
@@ -432,7 +448,8 @@ describe('"Start here" and the first visit', () => {
     expect(line.firstElementChild).toHaveStyle({ fontWeight: '700' });
     expect(within(t).queryByTestId('start-here')).toBeNull();
     // The start order is still where a first visit begins: only the mark goes.
-    await waitFor(() => expect(window.location.hash).toBe(`#/orders/${reference().demonstrationOrderId}`));
+    await waitFor(() => expect(localStorage.getItem(STORE_KEY)).toBe(reference().demonstrationOrderId));
+    expect(window.location.hash).toBe('#/');
   });
 
   it('opens on the tab that holds an order "Show on the board" asked for, with its row in view', async () => {
@@ -527,9 +544,10 @@ describe('"Start here" and the first visit', () => {
     );
     watch.observe(document.body, { childList: true, subtree: true, attributes: true });
     const again = await table();
-    await waitFor(() => expect(window.location.hash).toBe(`#/orders/${reference().demonstrationOrderId}`), {
+    await waitFor(() => expect(localStorage.getItem(STORE_KEY)).toBe(reference().demonstrationOrderId), {
       timeout: 20_000,
     });
+    expect(window.location.hash).toBe('#/');
     await waitFor(() => expect(within(again).queryByTestId('start-here')).toBeNull(), { timeout: 20_000 });
     watch.disconnect();
     expect(seen.some(Boolean)).toBe(false);
@@ -556,7 +574,12 @@ describe('"Start here" and the first visit', () => {
       throw new Error('storage is blocked');
     });
     const { api } = renderPage();
-    await waitFor(() => expect(window.location.hash).toBe(`#/orders/${api.reference.demonstrationOrderId}`));
+    const t = await table();
+    const row = api.rows().find((r) => r.orderId === api.reference.demonstrationOrderId)!;
+    await waitFor(() =>
+      expect(within(t).getByTestId(`order-row-${row.position}`)).toHaveAttribute('aria-selected', 'true'),
+    );
+    expect(window.location.hash).toBe('#/');
   });
 
   it('asks for no page around the start order once it is released, and the figures and the supplier list still come', async () => {
@@ -1191,7 +1214,7 @@ describe("after today's release (F2)", () => {
     const zone = zoneName(new Date().toISOString(), 'America/New_York');
     expect(screen.getByTestId('board-plan')).toHaveAttribute('data-plan', 'pl-1-2');
     expect(screen.getByTestId('board-plan')).toHaveTextContent(
-      new RegExp(`^Calculated \\d\\d:\\d\\d ${zone}$`),
+      new RegExp(`^Calculated \\d\\d:\\d\\d warehouse time \\(${zone}\\)$`),
     );
   });
 
@@ -1221,14 +1244,24 @@ describe("after today's release (F2)", () => {
       'Release rel-1-1: 94 orders released, 116 baskets; 813 units reserved from 23 lots.',
     );
     expect(banner).toHaveTextContent(W.CREATING_PACKING_TASK);
-    expect(banner).toHaveTextContent(W.NO_POSTING);
+    // What the release did is said once, in the banner, in the warehouse's words.
+    expect(within(banner).getByTestId('released-did')).toHaveTextContent(
+      'Releasing held the stock for these orders on their lots and gave them one packing list. Nothing is shipped and no production is posted.',
+    );
+    // The release box's own sentence is the banner's last: said once, not twice.
+    expect((banner.textContent ?? '').split(W.NO_POSTING).length - 1).toBe(1);
     expect(banner).not.toHaveTextContent(/Packing started/);
     const t = await table();
     const released = api.rows().filter((r) => r.state === 'released');
     for (const r of released.slice(0, 10)) {
       const tr = within(t).getByTestId(`order-row-${r.position}`);
-      expect(tr).toHaveTextContent('Released; packing task pending');
-      expect(within(tr).queryByRole('button', { name: W.WHY_NOT })).toBeNull();
+      // The row's next step is the release's packing list; where its packing task stands is the banner's to say.
+      expect(within(tr).getByRole('link', { name: 'Packing list' })).toHaveAttribute(
+        'href',
+        `#/releases/${rel.releaseId}/packing`,
+      );
+      expect(tr).not.toHaveTextContent(/packing task pending|Creating the packing task/);
+      expect(within(tr).queryByRole('button', { name: WHY_NOT_NAMED })).toBeNull();
       // A released order is no longer overdue to anyone: its date reads as a date.
       const date = within(tr).getByTestId(`due-${r.position}`);
       expect(visibleText(date)).toBe(dueText(dueCell(r.committedShipDate, api.reference.planningDate, true)));

@@ -19,7 +19,7 @@ const W = {
     'Why this order cannot be packed today: (1) what it needs, (2) what is left at its turn, (3) the shipments on the way, expected, not stock.',
   notShort: 'This order is not short now: the panel shows what it needs and the lots it takes at its turn.',
   options:
-    '(1) What each delivery frees and leaves short, (2) the options the rules produce, (3) their pick.',
+    "(1) What each delivery frees and leaves short, (2) the options the rules produce, kept in Supply Chain Orchestrator's issue analysis, (3) their pick.",
   optionsToCome:
     "The shortage is here; its options and the rules' pick appear once Supply Chain Orchestrator has analysed it.",
   optionsNotShown:

@@ -39,7 +39,7 @@
   }
   /* The totals take the left half; the orders below them take the sheet's width, in three columns. */
   .packing-sheet > #packing-parts-heading,
-  .packing-sheet > .app-scroll:has(.packing-parts) {
+  .packing-sheet > .packing-parts-two {
     grid-column: 1;
   }
   .packing-order-columns[data-columns='3'] {
@@ -140,9 +140,17 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* The totals' two halves stand apart: a 32 px gap, with a hairline where the second half starts, from the headings to
+   the last row. */
 .packing-gap {
-  border-left: 24px solid transparent;
-  background-clip: padding-box;
+  border-left: 32px solid transparent;
+  background-image:
+    linear-gradient(var(--mantine-color-default-border), var(--mantine-color-default-border)), none;
+  background-origin: border-box;
+  background-clip: border-box, padding-box;
+  background-position: 16px 0;
+  background-size: 1px 100%;
+  background-repeat: no-repeat;
 }
 .packing-parts td:empty {
   border-bottom-color: transparent;
@@ -304,6 +312,7 @@
   }
   .packing-sheet .packing-gap {
     border-left-color: #fff !important;
+    background-image: linear-gradient(#c9d1db, #c9d1db), none !important;
   }
   .packing-totals dd {
     font-size: 12pt;
@@ -369,6 +378,123 @@
   padding: 8px 10px;
   border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-md);
+}
+
+/*
+ * On a phone's screen no table scrolls sideways. The totals are one list, one ingredient a row. Each order is a card:
+ * its queue number and name, then each pick on two lines, the ingredient over its lot, with the quantity and the box to
+ * tick beside them under their columns' names. The columns' names stay in each table's head for a screen reader, and
+ * the names drawn beside the figures are left out of what it reads. Printed, from any screen, the sheet is as before:
+ * these rules are for the screen.
+ */
+.packing-parts-one {
+  display: none;
+}
+@media screen and (max-width: 36em) {
+  .packing-sheet {
+    padding: 16px 12px;
+  }
+  .packing-parts-two {
+    display: none;
+  }
+  .packing-parts-one {
+    display: block;
+  }
+  .packing-orders,
+  .packing-orders tbody {
+    display: block;
+    width: 100%;
+  }
+  .packing-orders colgroup {
+    display: none;
+  }
+  .packing-orders thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .packing-orders tbody.packing-order {
+    margin-bottom: 10px;
+    border: 1px solid var(--mantine-color-default-border);
+    border-radius: var(--mantine-radius-md);
+    overflow: hidden;
+  }
+  .packing-orders .packing-order-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    background: var(--mantine-color-default-hover);
+  }
+  .packing-orders .packing-order-head th {
+    padding: 8px 10px;
+    border: 0;
+    background: none;
+  }
+  .packing-orders .packing-order-head .packing-queue {
+    padding-inline-end: 0;
+  }
+  .packing-orders tbody tr:not(.packing-order-head) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 2px 14px;
+    padding: 8px 10px;
+    border-top: 1px solid var(--mantine-color-default-border);
+  }
+  .packing-orders tbody td {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+  .packing-orders td.packing-queue-cell {
+    display: none;
+  }
+  .packing-orders td.packing-part-cell {
+    grid-column: 1;
+    grid-row: 1;
+    font-weight: 500;
+  }
+  .packing-orders td.packing-lot-cell {
+    grid-column: 1;
+    grid-row: 2;
+    color: var(--mantine-color-dimmed);
+    font-size: var(--mantine-font-size-sm);
+  }
+  .packing-orders td.packing-qty-cell,
+  .packing-orders td.packing-picked-cell {
+    grid-row: 1 / span 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    text-align: center;
+  }
+  .packing-orders td.packing-qty-cell {
+    grid-column: 2;
+    font-size: 17px;
+    font-weight: 600;
+  }
+  .packing-orders td.packing-picked-cell {
+    grid-column: 3;
+    min-width: 3.5em;
+  }
+  /* Each figure's column name, small and muted, drawn beside it and not read out twice. */
+  .packing-orders td[data-label]::before {
+    content: attr(data-label);
+    content: attr(data-label) / '';
+    color: var(--mantine-color-dimmed);
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.2;
+  }
+  .packing-orders td.packing-lot-cell::before {
+    margin-inline-end: 6px;
+  }
+  .packing-orders .packing-tick {
+    width: 22px;
+    height: 22px;
+  }
 }
 
 /* Scan to pick: the bar under the page's header, the picked lines' ticks and the orders' progress, on screen only. */
@@ -498,6 +624,11 @@
 .packing-codes {
   margin-top: 12px;
 }
+/* The codes' heading brought into view stops below the header and the scan bar, refusal line included. */
+.packing-codes,
+.packing-codes-toggle {
+  scroll-margin-top: calc(var(--app-header-now, 0px) + var(--packing-scan-now, 0px) + 8px);
+}
 .packing-codes[data-open='false'] .packing-codes-body {
   display: none;
 }
@@ -538,6 +669,11 @@
 }
 .packing-code-note {
   color: var(--mantine-color-dimmed);
+}
+/* Every code of a row ends on the same line: where an ingredient's name takes two lines, the release line under the
+   shorter names moves down to meet it. */
+.packing-codes-grid .packing-code-note {
+  margin-top: auto;
 }
 @media print {
   .packing-codes {

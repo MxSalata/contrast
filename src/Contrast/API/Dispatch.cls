@@ -89,6 +89,10 @@ XData UrlMap [ XMLNamespace = "http://www.intersystems.com/urlmap" ]
 <Route Url="/shortages/:episodeId/retry" Method="POST" Call="Contrast.API.Shortages:retryShortage"/>
 <!-- The decision issue as Supply Chain Orchestrator holds it, read only. -->
 <Route Url="/shortages/:episodeId/product-record" Method="GET" Call="Contrast.API.ProductRecord:getProductRecord"/>
+<!-- Try the shown deliveries in Supply Chain Orchestrator's Scenario Analysis. -->
+<Route Url="/shortages/:episodeId/sco-runs" Method="POST" Call="Contrast.API.ScoRuns:startScoRun"/>
+<!-- The latest run of this shortage's deliveries in Supply Chain Orchestrator, read back. -->
+<Route Url="/shortages/:episodeId/sco-runs/latest" Method="GET" Call="Contrast.API.ScoRuns:getLatestScoRun"/>
 <!-- How far slow work has come. -->
 <Route Url="/operations/:operationId" Method="GET" Call="Contrast.API.Workspace:getOperation"/>
 <!-- The workspace's record of what was done, newest first. -->
@@ -126,12 +130,16 @@ XData UrlMap [ XMLNamespace = "http://www.intersystems.com/urlmap" ]
 <Route Url="/calendar" Method="GET" Call="Contrast.API.Calendar:getCalendar"/>
 <!-- The shelf life's last day read both ways. -->
 <Route Url="/rules/last-day" Method="GET" Call="Contrast.API.Board:getLastDayReadings"/>
+<!-- The next working day previewed, recording nothing. -->
+<Route Url="/days/next" Method="GET" Call="Contrast.API.DayAhead:getDayAhead"/>
 <!-- What if this order went first: who would be ready and who would pay, recording nothing. -->
 <Route Url="/orders/:orderId/first" Method="GET" Call="Contrast.API.OrderFirst:getOrderFirst"/>
 <!-- What Supply Chain Orchestrator holds now of this workspace's work, one group at a time, read only. -->
 <Route Url="/product-held/:group" Method="GET" Call="Contrast.API.ProductHeld:getProductHeld"/>
 <!-- Mark an inspection task done in Supply Chain Orchestrator, as its own Workflow inbox does. -->
 <Route Url="/tasks/:taskId/inspected" Method="POST" Call="Contrast.API.Inspection:markInspected"/>
+<!-- One supplier's shipments behind its row of late deliveries: each delivery against its two dates, and the overdue ones still on the way. -->
+<Route Url="/suppliers/:supplierId/deliveries" Method="GET" Call="Contrast.API.Board:getSupplierDeliveries"/>
 </Routes>
 }
 

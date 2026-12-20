@@ -47,7 +47,7 @@ Parameter PREVIEWWAIT = 0.5;
 Parameter ADDRESSSHARE = 4;
 
 /// The limits <method>Quota</method> takes, by the short name a refusal gives in <code>details.limit</code>.
-Parameter QUOTALIMITS = "issues,open_issues,daily_issues,analyses,events,releases,daily_tasks,resets";
+Parameter QUOTALIMITS = "issues,open_issues,daily_issues,analyses,events,releases,daily_tasks,resets,runs";
 
 /// Creates a workspace and publishes its first plan: the one way a workspace is made. Called under the caller's
 /// <method>Lock</method> of <var>workspaceId</var> and inside the caller's open transaction, which the caller ends; a
@@ -810,6 +810,7 @@ ClassMethod Reset(ws As %DynamicObject, body As %DynamicObject, Output answer As
 		// A shortage figure of an ended generation is history: the cube counts only the current generation's.
 		&sql(UPDATE Contrast_Data.ShortageState SET isCurrent = 0 WHERE workspaceId = :workspaceId AND generation < :generation AND isCurrent = 1)
 		If SQLCODE < 0 $$$ThrowStatus(##class(Contrast.Engine).Error("server_error", , "the old shortage figures were not marked: SQLCODE "_SQLCODE))
+		Do ##class(Contrast.SAM.Runs).Retire(workspaceId, oldGeneration, "reset")
 		Do ..TestHold("reset_moved")
 
 		$$$ThrowOnError(..UndoProductSide(workspaceId, oldGeneration, generation, "Contrast: reset", cid, .count))
@@ -1145,7 +1146,8 @@ ClassMethod Inherited(workspaceId As %String, generation As %Integer) As %Intege
 /// <p>Where a limit has a counter of its own (<code>issues</code>, <code>analyses</code>, <code>daily_issues</code>,
 /// <code>daily_tasks</code>), it reads the count afresh under the counter's lock and takes one, which the caller's
 /// rollback gives back. Where the count is the caller's own write (<code>events</code>: the move of
-/// the revision; <code>releases</code>: the release's row; <code>resets</code>: the reset's instant;
+/// the revision; <code>releases</code>: the release's row; <code>runs</code>: the run's row in
+/// <class>Contrast.Data.ScenarioRun</class>; <code>resets</code>: the reset's instant;
 /// <code>open_issues</code>: the decision issue written or moved back into an open state), it only checks, and the
 /// caller's write is the take.</p>
 /// <p>The two counters every visitor's analysis shares, <code>open_issues</code> and <code>daily_issues</code>, are
@@ -1379,7 +1381,8 @@ ClassMethod QuotaSetting(limit As %String) As %String [ Private ]
 		"issues": "CONTRAST_MAX_ISSUES_PER_WORKSPACE", "open_issues": "CONTRAST_MAX_OPEN_VISITOR_ISSUES",
 		"daily_issues": "CONTRAST_MAX_VISITOR_ISSUES_PER_DAY", "analyses": "CONTRAST_MAX_ANALYSES_PER_WORKSPACE",
 		"events": "CONTRAST_MAX_EVENTS_PER_GENERATION", "releases": "CONTRAST_MAX_RELEASES_PER_GENERATION",
-		"daily_tasks": "CONTRAST_MAX_VISITOR_TASKS_PER_DAY", "resets": "CONTRAST_MAX_RESETS_PER_HOUR")
+		"daily_tasks": "CONTRAST_MAX_VISITOR_TASKS_PER_DAY", "resets": "CONTRAST_MAX_RESETS_PER_HOUR",
+		"runs": "CONTRAST_MAX_SCO_RUNS_PER_GENERATION")
 }
 
 /// Takes the lock of a shared counter for <var>limit</var>, waiting at most <code>CONTRAST_LOCK_WAIT_SECONDS</code>,
@@ -1424,6 +1427,7 @@ ClassMethod QuotaCount(workspaceId As %String, limit As %String, utcDate As %Str
 	If limit = "resets" Quit ..RecentResets(..Value("SELECT resetTimes FROM Contrast_Data.Workspace WHERE id = ?", workspaceId))
 	If limit = "daily_issues" Quit ..DailyIssues(utcDate)
 	If limit = "daily_tasks" Quit +$Get(^Contrast.Count("tasks", utcDate))
+	If limit = "runs" Quit ##class(Contrast.SAM.Runs).CountOf(workspaceId, +..Value("SELECT generation FROM Contrast_Data.Workspace WHERE id = ?", workspaceId))
 	Quit ..OpenIssuesTaking() + ..Value("SELECT COUNT(*) FROM Contrast_Data.DecisionIssue d, Contrast_Data.Workspace w WHERE w.kind = 'visitor' AND d.workspaceId = w.id AND d.generation = w.generation AND d.simulated = 0 AND d.state IN ('raising', 'analysing', 'awaiting_decision', 'deciding')")
 }
 

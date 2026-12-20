@@ -22,7 +22,7 @@ import {
   type TourCell,
   type TourHold,
 } from '@/test/tourTable';
-import { TOUR_TITLES } from '@/tour';
+import { cardTitle } from '@/tour';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -386,7 +386,7 @@ async function walk(cell: TourCell, user: ReturnType<typeof userEvent.setup>) {
       async () => {
         const shown = await card();
         expect(within(shown).getByText(`The tour: step ${n + 1} of 7`)).toBeInTheDocument();
-        expect(within(shown).getByRole('heading', { name: TOUR_TITLES[n] })).toBeInTheDocument();
+        expect(within(shown).getByRole('heading', { name: cardTitle(n, cell.work) })).toBeInTheDocument();
         expect(shown).toHaveTextContent(cell.words[n]);
         return shown;
       },

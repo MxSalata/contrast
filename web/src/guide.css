@@ -1,0 +1,87 @@
+/*
+ * Guidance, drawn apart from the warehouse's data. A note that tells the reader how to use the page sits on a quiet
+ * tint of blue inside a thin solid edge of the same blue, led by a 3 px rule in a stronger blue, with a small "Guide"
+ * label; the cards of figures keep their grey edged surface. The same
+ * blue marks the page's other guidance: the "Start here" pointer (an outline only, so the headline's button stays
+ * the first screen's one solid orange), the packs control's how-to line and the read-only note. The blue is no
+ * state's colour and not the question's, so guidance is never read as ready, short, released or "Why not?". Light takes
+ * the darker shade for its words, dark the lighter one; both read at 4.5:1 on the tint and on the highlighted row.
+ */
+:root {
+  --app-guide-bg: rgba(77, 171, 247, 0.1);
+  --app-guide-ink: var(--mantine-color-blue-3);
+  --app-guide-lead: var(--mantine-color-blue-4);
+  --app-guide-edge: rgba(77, 171, 247, 0.35);
+}
+:root[data-mantine-color-scheme='light'] {
+  --app-guide-bg: rgba(34, 139, 230, 0.08);
+  --app-guide-ink: var(--mantine-color-blue-9);
+  --app-guide-lead: var(--mantine-color-blue-6);
+  --app-guide-edge: rgba(34, 139, 230, 0.35);
+}
+
+/* A guide note, and the tour's own instruction in the release panel: the same tint, edge and leading rule in both
+   schemes, so a finished note never reads as a box left to be filled in. */
+.app-guide,
+.release-tour-wait {
+  border: 1px solid var(--app-guide-edge);
+  border-inline-start: 3px solid var(--app-guide-lead);
+  border-radius: var(--mantine-radius-md);
+  background: var(--app-guide-bg);
+}
+.app-guide-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+  color: var(--app-guide-ink);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+/* The pointer to the order the tour follows: the guide's colour for its words and its outline, still with no fill. */
+html:root[data-mantine-color-scheme] .board-start {
+  color: var(--app-guide-ink);
+}
+
+/* One-line guidance inside a view: the packs control's how-to line, led by the information mark, and the read-only
+   note above the humidity cards (on the demo or a read-only workspace), whose lock takes the guide's colour. */
+[data-testid='packs-how'],
+.hum-read-only {
+  padding: 4px 8px;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--app-guide-bg);
+}
+[data-testid='packs-how']::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-inline-end: 6px;
+  vertical-align: -2px;
+  background: var(--app-guide-ink);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0'/%3E%3Cpath d='M12 9h.01'/%3E%3Cpath d='M11 12h1v4h1'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0'/%3E%3Cpath d='M12 9h.01'/%3E%3Cpath d='M11 12h1v4h1'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.hum-read-only .hum-icon {
+  color: var(--app-guide-ink);
+}
+
+/* High contrast, where a tint is too faint to tell: guidance takes a dashed edge, the cards of figures keep solid ones. */
+:root[data-kit-contrast='high'] :is(.app-guide, [data-testid='packs-how'], .hum-read-only) {
+  outline: var(--kit-border-width) dashed var(--mantine-color-text);
+  outline-offset: -2px;
+}
+@media (forced-colors: active) {
+  :is(.app-guide, [data-testid='packs-how'], .hum-read-only) {
+    outline: 1px dashed CanvasText;
+  }
+  [data-testid='packs-how']::before {
+    background: CanvasText;
+  }
+}

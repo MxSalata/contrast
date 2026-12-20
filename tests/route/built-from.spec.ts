@@ -20,7 +20,7 @@ function sentence(commit: string | null, tag: string | null): string {
   if (short && tag) return `Built from tag ${tag}, commit ${short}.`;
   if (short) return `Built from commit ${short}.`;
   if (tag) return `Built from tag ${tag}, commit not recorded.`;
-  return 'The commit and tag it was built from were not recorded.';
+  return 'Built from a copy that names no commit or tag.';
 }
 
 test('how this was calculated', async ({ page }, testInfo) => {

@@ -3,6 +3,9 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { AFTER_DECISION, BOARD_SHORT_FIRST_PATTERN, boardDecidedPattern } from './page-words';
 
+// The options' heading once the product has analysed the issue: its issue analysis keeps them.
+const OPTIONS_IN_PRODUCT = "Options the rules produce, kept in Supply Chain Orchestrator's issue analysis";
+
 // S-1: the plain page driven once in a browser, on a warm F1 or on the README's start after first-screen.spec.ts. Open
 // the page; open the candy-cane shortage; wait for the proposal; decide "Ask the dock"; tick the orders at positions 1
 // to 3, then preview and approve them; reload. The page must still show the decision, the workspace's first release
@@ -87,7 +90,7 @@ test('plain page walk', async ({ page }, testInfo) => {
   // then names the chosen option, makes the decision.
   const decisionArea = page.getByTestId('decision-area');
   const dockCard = page
-    .getByRole('radiogroup', { name: 'Options the rules produce' })
+    .getByRole('radiogroup', { name: OPTIONS_IN_PRODUCT, exact: true })
     .getByRole('radio', { name: /^A Ask the dock/ });
   await expect(dockCard).toBeEnabled({ timeout: analysisWait });
   await dockCard.check();

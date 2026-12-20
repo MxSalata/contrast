@@ -25,6 +25,14 @@ export const reasonWords = (reason: ProposalReason): string =>
 export const RANKED_BY_RULES = 'Ranked by rules';
 
 /**
+ * The options' heading once Supply Chain Orchestrator has analysed the decision issue: the analysis keeps them in the
+ * product. Before that, and for an issue the workspace simulates, which the product never holds, the heading keeps its
+ * plain words.
+ */
+export const OPTIONS_IN_PRODUCT =
+  "Options the rules produce, kept in Supply Chain Orchestrator's issue analysis";
+
+/**
  * "Ranked by rules", with the reason after it when a key is set but the model's ranking was not used; with no key
  * the plain words stand, since the rules ranking is the page's normal way.
  */
@@ -322,8 +330,8 @@ export function markedFreesAlone(e: {
 }
 export const NEXT_REVIEW_RELEASE = "Review today's release";
 
-/** On the chosen card once decided, with the time of the decision. */
-export const yourDecision = (time: string | null) => (time ? `Your decision, ${time}` : 'Your decision');
+/** On the chosen card once decided; the time of the decision is the decided line's, under the cards. */
+export const YOUR_DECISION = 'Your decision';
 
 /**
  * An option's effect, where the answer gives one for the shipment it names: "If received: 113 more orders ready, 10
@@ -514,7 +522,7 @@ const runsWords = (runs: { from: number; to: number }[]) => {
   return words.length === 1 ? words[0] : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
 };
 /**
- * Under "How this is counted": where the losses start, the quantities above that cost nothing again, and where they
+ * Under the pair of quantities, in plain sight: where the losses start, the quantities above that cost nothing again, and where they
  * never stop, as the figures of every quantity show it. "At 120 packs the first ready order becomes short; at 122 and
  * 123 packs none is short again, and from 124 packs on at least one is short at every quantity." Past three runs that
  * cost nothing again, they are only said to be there.
@@ -630,7 +638,11 @@ export function packsSaid(
   return `At ${unitsOf(n, partName)}, ${what}${more}.`;
 }
 export const PACKS_NOTHING_RECORDED = 'Moving it records nothing.';
-/** The button that shows the small print: how the losses run, what every figure assumes, the shipments weighed alone. */
+/** Above the track: what the reader can do with the control. */
+export const PACKS_HOW = 'Drag, press + or -, type, or press a mark.';
+/** Beside it, while a mark has the focus: the quantity Enter goes to. */
+export const packsEnterGives = (n: number) => `Enter gives ${count(n)}.`;
+/** The button that shows the small print: what every figure assumes, the shipments weighed alone. */
 export const PACKS_COUNTED = 'How this is counted';
 /** What every figure assumes, as the shipments' table does. */
 export const packsBasis = (partName: string, otherLines: boolean) =>

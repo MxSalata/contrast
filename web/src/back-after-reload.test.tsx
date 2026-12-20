@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 describe('"Back to the board" after a reload of the shortage view', () => {
-  it('selects the start order as a first visit does, though the browser holds an earlier selection', async () => {
+  it('marks the start order as a first visit does, though the browser holds an earlier selection', async () => {
     localStorage.setItem(SELECTED, 'an-earlier-order');
     const user = userEvent.setup();
     const { api } = renderPage('#/shortages/se-1-PART001-1');
@@ -22,11 +22,13 @@ describe('"Back to the board" after a reload of the shortage view', () => {
     const back = await screen.findByRole('link', { name: /Back to the board/ }, WAIT);
     expect(back).toHaveAttribute('href', '#/');
     await user.click(back);
-    await waitFor(() => expect(window.location.hash).toBe(`#/orders/${lakeview.id}`), WAIT);
     await waitFor(
-      () => expect(screen.getByTestId('order-row-93')).toHaveAttribute('aria-selected', 'true'),
+      () =>
+        expect(screen.getByTestId(`order-row-${lakeview.position}`)).toHaveAttribute('aria-selected', 'true'),
       WAIT,
     );
+    // The row is marked on the board: the address stays the board's own.
+    expect(window.location.hash).toBe('#/');
     expect(window.scrollY).toBe(0);
   }, 60_000);
 });

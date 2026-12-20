@@ -110,9 +110,16 @@ export function chipTitle(status: WeatherStatus, timeZone: string): string {
   return `${line} ${H.OPEN_THE_PANEL}`.trim();
 }
 
-/** The chip's title and accessible name: its visible words, then its title text. */
+/**
+ * Whether the chip calls for attention: while the damp spell's decision waits, the state the panel calls "Awaiting a
+ * decision.". The header then draws the chip in the damp spell's amber, and its name says so.
+ */
+export const chipAttention = (status: WeatherStatus): boolean =>
+  status.humidityDecision?.state === 'awaiting_decision';
+
+/** The chip's title and accessible name: its visible words, that the decision waits if it does, then its title. */
 export const chipName = (status: WeatherStatus, timeZone: string) =>
-  `${chipText(status, timeZone)}. ${chipTitle(status, timeZone)}`;
+  `${chipText(status, timeZone)}. ${chipAttention(status) ? `${H.STATE_AWAITING} ` : ''}${chipTitle(status, timeZone)}`;
 
 // Times and dates in warehouse time.
 

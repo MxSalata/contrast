@@ -7,7 +7,8 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '@/App';
 import { ApiError, CHANGE_ANSWER_MS } from '@/api/client';
-import { createQueryClient, RETRY_AFTER_MAX_MS } from '@/api/hooks';
+import { createQueryClient, keys, RETRY_AFTER_MAX_MS } from '@/api/hooks';
+import type { WorkspaceCreated } from '@/api/types';
 import { mockApi } from '@/devmock/testing';
 
 afterEach(() => {
@@ -231,35 +232,47 @@ describe('a read after a passing failure', () => {
 });
 
 describe('a visit replaced under an open tab', () => {
-  it('says the visit ended, as an expired one, when a read answers from another workspace, and Start again joins the new one', async () => {
+  it('joins the new visit by itself when a read answers from another workspace, with nothing of the old one kept', async () => {
     let replaced = false;
+    const NEWER = 'v-0123456789abcdef-friday';
     // The day after, a new tab made a new visit: every answer to this tab now comes from that visit's workspace, at the
     // same generation.
     mockApi();
     const inner = globalThis.fetch;
+    let starts = 0;
     vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      if ((init?.method ?? 'GET').toUpperCase() === 'POST' && String(input).endsWith('/workspace'))
+        starts += 1;
       const r = await inner(input, init);
       if (!replaced || !(r.headers.get('Content-Type') ?? '').includes('json')) return r;
-      const body = JSON.parse(await r.text(), (key, value) =>
-        key === 'workspaceId' ? 'v-0123456789abcdef-friday' : value,
-      );
+      const body = JSON.parse(await r.text(), (key, value) => (key === 'workspaceId' ? NEWER : value));
       return new Response(JSON.stringify(body), { status: r.status, headers: r.headers });
     });
     const user = userEvent.setup();
     window.scrollTo = () => {};
     window.location.hash = '#/';
-    render(<App client={createQueryClient()} />);
+    const client = createQueryClient();
+    render(<App client={client} />);
     expect(await screen.findByTestId('board-summary', {}, { timeout: WAIT })).toBeInTheDocument();
+    const old = client.getQueryData<WorkspaceCreated>(keys.start)?.context.workspaceId;
+    expect(old).toBeTruthy();
+    expect(old).not.toBe(NEWER);
     replaced = true;
     await user.click(screen.getByRole('tab', { name: /^Next 7 days\b/ }));
-    const notice = await screen.findByTestId('workspace-expired', {}, { timeout: WAIT });
-    expect(notice).toHaveTextContent(
-      'This demo workspace has expired after 24 hours without use. Nothing you did is kept.',
-    );
-    // Nothing of the old visit stays on the page.
-    expect(screen.queryByTestId('board-summary')).toBeNull();
-    await user.click(within(notice).getByRole('button', { name: 'Start again' }));
+    // The old visit is left at once, and the page asks by itself for the visit the cookie names.
+    await vi.waitFor(() => expect(starts).toBe(2), { timeout: WAIT });
     expect(await screen.findByTestId('board-summary', {}, { timeout: WAIT })).toBeInTheDocument();
     expect(screen.queryByTestId('workspace-expired')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Start again' })).toBeNull();
+    // The visit joined is the newer tab's own, not a fresh one, so no line says so.
+    expect(screen.queryByTestId('fresh-workspace')).toBeNull();
+    // Everything the page holds now was read from the newer visit's workspace: nothing of the old one is kept.
+    const held = client
+      .getQueryCache()
+      .getAll()
+      .map((q) => (q.state.data as { context?: { workspaceId?: unknown } } | undefined)?.context?.workspaceId)
+      .filter((id) => id !== undefined);
+    expect(client.getQueryData<WorkspaceCreated>(keys.start)?.context.workspaceId).toBe(NEWER);
+    expect(new Set(held)).toEqual(new Set([NEWER]));
   }, 60_000);
 });

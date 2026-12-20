@@ -17,7 +17,7 @@ import {
   RECEIPT_ON_VIEW_WORDS,
   SAVING_WORDS,
 } from '@/test/tourTable';
-import { NEXT, TOUR_TITLES } from '@/tour';
+import { NEXT, shownTitle, TOUR_TITLES } from '@/tour';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -113,7 +113,7 @@ async function tourAt(n: number, options: Parameters<typeof renderPage>[1] = {})
       async () => {
         const c = await card();
         expect(within(c).getByText(`The tour: step ${i} of 7`)).toBeInTheDocument();
-        expect(within(c).getByRole('heading', { name: TOUR_TITLES[i - 1] })).toBeInTheDocument();
+        expect(within(c).getByRole('heading', { name: shownTitle(TOUR_TITLES[i - 1]) })).toBeInTheDocument();
         return c;
       },
       { timeout: WAIT },
@@ -173,9 +173,10 @@ describe('the tour while the reader does what its card asks', () => {
     const s = sample(() => ({
       decided: has('decided-line'),
       // A button that decides: the next step named after the decision is not one, nor the copy of the message for
-      // the call the decision leaves to the reader, nor the link to the product's own record of the issue.
+      // the call the decision leaves to the reader, nor "Not here yet", which opens what to do if the dock says no,
+      // nor the link to the product's own record of the issue.
       offered: !!document.querySelector(
-        '[data-testid="decision-area"] button:not([disabled]):not([data-testid="next-step"]):not([data-testid="dock-brief-copy"]):not([data-testid="decided-see-issue"])',
+        '[data-testid="decision-area"] button:not([disabled]):not([data-testid="next-step"]):not([data-testid="dock-brief-copy"]):not([data-testid="not-here-yet"]):not([data-testid="decided-see-issue"])',
       ),
       text: document.querySelector('main')?.textContent ?? '',
     }));
@@ -250,7 +251,7 @@ describe('the tour while the reader does what its card asks', () => {
       { timeout: WAIT },
     );
     expect(seventh.closest('[role="dialog"]')).toBeNull();
-    expect(seventh).toHaveTextContent('Next pressed Discard this preview.');
+    expect(seventh).toHaveTextContent('Skipped: the tour pressed Discard this preview.');
     // Nothing was released.
     expect(calls.some((r) => r.method === 'POST' && /\/releases$/.test(new URL(r.url).pathname))).toBe(false);
     // Back from the seventh card is the sixth again, on the page, asking for the review.
@@ -272,7 +273,7 @@ describe('the tour while the reader does what its card asks', () => {
       timeout: WAIT,
     });
     await waitFor(() => expect(words()).toMatch(/The tour: step 6 of 7/), { timeout: WAIT });
-    expect(words()).not.toMatch(/step 7 of 7|Next pressed Discard/);
+    expect(words()).not.toMatch(/step 7 of 7|pressed Discard/);
   }, 90_000);
 
   it("goes on to the sixth card on the reader's own press of Review, and the sixth follows the approval", async () => {
@@ -354,9 +355,15 @@ describe('the tour while the reader does what its card asks', () => {
       timeout: WAIT,
     });
     expect(screen.getByTestId('fix-pick-wait')).toBeInTheDocument();
-    await waitFor(() => expect(words()).toMatch(/the options the rules produce, \(3\) their pick/), {
-      timeout: WAIT,
-    });
+    await waitFor(
+      () =>
+        expect(words()).toMatch(
+          /the options the rules produce, kept in Supply Chain Orchestrator's issue analysis, \(3\) their pick/,
+        ),
+      {
+        timeout: WAIT,
+      },
+    );
     expect(screen.queryByTestId('fix-pick-wait')).toBeNull();
     beside.stop();
     expect(beside.faults()).toEqual([]);

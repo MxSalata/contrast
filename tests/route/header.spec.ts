@@ -3,7 +3,7 @@ import { expect, test, type Browser, type Page, type TestInfo } from '@playwrigh
 import { randomUUID } from 'node:crypto';
 
 // The header's words and behaviour on a real start. "header facts as one grey line": in light and in dark, the four
-// facts of the rules line are buttons of one grey with no fill, edge or icon, each opening its explanation by the
+// facts of the rules line are buttons of one grey with no fill or edge, each led by one small grey mark, each opening its explanation by the
 // pointer and by Enter, and at 1280 the word "Workflow" is seen beside its count. "header words": the plain line under the rules, the home link's
 // name, the shelf-life chip's sentence in the page's tooltip, and the reset's confirmation, at 1280 by 800, pressing
 // nothing that changes the workspace. "header released row": once today's orders due now are released (the page's own
@@ -192,8 +192,20 @@ async function headerFacts(
         fills: [l.backgroundColor, b?.backgroundColor],
         edge: l.borderTopWidth,
         colour: b?.color,
-        line: b ? `${b.textDecorationLine} ${b.textDecorationStyle}` : '',
+        line: b ? b.textDecorationLine : '',
         icons: li.querySelectorAll('svg').length,
+        icon: (() => {
+          const svg = li.querySelector('svg');
+          if (!svg || !button) return null;
+          const r = svg.getBoundingClientRect();
+          return {
+            hidden: svg.getAttribute('aria-hidden'),
+            inButton: button.contains(svg),
+            sameGrey: getComputedStyle(svg).color === getComputedStyle(button).color,
+            height: r.height,
+            lineHeight: button.getBoundingClientRect().height,
+          };
+        })(),
       };
     }),
   );
@@ -201,8 +213,12 @@ async function headerFacts(
     expect(look.button, `${look.id} is one button`).toBe(true);
     expect(look.fills, `${look.id} has no fill`).toEqual(['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)']);
     expect(look.edge, `${look.id} has no edge`).toBe('0px');
-    expect(look.icons, `${look.id} has no icon`).toBe(0);
-    expect(look.line, `${look.id} is underlined with dots`).toBe('underline dotted');
+    expect(look.icons, `${look.id} has one mark`).toBe(1);
+    expect(look.icon, `${look.id}'s mark: hidden from screen readers, inside its button, in the line's grey, no taller than the line`).toEqual(
+      expect.objectContaining({ hidden: 'true', inButton: true, sameGrey: true }),
+    );
+    expect(look.icon!.height, `${look.id}'s mark no taller than its line`).toBeLessThanOrEqual(look.icon!.lineHeight);
+    expect(look.line, `${look.id} has no line under it at rest`).toBe('none');
   }
   expect(new Set(looks.map((l) => l.colour)).size, `one grey for all four: ${looks.map((l) => l.colour).join(', ')}`).toBe(1);
 
@@ -214,6 +230,11 @@ async function headerFacts(
     const button = header.getByTestId(`header-rule-${id}`).getByRole('button');
     await button.click();
     await expect(tooltip).toHaveText(sentence);
+    // While its explanation is open, the fact takes a dotted line under it.
+    expect(
+      await button.evaluate((el) => `${getComputedStyle(el).textDecorationLine} ${getComputedStyle(el).textDecorationStyle}`),
+      `${id} is underlined with dots while open`,
+    ).toBe('underline dotted');
     await page.mouse.move(0, 400);
     await expect(tooltip).toBeHidden();
     await page.keyboard.press('Escape');

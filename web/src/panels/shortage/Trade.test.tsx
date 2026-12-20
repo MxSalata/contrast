@@ -17,6 +17,27 @@ afterEach(() => {
 });
 
 describe("the trade under a shortage's line on the board", () => {
+  it('waits in its kept room while the advice is worked out, and shows once the act is named', async () => {
+    // The analysis is held on the mock's own clock, so a slow run never sees it end before the waiting is checked.
+    let clock = Date.now();
+    renderPage('#/', { startState: 'analysing', analysisMs: 4000, now: () => clock });
+    const line = await screen.findByTestId(`shortage-line-${EPISODE}`);
+    await waitFor(() => expect(line).toHaveTextContent(/Analysing\.$/));
+    // The shortage's answer is in (the board's table and the line are drawn from it), yet what a delivery costs waits
+    // for the act it weighs: the line under it stays empty, the same element, its room kept.
+    await screen.findByTestId('order-row-93');
+    const trade = screen.getByTestId(`shortage-trade-${EPISODE}`);
+    await new Promise((r) => setTimeout(r, 600));
+    expect(line).toHaveTextContent(/Analysing\.$/);
+    expect(trade).toHaveAttribute('data-state', 'waiting');
+    expect(trade).toBeEmptyDOMElement();
+    clock += 4000;
+    await waitFor(() => expect(line).toHaveAttribute('data-action', 'shown'), { timeout: 20_000 });
+    await waitFor(() => expect(trade).toHaveAttribute('data-state', 'shown'));
+    expect(screen.getByTestId(`shortage-trade-${EPISODE}`)).toBe(trade);
+    expect(trade).toHaveTextContent(/^Today's \d+ packs free \d+ orders, none lost\. The late \d+ free/);
+  }, 30_000);
+
   it("keeps the line's room from the first paint and fills it when the shortage's answer arrives", async () => {
     const held = gate();
     renderPage('#/', {

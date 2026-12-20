@@ -17,7 +17,7 @@ import {
   Text,
   TextInput,
 } from '@mantine/core';
-import { IconAlertTriangle, IconExternalLink, IconX } from '@tabler/icons-react';
+import { IconAlertTriangle, IconExternalLink } from '@tabler/icons-react';
 import { Fragment, useId, useState } from 'react';
 import { type Location, useLocation, useNavigate } from 'react-router';
 import { ApiError, apiPageCall, nextLotAddress, nextLotQuery, type NextLotRequest } from '@/api/client';
@@ -31,6 +31,7 @@ import { LOT_STATUS_WORDS } from '@/panels/evidence/words';
 import { OPENS_NEW_TAB } from '@/panels/shortage/words';
 import { ScrollTable } from '@/ScrollTable';
 import { ShipDateInput } from './ShipDateInput';
+import { WindowClose } from '@/kit/components/WindowClose';
 import {
   NEXT_LOT_PATH,
   nextLotPath,
@@ -99,15 +100,7 @@ export function NextLotView() {
             </Modal.Title>
           </Stack>
           {/* The title bar stays in view while the view scrolls, with its Close at the top. */}
-          <Button
-            variant="default"
-            onClick={close}
-            leftSection={<IconX size={18} aria-hidden />}
-            className="nl-close"
-            data-testid="next-lot-close"
-          >
-            {N.CLOSE}
-          </Button>
+          <WindowClose onClick={close} label={N.CLOSE} className="nl-close" testId="next-lot-close" />
         </Modal.Header>
         <Modal.Body className="nl-body">{opened ? <Body search={location.search} /> : null}</Modal.Body>
       </Modal.Content>

@@ -319,6 +319,17 @@ Method TestStockLots()
 	Do $$$AssertEquals(got.lots, ..Stored("stock_inside_window", "lotCount"), "lots as stored")
 	Do $$$AssertEquals(got.lotsExpireBy, $ZDate(..Stored("stock_inside_window", "lotsExpireBy"), 3), "lotsExpireBy as stored")
 	Do $$$AssertEquals(got.lots, ..Count("SELECT COUNT(*) FROM Contrast_Data.LotEligibility WHERE workspaceId = 'base' AND band = 'inside_window'"), "lots: the base workspace's lot rows inside the window")
+	// The same units as a share of every unit on hand, so the tile says what they are part of: the base workspace's
+	// lot rows in every band, and the reference's units on hand, ingredient by ingredient.
+	Set onHand = 0, board = ..Reference("board.json")
+	If $$$AssertTrue($IsObject(board), "board.json is at "_..#REFERENCE) {
+		Set iter = board.parts.%GetIterator()
+		While iter.%GetNext(.key, .part) { Set onHand = onHand + part.onHand }
+	}
+	Do $$$AssertEquals(got.numerator, got.value, "numerator: the units inside the window")
+	Do $$$AssertEquals(got.denominator, onHand, "denominator: the reference's units on hand, every ingredient")
+	Do $$$AssertEquals(got.denominator, ..Count("SELECT SUM(quantity) FROM Contrast_Data.LotEligibility WHERE workspaceId = 'base'"), "denominator: the base workspace's lot rows, every band")
+	Do $$$AssertEquals(got.tenths, ##class(Contrast.API.Board).Tenths(got.numerator, got.denominator), "tenths: the share, rounded half up")
 	Set ws = ##class(Contrast.Data.Workspace).KeyIdxOpen("base")
 	If $$$AssertTrue($IsObject(ws), "the base workspace") {
 		// A lot that expires on the last day is inside the window under the default reading (too soon), and may ship
@@ -521,6 +532,83 @@ Method TestOrderEvidenceRoute()
 	For i = 1:1:$ListLength(cases) {
 		If ..Get("/orders/"_$List(cases, i)_"/evidence", 404, .refused) {
 			Do $$$AssertEquals(refused.code_": "_refused.message, "not_found: No open order with this id in the current plan.", $List(cases, i)_" names no open order")
+		}
+	}
+}
+
+/// <code>GET /suppliers/{supplierId}/deliveries</code> on F1 for every row of the board's list of late deliveries by
+/// supplier: the answer is exactly what <code>Contrast.API.Board.SupplierDeliveries</code> builds, its supplier is the
+/// board's row as sent, and its shipments add up to that row's figures and to the reference's counts for the supplier
+/// (delivered, late against each date, overdue and not yet delivered), newest delivery first and the longest overdue
+/// first. It changes nothing (the workspace's revision and plan stay), it carries the whole-body tag, and an id that is
+/// no row of the list answers <code>404 not_found</code>.
+Method TestSupplierDeliveriesRoute()
+{
+	Set ref = ..Reference("board.json")
+	If '$$$AssertTrue($IsObject(ref), "board.json is at "_..#REFERENCE) Quit
+	Set iter = ref.suppliers.%GetIterator()
+	While iter.%GetNext(, .one) { Set expected(one.supplierId) = one }
+	If '..Get("/board", 200, .board) Quit
+	Set list = ""
+	Set iter = board.figures.%GetIterator()
+	While iter.%GetNext(, .figure) { If figure.id = "supplier_on_time" Set list = figure.bySupplier }
+	If '$$$AssertTrue($IsObject(list) && (list.rows.%Size() > 0), "the board's list of late deliveries by supplier has rows") Quit
+	Set rows = list.rows.%GetIterator(), seen = 0
+	While rows.%GetNext(, .row) {
+		Set id = row.supplierId, path = "/suppliers/"_id_"/deliveries", name = id_" ("_row.supplierName_")"
+		If '..Get(path, 200, .answer, .headers) Continue
+		Set seen = seen + 1
+		Do $$$AssertEquals(..Keys(answer), "context,supplier,overdue,deliveries,deliveriesTotal,rule", name_": the answer's fields, in the description's order")
+		Do $$$AssertEquals(answer.supplier.%ToJSON(), row.%ToJSON(), name_": the supplier is the board's row, as sent")
+		Do $$$AssertEquals(answer.context.planId_" "_answer.context.revision, board.context.planId_" "_board.context.revision, name_": the board's plan and revision")
+		Set direct = ##class(Contrast.API.Board).SupplierDeliveries("base", ..Generation(), answer.context, id)
+		If $$$AssertTrue($IsObject(direct), name_": built in the instance") {
+			Do $$$AssertEquals(answer.%ToJSON(), direct.%ToJSON(), name_": the route answers exactly the record built in the instance")
+		}
+		// The record's shipments add up to the row pressed.
+		Set lateC = 0, lateR = 0, last = "", ordered = 1, whole = 1
+		Set each = answer.deliveries.%GetIterator()
+		While each.%GetNext(, .s) {
+			Set lateC = lateC + (s.daysLateCommitted > 0), lateR = lateR + (s.daysLateRequested > 0)
+			If (last '= "") && (s.delivered ] last) Set ordered = 0
+			Set last = s.delivered
+			If (s.lines.%Size() = 0) || (s.%GetTypeOf("daysOverdue") '= "null") || (s.delivered ] answer.context.planningDate) Set whole = 0
+		}
+		Do $$$AssertEquals(answer.deliveriesTotal, row.delivered, name_": deliveries counted equal the row's delivered")
+		Do $$$AssertEquals(answer.deliveries.%Size(), $Select(row.delivered > 400: 400, 1: row.delivered), name_": every delivery listed, up to 400")
+		Do $$$AssertEquals(lateC, row.lateCommitted.numerator, name_": deliveries after the promised date equal the row's")
+		Do $$$AssertEquals(lateR, row.lateRequested.numerator, name_": deliveries after the date asked for equal the row's")
+		Do $$$AssertEquals(answer.overdue.%Size(), row.overdueShipments, name_": overdue shipments still on the way equal the row's")
+		Do $$$AssertTrue(ordered, name_": newest delivery first")
+		Do $$$AssertTrue(whole, name_": each delivery carries its lines and its dates, on or before the planning date")
+		Set most = "", ordered = 1
+		Set each = answer.overdue.%GetIterator()
+		While each.%GetNext(, .s) {
+			If (most '= "") && (s.daysOverdue > most) Set ordered = 0
+			Set most = s.daysOverdue
+			Do $$$AssertTrue((s.%GetTypeOf("delivered") = "null") && (s.daysOverdue > 0) && (answer.context.planningDate ] s.committed), name_": "_s.shipmentId_" is on its way, past its promised date")
+		}
+		Do $$$AssertTrue(ordered, name_": the longest overdue first")
+		// And to the reference's counts for the supplier, read by key.
+		If $$$AssertTrue($Data(expected(id)), name_": the reference holds the supplier") {
+			Set want = expected(id)
+			Do $$$AssertEquals(answer.deliveriesTotal_" "_lateC_" "_lateR, want.delivered_" "_(want.delivered - want.onTimeVsCommitted)_" "_(want.delivered - want.onTimeVsRequested), name_": delivered and late against each date, as the reference counts them")
+		}
+		If seen = 1 {
+			// The tag covers the whole body: a shipment's record can change while the plan and the revision stay.
+			Set before = ##class(%DynamicObject).%FromJSON(answer.%ToJSON())
+			Do before.%Set("deliveriesTotal", before.deliveriesTotal + 1, "number")
+			Do ..AssertTagged(path, before, name)
+		}
+	}
+	Do $$$AssertEquals(seen, list.rows.%Size(), "every row of the list opens its record")
+	If ..Get("/board", 200, .again) {
+		Do $$$AssertEquals(again.context.planId_" "_again.context.revision, board.context.planId_" "_board.context.revision, "reading the records changed neither the plan nor the workspace's revision")
+	}
+	Set cases = $ListBuild("SUP-9999", "ALL", "sup-0001")
+	For i = 1:1:$ListLength(cases) {
+		If ..Get("/suppliers/"_$List(cases, i)_"/deliveries", 404, .refused) {
+			Do $$$AssertEquals(refused.code_": "_refused.message, "not_found: No supplier with this id in the current plan's list of late deliveries.", $List(cases, i)_" names no row of the list")
 		}
 	}
 }

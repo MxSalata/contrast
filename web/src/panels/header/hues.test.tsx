@@ -81,14 +81,17 @@ describe("the header's rules line", () => {
     const button = block(headerCss, '.header-fact');
     expect(button).toContain('color: var(--mantine-color-dimmed)');
     expect(button).toContain('background: none');
-    // A fact reads as something to press: a dotted line under it at rest, a full one under the pointer and the focus.
-    expect(button).toContain('text-decoration-style: dotted');
-    expect(
-      block(
-        headerCss,
-        ".header-fact:hover,\n.header-fact:focus-visible,\n.header-fact[aria-expanded='true']",
-      ),
-    ).toContain('text-decoration-style: solid');
+    // Quiet at rest, no line under it; a dotted line and the text's colour under the pointer, the focus and while open.
+    expect(button).toContain('text-decoration: none');
+    const pressed = block(
+      headerCss,
+      ".header-fact:hover,\n.header-fact:focus-visible,\n.header-fact[aria-expanded='true']",
+    );
+    expect(pressed).toContain('text-decoration-line: underline');
+    expect(pressed).toContain('text-decoration-style: dotted');
+    expect(pressed).toContain('color: var(--mantine-color-text)');
+    // Each fact's mark keeps the line's grey, under the pointer as at rest.
+    expect(block(headerCss, '.header-fact-icon')).toContain('color: var(--mantine-color-dimmed)');
     // No fact carries a hue of its own anywhere in the page's styles.
     for (const sheet of [headerCss, css('app.css')]) expect(sheet).not.toContain('--rule-hue');
   });
@@ -141,10 +144,16 @@ describe("the header's rules line", () => {
       expect(buttons, fact.dataset.testid).toHaveLength(1);
       expect(buttons[0]).toHaveClass('header-fact');
       expect(buttons[0]).toHaveTextContent(fact.textContent!);
-      // Nothing gives a fact a colour, a fill or an icon of its own.
+      // Nothing gives a fact a colour or a fill of its own; its one mark is hidden from screen readers and takes the
+      // line's grey from the style sheet, never a colour of its own.
       expect(fact.getAttribute('style')).toBeNull();
       expect(buttons[0].style.color).toBe('');
-      expect(fact.querySelector('svg')).toBeNull();
+      const marks = fact.querySelectorAll('svg');
+      expect(marks, fact.dataset.testid).toHaveLength(1);
+      expect(marks[0]).toHaveClass('header-fact-icon');
+      expect(marks[0]).toHaveAttribute('aria-hidden', 'true');
+      expect(marks[0].getAttribute('style')).toBeNull();
+      expect(buttons[0]).toContainElement(marks[0]!);
     }
   }, 60_000);
 });

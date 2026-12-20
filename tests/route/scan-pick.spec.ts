@@ -283,6 +283,22 @@ test('the lot codes print as one page more after the sheet, and a code read into
   await toggle.click();
   const first = section.getByTestId('lot-code').first();
   await expect(first).toBeVisible();
+  // Brought into view, the codes' heading stops below the scan bar; every code of a row ends on the same line.
+  await toggle.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  const placed = await page.evaluate(() => {
+    const bar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--packing-scan-now')) || 0;
+    const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--app-header-now')) || 0;
+    const toggleTop = document.querySelector('[data-testid="lot-codes-toggle"]')!.getBoundingClientRect().top;
+    const rows = new Map<number, Set<number>>();
+    for (const li of document.querySelectorAll('.packing-codes-grid li')) {
+      const top = Math.round(li.getBoundingClientRect().top);
+      const note = Math.round(li.querySelector('.packing-code-note')!.getBoundingClientRect().top);
+      rows.set(top, (rows.get(top) ?? new Set<number>()).add(note));
+    }
+    return { clear: toggleTop - (header + bar), uneven: [...rows.values()].filter((notes) => notes.size > 1).length };
+  });
+  expect(placed.clear, 'the codes heading below the scan bar').toBeGreaterThanOrEqual(0);
+  expect(placed.uneven, 'rows of codes whose last lines differ').toBe(0);
   const k = orders[0].picks[0];
   expect(await first.getAttribute('data-code')).toBe(`${releaseId} ${k.partId} ${k.lotId}`);
   const field = page.getByRole('textbox', { name: FIELD });

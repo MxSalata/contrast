@@ -143,6 +143,11 @@ export function StepHost({
   // the press opens (that panel is open), nor while the section that shows it made is on the page.
   const madeByDock = !!offered && !!step.nextPress?.opensDock;
   const nextPress = madeByDock ? undefined : step.nextPress;
+  // The step's press is made once the reader made it while this step was up, and also, back on the step, while the card
+  // stands in the dock of the panel a press of the step's control opened (Back from the next step with the release's
+  // review still open). Another panel's dock says nothing of the press: that panel opened without it.
+  const made = pressed || (!!opened && offered === opened.dock && !!step.press?.includes(opened.control));
+  const turn = step.turn === true || (step.turn === 'press' && !made);
   const [doneNow, setDoneNow] = useState(false);
   const doneSel = nextPress?.done ?? '';
   useEffect(() => {
@@ -224,6 +229,8 @@ export function StepHost({
   // The section the card stands above: the one its words name while they hold, else the step's own.
   const near = step.near;
   const placed = useRef<string | null>(null);
+  // Whether, on this visit of the step, its section has shown or the tour has pressed the control that opens it.
+  const openShown = useRef(false);
   // Counts the times the page took the card's place away with the section it stood before (a page drawn again once
   // its data arrives): each is a reason to place the card again.
   const [lost, setLost] = useState(0);
@@ -242,7 +249,13 @@ export function StepHost({
         if (!section && !cancelled) {
           const opener = await waitForTarget(pos.step.open, waitMs);
           if (cancelled) return;
-          opener?.click();
+          // Pressed at most once per visit of the step, and not once the section has shown: a section the reader
+          // closes stays closed, and the card stands by the control that opens it.
+          if (openShown.current) section = opener;
+          else {
+            openShown.current = true;
+            opener?.click();
+          }
         }
       }
       section ??= await waitForTarget(pos.step.target, waitMs);
@@ -270,6 +283,7 @@ export function StepHost({
       made.dataset.kitTourHost = 'true';
       if (beside) made.dataset.kitTourNear = 'true';
       el.insertAdjacentElement('beforebegin', made);
+      if (section) openShown.current = true;
       setHost(made);
       setTarget(el);
       // The page may draw the section again (its loading line replaced by what it loaded) and take the card's place
@@ -339,6 +353,20 @@ export function StepHost({
     let control: HTMLElement | null = null;
     // Whether the control could not be pressed when last looked at (Decide before a card is chosen).
     let off = false;
+    // Where the boxes round the control stood scrolled when it was last brought into their view. While the reader has
+    // not scrolled them since, it is brought into view again whenever it leaves it: a phone's sheet grows shorter
+    // once the tour's bar stands under it, and would leave the control half under its foot.
+    let shownAt = '';
+    const scrolls = (el: HTMLElement) => {
+      const tops: number[] = [];
+      for (let box = el.parentElement; box && box !== document.body; box = box.parentElement)
+        tops.push(box.scrollTop);
+      return tops.join(',');
+    };
+    const keepWithin = (el: HTMLElement) => {
+      showWithin(el);
+      shownAt = scrolls(el);
+    };
     // The press is told with the selector its control answers, so a step that names the same control knows it again.
     const onClick = (event: Event) => {
       const el = event.currentTarget;
@@ -362,6 +390,7 @@ export function StepHost({
         const nowOff = !!control?.matches(':disabled');
         if (control && off && !nowOff) keepAboveFoot(control, reducedNow.current);
         off = nowOff;
+        if (control && scrolls(control) === shownAt) keepWithin(control);
         return;
       }
       leave();
@@ -372,7 +401,7 @@ export function StepHost({
       control.addEventListener('click', onClick);
       showAcross(control);
       // In a form that scrolls alone (a dialog's, on a phone), the control is brought into the form's view.
-      showWithin(control);
+      keepWithin(control);
     };
     look();
     const timer = window.setInterval(look, PRESS_LOOK_MS);
@@ -432,7 +461,10 @@ export function StepHost({
       press: () => {
         cancelFlight.current = null;
         setFlight(null);
-        if (pressAsTour(control, tour.writes)) goOnAfter(`Next pressed ${what}.`);
+        // Where the forward button read "Skip this step", the next card says the step was skipped and the tour made the
+        // press, so it never names a Next the reader did not see.
+        if (pressAsTour(control, tour.writes))
+          goOnAfter(turn || waitedOut ? `Skipped: the tour pressed ${what}.` : `Next pressed ${what}.`);
       },
     });
   };
@@ -528,11 +560,6 @@ export function StepHost({
   }, [measuring, anchor, target, bubble, container, dock, marksKey]);
   const arrow = measuring ? (spot?.arrow ?? null) : null;
   const at = bubble ? spot?.place : null;
-  // The step's press is made once the reader made it while this step was up, and also, back on the step, while the card
-  // stands in the dock of the panel a press of the step's control opened (Back from the next step with the release's
-  // review still open). Another panel's dock says nothing of the press: that panel opened without it.
-  const made = pressed || (!!opened && offered === opened.dock && !!step.press?.includes(opened.control));
-  const turn = step.turn === true || (step.turn === 'press' && !made);
   useEffect(() => {
     if (!host) return;
     tourCard.set(true);

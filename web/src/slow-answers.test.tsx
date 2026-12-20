@@ -316,12 +316,16 @@ describe('a decision being saved in Supply Chain Orchestrator', () => {
     await waitFor(() => expect(screen.getByTestId('decided-line')).toHaveTextContent(/^Decided/), {
       timeout: WAIT,
     });
-    await waitFor(() => expect(screen.getByTestId('shortage-state-line')).toHaveTextContent(/^Decided/));
+    // Once decided, the line under the cards says the decision, and the state line in the title goes on saying what is
+    // still short: the decision is said once.
+    await waitFor(() =>
+      expect(screen.getByTestId('shortage-state-line')).toHaveTextContent(/^3 orders due now blocked\.$/),
+    );
     take();
     observer.disconnect();
     expect(pairs).toContain('saving|saving');
-    expect(pairs.filter((p) => p.startsWith('decided|') && !p.endsWith('|decided'))).toEqual([]);
-    expect(pairs[pairs.length - 1]).toBe('decided|decided');
+    expect(pairs.filter((p) => p.startsWith('decided|'))).toEqual([]);
+    expect(pairs[pairs.length - 1]).toBe('other|decided');
   }, 60_000);
 });
 

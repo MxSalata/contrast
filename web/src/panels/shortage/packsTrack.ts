@@ -85,8 +85,11 @@ export type PlacedStop = TrackStop & {
   captionLeft: number | null;
 };
 
-/** The room between the numbers of the last quantity before a loss and of the first loss, either side of their mark. */
-export const PAIR_GAP = 4;
+/**
+ * The room between the numbers of the last quantity before a loss and of the first loss, either side of their mark: wide
+ * enough that the two read as two buttons, never one.
+ */
+export const PAIR_GAP = 8;
 /** The least room between any two numbers. */
 export const NUMBER_GAP = 4;
 

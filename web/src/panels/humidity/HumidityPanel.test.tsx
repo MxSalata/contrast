@@ -346,6 +346,12 @@ describe('the inspection decision', () => {
     expect(screen.queryByRole('button', { name: 'Inspect' })).toBeNull();
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.getByTestId('humidity-options')).toBeInTheDocument();
+    // The sentence comes before the cards, so it is read before anyone tries to press one.
+    expect(
+      screen
+        .getByTestId('humidity-read-only')
+        .compareDocumentPosition(screen.getByTestId('humidity-options')) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     // The cards are a list to read: none can be chosen.
     expect(screen.queryByRole('radio')).toBeNull();
     expect(within(screen.getByTestId('humidity-options')).getAllByRole('listitem')).toHaveLength(2);

@@ -122,18 +122,26 @@ describe('how many packs are enough', () => {
     expect(slider()).toHaveAccessibleDescription(
       'Exploring quantities records nothing and does not split a delivery.',
     );
-    // The small print waits behind "How this is counted".
-    const counted = within(block).getByRole('button', { name: 'How this is counted' });
-    expect(counted).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByTestId('packs-losses')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('packs-counted-once')).not.toBeInTheDocument();
-    await user.click(counted);
-    expect(counted).toHaveAttribute('aria-expanded', 'true');
+    // What the reader can do with the control, above it; nothing about Enter while no mark has the focus.
+    expect(screen.getByTestId('packs-how')).toHaveTextContent(
+      /^Drag, press \+ or -, type, or press a mark\. /,
+    );
+    expect(screen.getByTestId('packs-how-enter')).toHaveAttribute('data-shown', 'false');
+    expect(screen.getByTestId('packs-how-enter')).toHaveAttribute('aria-hidden', 'true');
     // Where the first ready order is lost, the quantities above it that cost nothing again, and where it never stops,
-    // as the figures of every quantity show it.
+    // as the figures of every quantity show it: in plain sight, never behind "How this is counted".
     expect(screen.getByTestId('packs-losses')).toHaveTextContent(
       /^At 120 packs the first ready order becomes short; at 122 and 123 packs none is short again, and from 124 packs on at least one is short at every quantity\.$/,
     );
+    expect(screen.getByTestId('packs-losses')).toBeVisible();
+    // The small print waits behind "How this is counted".
+    const counted = within(block).getByRole('button', { name: 'How this is counted' });
+    expect(counted).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByTestId('packs-basis')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('packs-counted-once')).not.toBeInTheDocument();
+    await user.click(counted);
+    expect(counted).toHaveAttribute('aria-expanded', 'true');
+    expect(within(screen.getByTestId('packs-counted-text')).queryByTestId('packs-losses')).toBeNull();
     expect(screen.getByTestId('packs-basis')).toHaveTextContent(
       "Each figure is what that many packs would change if received, assuming they keep long enough for every order, the shipment's other ingredients received in full; recording the receipt asks their expiry date.",
     );
@@ -142,7 +150,8 @@ describe('how many packs are enough', () => {
       `Weighed one at a time, never together, the ${late.packs.eachAlone.shipments} shipments of candy canes on their way could make ${late.packs.eachAlone.ordersGained} different orders ready and ${late.packs.eachAlone.ordersLost} different ready orders short.`,
     );
     await user.click(counted);
-    expect(screen.queryByTestId('packs-losses')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('packs-basis')).not.toBeInTheDocument();
+    expect(screen.getByTestId('packs-losses')).toBeVisible();
   });
 
   it('counts the orders ahead instead of naming them where their own shortfalls are not all known', async () => {
@@ -295,10 +304,12 @@ describe('how many packs are enough', () => {
     const said = () => screen.queryByTestId('packs-said');
     const safe = late.packs.firstLoss! - 1;
     const at = (n: number) => stepAt(lateSteps, n)!;
-    // The opening stop, the last before the first loss, once the control has rested on it: it explains itself.
-    expect(await screen.findByTestId('packs-said', {}, WAIT)).toHaveTextContent(
-      `At ${safe} packs, ${at(safe).ordersGained} orders become ready, ${at(safe).gainedDueNow} of them due now, and no ready order becomes short; 1 pack more makes ${at(safe + 1).ordersLost === 1 ? 'a ready order' : `${at(safe + 1).ordersLost} ready orders`} short.`,
+    // The opening stop, the last before the first loss, once the control has rested on it: the point of the pair
+    // explains it, in place of the sentence at the stop, so the two never say the same twice.
+    expect(await screen.findByTestId('packs-point', {}, WAIT)).toHaveTextContent(
+      `At ${safe} packs ${at(safe).ordersGained} orders become ready and none short; at ${safe + 1}, ${at(safe + 1).ordersGained} become ready and one short. The total has not changed. Which orders you can pack has.`,
     );
+    expect(said()).toBeNull();
     await user.click(screen.getByTestId('packs-stop-fewest'));
     // Just pressed: the control has not rested yet, so nothing is said.
     expect(said()).toBeNull();
@@ -746,7 +757,6 @@ describe("how many packs are enough, under the other reading of the shelf life's
   }
 
   it('opens with the same sentences, worked out from its own answer', async () => {
-    const user = userEvent.setup();
     await showOther();
     const due = dueNowFreed(other.packs.steps)!;
     expect(screen.getByTestId('packs-opening')).toHaveTextContent(
@@ -755,7 +765,6 @@ describe("how many packs are enough, under the other reading of the shelf life's
     expect(screen.getByTestId('packs-fewest')).toHaveTextContent(
       /^6 packs are the fewest that free Lakeview Supermarket, queue 93\. It is short by 4 packs; the first 2 go to Main Street Market, queue 92, which is ahead of it in the queue\.$/,
     );
-    await user.click(screen.getByRole('button', { name: 'How this is counted' }));
     expect(screen.getByTestId('packs-losses')).toHaveTextContent(
       P.packsLosses({
         firstLoss: other.packs.firstLoss,
@@ -1131,6 +1140,35 @@ describe('the control at the boundary: where it opens, the cost as a count', () 
     expect(openingQuantity({ ...base, packs: packs(null), order: null })).toBe(440);
   });
 
+  it('says what Enter gives while a mark has the focus, and nothing of Enter once the control is there', async () => {
+    const user = userEvent.setup();
+    await show();
+    const enter = () => screen.getByTestId('packs-how-enter');
+    const said = (n: number | null) => {
+      expect(enter()).toHaveAttribute('data-shown', String(n !== null));
+      expect(enter()).toHaveAttribute('aria-hidden', String(n === null));
+      if (n !== null) expect(enter()).toHaveTextContent(`Enter gives ${n}.`);
+    };
+    const safe = late.packs.firstLoss! - 1;
+    expect(slider()).toHaveValue(String(safe));
+    expect(screen.getByTestId('packs-how')).toHaveTextContent(
+      /^Drag, press \+ or -, type, or press a mark\. /,
+    );
+    said(null);
+    // The first loss's mark takes the focus, as "Compare 119 and 120 packs" gives it: Enter there gives 120.
+    act(() => screen.getByTestId('packs-stop-loss').focus());
+    said(late.packs.firstLoss!);
+    await user.keyboard('{Enter}');
+    expect(slider()).toHaveValue(String(late.packs.firstLoss));
+    // On the quantity of the mark that has the focus, Enter gives nothing new, so nothing is said of it.
+    said(null);
+    // Another mark with the focus names its own quantity; the slider with the focus names none.
+    act(() => screen.getByTestId('packs-stop-safe').focus());
+    said(safe);
+    act(() => slider().focus());
+    said(null);
+  });
+
   it('counts the ready orders the first loss makes short with no minus sign, under either reading', async () => {
     const user = userEvent.setup();
     for (const [answer, prime] of [
@@ -1243,5 +1281,118 @@ describe('the control drawn as a track', () => {
     expect(
       [...screen.getByTestId('packs-captions').querySelectorAll('.pk-caption')].map((c) => c.textContent),
     ).toEqual([`All ${due.freed} due now ready`, 'The whole delivery']);
+  });
+});
+
+describe('the strip of what every quantity costs, over the slider', () => {
+  const strip = () => screen.getByTestId('packs-strip');
+
+  it('draws over the slider a bar per run of quantities that costs ready orders, told in words to a reader of words', async () => {
+    await show();
+    expect(screen.getByTestId('packs-strip-words')).toHaveTextContent(
+      /^No ready order becomes short up to 119 packs; one at 120 and 121; none at 122 and 123; at least one from 124 on, and 9 at all 440 packs\.$/,
+    );
+    // The drawing itself is hidden from a reader of words, who hears the sentence instead.
+    const bars = screen.getByTestId('packs-strip-bars');
+    expect(bars).toHaveAttribute('aria-hidden', 'true');
+    // Its key, under the track, says what the bars count; hidden from a reader of words in the same way.
+    const key = screen.getByTestId('packs-strip-key');
+    expect(key).toHaveTextContent(/^Bars: ready orders made short at each quantity$/);
+    expect(key).toHaveAttribute('aria-hidden', 'true');
+    // Every bar is a run of the answer's quantities that makes some ready orders short, with the count it draws.
+    const drawn = [...bars.querySelectorAll('rect')].map((r) => ({
+      from: Number(r.getAttribute('data-from')),
+      to: Number(r.getAttribute('data-to')),
+      lost: Number(r.getAttribute('data-lost')),
+    }));
+    expect(drawn[0]).toEqual({ from: 120, to: 121, lost: 1 });
+    expect(drawn[1]!.from).toBe(124);
+    for (const b of drawn)
+      for (let q = b.from; q <= b.to; q += 1)
+        expect(stepAt(lateSteps, q)!.ordersLost, `at ${q}`).toBe(b.lost);
+    expect(drawn[drawn.length - 1]).toMatchObject({ to: 440, lost: 9 });
+    // It stands directly over the groove, inside the track, before the slider.
+    const groove = slider().closest('.pk-groove')!;
+    expect(strip().nextElementSibling).toBe(groove);
+    expect(strip().closest('.pk-control')).toHaveAttribute('data-strip', 'true');
+  });
+
+  it('magnifies 119 to 124, filled where a ready order becomes short, and a press there moves the control', async () => {
+    await show();
+    const inset = screen.getByTestId('packs-inset');
+    expect(inset).toHaveAttribute('aria-hidden', 'true');
+    // Named as a magnified view, and clear of the strip it magnifies a stretch of.
+    expect(inset).toHaveTextContent(/^Magnified119/);
+    expect(strip().contains(inset)).toBe(false);
+    const cells = [...inset.querySelectorAll<HTMLElement>('.pk-inset-cell')];
+    expect(cells.map((c) => [c.dataset.cell, c.dataset.short ?? ''])).toEqual([
+      ['119', ''],
+      ['120', 'true'],
+      ['121', 'true'],
+      ['122', ''],
+      ['123', ''],
+      ['124', 'true'],
+    ]);
+    expect(inset.querySelectorAll('.pk-inset-label')[0]).toHaveTextContent(/^119$/);
+    expect(inset.querySelectorAll('.pk-inset-label')[1]).toHaveTextContent(/^124$/);
+    // The control opens on 119: its cell is the one marked as here.
+    expect(cells[0]).toHaveAttribute('data-here', 'true');
+    fireEvent.click(cells[3]!);
+    expect(slider()).toHaveValue('122');
+    expect(box()).toHaveValue('122');
+    expect(inset.querySelector('[data-here]')).toHaveAttribute('data-cell', '122');
+    expect(within(figures()).getAllByRole('definition')[1]).toHaveTextContent(/^00 baskets$/);
+    // A press on either end's figure moves it to that figure.
+    fireEvent.click(inset.querySelectorAll('.pk-inset-label')[1]!);
+    expect(slider()).toHaveValue('124');
+    fireEvent.click(inset.querySelectorAll('.pk-inset-label')[0]!);
+    expect(slider()).toHaveValue('119');
+  });
+
+  it('has a marker that follows the slider', async () => {
+    await show();
+    const marker = screen.getByTestId('packs-strip-marker');
+    expect(marker).toHaveAttribute('aria-hidden', 'true');
+    const stem = (q: number) => document.querySelector<HTMLElement>(`.pk-stem[data-quantities="${q}"]`)!;
+    expect(marker.style.left).not.toBe('');
+    expect(marker.style.left).toBe(stem(119).style.left);
+    fireEvent.change(slider(), { target: { value: '440' } });
+    expect(marker.style.left).toBe(stem(440).style.left);
+  });
+
+  it('is not drawn on a delivery no quantity of which makes a ready order short', async () => {
+    const user = userEvent.setup();
+    const { detail } = await show();
+    const today = detail.evidence.inbound.find((s) => s.shipmentId === TODAY)!;
+    await user.click(screen.getByRole('button', { name: P.shipmentChip(today, detail) }));
+    const control = screen.getByRole('slider', {
+      name: P.packsControlName('Candy Canes (12 ct)', today.supplierName),
+    });
+    await waitFor(() => expect(control).toHaveAttribute('max', '117'), WAIT);
+    expect(screen.queryByTestId('packs-strip')).toBeNull();
+    expect(screen.queryByTestId('packs-strip-key')).toBeNull();
+    expect(control.closest('.pk-control')).not.toHaveAttribute('data-strip');
+  });
+
+  it('says at 119 and at 120, once the control rests, that the total has not changed but which orders can be packed has', async () => {
+    const user = userEvent.setup();
+    await show();
+    const point =
+      'At 119 packs 58 orders become ready and none short; at 120, 59 become ready and one short. The total has not changed. Which orders you can pack has.';
+    expect(await screen.findByTestId('packs-point', {}, WAIT)).toHaveTextContent(point);
+    expect(screen.queryByTestId('packs-said')).toBeNull();
+    await user.click(screen.getByTestId('packs-stop-loss'));
+    await waitFor(() => expect(screen.getByTestId('packs-point')).toHaveTextContent(point), WAIT);
+    // It takes the place of the sentence at the stop, at 119 and at 120 alike.
+    expect(screen.queryByTestId('packs-said')).toBeNull();
+    // Elsewhere, even at a mark, it is not said, and the sentence at the stop is.
+    await user.click(screen.getByTestId('packs-stop-whole'));
+    await screen.findByTestId('packs-said', {}, WAIT);
+    expect(screen.queryByTestId('packs-point')).toBeNull();
+  });
+
+  it('has no axe violation with the strip drawn', async () => {
+    const { container } = await show();
+    expect(await axeViolations(container)).toEqual([]);
   });
 });

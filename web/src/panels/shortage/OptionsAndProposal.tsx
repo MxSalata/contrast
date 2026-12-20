@@ -24,7 +24,15 @@ import {
   type CardEffect,
   type CardLines,
 } from './optionWords';
-import { factTags, reasonText, showFact, shownProposal, type FactTag, type ProposalNow } from './proposal';
+import {
+  analysed,
+  factTags,
+  reasonText,
+  showFact,
+  shownProposal,
+  type FactTag,
+  type ProposalNow,
+} from './proposal';
 import * as V from './viewWords';
 import * as P from './words';
 
@@ -148,24 +156,35 @@ function OptionsJoin({ detail, options }: { detail: ShortageDetail; options: Opt
 }
 
 /**
+ * The options' heading: where the product's issue analysis keeps them, once it has analysed the issue; the plain words
+ * before that, and for a simulated issue, which the product never holds.
+ */
+export function optionsHeading(detail: ShortageDetail): string {
+  const issue = detail.shortage.decisionIssue;
+  return issue && !issue.simulated && analysed(issue) ? P.OPTIONS_IN_PRODUCT : W.OPTIONS_HEADING;
+}
+
+/**
  * The options the rules produce, in letter order, with the rules' pick marked: a labelled group of which one is chosen.
  * A press anywhere on a card chooses it and the arrow keys move the choice; choosing decides nothing, the button under
  * the cards does. With no `onChoose` nothing can be chosen (the options greyed, decided or being saved): `choice` then
  * marks the option the decision named, if any. Once `settled` (the decision saved or being saved), every other card is
- * greyed and the chosen one says it is the reader's decision, with its time once it is recorded.
+ * greyed and the chosen one says it is the reader's decision; its time is the decided line's, under the cards. While
+ * the proposal is older than the evidence (`stale`, after a receipt or a change), every card is greyed and keeps its
+ * title and dates but no gains or costs: none of them is still known to be true, and the line under the cards says so.
  */
 export function Options({
   detail,
   choice = null,
   onChoose,
   settled = false,
-  decidedAt = null,
+  stale = false,
 }: {
   detail: ShortageDetail;
   choice?: OptionId | null;
   onChoose?: (optionId: OptionId) => void;
   settled?: boolean;
-  decidedAt?: string | null;
+  stale?: boolean;
 }) {
   const headingId = useId();
   const group = useId();
@@ -178,7 +197,7 @@ export function Options({
       {/* The heading, and at its right how the options were ranked, or what the ranking waits for. */}
       <Group justify="space-between" align="center" gap="xs" wrap="wrap" className="sh-options-heading">
         <Title order={3} className="sh-h3" id={headingId}>
-          {W.OPTIONS_HEADING}
+          {optionsHeading(detail)}
         </Title>
         <ProposalState detail={detail} asked={asked} />
       </Group>
@@ -187,9 +206,9 @@ export function Options({
         {options.map((o) => {
           const pick = o.optionId === detail.evidence.rulesPick;
           const chosen = choice === o.optionId;
-          const greyed = !o.legal || coming || (settled && !chosen);
-          const lines = optionLines(detail, o);
-          const dates = optionDatesLine(detail, o);
+          const greyed = !o.legal || coming || stale || (settled && !chosen);
+          const lines = stale ? null : optionLines(detail, o);
+          const dates = stale ? null : optionDatesLine(detail, o);
           const hold = o.optionId === 'hold_review';
           const id = `${group}-${o.optionId}`;
           return (
@@ -240,7 +259,7 @@ export function Options({
                       data-testid="your-decision"
                       leftSection={<IconCircleCheck size={13} aria-hidden />}
                     >
-                      {P.yourDecision(decidedAt)}
+                      {P.YOUR_DECISION}
                     </Badge>
                   ) : null}
                   {pick ? (

@@ -157,17 +157,18 @@ test('phone: a tap on the mark opens its note, a tap elsewhere closes it, and a 
     await mark.scrollIntoViewIfNeeded();
     await mark.tap();
     const note = page.getByTestId(`state-note-${item.position}`);
-    await expect(note).toBeVisible({ timeout: 5_000 });
-    await expect(note).toContainText(`It needs ${item.primaryBlocker!.needed} `);
-    // The note stays while it is read. Playwright's Chromium follows its emulated tap with a mouseleave about 50 ms
-    // later, which a phone's browser does not send, and the note closes on it; WebKit and Firefox keep it open.
+    // The note opens and stays while it is read. Playwright's Chromium follows its emulated tap with a mouseleave about
+    // 50 ms later, which a phone's browser does not send, and the note closes on it; WebKit and Firefox keep it open, so
+    // the open note is checked in those two.
     if (testInfo.project.name !== 'desktop') {
+      await expect(note).toBeVisible({ timeout: 5_000 });
+      await expect(note).toContainText(`It needs ${item.primaryBlocker!.needed} `);
       await page.waitForTimeout(1_500);
       await expect(note, 'the note still open 1.5 s after the tap').toBeVisible();
+      const n = await boxOf(note);
+      for (const other of [release(page), page.getByTestId('selection-bar')])
+        if (await other.isVisible()) expect(meets(n, await boxOf(other)), 'the note clear of the Release region and the selection bar').toBe(false);
     }
-    const n = await boxOf(note);
-    for (const other of [release(page), page.getByTestId('selection-bar')])
-      if (await other.isVisible()) expect(meets(n, await boxOf(other)), 'the note clear of the Release region and the selection bar').toBe(false);
     // An empty place on the page: the Orders heading's line, which nothing presses. A phone's browser sends a pointer
     // event for a tap, and the note closes on it; Playwright's Firefox, which emulates a tap without one, is noted.
     const heading = orders(page).getByRole('heading').first();

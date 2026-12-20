@@ -13,6 +13,7 @@ import {
   PACKING_CARD,
   RECEIPT_BOARD_CARD,
   RECEIPT_STEP,
+  RECEIPT_TITLE_UNRELEASED,
   RECEIPT_VIEW_CARD,
   TOUR,
   TOUR_ROUTE,
@@ -53,7 +54,7 @@ describe("the tour's place", () => {
     leftAt(RECEIPT_STEP);
     const card = await resumeAt('#/', 7);
     await waitFor(async () => expect(await card()).toHaveTextContent(RECEIPT_BOARD_CARD), { timeout: WAIT });
-    expect(within(await card()).getByRole('heading', { name: TOUR_TITLES[6] })).toBeInTheDocument();
+    expect(within(await card()).getByRole('heading', { name: RECEIPT_TITLE_UNRELEASED })).toBeInTheDocument();
     expect(window.location.hash).toMatch(BOARD);
   }, 60_000);
 

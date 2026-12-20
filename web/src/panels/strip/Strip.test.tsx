@@ -141,7 +141,8 @@ describe('the tiles', () => {
     const stock = screen.getByTestId('tile-stock_inside_window');
     expect(stock).toHaveTextContent(`${count(ref.stock_inside_window.value)} units`);
     expect(stock).toHaveTextContent(`the ${shelfLifeDays / 7}-week rule`);
-    expect(stock).not.toHaveTextContent('·');
+    // No separator is left in front of the rule where the lots are missing.
+    expect(stock).not.toHaveTextContent(/·\s*the \d+-(week|day) rule/);
   });
 
   it('writes the rule from the shelf life in force, in days when it is not whole weeks', () => {
@@ -162,6 +163,9 @@ describe('the tiles', () => {
     show({ board: F.ready({ planId: 'pl-1-0' }) });
     expect(screen.getByTestId('tile-stock_inside_window-older')).toHaveTextContent('older than the board');
     expect(screen.getByTestId('tile-orders_past_committed-older')).toBeInTheDocument();
+    // The open orders are the board's plan's, so an older count is not shown as a share of them.
+    expect(screen.getByTestId('tile-orders_past_committed-value')).not.toHaveTextContent('open orders');
+    expect(screen.queryByTestId('tile-orders_past_committed-bar')).toBeNull();
     // A figure that no plan calculated is never older.
     expect(screen.queryByTestId('tile-supplier_on_time-older')).toBeNull();
     expect(screen.queryByTestId('tile-humidity-older')).toBeNull();
@@ -182,6 +186,19 @@ describe('the tiles', () => {
     );
     for (const name of ['Suppliers on time', 'Orders past their ship date', 'Humidity'])
       expect(screen.getByRole('button', { name: `How ${name} is calculated` })).toBeInTheDocument();
+  });
+
+  it("explains the suppliers' figure in the tile's own names for its two dates, the promised one first", async () => {
+    const user = userEvent.setup();
+    show();
+    await user.hover(screen.getByRole('button', { name: 'How Suppliers on time is calculated' }));
+    const text = await screen.findByTestId('tile-supplier_on_time-formula-text');
+    expect(text).toHaveTextContent(
+      /^Delivered shipments that arrived on or before the promised date, over delivered shipments; the second figure counts them against the date we asked\. Formula supplier_on_time_v1, calculated /,
+    );
+    expect(text).not.toHaveTextContent('requested');
+    expect(screen.getByTestId('tile-supplier_on_time-committed')).toHaveTextContent('by the promised date');
+    expect(screen.getByTestId('tile-supplier_on_time-requested')).toHaveTextContent('by the date we asked');
   });
 
   it('says "no readings" when no humidity reading is stored, with no link to a damp spell', () => {
@@ -215,6 +232,82 @@ describe('the tiles', () => {
     expect(screen.getByTestId('tile-humidity-line')).toHaveTextContent(
       new RegExp(`^${episode.hours} h, peak ${episode.peakPct}%$`),
     );
+  });
+});
+
+describe('the yardsticks under the figures', () => {
+  // A share in tenths rounded half up, written with one decimal, as the page writes it.
+  const share = (n: number, d: number) => `${(Math.floor((2000 * n + d) / (2 * d)) / 10).toFixed(1)}%`;
+  const fill = (el: HTMLElement) => (el.querySelector('.strip-bar-fill') as HTMLElement).style.width;
+
+  it('say what each figure is part of, how it compares and which way is better, from the answers alone', async () => {
+    show();
+    // Suppliers: the least and the most often on time by the promised date, beside the all-supplier figure's bar.
+    const shares = F.board.suppliers
+      .filter((r) => r.supplierId !== 'ALL' && r.delivered > 0)
+      .map((r) => r.onTimeVsCommitted / r.delivered);
+    const byShare = F.board.suppliers
+      .filter((r) => r.supplierId !== 'ALL' && r.delivered > 0)
+      .sort((a, b) => a.onTimeVsCommitted / a.delivered - b.onTimeVsCommitted / b.delivered);
+    const worst = byShare[0];
+    const best = byShare[byShare.length - 1];
+    expect(worst.onTimeVsCommitted / worst.delivered).toBe(Math.min(...shares));
+    const suppliersBar = screen.getByTestId('tile-supplier_on_time-bar');
+    expect(suppliersBar).toHaveTextContent(
+      `By supplier: ${share(worst.onTimeVsCommitted, worst.delivered)} to ${share(best.onTimeVsCommitted, best.delivered)} · higher is better`,
+    );
+    expect(fill(suppliersBar)).toBe(`${all.pctVsCommitted}%`);
+    expect(suppliersBar.querySelectorAll('.strip-bar-tick')).toHaveLength(2);
+
+    // Stock: the units out of every unit in stock, its share drawn, and its plain meaning out of ten.
+    const units = ref.stock_inside_window.value;
+    expect(screen.getByTestId('tile-stock_inside_window-value')).toHaveTextContent(
+      `${count(units)} units of ${count(F.ON_HAND)} in stock`,
+    );
+    const stockBar = screen.getByTestId('tile-stock_inside_window-bar');
+    expect(stockBar).toHaveTextContent(`${share(units, F.ON_HAND)} · lower is better`);
+    expect(fill(stockBar)).toBe(`${Math.floor((2000 * units + F.ON_HAND) / (2 * F.ON_HAND)) / 10}%`);
+    expect(screen.getByTestId('tile-stock_inside_window-meaning')).toHaveTextContent(
+      `${Math.floor((20 * units + F.ON_HAND) / (2 * F.ON_HAND))} in 10 units in stock expire too soon to ship`,
+    );
+
+    // Orders: the count out of every open order of the plan, with its share drawn.
+    const past = ref.orders_past_committed.value;
+    expect(screen.getByTestId('tile-orders_past_committed-value')).toHaveTextContent(
+      `${past} of ${count(F.OPEN_ORDERS)} open orders`,
+    );
+    expect(screen.getByTestId('tile-orders_past_committed-bar')).toHaveTextContent(
+      `${share(past, F.OPEN_ORDERS)} · lower is better`,
+    );
+
+    // Humidity: what counts as a damp spell, from the workspace's rules.
+    expect(screen.getByTestId('tile-humidity-rule')).toHaveTextContent(
+      `A damp spell: ${F.weather.expected.with.CONTRAST_HUMIDITY_THRESHOLD_PCT}% or more for ` +
+        `${F.weather.expected.with.CONTRAST_HUMIDITY_MIN_HOURS} h in a row · lower is better`,
+    );
+    // The bars are pictures of the words beside them, hidden from a screen reader.
+    for (const bar of screen.getByTestId('strip').querySelectorAll('.strip-bar'))
+      expect(bar).toHaveAttribute('aria-hidden', 'true');
+    expect(await axeViolations(screen.getByTestId('strip'))).toEqual([]);
+  });
+
+  it('leaves a whole out, with its bar and its meaning, where the answer does not carry it', () => {
+    show({ board: F.ready({ stockWhole: false, openOrders: null, bySupplier: null }) });
+    expect(screen.getByTestId('tile-stock_inside_window-value')).toHaveTextContent(
+      new RegExp(`^${count(ref.stock_inside_window.value)} units$`),
+    );
+    expect(screen.getByTestId('tile-orders_past_committed-value')).toHaveTextContent(
+      new RegExp(`^${ref.orders_past_committed.value}$`),
+    );
+    for (const id of ['stock_inside_window', 'orders_past_committed']) {
+      expect(screen.queryByTestId(`tile-${id}-whole`)).toBeNull();
+      expect(screen.queryByTestId(`tile-${id}-bar`)).toBeNull();
+    }
+    expect(screen.queryByTestId('tile-stock_inside_window-meaning')).toBeNull();
+    // Without the list there is no supplier to compare: the bar stays, with the direction alone and no ticks.
+    const suppliersBar = screen.getByTestId('tile-supplier_on_time-bar');
+    expect(suppliersBar).toHaveTextContent(/^higher is better$/);
+    expect(suppliersBar.querySelectorAll('.strip-bar-tick')).toHaveLength(0);
   });
 });
 
@@ -418,7 +511,7 @@ describe('the strip on the page', () => {
 });
 
 describe("the suppliers' tile's small line", () => {
-  it('keeps the share late out of ten where the answer lacks a figure of the most often late supplier', () => {
+  it('shows the share late out of ten in short, described whole, where the answer lacks a figure of the most often late supplier', () => {
     const list = F.suppliersList();
     const [first, ...rest] = list.rows;
     const all = F.board.suppliers.find((r) => r.supplierId === 'ALL')!;
@@ -426,8 +519,8 @@ describe("the suppliers' tile's small line", () => {
     const inTen = Math.floor((20 * late + all.delivered) / (2 * all.delivered));
     const none = { ...first.lateRequested, tenths: null };
     show({ board: F.ready({ bySupplier: { ...list, rows: [{ ...first, lateRequested: none }, ...rest] } }) });
-    expect(screen.getByTestId('tile-supplier_on_time-late-in-ten')).toHaveTextContent(
-      `${inTen} in 10 late against the promised date`,
-    );
+    const note = screen.getByTestId('tile-supplier_on_time-late-in-ten');
+    expect(note).toHaveTextContent(`${inTen} in 10 arrived late`);
+    expect(note).toHaveAccessibleDescription(`${inTen} in 10 late against the promised date`);
   });
 });

@@ -6,50 +6,85 @@ import { shortOf } from '@/api/words';
 
 /** The header's entry. */
 export const WORKFLOW = 'Workflow';
-/** How many open tasks this page answers: the header's count in words, and the tasks page's line. */
-export const toAnswer = (n: number) => `${count(n)} to answer on this page`;
 /** After the header's count, for a screen reader: what the figure counts. */
 export const TO_ANSWER = ' to answer';
-/**
- * The tasks page's line beside the filter: the tasks this page answers, as the header counts them, then the open tasks
- * this page only shows (an inspection, answered in the product; a read-only copy), so the filter's "All · N open" and
- * the header's count are seen to add up.
- */
-export const waitingLine = (mine: number, onlyViewed: number) =>
-  `${toAnswer(mine)}, as the header counts${
-    onlyViewed > 0
-      ? `; ${count(onlyViewed)} more ${onlyViewed === 1 ? 'is' : 'are'} answered in Supply Chain Orchestrator and only shown here`
-      : ''
-  }.`;
 export const WORKFLOW_HINT =
   "Contrast's page of the workflow tasks Supply Chain Orchestrator holds for this workspace.";
 
-type Counted = Pick<Task, 'kind' | 'readOnly' | 'roleLabel'>;
-/** The kinds of task in the order the header's words name them, a decision on a shortage or a damp spell as one. */
-const KIND_GROUPS: { kinds: TaskKind[]; name: string }[] = [
-  { kinds: ['shortage_decision', 'humidity_decision'], name: 'Decisions' },
-  { kinds: ['packing'], name: 'Packing' },
-  { kinds: ['inspection'], name: 'Inspections' },
-];
+type Counted = Pick<Task, 'kind' | 'readOnly' | 'roleLabel' | 'title'>;
+/** A name as it reads inside a sentence: a capitalised first word lowered ("Candy canes"), an id or acronym kept. */
+const lowerFirst = (s: string) => (/^[A-Z][^A-Z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
 /**
- * Whose tasks the header's count holds, from the open tasks of the answer: each kind it counts with the role it is
- * routed to ("Decisions for the warehouse manager: 2. Packing for the packer: 2. Inspections for the warehouse manager:
- * 1."). A read-only copy is neither counted nor named.
+ * What a decision task is about, from its title in the product's worklist: "candy canes" for "Candy canes short: 3 due
+ * now blocked", the part's id for "Shortage of PART001" or "PART001 short: ...", "the damp spell" for a damp spell's.
  */
-export function whoseTasks(open: readonly Counted[]): string {
+export function decisionSubject(task: Pick<Task, 'kind' | 'title'>): string {
+  if (task.kind === 'humidity_decision') return 'the damp spell';
+  const short = /^(.+?) short:/.exec(task.title);
+  if (short) return lowerFirst(short[1]);
+  const of = /^Shortage of (.+)$/.exec(task.title);
+  return of ? of[1] : task.title;
+}
+/** Names in a sentence: "a", "a and b", "a, b and c". */
+const listed = (names: string[]) =>
+  names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+/** "1 task waits", "2 tasks wait". */
+const waits = (n: number, one: string, many: string) =>
+  `${count(n)} ${n === 1 ? `${one} waits` : `${many} wait`}`;
+/**
+ * What the header's count holds, from the open tasks of the answer, so the figure never reads as the result of the
+ * reader's last press: the decisions with what each is about, then the packing and the inspections with the role each
+ * is routed to ("1 task waits for a decision: candy canes. 2 packing tasks wait for the packer."). A read-only copy is
+ * neither counted nor named.
+ */
+export function whatWaits(open: readonly Counted[]): string {
+  const mine = open.filter(answerable);
   const lines: string[] = [];
-  for (const group of KIND_GROUPS) {
-    const mine = open.filter((t) => group.kinds.includes(t.kind) && answerable(t));
-    for (const role of [...new Set(mine.map((t) => t.roleLabel))])
+  const decisions = mine.filter((t) => t.kind === 'shortage_decision' || t.kind === 'humidity_decision');
+  if (decisions.length > 0)
+    lines.push(
+      `${waits(decisions.length, 'task', 'tasks')} for a decision: ${listed([...new Set(decisions.map(decisionSubject))])}.`,
+    );
+  for (const [kind, one, many] of [
+    ['packing', 'packing task', 'packing tasks'],
+    ['inspection', 'inspection', 'inspections'],
+  ] as const) {
+    const of = mine.filter((t) => t.kind === kind);
+    for (const role of [...new Set(of.map((t) => t.roleLabel))])
       lines.push(
-        `${group.name} for the ${role.toLowerCase()}: ${count(mine.filter((t) => t.roleLabel === role).length)}.`,
+        `${waits(of.filter((t) => t.roleLabel === role).length, one, many)} for the ${role.toLowerCase()}.`,
       );
   }
   if (lines.length === 0) lines.push('Nothing to answer on this page.');
   return lines.join(' ');
 }
-/** The header entry's tooltip: whose tasks its count holds, then what the page is. */
-export const workflowHint = (open: readonly Counted[]) => `${whoseTasks(open)} ${WORKFLOW_HINT}`;
+/**
+ * The header entry's name for assistive technology while it shows a count: the word it shows, then what the count
+ * holds, so the figure is said once ("Workflow: 2 tasks wait for a decision: candy canes and the damp spell."). The
+ * name holds the entry's visible "Workflow 2" word for word, punctuation aside: where the first sentence counts every
+ * open task it follows the word directly; where tasks of several kinds wait, the whole count comes first ("Workflow:
+ * 3 tasks wait in all. 2 tasks wait for a decision: candy canes. 1 packing task waits for the packer.").
+ */
+export function entryName(open: readonly Counted[]): string {
+  const total = open.filter(answerable).length;
+  const what = whatWaits(open);
+  return what.startsWith(`${count(total)} `)
+    ? `${WORKFLOW}: ${what}`
+    : `${WORKFLOW}: ${waits(total, 'task', 'tasks')} in all. ${what}`;
+}
+/** The header entry's tooltip: what its count holds, then what the page is. */
+export const workflowHint = (open: readonly Counted[]) => `${whatWaits(open)} ${WORKFLOW_HINT}`;
+/**
+ * The tasks page's line beside the filter: the tasks this page answers, in the header's own words, then the open tasks
+ * this page shows without answering them (an inspection, answered in the product; a read-only copy), so the filter's
+ * "All · N open" and the header's count are seen to add up.
+ */
+export const waitingLine = (open: readonly Counted[], onlyViewed: number) =>
+  `${whatWaits(open)}${
+    onlyViewed > 0
+      ? ` ${count(onlyViewed)} more ${onlyViewed === 1 ? 'is' : 'are'} answered in Supply Chain Orchestrator; this page shows ${onlyViewed === 1 ? 'it' : 'them'}.`
+      : ''
+  }`;
 /** Whether this page can answer a task: every task but a read-only copy. */
 export const answerable = (task: Pick<Task, 'kind' | 'readOnly'>) => !task.readOnly;
 
@@ -86,11 +121,24 @@ export const NO_OPEN_TASK = 'No workflow task is open for this workspace in Supp
 export const NO_TASK_SIMULATED =
   "This demo simulates the product's issues for visitors, so no workflow task is open: decisions are made in the shortage view.";
 export const noTaskForRole = (label: string) => `No open task is routed to the ${label.toLowerCase()}.`;
+/** Under the empty list: how tasks come to exist, for every role or for one. */
+export const HOW_TASKS_COME =
+  'A decision task appears here once a shortage is analysed, and a packing task after you release orders.';
+export const HOW_DECISION_TASKS_COME = 'A decision task appears here once a shortage is analysed.';
+export const HOW_PACKING_TASKS_COME = 'Packing tasks appear here after you release orders.';
+/** The sentence under the empty list by the filter: every role, the warehouse manager's or the packer's. */
+export const howTasksCome = (filter: string) =>
+  filter === 'all' ? HOW_TASKS_COME : filter === 'Packer' ? HOW_PACKING_TASKS_COME : HOW_DECISION_TASKS_COME;
 
 /** The fold of the tasks answered lately, with how many it holds. */
 export const ANSWERED_LATELY = 'Answered in the last 24 hours';
 export const answeredCount = (n: number) => `${n} answered`;
 export const NONE_ANSWERED = 'No task was answered in the last 24 hours.';
+/** The same under a role's filter: tasks of other roles may have been answered. */
+export const noneAnswered = (filter: string) =>
+  filter === 'all'
+    ? NONE_ANSWERED
+    : `No task routed to the ${filter.toLowerCase()} was answered in the last 24 hours.`;
 
 /** A task's kind, as its chip names it. */
 export const KIND_WORDS: Record<TaskKind, string> = {
@@ -210,8 +258,8 @@ export const choiceButton = (letter: string, name: string) => `${letter} · ${na
  * What a choice about a shipment gains and costs once the shipment is received, in the shortage view's figures: "113
  * more orders ready, 240 baskets"; "10 orders ready now become short of gingerbread cookies, 16 baskets".
  */
-export const GAINS = 'Gains';
-export const COSTS = 'Costs';
+export const GAINS = 'Gains:';
+export const COSTS = 'Costs:';
 export const gainsLine = (orders: number, baskets: number) =>
   `${count(orders)} more ${orders === 1 ? 'order' : 'orders'} ready, ${count(baskets)} ${baskets === 1 ? 'basket' : 'baskets'}`;
 export function costsLine(
@@ -224,6 +272,16 @@ export function costsLine(
     orders === 1 ? '1 order ready now becomes short' : `${count(orders)} orders ready now become short`;
   return `${what}${shortOf(lostByPart)}, ${count(baskets)} ${baskets === 1 ? 'basket' : 'baskets'}`;
 }
+/**
+ * A choice's sentence with the shipment it names in place of the product's "a shipment of the part": "Ask the dock
+ * whether the shipment of 117 packs of candy canes from Prairie Crunch Snacks has arrived." `shipment` is that
+ * shipment in words, or the ingredient alone where the choice names none ("a shipment of candy canes").
+ */
+export const PART_PHRASE = 'a shipment of the part';
+export const namedShipment = (sentence: string, shipment: string) => sentence.replace(PART_PHRASE, shipment);
+export const shipmentFrom = (what: string, supplierName: string) =>
+  `the shipment of ${what} from ${supplierName}`;
+export const shipmentOfPart = (part: string) => `a shipment of ${part}`;
 /** Under the gains and costs: the condition they hold under, as the shortage view's block says it. */
 export const ifReceived = (condition: string) => `If the shipment is received, ${condition}.`;
 

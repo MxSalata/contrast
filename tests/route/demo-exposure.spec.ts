@@ -252,6 +252,10 @@ test("routes that work a plan out", async ({}, testInfo) => {
   );
 });
 
+// The visitor "task messages" made: the demo lets one address make a limited number of new visitors an hour, so the
+// test after it reads that visitor's workspace when it may not make one of its own.
+let visitorOfTheTasks = "";
+
 interface Task {
   taskId: string;
   kind: string;
@@ -283,6 +287,7 @@ test("task messages", async ({}, testInfo) => {
   const cookie =
     header(created, "set-cookie").match(/contrast_visitor=[^;]+/)?.[0] ?? "";
   expect(cookie, "the visitor's cookie").not.toBe("");
+  visitorOfTheTasks = cookie;
   const generation = String(json(created)?.context?.generation ?? "");
   const asVisitor = { Cookie: cookie };
 
@@ -390,7 +395,8 @@ test("task messages", async ({}, testInfo) => {
 
 // The worklist's own sign-in is a local install's: on the public demo no answer of the workspace carries it, for a
 // visitor or for the shared view, and neither the answers nor the page name its user. A visitor is made where the demo
-// can tell where the request came from (through its edge); the shared view is read either way.
+// can tell where the request came from (through its edge), or, where the demo refuses this address a second new
+// visitor, the visitor the task messages were read for is read again; the shared view is read either way.
 test("no worklist sign-in on the demo", async ({}, testInfo) => {
   test.skip(
     testInfo.project.name === "phone",
@@ -418,6 +424,11 @@ test("no worklist sign-in on the demo", async ({}, testInfo) => {
     answers.push([
       "GET /workspace, the visitor's",
       await send("GET", "/contrast/api/v1/workspace", { ...client, Cookie: cookie }),
+    ]);
+  else if (visitorOfTheTasks !== "")
+    answers.push([
+      "GET /workspace, the visitor of the task messages",
+      await send("GET", "/contrast/api/v1/workspace", { ...client, Cookie: visitorOfTheTasks }),
     ]);
   testInfo.annotations.push({
     type: "answers",

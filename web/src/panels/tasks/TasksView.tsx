@@ -138,6 +138,12 @@ function TaskLists({
   const shortages = useShortages().data;
   const simulated = !!shortages?.items.some((s) => s.decisionIssue?.simulated);
   const empty = filter !== 'all' ? T.noTaskForRole(filter) : simulated ? T.NO_TASK_SIMULATED : T.NO_OPEN_TASK;
+  // Under an empty list, how its tasks come to exist; and where a decision would make one, the way to the shortage that
+  // waits for it. Where the issues are simulated no decision task comes, but a release still opens a packing task.
+  const how = simulated && filter !== 'Packer' ? null : T.howTasksCome(filter);
+  const waiting = shortages?.items.find((s) => s.state === 'decision_required');
+  const toShortage =
+    filter !== 'Packer' && waiting ? `#/shortages/${encodeURIComponent(waiting.episodeId)}` : null;
   return (
     <>
       <div className="tasks-tools">
@@ -156,16 +162,39 @@ function TaskLists({
           ]}
         />
         <Text size="sm" fw={600} className="tasks-waiting-count" data-testid="tasks-waiting-for-you">
-          {T.waitingLine(items.filter(T.answerable).length, items.filter((t) => !T.answerable(t)).length)}
+          {T.waitingLine(items, items.filter((t) => !T.answerable(t)).length)}
         </Text>
         <Text size="sm" c="dimmed" className="tasks-order">
           {T.TASKS_ORDER}
         </Text>
       </div>
       {shown.length === 0 ? (
-        <Text className="tasks-empty" data-testid="tasks-empty">
-          {empty}
-        </Text>
+        <div className="tasks-empty-box">
+          <Text className="tasks-empty" data-testid="tasks-empty">
+            {empty}
+          </Text>
+          {how || toShortage ? (
+            <Group gap="sm" wrap="wrap" className="tasks-empty-how">
+              {how ? (
+                <Text size="sm" data-testid="tasks-empty-how">
+                  {how}
+                </Text>
+              ) : null}
+              {toShortage ? (
+                <Button
+                  component="a"
+                  href={toShortage}
+                  size="xs"
+                  variant="default"
+                  rightSection={<IconChevronRight size={14} aria-hidden />}
+                  data-testid="tasks-empty-shortage"
+                >
+                  {W.SEE_THE_SHORTAGE}
+                </Button>
+              ) : null}
+            </Group>
+          ) : null}
+        </div>
       ) : (
         <ul className="tasks-list" aria-label={T.TASKS_TITLE} data-testid="tasks-open">
           {shown.map((task) => (
@@ -173,7 +202,7 @@ function TaskLists({
           ))}
         </ul>
       )}
-      <Answered tasks={answered} timeZone={timeZone} />
+      <Answered tasks={answered} timeZone={timeZone} filter={filter} />
     </>
   );
 }
@@ -207,7 +236,7 @@ function TaskRow({ task, timeZone, now }: { task: Task; timeZone: string; now: n
       </div>
       <div className="tasks-row-side">
         <div className="tasks-row-state">
-          <StateBadge shown={shown} words={words} testId="task-state" />
+          <StateBadge shown={shown} kind={task.kind} words={words} testId="task-state" />
           {task.open ? (
             <Waiting task={task} timeZone={timeZone} now={now} />
           ) : task.completedAt ? (
@@ -233,7 +262,7 @@ function TaskRow({ task, timeZone, now }: { task: Task; timeZone: string; now: n
 }
 
 /** The tasks answered in the last 24 hours, folded under the open ones. */
-function Answered({ tasks, timeZone }: { tasks: Task[]; timeZone: string }) {
+function Answered({ tasks, timeZone, filter }: { tasks: Task[]; timeZone: string; filter: Filter }) {
   const [open, setOpen] = useState(false);
   const listId = useId();
   return (
@@ -253,7 +282,7 @@ function Answered({ tasks, timeZone }: { tasks: Task[]; timeZone: string }) {
       <div id={listId} hidden={!open}>
         {!open ? null : tasks.length === 0 ? (
           <Text size="sm" c="dimmed" className="tasks-empty">
-            {T.NONE_ANSWERED}
+            {T.noneAnswered(filter)}
           </Text>
         ) : (
           <ul className="tasks-list tasks-list-answered" aria-label={T.ANSWERED_LATELY}>
@@ -286,7 +315,7 @@ function AnsweredRow({ task, timeZone }: { task: Task; timeZone: string }) {
         </div>
       </div>
       <div className="tasks-row-side">
-        <StateBadge shown={shown} words={words} testId="task-state" />
+        <StateBadge shown={shown} kind={task.kind} words={words} testId="task-state" />
         <Button
           component="a"
           href={taskHref(task.taskId)}

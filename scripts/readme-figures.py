@@ -10,7 +10,9 @@ Each fact in docs/facts.json says where its value comes from: a key in tests/ref
 tests/reference/extras.json (sometimes through a small calculation over several keys), a setting's default in
 docs/SETTINGS.md, or, for a figure with neither, the value as stated, marked "stated" (a fact of the build or of
 the replayed humidity) or "waiting" (a platform figure not yet measured, with the visible token that stands for
-it in the text).
+it in the text). A stated fact may also name, under "equals", the fact it must equal: a figure Supply Chain
+Orchestrator's Scenario Analysis stored for a run on a real start equals Contrast's own figure for the same delivery,
+worked out from the reference, and the check fails when they differ.
 
 --write reads those sources and stores each fact's value in docs/facts.json. It changes nothing else in the file.
 
@@ -262,6 +264,23 @@ def fresh_values(facts, sources):
     return {fact_id: value_of(fact_id, fact, sources, facts, done, set()) for fact_id, fact in facts.items() if tied(fact)}
 
 
+def unequal(facts, sources):
+    """The facts whose value differs from the fact they name under "equals", each as a sentence."""
+    done, problems = {}, []
+    for fact_id, fact in facts.items():
+        other = fact.get("equals")
+        if other is None:
+            continue
+        if not isinstance(other, str) or not other.startswith("@") or other[1:] not in facts:
+            raise FactsError("fact " + fact_id + ": equals names no fact: " + repr(other))
+        mine = value_of(fact_id, fact, sources, facts, done, set())
+        theirs = value_of(other[1:], facts[other[1:]], sources, facts, done, set())
+        if mine != theirs:
+            problems.append(FACTS + ": fact " + fact_id + " is " + json.dumps(mine) + " but fact " + other[1:]
+                            + ", which it must equal, is " + json.dumps(theirs))
+    return problems
+
+
 # ---------------------------------------------------------------- statements
 
 
@@ -406,6 +425,7 @@ def check(root, files, as_name, allow_waiting=False):
         if stored != value or type(stored) is not type(value):
             problems.append(FACTS + ": fact " + fact_id + " is stored as " + json.dumps(stored) + " but its source gives "
                             + json.dumps(value) + " (run scripts/readme-figures.py --write)")
+    problems.extend(unequal(facts_file["facts"], load_sources(root)))
     for path in files:
         file_path = Path(path)
         if not file_path.is_absolute():

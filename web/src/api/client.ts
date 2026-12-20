@@ -8,6 +8,7 @@ import type {
   BoardResponse,
   BoardTab,
   Context,
+  DayAheadResponse,
   DecideRequest,
   ErrorBody,
   HumidityDecideRequest,
@@ -34,10 +35,12 @@ import type {
   ReleaseList,
   ResetResponse,
   RetryRequest,
+  ScoRunAnswer,
   ShipmentDetail,
   ShortageDetail,
   ShortageList,
   ShortagePacks,
+  SupplierDeliveries,
   TaskEnvelope,
   TaskList,
   WeatherStatusEnvelope,
@@ -233,6 +236,8 @@ export interface GenerationChange {
   next: number | null;
   /** The new generation's context, when the answer that made the change carries it (a reset, a start). */
   context: Context | null;
+  /** True where the page's own reset was refused because the workspace had been reset elsewhere first. */
+  ownReset?: boolean;
 }
 
 type GenerationListener = (change: GenerationChange) => void;
@@ -299,12 +304,27 @@ function namesOlderGeneration(path: string, current: number | null): boolean {
  * A refusal for an id of an older generation, or for a generation already announced, says nothing new, so asking
  * again cannot go round in a loop.
  */
+const RESET_PATH = '/workspace/reset';
+
+/** A refusal because the workspace's generation ended: it was reset since the call's generation was read. */
+const isGenerationEnded = (error: unknown): boolean =>
+  error instanceof ApiError && error.status === 409 && error.code === 'generation_ended';
+
+/** The page's own reset met a reset made elsewhere first: the generation it held ended, announced once. */
+function endedBeforeOwnReset(held: number): void {
+  if (held === endedGeneration) return;
+  endedGeneration = held;
+  onGenerationEnded();
+  emit({ reason: 'ended', previous: held, next: null, context: null, ownReset: true });
+}
+
 function announceEnded(sentGeneration: number | null, path: string): void {
   if (sentGeneration !== generation || sentGeneration === endedGeneration) return;
   if (namesOlderGeneration(path, sentGeneration)) return;
   endedGeneration = sentGeneration;
   onGenerationEnded();
-  emit({ reason: 'ended', previous: sentGeneration, next: null, context: null });
+  const change: GenerationChange = { reason: 'ended', previous: sentGeneration, next: null, context: null };
+  emit(path === RESET_PATH ? { ...change, ownReset: true } : change);
 }
 
 interface Call {
@@ -430,6 +450,10 @@ async function callOnce<T>({
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
         credentials: 'same-origin',
+        // Never from the browser's own store: a new visit's answers carry the same entity tags as the visit before it
+        // (a fresh workspace holds the same data), so a stored answer would come back naming the old workspace, and the
+        // page would take its new visit for one replaced.
+        cache: 'no-store',
         signal: giveUp.signal,
       }),
       gaveUp,
@@ -443,8 +467,11 @@ async function callOnce<T>({
     clearTimeout(timer);
     if (start) startsUnderWay -= 1;
   }
-  // An answer for a generation the page has left is not remembered and shows nothing.
-  if (epoch !== sentEpoch) throw staleAnswer();
+  // An answer for a generation the page has left is not remembered and shows nothing. One is kept: the page's own reset
+  // refused because the generation had ended, which a read answered first may already have announced. That refusal is
+  // what tells a reset made elsewhere from this reset's own, and it carries nothing to remember.
+  const late = epoch !== sentEpoch;
+  if (late && !(path === RESET_PATH && response.status === 409)) throw staleAnswer();
   let parsed: unknown = null;
   let json = true;
   try {
@@ -480,6 +507,7 @@ async function callOnce<T>({
       details: (e.details as Record<string, unknown> | undefined) ?? null,
       retryAfter: Number.isFinite(retry) && retry > 0 ? retry : null,
     });
+    if (late && error.code !== 'generation_ended') throw staleAnswer();
     if (probe && (response.status === 401 || response.status === 410)) throw error;
     if (response.status === 410 && error.code === 'workspace_expired') markExpired(error);
     // No visitor for the cookie sent (or none sent): the visit is gone, and Start again makes a new one. Right after this
@@ -616,8 +644,15 @@ export async function resetWorkspace(action: Action): Promise<ResetResponse> {
   let answer: ResetResponse;
   try {
     answer = await data(
-      call<ResetResponse>({ method: 'POST', path: '/workspace/reset', body: {}, action, keyed: true }),
+      call<ResetResponse>({ method: 'POST', path: RESET_PATH, body: {}, action, keyed: true }),
     );
+  } catch (error) {
+    // Refused because the workspace was reset elsewhere first (another tab or browser). A read answered meanwhile may
+    // already have brought the newer generation, taken quietly while this reset was on its way, so the refusal alone
+    // would announce nothing: the generation the page held is announced as ended here, once, and the page reads the
+    // workspace again from its start.
+    if (isGenerationEnded(error) && previous !== null) endedBeforeOwnReset(previous);
+    throw error;
   } finally {
     ownChanges -= 1;
   }
@@ -981,6 +1016,12 @@ export const getLastDayReadings = () =>
   data(call<LastDayReadingsResponse>({ method: 'GET', path: '/rules/last-day' }));
 
 /**
+ * GET /days/next (getDayAhead): the planning date and the next working day side by side, with nothing received in
+ * between, worked out when asked and kept nowhere on the server.
+ */
+export const getDayAhead = () => data(call<DayAheadResponse>({ method: 'GET', path: '/days/next' }));
+
+/**
  * GET /orders/{orderId}/first: what putting this order ahead of every other order in the queue would change against
  * the current plan, the orders made ready and those that pay. Nothing is recorded, so it is asked again freely.
  */
@@ -996,6 +1037,19 @@ export const getProductHeld = (group: ProductHeldGroup) =>
   data(call<ProductHeld>({ method: 'GET', path: `/product-held/${encodeURIComponent(group)}` }));
 
 /**
+ * GET /suppliers/{supplierId}/deliveries: one supplier's record behind its row of "Late deliveries by supplier", its
+ * delivered shipments newest first and its overdue ones still on the way, read from the product's supply shipment
+ * records. It reads only.
+ */
+export const getSupplierDeliveries = (supplierId: string) =>
+  data(
+    call<SupplierDeliveries>({
+      method: 'GET',
+      path: `/suppliers/${encodeURIComponent(supplierId)}/deliveries`,
+    }),
+  );
+
+/**
  * POST /tasks/{taskId}/inspected: marks an inspection task done in Supply Chain Orchestrator, as its own Workflow inbox
  * would, under one key per press of "Mark inspected". The answer is the task as the product now holds it: completed with
  * Done as the workflow user contrast_sam.
@@ -1009,5 +1063,34 @@ export const markInspected = (taskId: string, action: Action) =>
       action,
       keyed: true,
       againWhenBusy: true,
+    }),
+  );
+
+/**
+ * POST /shortages/{episodeId}/sco-runs: asks Supply Chain Orchestrator to try the deliveries the table shows (one or
+ * two, in the table's order) in its Scenario Analysis, under one key per press. The answer (202) is the run as Contrast
+ * holds it at once, in the form GET .../sco-runs/latest gives.
+ */
+export const startScoRun = (episodeId: string, shipmentIds: string[], action: Action) =>
+  data(
+    call<ScoRunAnswer>({
+      method: 'POST',
+      path: `/shortages/${encodeURIComponent(episodeId)}/sco-runs`,
+      body: { shipmentIds },
+      action,
+      keyed: true,
+      againWhenBusy: true,
+    }),
+  );
+
+/**
+ * GET /shortages/{episodeId}/sco-runs/latest: the newest run of this shortage's deliveries, read back from the product
+ * at most every 2 seconds, beside Contrast's own figures for the same deliveries; state off or idle when there is none.
+ */
+export const getLatestScoRun = (episodeId: string) =>
+  data(
+    call<ScoRunAnswer>({
+      method: 'GET',
+      path: `/shortages/${encodeURIComponent(episodeId)}/sco-runs/latest`,
     }),
   );

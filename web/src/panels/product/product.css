@@ -25,8 +25,12 @@
 .ph-line-name {
   font-size: var(--mantine-font-size-sm);
   font-weight: 600;
-  text-decoration: underline;
+  color: var(--mantine-color-anchor);
   text-underline-offset: 2px;
+}
+.ph-line:hover .ph-line-name,
+.ph-line:focus-visible .ph-line-name {
+  text-decoration: underline;
 }
 .ph-line-sub {
   font-size: var(--mantine-font-size-xs);
@@ -72,4 +76,15 @@
 }
 .ph-fold summary {
   cursor: pointer;
+}
+/* Beside a KPI, an issue or a task the page also shows: the mark where the two agree, both values where they do not. */
+.ph-agree {
+  color: var(--mantine-color-green-text);
+}
+.ph-agree-icon {
+  vertical-align: -2px;
+  margin-inline-end: 4px;
+}
+.ph-differs {
+  color: var(--mantine-color-orange-text);
 }

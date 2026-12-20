@@ -12,6 +12,7 @@ import { TourDock } from './TourDock';
 import { TourMenu } from './TourMenu';
 import { BAR_ATTR, BAR_HEIGHT, TourProvider, type TourProviderProps } from './TourProvider';
 import { defineTour } from './types';
+import { HOOD_KEY } from './TourCard';
 
 const KEY = tourKey('provider-test');
 
@@ -777,6 +778,99 @@ describe('the bubble', () => {
     expect(next.compareDocumentPosition(hood) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(hood).getByText('Under the hood').tagName).toBe('SUMMARY');
     expect(within(hood).getByRole('link', { name: /Its page/ })).toHaveAttribute('target', '_blank');
+  });
+});
+
+/** Two steps in the page's flow, each with its hood. */
+const HOOD_TOUR = defineTour({
+  routes: [{ id: 'hood', label: 'Hood', finish: 'Done.' }],
+  chapters: [
+    {
+      id: 'h',
+      title: 'Hood',
+      steps: [
+        {
+          id: 'h1',
+          target: 'a-one',
+          title: 'First',
+          say: 'One.',
+          hood: { say: 'First engine.' },
+          routes: ['hood'],
+        },
+        {
+          id: 'h2',
+          target: 'a-two',
+          title: 'Second',
+          say: 'Two.',
+          hood: { say: 'Second engine.' },
+          routes: ['hood'],
+        },
+      ],
+    },
+  ],
+});
+
+describe('"Under the hood"', () => {
+  // A window with room for it: a desktop's.
+  const roomy = () =>
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({
+          matches: /min-width: 48em/.test(query),
+          media: query,
+          onchange: null,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+          addListener: () => {},
+          removeListener: () => {},
+          dispatchEvent: () => false,
+        }) as MediaQueryList,
+    );
+  const renderHoodTour = () =>
+    renderUi(
+      <TourProvider tour={HOOD_TOUR} storageKey={KEY} welcomeTitle="Welcome" autoWelcome={false} start="hood">
+        <Page />
+      </TourProvider>,
+    );
+  const hood = async () => within(await card()).getByTestId('kit-tour-hood') as HTMLDetailsElement;
+
+  it('is folded on a desktop until opened, then open on later cards and pages opened again', async () => {
+    roomy();
+    const user = userEvent.setup();
+    const view = renderHoodTour();
+    expect(await stepTitle('First')).toBeInTheDocument();
+    expect((await hood()).open).toBe(false);
+    await user.click(within(await hood()).getByText('Under the hood'));
+    await waitFor(() => expect(localStorage.getItem(HOOD_KEY)).toBe('true'));
+    await user.click(within(await card()).getByRole('button', { name: 'Next' }));
+    expect(await stepTitle('Second')).toBeInTheDocument();
+    expect((await hood()).open).toBe(true);
+    // A page opened again keeps the choice: the route begun anew, its first card has the hood open.
+    view.unmount();
+    renderHoodTour();
+    expect(await stepTitle('First')).toBeInTheDocument();
+    expect((await hood()).open).toBe(true);
+  });
+
+  it('folded again by the reader, it stays folded on the next card', async () => {
+    roomy();
+    localStorage.setItem(HOOD_KEY, 'true');
+    const user = userEvent.setup();
+    renderHoodTour();
+    expect(await stepTitle('First')).toBeInTheDocument();
+    expect((await hood()).open).toBe(true);
+    await user.click(within(await hood()).getByText('Under the hood'));
+    await waitFor(() => expect(localStorage.getItem(HOOD_KEY)).toBeNull());
+    await user.click(within(await card()).getByRole('button', { name: 'Next' }));
+    expect(await stepTitle('Second')).toBeInTheDocument();
+    expect((await hood()).open).toBe(false);
+  });
+
+  it('stays folded where there is no room for it (a phone, a short window), whatever was chosen', async () => {
+    localStorage.setItem(HOOD_KEY, 'true');
+    renderHoodTour();
+    expect(await stepTitle('First')).toBeInTheDocument();
+    expect((await hood()).open).toBe(false);
   });
 });
 

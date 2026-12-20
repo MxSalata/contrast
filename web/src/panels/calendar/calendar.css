@@ -13,7 +13,16 @@
   display: flex;
   align-items: stretch;
   width: max-content;
-  margin: 12px 0;
+  margin: 6px 0 12px;
+}
+/* The ingredient's list names itself on its left, on the heading's row. */
+.calendar-part {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.calendar-part .mantine-NativeSelect-label {
+  margin: 0;
 }
 .calendar-column {
   width: 40px;
@@ -32,6 +41,11 @@
 }
 .calendar-column[data-beyond='true'] {
   width: 120px;
+}
+/* The board's tab's days: a line along the top of their columns, in the page's accent. */
+.calendar-column[data-in-tab='true'] .calendar-mark,
+.calendar-key-tab {
+  box-shadow: inset 0 3px 0 var(--mantine-primary-color-filled);
 }
 .calendar-mark {
   position: relative;
@@ -147,9 +161,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 14px;
-  margin-top: 4px;
-  font-size: var(--mantine-font-size-sm);
+  gap: 4px 10px;
+  margin-top: 2px;
+  font-size: 0.8125rem;
 }
 .calendar-key {
   display: inline-flex;

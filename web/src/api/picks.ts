@@ -48,6 +48,8 @@ async function ask<T>(method: 'GET' | 'POST', path: string, body?: unknown, acti
       headers,
       body: method === 'POST' ? JSON.stringify(body ?? {}) : undefined,
       credentials: 'same-origin',
+      // Never from the browser's own store, as the client's other calls (an earlier visit's answer would come back).
+      cache: 'no-store',
       signal: giveUp.signal,
     });
     text = await response.text();

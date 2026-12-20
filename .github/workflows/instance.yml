@@ -1,0 +1,43 @@
+name: Install and checks
+
+# A clean start as the README gives it, on a fresh machine: the checkout stands for git clone and cd contrast, then
+# the preflight's cases, docker compose up -d --wait as printed (pulling the product's community image and the web
+# gateway's, building ours), readiness through the published port, the start's four contest task lines, the core suite
+# by the package manager and ./scripts/verify.sh. It needs no secret and no setting. The checks are in the job's
+# script, which runs the same way on any machine with Docker: bash scripts/checks/lib/jobs/instance.sh
+# The script ends by writing one dated table to the run's page (the file GitHub names in GITHUB_STEP_SUMMARY): the
+# commit, the seconds to ready, the core suite's counts, each figure of verify.sh and the four task lines the start
+# printed.
+# It runs on a push to main that changes more than the README and the guides, and by hand.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'README.md'
+      - 'docs/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # The name a timing is recorded under; the check table names this hardware for the limits measured in CI.
+  CONTRAST_CHECKS_HARDWARE: the CI runner
+
+jobs:
+  instance:
+    name: A clean start by the README, then its checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The runner's Docker, memory and disk
+        run: |
+          docker version --format 'Docker {{.Server.Version}}'
+          docker compose version
+          free -g
+          df -h /
+      - name: Preflight, start, readiness, task lines, core suite and figures
+        run: bash scripts/checks/lib/jobs/instance.sh

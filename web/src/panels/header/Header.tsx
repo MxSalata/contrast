@@ -31,16 +31,30 @@ import {
 import { createPortal } from 'react-dom';
 import { useMediaQuery } from '@mantine/hooks';
 import { useQuery } from '@tanstack/react-query';
-import { IconChevronDown, IconInfoCircle } from '@tabler/icons-react';
+import {
+  IconBolt,
+  IconCalendarEvent,
+  IconChevronDown,
+  IconHourglass,
+  IconInfoCircle,
+  IconListNumbers,
+} from '@tabler/icons-react';
 import { cellDate, shortDate } from '@/api/format';
 import { API_PAGE, getLastDayReadings } from '@/api/client';
 import { useContextReady, useGenerationChange, useWorkspaceInfo } from '@/api/hooks';
 import type { Context, LastDayReadingsResponse, WorkspaceInfo } from '@/api/types';
 import * as W from '@/api/words';
 import { BrandMark } from '@/brand';
-import { Hint, HINT_CLOSE_DELAY, HINT_MAX_WIDTH, HINT_OPEN_DELAY } from '@/kit/components/Hint';
+import {
+  Hint,
+  HINT_CLASS_NAMES,
+  HINT_CLOSE_DELAY,
+  HINT_MAX_WIDTH,
+  HINT_OPEN_DELAY,
+} from '@/kit/components/Hint';
 import { usePrefersReducedMotion } from '@/kit/theme';
 import { TourContext } from '@/kit/tour/context';
+import { onHowAsked, takeHowAsked } from '@/panels/menu/store';
 import { TourOffer } from '@/TourOffer';
 import { practiceStep, type PracticeStep } from './practiceFit';
 import { ResetControl, ResetTime } from './Reset';
@@ -107,6 +121,22 @@ export function rulesInForce(info: WorkspaceInfo): { id: string; text: string }[
  */
 export const headerChips = (info: WorkspaceInfo) => rulesInForce(info).filter((item) => item.id !== 'engine');
 
+/**
+ * Each fact's small mark before its words, so the four are told apart at a glance: monochrome, in the line's own grey,
+ * hidden from screen readers (the words say it all), and no taller than the line, so the header keeps its height.
+ */
+const FACT_ICONS: Record<string, typeof IconBolt> = {
+  snapshot: IconCalendarEvent,
+  priority: IconListNumbers,
+  'shelf-life': IconHourglass,
+  mode: IconBolt,
+};
+
+function FactIcon({ id }: { id: string }) {
+  const Icon = FACT_ICONS[id];
+  return Icon ? <Icon size={10} stroke={2} aria-hidden className="header-fact-icon" /> : null;
+}
+
 /** A fact's explanation: the priority rule that names the committed ship date has its own, every other fact its sentence. */
 const chipHint = (info: WorkspaceInfo, id: string) =>
   id === 'priority' && info.rules.priorityRule === 'committed_placed_id'
@@ -118,7 +148,7 @@ const chipHint = (info: WorkspaceInfo, id: string) =>
 /**
  * The rules in force as one quiet line of grey text, the facts apart by a dot (drawn by header.css, so it is no word of
  * the list): no fill, no hue and no edge, so the line is read as information and not as four more controls. Each fact
- * is still a button, underlined with dots, that explains itself in the page's one tooltip on a press, keyboard focus
+ * is led by its small grey mark and is still a button, underlined with dots, that explains itself in the page's one tooltip on a press, keyboard focus
  * and a tap; the shelf life's also opens both readings of its last day.
  */
 function RulesInForce({ info }: { info: WorkspaceInfo }) {
@@ -131,6 +161,7 @@ function RulesInForce({ info }: { info: WorkspaceInfo }) {
           <li key={item.id} className="header-rule" data-testid={`header-rule-${item.id}`}>
             <Hint label={chipHint(info, item.id)} testId={`header-${item.id}-tooltip`}>
               <UnstyledButton className="header-fact" data-testid={`header-fact-${item.id}`}>
+                <FactIcon id={item.id} />
                 {item.text}
               </UnstyledButton>
             </Hint>
@@ -181,7 +212,7 @@ function ShelfLifeChip({ info, text }: { info: WorkspaceInfo; text: string }) {
             multiline
             maw={HINT_MAX_WIDTH}
             withArrow
-            className="kit-hint"
+            classNames={HINT_CLASS_NAMES}
             data-testid="header-shelf-life-tooltip"
           >
             <UnstyledButton
@@ -201,6 +232,7 @@ function ShelfLifeChip({ info, text }: { info: WorkspaceInfo; text: string }) {
                 if (event.key === 'Escape' && opened) setOpened(false);
               }}
             >
+              <FactIcon id="shelf-life" />
               {text}
             </UnstyledButton>
           </Tooltip>
@@ -537,6 +569,11 @@ export interface CalculationDrawerSlot {
 }
 
 export interface HeaderProps {
+  /**
+   * The menu's button: at the start of the second line in place of its icon, or, on a phone, the first thing the open
+   * "More" shows; nothing is drawn where none is passed.
+   */
+  menu?: ReactNode;
   /** The entry to the workflow tasks, put after the rules and before the humidity chip. */
   workflow?: ReactNode;
   /** The humidity chip, put after the rules; nothing is drawn, and no empty chip, until one is passed. */
@@ -547,13 +584,23 @@ export interface HeaderProps {
 
 function HowCalculated({ drawer, onUse }: { drawer: NonNullable<HeaderProps['drawer']>; onUse(): void }) {
   const [opened, setOpened] = useState(false);
+  // The menu's entry asks for what this button opens: the button opens it, as if pressed.
+  useEffect(
+    () =>
+      onHowAsked(() => {
+        takeHowAsked();
+        setOpened(true);
+        onUse();
+      }),
+    [onUse],
+  );
   return (
     <>
       <Anchor
         component="button"
         type="button"
         size="sm"
-        underline="always"
+        underline="hover"
         className="header-how"
         onClick={() => {
           setOpened(true);
@@ -604,7 +651,7 @@ function WorkspaceLine({
           target="_blank"
           rel="noopener"
           size="sm"
-          underline="always"
+          underline="hover"
           className="header-api"
           data-testid="header-api"
           onClick={onUse}
@@ -703,12 +750,33 @@ function HomeLink({ children }: { children: ReactNode }) {
 export const FOLDED_HEADER = '(max-width: 36em), (max-height: 30em)';
 
 /**
+ * What a press counts as inside the open header besides the header itself: what its controls open over the page
+ * ("Limits", the shelf-life readings, the reset's confirmation and its backdrop, a tooltip), drawn outside it.
+ */
+const OVER_THE_HEADER = '.mantine-Popover-dropdown, .mantine-Tooltip-tooltip, .mantine-Modal-root';
+/** What Escape closes first, while it is open: a list a control of the header opened, or the reset's confirmation. */
+const OPEN_INSIDE = '[aria-expanded="true"]:not(.header-more)';
+const OPEN_CONFIRMATION = '.mantine-Modal-content';
+
+/** The open header opens at its top, with "More" in sight, wherever it was scrolled to inside itself when it closed. */
+function scrollToTop(el: HTMLElement) {
+  el.scrollTop = 0;
+}
+
+/** How far the page may scroll, in pixels, before the open header closes: a finger's slip is not a scroll. */
+export const FOLD_SCROLL_SLACK = 24;
+
+/**
  * Whether the header is folded, and whether its folded part is open. It closes again when the reader goes to another
  * view, so a view never opens under half a screen of header, and when one of its buttons is used: the tour opens, the
  * reset gives the workspace its new generation, "How this was calculated" or the API is opened. A control that opens
- * something inside it ("Limits", the shelf-life chip) leaves it open.
+ * something inside it ("Limits", the shelf-life chip) leaves it open. It also closes as a menu does: on Escape wherever
+ * the focus is (once what a control inside it opened has closed), on a press anywhere outside it, and when the page is
+ * scrolled, so it never follows the reader down the page. The page's own movement as the header grows or shrinks (the
+ * browser keeping what is on screen in place) is not the reader's scroll: the place the page is scrolled to is taken
+ * again once each such change has been drawn.
  */
-function useFold() {
+function useFold(header: RefObject<HTMLElement | null>, moreButton: RefObject<HTMLButtonElement | null>) {
   const folded = !!useMediaQuery(FOLDED_HEADER, false, { getInitialValueInEffect: false });
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -717,6 +785,56 @@ function useFold() {
     window.addEventListener('hashchange', close);
     return () => window.removeEventListener('hashchange', close);
   }, [folded, open]);
+  useEffect(() => {
+    const el = header.current;
+    if (!folded || !open || !el) return;
+    scrollToTop(el);
+    const over = (target: EventTarget | null) =>
+      target instanceof Element && (el.contains(target) || !!target.closest(OVER_THE_HEADER));
+    // Escape is read before the page's own handlers, so a list a control inside opened is still drawn and closes alone.
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (el.querySelector(OPEN_INSIDE) || document.querySelector(OPEN_CONFIRMATION)) return;
+      const inside = el.contains(document.activeElement);
+      setOpen(false);
+      if (inside) moreButton.current?.focus();
+    };
+    // A press outside closes it once the press is done (its click), never as the finger goes down: closed earlier, the
+    // header would shrink under the finger and the press would land on whatever moved up beneath it.
+    const onPress = (event: MouseEvent) => {
+      if (!over(event.target)) setOpen(false);
+    };
+    let from = window.scrollY;
+    let settled = false;
+    let frame = 0;
+    const settle = () => {
+      settled = false;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => {
+          from = window.scrollY;
+          settled = true;
+        });
+      });
+    };
+    const onScroll = () => {
+      if (!settled) from = window.scrollY;
+      else if (Math.abs(window.scrollY - from) > FOLD_SCROLL_SLACK) setOpen(false);
+    };
+    settle();
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(settle);
+    watch?.observe(el);
+    document.addEventListener('keydown', onKey, true);
+    document.addEventListener('click', onPress, true);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      watch?.disconnect();
+      document.removeEventListener('keydown', onKey, true);
+      document.removeEventListener('click', onPress, true);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [folded, open, header, moreButton]);
   useGenerationChange(() => setOpen(false));
   // The tour's card needs the screen: what More opened closes as the tour opens, wherever it was opened from.
   const tour = useContext(TourContext);
@@ -729,13 +847,14 @@ function useFold() {
   return { folded, open: folded && open, setOpen };
 }
 
-export function Header({ workflow, humidity, drawer }: HeaderProps = {}) {
+export function Header({ menu, workflow, humidity, drawer }: HeaderProps = {}) {
   // The tour points at the page's sections, so its button waits until the page has them to show.
   const ready = useContextReady();
   const info = useWorkspaceInfo();
   const ref = useHeaderClearance();
   useScrolledMark(ref);
-  const fold = useFold();
+  const moreButton = useRef<HTMLButtonElement>(null);
+  const fold = useFold(ref, moreButton);
   const restId = useId();
   const second = useRef<HTMLDivElement>(null);
   const step = usePracticeStep(second, info.data ? practiceText(info.data) : null);
@@ -766,6 +885,7 @@ export function Header({ workflow, humidity, drawer }: HeaderProps = {}) {
         {fold.folded ? (
           <UnstyledButton
             className="header-more"
+            ref={moreButton}
             data-testid="header-more"
             aria-expanded={fold.open}
             aria-controls={restId}
@@ -778,6 +898,7 @@ export function Header({ workflow, humidity, drawer }: HeaderProps = {}) {
             <IconChevronDown size={16} aria-hidden className="header-more-chevron" />
           </UnstyledButton>
         ) : null}
+        {menu && fold.folded && fold.open ? <div className="header-menu">{menu}</div> : null}
         {humidity ? <div className="header-humidity">{humidity}</div> : null}
         {/* On a phone, while the rest is folded behind More, one line still says the figures are practice data: on
             the row's second line, beside the tour's button where it is shown, so the header grows no taller. */}
@@ -795,7 +916,9 @@ export function Header({ workflow, humidity, drawer }: HeaderProps = {}) {
         {ready ? <TourOffer /> : null}
       </div>
       <Box className="app-limits header-limits" data-testid="header-limits" id={restId} ref={second}>
-        <IconInfoCircle size={15} aria-hidden className="app-limits-icon" />
+        {/* From where the header is one piece, the menu's button stands first on this line, in the room of the line's
+            icon, so the practice line keeps every sentence it had; on a phone the icon stays and the button is in More. */}
+        {menu && !fold.folded ? menu : <IconInfoCircle size={15} aria-hidden className="app-limits-icon" />}
         {/* Until the workspace has answered, the line keeps its room and says nothing it does not know. */}
         <Text size="sm" component="p" className="app-limits-text" data-testid="header-practice">
           {info.data ? <PracticeLine info={info.data} step={step} /> : null}

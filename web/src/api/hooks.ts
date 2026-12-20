@@ -29,6 +29,7 @@ import {
   getPart,
   getProductRecord,
   getShipment,
+  getLatestScoRun,
   getShortage,
   getTask,
   getImportReport,
@@ -49,6 +50,7 @@ import {
   sendPacking,
   startAgain,
   startPacking,
+  startScoRun,
   workspaceExpired,
   type Action,
   type GenerationChange,
@@ -65,6 +67,7 @@ import type {
   ReleaseEnvelope,
   ReleaseList,
   RetryRequest,
+  ScoRunAnswer,
   Shortage,
   ShortageDetail,
   ShortageList,
@@ -98,6 +101,7 @@ import { askedOf, askedOfPart, lastTick, shareKeepingAsked, stamp } from './aske
 import { followReach } from './reach';
 import { useOrdersLinePlanning } from './shownReleaseBox';
 import * as Words from './words';
+import { noteStart } from './visit';
 
 const notReady = (e: unknown) => e instanceof ApiError && e.status === 503 && e.code === 'not_ready';
 
@@ -141,13 +145,56 @@ export const START_KEEP_ASKING_MS = 60_000;
 export const START_AGAIN_FIRST_MS = 2_000;
 export const START_AGAIN_MAX_MS = 10_000;
 
-/** The start's own state per store of answers: when its first try was sent, and whether its last failure was unsure. */
-const starts = new WeakMap<QueryClient, { firstTry: number; unsure: boolean }>();
+/**
+ * A start refused with 429 because the demo is busy (the edge's limit of requests from an address, or the
+ * application's limit per minute) is waited out by itself: as long as the answer's Retry-After says, 10 seconds when it
+ * names none, the wait doubling at each further refusal up to a minute (never shorter than Retry-After), and three
+ * times after the first refusal; then the page says so and offers Try again. Nothing else asks for the start meanwhile,
+ * so the limit empties.
+ */
+export const START_BUSY_WAIT_MS = 10_000;
+export const START_BUSY_MAX_MS = 60_000;
+export const START_BUSY_TRIES = 3;
+
+/**
+ * What a refused start is: `busy` for a 429 the page waits out (a rate limit, the edge's plain sentence), `limit` for a
+ * limit of the demo the answer names (`quota_exceeded`: the hourly limit on new visits, a full demo), whose own
+ * sentence is shown as it was sent; null for anything else.
+ */
+export function startRefusal(e: unknown): 'busy' | 'limit' | null {
+  if (!(e instanceof ApiError) || e.status !== 429) return null;
+  return e.code === 'quota_exceeded' ? 'limit' : 'busy';
+}
+
+/**
+ * The wait before the start is sent again after its `tries`-th busy refusal in a row (1 for the first), in
+ * milliseconds: Retry-After (in seconds, or 10 when the answer names none), doubled for each refusal after the first,
+ * up to a minute, and never shorter than Retry-After itself.
+ */
+export function startBusyWaitMs(tries: number, retryAfter: number | null): number {
+  const base = (retryAfter ?? START_BUSY_WAIT_MS / 1000) * 1000;
+  return Math.max(base, Math.min(base * 2 ** Math.max(tries - 1, 0), START_BUSY_MAX_MS));
+}
+
+/**
+ * The start's own state per store of answers: when its first try was sent, whether its last failure was unsure, how
+ * many busy refusals came in a row, and while it waits one out, when the next try goes and how long the wait is.
+ */
+const starts = new WeakMap<
+  QueryClient,
+  { firstTry: number; unsure: boolean; busy: number; nextAt: number; waitMs: number }
+>();
 
 function startOf(client: QueryClient) {
   let s = starts.get(client);
-  if (!s) starts.set(client, (s = { firstTry: Date.now(), unsure: false }));
+  if (!s) starts.set(client, (s = { firstTry: Date.now(), unsure: false, busy: 0, nextAt: 0, waitMs: 0 }));
   return s;
+}
+
+/** While the start waits out a busy refusal: when the next try goes and how long the whole wait is, in milliseconds. */
+export function startBusyWait(client: QueryClient): { nextAt: number; waitMs: number } {
+  const s = startOf(client);
+  return { nextAt: s.nextAt, waitMs: s.waitMs };
 }
 
 /**
@@ -157,20 +204,32 @@ function startOf(client: QueryClient) {
  */
 async function startOrFind(client: QueryClient): Promise<WorkspaceCreated> {
   const s = startOf(client);
-  if ((client.getQueryState(keys.start)?.fetchFailureCount ?? 0) === 0) s.firstTry = Date.now();
-  if (s.unsure) {
-    const found = await findWorkspace();
-    if (found) {
-      s.unsure = false;
-      return { created: false, visitorId: null, context: found.context };
-    }
+  if ((client.getQueryState(keys.start)?.fetchFailureCount ?? 0) === 0) {
+    s.firstTry = Date.now();
+    s.busy = 0;
   }
   try {
-    const answer = await createWorkspace();
-    s.unsure = false;
-    return answer;
+    if (s.unsure) {
+      const found = await findWorkspace();
+      if (found) {
+        s.unsure = false;
+        s.busy = 0;
+        return { created: false, visitorId: null, context: found.context };
+      }
+    }
+    try {
+      const answer = await createWorkspace();
+      s.unsure = false;
+      s.busy = 0;
+      noteStart(client, answer, false);
+      return answer;
+    } catch (e) {
+      s.unsure = !startMadeNothing(e) && !(e instanceof ApiError && e.status >= 400 && e.status < 500);
+      throw e;
+    }
   } catch (e) {
-    s.unsure = !startMadeNothing(e) && !(e instanceof ApiError && e.status >= 400 && e.status < 500);
+    // Busy refusals are counted while they come in a row; any other failure starts the count again.
+    s.busy = startRefusal(e) === 'busy' ? s.busy + 1 : 0;
     throw e;
   }
 }
@@ -490,12 +549,17 @@ export const keys = {
   tasks: ['tasks'] as const,
   /** GET /tasks/{taskId}: one workflow task. */
   task: (taskId: string) => ['tasks', taskId] as const,
+  /** GET /shortages/{episodeId}/sco-runs/latest: the newest run of the shortage's deliveries in Scenario Analysis. */
+  scoRun: (episodeId: string) => ['scoRun', episodeId] as const,
 };
 
 /**
  * POST /workspace, once per page load; while the application is not ready it asks again every 5 seconds by itself, and
  * after a passing failure it keeps asking for a minute from its first try, as long after each failure as the answer's
- * Retry-After says (up to 30 seconds), else after 2, 4, 8 and then 10 seconds.
+ * Retry-After says (up to 30 seconds), else after 2, 4, 8 and then 10 seconds. A start refused because the demo is busy
+ * is sent again three times, as START_BUSY_WAIT_MS says. Once the start has failed for good it is sent again only when
+ * the person presses Try again: not when a part of the page appears, nor when the tab comes back to the front or the
+ * network comes back.
  */
 export function useWorkspaceStart() {
   const client = useQueryClient();
@@ -503,19 +567,30 @@ export function useWorkspaceStart() {
     queryKey: keys.start,
     queryFn: () => startOrFind(client),
     staleTime: Infinity,
+    retryOnMount: false,
+    refetchOnWindowFocus: (query) => query.state.status !== 'error',
+    refetchOnReconnect: (query) => query.state.status !== 'error',
     retry: (n, e) =>
       notReady(e) ||
+      (startRefusal(e) === 'busy' && startOf(client).busy <= START_BUSY_TRIES) ||
       (e instanceof ApiError && e.code === 'workspace_busy' && n < 3) ||
       (startFailedInPassing(e) && Date.now() - startOf(client).firstTry < START_KEEP_ASKING_MS),
-    retryDelay: (n, e) =>
-      notReady(e)
+    retryDelay: (n, e) => {
+      if (startRefusal(e) === 'busy') {
+        const s = startOf(client);
+        s.waitMs = startBusyWaitMs(s.busy, e instanceof ApiError ? e.retryAfter : null);
+        s.nextAt = Date.now() + s.waitMs;
+        return s.waitMs;
+      }
+      return notReady(e)
         ? NOT_READY_RETRY_MS
         : e instanceof ApiError && e.code === 'workspace_busy'
           ? 1_000
           : Math.min(
               retryAfterMs(e) ?? Math.min(START_AGAIN_FIRST_MS * 2 ** n, START_AGAIN_MAX_MS),
               RETRY_AFTER_MAX_MS,
-            ),
+            );
+    },
   });
 }
 
@@ -1249,12 +1324,21 @@ export function useGenerationChange(listener: (change: GenerationChange) => void
   useEffect(() => onGenerationChange((change) => onChange(change)), []);
 }
 
-/** "Start again" after an expiry: a new workspace, whose context the page then starts from. */
+/**
+ * A fresh workspace once the one the page showed is gone: sent by the page itself as soon as it learns so, and again by
+ * "Start again" when that start was refused. A refusal because the demo is busy is waited out as the page's first start
+ * waits one out (START_BUSY_TRIES more tries, as Retry-After says); the page then starts from the new context.
+ */
 export function useStartAgain() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: () => startAgain(),
-    onSuccess: (answer) => client.setQueryData(keys.start, answer),
+    retry: (n, e) => startRefusal(e) === 'busy' && n < START_BUSY_TRIES,
+    retryDelay: (n, e) => startBusyWaitMs(n + 1, e instanceof ApiError ? e.retryAfter : null),
+    onSuccess: (answer) => {
+      noteStart(client, answer, true);
+      client.setQueryData(keys.start, answer);
+    },
   });
 }
 
@@ -1974,9 +2058,73 @@ export function readAgainAfterReceipt(client: QueryClient, closedShortage?: stri
     queryKey: ['shortage'],
     predicate: (q) => JSON.stringify(q.queryKey) !== gone,
   });
+  // The board's first tab is read again even where no board is drawn: on the shortage view its count of the orders due
+  // now that are ready is the first cell of the deliveries' table, which stays empty beside an answer of the plan before.
+  void client.invalidateQueries({ queryKey: keys.board('due_now'), exact: true, refetchType: 'inactive' });
   // The list of shortages and of releases are read where they are drawn (the board); on the shortage view they are
   // only marked out of date, so they are read again when the board opens.
   void client.invalidateQueries({ queryKey: keys.shortages, refetchType: 'none' });
   void client.invalidateQueries({ queryKey: keys.releases, refetchType: 'none' });
   client.removeQueries({ queryKey: ['shipment'] });
+}
+
+/** How often a run of the deliveries in Scenario Analysis is read again while it is queued or running. */
+export const SCO_RUN_POLL_MS = 2_000;
+
+/** How often the run's answer is read again while the product is busy, so the button comes back once it is not. */
+export const SCO_BUSY_POLL_MS = 15_000;
+
+/** Whether the run an answer holds is still to finish in the product: requested, queued or running. */
+export const scoRunGoing = (answer: ScoRunAnswer | undefined): boolean =>
+  !!answer?.run && ['requested', 'queued', 'running'].includes(answer.run.state);
+
+/** How long until the run's answer is read again, or false for not on a timer (see useScoRun). */
+export function scoPollMs(answer: ScoRunAnswer | undefined): number | false {
+  if (scoRunGoing(answer) || answer?.cannotStart === 'active') return SCO_RUN_POLL_MS;
+  if (answer?.cannotStart === 'busy') return SCO_BUSY_POLL_MS;
+  return false;
+}
+
+/**
+ * GET /shortages/{episodeId}/sco-runs/latest: read when the shortage view opens, then every 2 seconds while the run is
+ * queued or running, or while a run of the workspace's still keeps a new one from starting (one a reset retired while
+ * the product still runs it), every 15 seconds while the product is busy and no run may start, and never on a timer
+ * otherwise.
+ * A route an older installation does not have answers 404, and the page then shows nothing of it.
+ */
+export function useScoRun(episodeId: string) {
+  const ready = useContextReady();
+  return useQuery({
+    queryKey: keys.scoRun(episodeId),
+    queryFn: () => getLatestScoRun(episodeId),
+    enabled: !!ready,
+    staleTime: 0,
+    retry: false,
+    refetchInterval: (query) => scoPollMs(query.state.data),
+  });
+}
+
+/**
+ * "Try both deliveries in Supply Chain Orchestrator": POST /shortages/{episodeId}/sco-runs under one key per press. Its
+ * answer (202) is the whole answer GET .../sco-runs/latest gives, so it becomes the run's read as it is; a refusal that
+ * the product is busy reads the run again, which may offer the run made for the untouched snapshot.
+ */
+export function useStartScoRun() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      episodeId,
+      shipmentIds,
+      action,
+    }: {
+      episodeId: string;
+      shipmentIds: string[];
+      action: Action;
+    }) => startScoRun(episodeId, shipmentIds, action),
+    onSuccess: (answer, { episodeId }) => client.setQueryData(keys.scoRun(episodeId), answer),
+    onError: (error, { episodeId }) => {
+      if (error instanceof ApiError && error.code === 'product_busy')
+        void client.invalidateQueries({ queryKey: keys.scoRun(episodeId) });
+    },
+  });
 }

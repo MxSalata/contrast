@@ -30,35 +30,6 @@ export function orderInPath(pathname: string): string | null {
   }
 }
 
-// Whether the answer's window was open is kept in the browser's own entry for the address (its history state), so a
-// reload draws the board as the reader left it: the start order a first visit selects, or a window closed since, is
-// not opened by a reload. An address opened afresh, from a link or in a new tab, holds nothing and opens the window.
-const WINDOW_KEY = 'contrastWindowOpen';
-
-/** Whether the answer's window was open when this tab last showed the address; null when the entry does not say. */
-export function windowOpenInEntry(): boolean | null {
-  try {
-    const state: unknown = window.history.state;
-    if (state && typeof state === 'object' && WINDOW_KEY in state) {
-      return (state as Record<string, unknown>)[WINDOW_KEY] === true;
-    }
-  } catch {
-    // Nothing can be read: the address alone decides, as on a link.
-  }
-  return null;
-}
-
-/** Keeps in the address's entry whether the answer's window is open, beside what the router keeps there. */
-export function keepWindowOpenInEntry(open: boolean): void {
-  try {
-    const state = window.history.state as Record<string, unknown> | null;
-    if (state?.[WINDOW_KEY] === open) return;
-    window.history.replaceState({ ...state, [WINDOW_KEY]: open }, '');
-  } catch {
-    // Nothing is kept: a reload opens the window from the address alone.
-  }
-}
-
 /** What the evidence panel shows for the selected order: its evidence, or the lots passed over for one part. */
 export type EvidenceView = { kind: 'evidence' } | { kind: 'lots'; partId: string | null };
 

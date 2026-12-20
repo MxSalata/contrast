@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { useWorkspaceInfo } from '@/api/hooks';
 import { Hint } from '@/kit/components/Hint';
 import { useHumidityStatus } from './hooks';
-import { chipName, chipState, chipText, type WeatherStatus } from './status';
+import { chipAttention, chipName, chipState, chipText, type WeatherStatus } from './status';
 import './humidity.css';
 
 export const HUMIDITY_PATH = '/humidity';
@@ -22,6 +22,7 @@ export function ChipLink({ status, timeZone }: { status: WeatherStatus; timeZone
         href={HUMIDITY_HREF}
         className="hum-chip"
         data-state={state}
+        data-attention={chipAttention(status) ? 'true' : undefined}
         data-testid="humidity-chip"
         data-kit-tour="humidity"
         aria-label={name}

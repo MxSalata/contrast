@@ -26,6 +26,25 @@ export const NO_READINGS = 'no readings';
 export const NO_FIGURE = 'not in this answer';
 export const PAST_COMMITTED = 'past the committed date, released orders included';
 
+/**
+ * The yardsticks under each figure: what the figure is a part of, how it compares inside the data, and which way
+ * is better. Every number in them is read from an answer; none is a target of its own.
+ */
+export const HIGHER_IS_BETTER = 'higher is better';
+export const LOWER_IS_BETTER = 'lower is better';
+/** "of 122,783 in stock", after the stock figure's units. */
+export const ofInStock = (onHand: number): string => `of ${count(onHand)} in stock`;
+/** "of 504 open orders", after the count of orders past their ship date. */
+export const ofOpenOrders = (open: number): string => `of ${count(open)} open orders`;
+/** "By supplier: 55.6% to 67.0%", the least and most often on time by the promised date. */
+export const supplierRange = (worst: string, best: string): string => `By supplier: ${worst} to ${best}`;
+/** "A damp spell: 80% or more for 3 h in a row", from the workspace's humidity rules. */
+export const dampRule = (threshold: number, hours: number): string =>
+  `A damp spell: ${threshold}% or more for ${count(hours)} h in a row`;
+
+/** "5 in 10 units in stock expire too soon to ship": the stock figure's share out of ten, rounded half up. */
+export const stockInTen = (n: number): string => `${n} in 10 units in stock expire too soon to ship`;
+
 export const deliveries = (n: number): string => `${count(n)} deliveries`;
 export const units = (n: number): string => `${count(n)} units`;
 /** "51 lots expire by 31 Dec", the day and month kept together on one line. */
@@ -34,9 +53,14 @@ export const lotsExpire = (lots: number, by: string): string =>
 export const lateInTen = (n: number): string => `${n} in 10 late`;
 export const lateInTenAgainstPromised = (n: number): string => `${lateInTen(n)} against the promised date`;
 /**
+ * "4 in 10 arrived late": the suppliers' tile's small line where the most often late supplier's line does not fit on
+ * one line. The tile keeps "4 in 10 late against the promised date" as its explanation and description.
+ */
+export const lateInTenArrived = (n: number): string => `${n} in 10 arrived late`;
+/**
  * The suppliers' tile's small line where the tile is wide enough for it on one line: the most often late supplier,
- * with its share late against the date it promised and against the date we asked for. Elsewhere the tile keeps "4 in
- * 10 late against the promised date".
+ * with its share late against the date it promised and against the date we asked for. Elsewhere the tile shows "4 in
+ * 10 arrived late".
  */
 export const mostOftenLateNote = (name: string, promised: string, asked: string): string =>
   `${name}: ${promised} after its promise · ${asked} after our date`;
@@ -63,6 +87,17 @@ export function humidityLine(spells: number | undefined, hours: number, peak: nu
 
 /** The info button's accessible name. */
 export const formulaButton = (title: string): string => `How ${title} is calculated`;
+
+/**
+ * The suppliers' formula in the tile's own names for its two dates, the figure the tile leads with first: the answer's
+ * sentence says "the requested date" for what the tile calls the date we asked. Every other formula is the answer's own.
+ */
+export function tileFormula(id: string, formula: string, withPromised: boolean): string {
+  if (id !== 'supplier_on_time') return formula;
+  return withPromised
+    ? 'Delivered shipments that arrived on or before the promised date, over delivered shipments; the second figure counts them against the date we asked'
+    : 'Delivered shipments that arrived on or before the date we asked, over delivered shipments';
+}
 
 /** The popover's text: the formula, its id and the time it was calculated, in the warehouse's time zone. */
 export function formulaText(
@@ -235,3 +270,52 @@ export function productLine(promised: ProductRead, asked: ProductRead, timeZone:
 /** A late figure of the list: the count, then its percentage over the supplier's delivered count. */
 export const lateCount = (p: Percent): string => count(p.numerator);
 export const latePercent = (p: Percent): string => `(${percent(p)})`;
+
+// One supplier's record, opened from its name in the list: its row's figures, then its shipments as the product's
+// supply shipment records give them.
+/** The name's accessible name in the list: what pressing it opens. */
+export const openRecord = (name: string): string => `${name}: its deliveries`;
+export const BACK_TO_RANKING = 'Back to the ranking';
+export const LOADING_RECORD = "Loading the supplier's shipments";
+export const RECORD_NOT_READ = "The supplier's shipments could not be read: ";
+/** The record's figures, each the row's own, in the order the list's columns name them. */
+export const RECORD_FIGURES = {
+  delivered: 'Delivered',
+  promised: 'Late against the promised date',
+  asked: 'Late against the date we asked for',
+  overdue: 'Overdue, not yet delivered',
+} as const;
+export const OVERDUE_HEADING = 'Overdue, not yet delivered';
+export const NO_OVERDUE =
+  'None: no shipment from this supplier is still on the way past the date it promised.';
+export const DELIVERIES_HEADING = 'Deliveries, newest first';
+export const SHIPMENT_COLUMNS = {
+  shipment: 'Shipment',
+  carried: 'Carried',
+  asked: 'Date we asked for',
+  promised: 'Date promised',
+  delivered: 'Delivered',
+  againstAsked: 'Against the date we asked for',
+  againstPromised: 'Against the promised date',
+  overdue: 'Days overdue',
+} as const;
+/** A shipment's id as the product's own sentences name it: its first eight characters ("43e9dae9"). */
+export const shortShipmentId = (id: string): string => id.slice(0, 8);
+/** Against one of the two dates: on time, or the days after it. */
+export const againstDate = (daysLate: number): string =>
+  daysLate === 0 ? 'on time' : `${count(daysLate)} ${daysLate === 1 ? 'day' : 'days'} late`;
+export const daysOverdue = (days: number): string => `${count(days)} ${days === 1 ? 'day' : 'days'}`;
+/** One line of a shipment: the quantity and the ingredient, by name where the data gives one. */
+export const carriedLine = (quantity: number, partId: string, partName: string | null): string =>
+  `${count(quantity)} × ${partName ?? partId}`;
+/** Under the record: how it was read, and how many deliveries are listed when there are more than the answer holds. */
+export function recordFoot(listed: number, total: number): string {
+  const read =
+    "Read from Supply Chain Orchestrator's supply shipment records by the rules the ranking counts by: each delivery " +
+    'against the two dates on its own record, a delivery on the day itself on time.';
+  return listed < total
+    ? `${read} The newest ${count(listed)} of ${count(total)} deliveries are listed.`
+    : read;
+}
+/** The record's heading figure lines: the count, and the share where the row gives one. */
+export const recordShare = (p: Percent): string => `${count(p.numerator)} (${percent(p)})`;

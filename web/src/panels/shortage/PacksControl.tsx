@@ -18,7 +18,9 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type FocusEvent,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
   type RefObject,
 } from 'react';
@@ -37,6 +39,7 @@ import {
   useSettled,
 } from './packs';
 import { publishPacksShown } from './packsShown';
+import { lossRuns, packsStrip, quantityAt, type InsetCell, type Strip } from './packsStrip';
 import { PairTable } from './PairTable';
 import {
   captionKind,
@@ -355,6 +358,18 @@ function useTrackLayout(
 }
 
 /**
+ * The room the magnified few take (packs.css): their name, two numbers, a cell each with a pixel between them, and the
+ * gaps between the four; and the room kept clear either side of them in the numbers' row.
+ */
+const INSET_NAME_WIDTH = 64;
+const INSET_LABEL = 24;
+const INSET_CELL = 12;
+const INSET_GAPS = 3 * 4;
+const INSET_CLEAR = 12;
+const insetWidth = (cells: number) =>
+  INSET_NAME_WIDTH + 2 * INSET_LABEL + cells * (INSET_CELL + 1) - 1 + INSET_GAPS;
+
+/**
  * The slider drawn as a track: a thin stem behind it at each marked quantity, the marks' numbers over it as buttons, each
  * standing over its stem, and each mark's caption under it. Where the captions do not fit side by side (a phone) they
  * fold into a legend under the track; where even the numbers would overlap, the marks are the worded buttons under the
@@ -369,6 +384,7 @@ function PacksTrack({
   onStop,
   lossRef,
   box,
+  strip,
   children,
 }: {
   stops: TrackStop[];
@@ -378,6 +394,7 @@ function PacksTrack({
   onStop: (quantity: number) => void;
   lossRef: RefObject<HTMLButtonElement | null>;
   box: ReactNode;
+  strip: { strip: Strip; words: string } | null;
   children: ReactNode;
 }) {
   const track = useRef<HTMLDivElement>(null);
@@ -400,16 +417,43 @@ function PacksTrack({
       prev.left = `${(here.centre + before.centre) / 2}px`;
     } else stems.push({ quantities: [s.quantity], left: along(s.quantity) });
   });
+  // The magnified few: in the numbers' row just after the first loss's number where they fit before the next number,
+  // else in a row of their own at the track's right end, where the track is wide enough for them at all.
+  const cells = strip?.strip.inset ?? null;
+  const lossAt = stops.findIndex((s) => s.kinds.includes('loss'));
+  let insetLeft: string | null = null;
+  let insetRow = false;
+  if (cells && mode !== 'buttons' && lossAt >= 0) {
+    const loss = placed(lossAt);
+    if (!layout || !loss) insetLeft = along(stops[lossAt]!.quantity, INSET_CLEAR + 24);
+    else {
+      const left = loss.numberLeft + loss.numberWidth + INSET_CLEAR;
+      const next = Math.min(
+        layout.width,
+        ...layout.stops.filter((s) => s.numberLeft > loss.numberLeft).map((s) => s.numberLeft),
+      );
+      if (next - INSET_CLEAR - left >= insetWidth(cells.length)) insetLeft = `${left}px`;
+      else insetRow = insetWidth(cells.length) <= layout.width;
+    }
+  } else if (cells) insetRow = layout === null || insetWidth(cells.length) <= layout.width;
+  const magnified = (left: string | null) =>
+    cells ? <MagnifiedFew cells={cells} quantity={quantity} left={left} onPick={onStop} /> : null;
   const pressedProps = (s: TrackStop) => ({
     'aria-pressed': s.quantity === quantity,
     onClick: () => onStop(s.quantity),
     'data-testid': `packs-stop-${stopKind(s)}`,
     'data-quantity': s.quantity,
+    'data-mark': true,
   });
   const name = (s: TrackStop) => R.stopName(s.quantity, s.kinds, shipment, s);
   return (
     <>
-      <div className="pk-control" data-mode={mode}>
+      <div
+        className="pk-control"
+        data-mode={mode}
+        data-strip={strip ? true : undefined}
+        data-inset-row={insetRow || undefined}
+      >
         <div className="pk-track" ref={track} data-mode={mode} data-testid="packs-track">
           {mode !== 'buttons' ? (
             <div role="group" aria-label={P.PACKS_STOPS_NAME} className="sh-packs-stops pk-numbers">
@@ -434,7 +478,19 @@ function PacksTrack({
                   </Button>
                 );
               })}
+              {insetLeft !== null ? magnified(insetLeft) : null}
             </div>
+          ) : null}
+          {insetRow ? magnified(null) : null}
+          {strip ? (
+            <CostStrip
+              strip={strip.strip}
+              words={strip.words}
+              full={full}
+              quantity={quantity}
+              along={along}
+              onPick={onStop}
+            />
           ) : null}
           <div className="pk-groove">
             <div className="pk-stems" aria-hidden>
@@ -472,6 +528,13 @@ function PacksTrack({
               })}
             </div>
           ) : null}
+          {strip ? (
+            // What the strip's bars count, under the track for a sighted reader; a reader of words hears the strip's
+            // own sentence instead.
+            <div className="pk-strip-key" aria-hidden data-testid="packs-strip-key">
+              {R.STRIP_KEY}
+            </div>
+          ) : null}
         </div>
         {box}
       </div>
@@ -507,6 +570,148 @@ function PacksTrack({
   );
 }
 
+/** The strip's height, in the units its bars are drawn in, and the least height of a bar (one ready order short). */
+const STRIP_UNITS = 10;
+const STRIP_LEAST = 3;
+/**
+ * The few quantities around the first loss, which are a pack or two wide on the track, magnified: a cell each, filled
+ * where some ready orders are short and empty where none are (never the colour alone), between the first and the last of
+ * them, under the name that says they are a magnified view. They stand clear of the track: in the numbers' row just
+ * after the first loss's number where there is room, or in a row of their own at the track's right end where there is
+ * not (a phone). A press on a cell or on either number moves the control there.
+ */
+function MagnifiedFew({
+  cells,
+  quantity,
+  left,
+  onPick,
+}: {
+  cells: InsetCell[];
+  quantity: number;
+  left: string | null;
+  onPick: (quantity: number) => void;
+}) {
+  const pick = (event: MouseEvent<HTMLDivElement>) => {
+    const cell = (event.target as Element).closest?.<HTMLElement>('[data-cell]');
+    if (cell?.dataset.cell !== undefined) onPick(Number(cell.dataset.cell));
+  };
+  return (
+    // A press moves the control as a press on the slider does; keys move it through the slider itself.
+    <div
+      className="pk-inset"
+      data-at={left === null ? 'row' : 'numbers'}
+      style={left === null ? undefined : { left }}
+      onClick={pick}
+      aria-hidden
+      data-testid="packs-inset"
+    >
+      <span className="pk-inset-name">{R.INSET_NAME}</span>
+      <span className="pk-inset-label" data-cell={cells[0]!.quantity}>
+        {count(cells[0]!.quantity)}
+      </span>
+      <span className="pk-inset-cells">
+        {cells.map((c) => (
+          <span
+            key={c.quantity}
+            className="pk-inset-cell"
+            data-cell={c.quantity}
+            data-short={c.lost > 0 || undefined}
+            data-here={c.quantity === quantity || undefined}
+          />
+        ))}
+      </span>
+      <span className="pk-inset-label" data-cell={cells[cells.length - 1]!.quantity}>
+        {count(cells[cells.length - 1]!.quantity)}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * Directly over the slider's groove, for every quantity of the shipment from none to all, how many orders that are ready
+ * now become short: a bar over each run of quantities that makes some short, as tall as the count against the most, and
+ * nothing where none are. A marker follows the slider, and a press anywhere on the strip moves the slider to the quantity
+ * under it. A reader of words hears the strip as one sentence; the drawing and the marker are hidden from them, as the
+ * slider and its marks already move the control.
+ */
+function CostStrip({
+  strip,
+  words,
+  full,
+  quantity,
+  along,
+  onPick,
+}: {
+  strip: Strip;
+  words: string;
+  full: number;
+  quantity: number;
+  along: (q: number, shift?: number) => string;
+  onPick: (quantity: number) => void;
+}) {
+  const height = (lost: number) =>
+    strip.most <= 1
+      ? STRIP_UNITS
+      : STRIP_LEAST + ((STRIP_UNITS - STRIP_LEAST) * (lost - 1)) / (strip.most - 1);
+  const pick = (event: MouseEvent<HTMLDivElement>) => {
+    const r = event.currentTarget.getBoundingClientRect();
+    onPick(quantityAt(event.clientX - r.left, r.width, PACKS_THUMB, full));
+  };
+  return (
+    // A press moves the control as a press on the slider under it does; keys move it through the slider itself.
+    <div className="pk-strip" onClick={pick} data-testid="packs-strip">
+      <VisuallyHidden data-testid="packs-strip-words">{words}</VisuallyHidden>
+      <svg
+        className="pk-strip-bars"
+        aria-hidden
+        viewBox={`0 0 ${full} ${STRIP_UNITS}`}
+        preserveAspectRatio="none"
+        focusable="false"
+        data-testid="packs-strip-bars"
+      >
+        <line
+          className="pk-strip-base"
+          x1={0}
+          x2={full}
+          y1={STRIP_UNITS - 0.5}
+          y2={STRIP_UNITS - 0.5}
+          vectorEffect="non-scaling-stroke"
+        />
+        {strip.bars.map((b) => {
+          const x = Math.max(b.from - 0.5, 0);
+          const h = height(b.lost);
+          return (
+            <rect
+              key={b.from}
+              className="pk-strip-bar"
+              x={x}
+              width={Math.min(b.to + 0.5, full) - x}
+              y={STRIP_UNITS - h}
+              height={h}
+              data-from={b.from}
+              data-to={b.to}
+              data-lost={b.lost}
+            />
+          );
+        })}
+      </svg>
+      <span
+        className="pk-strip-marker"
+        style={{ left: along(quantity) }}
+        aria-hidden
+        data-testid="packs-strip-marker"
+      />
+    </div>
+  );
+}
+
+/** The quantity of a mark on the track, for an element that is one; null for anything else. */
+function markOf(el: EventTarget | null): number | null {
+  if (!(el instanceof HTMLButtonElement)) return null;
+  const q = el.dataset.quantity;
+  return q !== undefined && el.dataset.mark === 'true' ? Number(q) : null;
+}
+
 /**
  * "How many packs are enough?", of the shipment picked above, named under the heading: one control that moves the packs
  * received from none to all of them. It opens with the sentence that answers its heading (the fewest that free the
@@ -515,16 +720,19 @@ function PacksTrack({
  * on the last quantity before the first loss (else on that fewest). The slider is drawn as a track with its marked
  * quantities over it, each a button named for what it is, directly above the three figures (gained, lost as a count, and
  * net) and the orders made short, which follow the control. A mark goes to its quantity with one
- * press, and once the control rests on one, a sentence says what that quantity frees and costs. The bar of gains and
- * losses is the picture's, for the whole shipment, so the view never shows two bars for one shipment. Exploring it
- * records nothing; how the losses run, what every figure assumes and the shipments weighed alone are behind "How this
- * is counted".
+ * press, and once the control rests on one, a sentence says what that quantity frees and costs. A line above the track
+ * says what the reader can do with it, and while a mark has the focus, what Enter gives there; under the pair of
+ * quantities a sentence says how the losses run. The bar of gains and losses is the picture's, for the whole shipment,
+ * so the view never shows two bars for one shipment. Exploring it records nothing; what every figure assumes and the
+ * shipments weighed alone are behind "How this is counted".
  */
 export function PacksControl({ detail, ship }: { detail: ShortageDetail; ship: InboundView }) {
   const headingId = useId();
   const noteId = useId();
   const countedId = useId();
   const [counted, setCounted] = useState(false);
+  // The quantity of the mark that has the focus, if one has it: Enter there goes to it.
+  const [focusedMark, setFocusedMark] = useState<number | null>(null);
   const info = useWorkspaceInfo();
   // The order marked on the board; asked for once the workspace has said which it is (none on some workspaces).
   const orderId = info.data ? (info.data.startOrderId ?? null) : null;
@@ -662,6 +870,22 @@ export function PacksControl({ detail, ship }: { detail: ShortageDetail; ship: I
   const blockedDueNow = blocked.overdue + blocked.today;
   // The quantities marked on the track, from the answer only.
   const stops = trackStops(answer, blockedDueNow);
+  // The strip over the slider: what every quantity costs in ready orders, from the answer's runs only.
+  const stripShape = packsStrip(packs);
+  const strip =
+    stripShape && packs.firstLoss !== null
+      ? {
+          strip: stripShape,
+          words: R.stripWords({
+            firstLoss: packs.firstLoss,
+            every: packs.lossAtEveryQuantityFrom,
+            runs: lossRuns(packs),
+            full: packs.fullQuantity,
+            lostAtFull: stepAt(packs.steps, packs.fullQuantity)?.ordersLost ?? 0,
+            partName,
+          }),
+        }
+      : null;
   const ahead = named
     ? aheadOfNamed(answer, Object.values(detail.evidence.blockedOrdersByGroup).flat(), detail.shortage.partId)
     : null;
@@ -670,6 +894,8 @@ export function PacksControl({ detail, ship }: { detail: ShortageDetail; ship: I
   // The fewest that free the order marked on the board is not on the track: it is one order's fact, said by the
   // sentence above it, which ends on the button that goes there.
   const fewest = named && named.fewest! < packs.fullQuantity ? named.fewest! : null;
+  // The quantity Enter goes to from the mark that has the focus, where that is not the quantity the control is on.
+  const enterGives = focusedMark !== null && focusedMark !== quantity ? focusedMark : null;
   // What the quantity the control is on is, for a reader of words, where it is a mark or the order's fewest.
   const stopHere = stops.find((s) => s.quantity === quantity);
   const phrase = stopHere
@@ -680,6 +906,15 @@ export function PacksControl({ detail, ship }: { detail: ShortageDetail; ship: I
   // The sentence at a mark (or at the order's fewest) shows only once the control rests there, never while it moves.
   const resting =
     settled === quantity && (stopHere !== undefined || (fewest !== null && quantity === fewest));
+  // At the last quantity before the first loss and at the first loss: the point of the pair, where both make the same
+  // net and different orders ready, worked out from the answer's figures at the two.
+  const first = packs.firstLoss;
+  const pairBefore = first !== null && first >= 1 ? stepAt(steps, first - 1) : null;
+  const pairAfter = first !== null ? stepAt(steps, first) : null;
+  const point =
+    first !== null && (quantity === first - 1 || quantity === first) && pairBefore && pairAfter
+      ? R.pairPoint({ safe: first - 1, first, before: pairBefore, after: pairAfter, partName })
+      : null;
   // The order the control names, as the rows of orders made short and the pair under the figures need it.
   const lostNamed: Named | null = named
     ? {
@@ -703,6 +938,8 @@ export function PacksControl({ detail, ship }: { detail: ShortageDetail; ship: I
       aria-labelledby={headingId}
       data-testid="packs"
       data-quantity={quantity}
+      onFocus={(e: FocusEvent<HTMLDivElement>) => setFocusedMark(markOf(e.target))}
+      onBlur={(e: FocusEvent<HTMLDivElement>) => setFocusedMark(markOf(e.relatedTarget))}
     >
       {heading}
       <Text fw={600} data-testid="packs-opening">
@@ -744,13 +981,28 @@ export function PacksControl({ detail, ship }: { detail: ShortageDetail; ship: I
           ) : null}
         </Text>
       ) : null}
+      {/* What the reader can do with the control; while a mark has the focus, what Enter gives there. The second
+          sentence keeps its place when it is not said, so that the track never moves under a press that focuses a
+          mark. */}
+      <Text size="sm" mt={4} data-testid="packs-how">
+        {P.PACKS_HOW}{' '}
+        <span
+          className="pk-enter"
+          data-testid="packs-how-enter"
+          data-shown={enterGives !== null}
+          aria-hidden={enterGives === null}
+        >
+          {P.packsEnterGives(enterGives ?? packs.fullQuantity)}
+        </span>
+      </Text>
       <PacksTrack
         stops={stops}
         full={packs.fullQuantity}
         quantity={quantity}
         shipment={shipment}
-        onStop={setChosen}
+        onStop={(q) => move(q)}
         lossRef={lossRef}
+        strip={strip}
         box={
           <Group gap={4} wrap="nowrap" className="pk-box">
             <ActionIcon
@@ -863,12 +1115,31 @@ export function PacksControl({ detail, ship }: { detail: ShortageDetail; ship: I
         lost={lost}
         named={lostNamed}
       />
-      {resting && step ? (
+      {/* Where the losses start, the quantities above that cost nothing again and where they never stop, in plain
+          sight beside the pair it follows, so that a reader who steps past the first loss is not surprised. */}
+      <Text size="sm" mt={6} data-testid="packs-losses">
+        {P.packsLosses({
+          firstLoss: packs.firstLoss,
+          every: packs.lossAtEveryQuantityFrom,
+          steps: packs.steps,
+          full: packs.fullQuantity,
+          partName,
+        })}
+      </Text>
+      {/* One sentence at a time under the pair: at the last quantity before the first loss and at the first loss, where
+          the point of the pair is said, it takes the place of the sentence at the stop, which says the same in other
+          words. */}
+      {resting && step && !point ? (
         <Text size="sm" fw={600} mt={6} data-testid="packs-said">
           {P.packsSaid(quantity, partName, step, {
             whole: !!stopHere?.kinds.includes('whole'),
             next: stepAt(steps, quantity + 1),
           })}
+        </Text>
+      ) : null}
+      {resting && step && point ? (
+        <Text size="sm" mt={6} data-testid="packs-point">
+          {point}
         </Text>
       ) : null}
       {lost > 0 ? (
@@ -902,15 +1173,6 @@ export function PacksControl({ detail, ship }: { detail: ShortageDetail; ship: I
       <Box id={countedId} hidden={!counted} data-testid="packs-counted-text">
         {counted ? (
           <>
-            <Text size="xs" c="dimmed" mt={2} data-testid="packs-losses">
-              {P.packsLosses({
-                firstLoss: packs.firstLoss,
-                every: packs.lossAtEveryQuantityFrom,
-                steps: packs.steps,
-                full: packs.fullQuantity,
-                partName,
-              })}
-            </Text>
             <Text size="xs" c="dimmed" mt={2} data-testid="packs-basis">
               {P.packsBasis(partName, packs.otherLines.length > 0)}
             </Text>

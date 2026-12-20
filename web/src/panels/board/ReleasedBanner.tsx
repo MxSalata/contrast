@@ -1,6 +1,7 @@
-// The banner over the Released tab: each release that stands, with its totals and where its packing is, then the
-// sentence that the release posts neither production nor shipment. Every figure is the release list's own. Beside
-// each release: its packing list, and its cancel while packing has not started.
+// The banner over the Released tab: each release that stands, with its totals and where its packing is, then once,
+// for every released row under it, what releasing did: the stock held on its lots, one packing list, nothing shipped
+// or posted. Every figure is the release list's own. Beside each release: its packing list, and its cancel while
+// packing has not started.
 import { Anchor, Box, Button, Group, Stack, Text, VisuallyHidden } from '@mantine/core';
 import { IconExternalLink, IconInfoCircle, IconPackage, IconPrinter } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
@@ -29,6 +30,7 @@ import { ProductHeldLink } from '@/panels/product';
 import { SEE_RESERVED_LOTS } from '@/panels/product/words';
 import { packingListHref } from '@/routes';
 import { SignInLine } from '@/SignInLine';
+import * as B from './words';
 
 /**
  * Where a release's packing task stands, in the banner: being created in Supply Chain Orchestrator, then the product's
@@ -181,10 +183,13 @@ export function ReleasedBanner({ timeZone }: { timeZone: string | undefined }) {
                   >
                     {W.PACKING_LIST}
                   </Button>
+                  {/* Packing list is the line's one bordered button; cancelling, the step back, is the quiet text
+                      button the packing list draws for it too. */}
                   {canCancel ? (
                     <Button
                       size="xs"
-                      variant="default"
+                      variant="subtle"
+                      color="red"
                       onClick={() => setCancelling({ release: r, open: true })}
                       disabled={resetting}
                       data-testid={`released-cancel-${r.releaseId}`}
@@ -202,8 +207,8 @@ export function ReleasedBanner({ timeZone }: { timeZone: string | undefined }) {
             </Text>
           ) : null}
           {listHeld ? <ReadAgain readKey={keys.releases} testId="released-read-again" /> : null}
-          <Text size="sm">
-            {W.NO_POSTING}
+          <Text size="sm" data-testid="released-did">
+            {any ? B.releaseDid(standing.length) : W.NO_POSTING}
             {any && base && mirror === true ? (
               <>
                 {' '}

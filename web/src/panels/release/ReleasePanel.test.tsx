@@ -168,22 +168,23 @@ describe('the release review of the orders due now', () => {
 
     // The three orders left out, with their queue positions; the rules; the time left and the note.
     const excluded = within(dialog).getByTestId('release-review-excluded');
-    expect(excluded).toHaveTextContent('92 Main Street Market (short)');
-    expect(excluded).toHaveTextContent('93 Lakeview Supermarket (short)');
-    expect(excluded).toHaveTextContent('95 Riverbend Pharmacy (short)');
+    // Each says short of what, from the ingredient its row names.
+    expect(excluded).toHaveTextContent('92 Main Street Market (short of candy canes)');
+    expect(excluded).toHaveTextContent('93 Lakeview Supermarket (short of candy canes)');
+    expect(excluded).toHaveTextContent('95 Riverbend Pharmacy (short of candy canes)');
     const rules = within(dialog).getByRole('list', { name: 'Rules in force' });
     expect(rules).toHaveTextContent('Calculated on the snapshot of Fri 11 Dec 2026 (supplied data)');
     expect(rules).toHaveTextContent('Priority: committed ship date, then date placed');
     expect(await within(rules).findByText(/^Lots expiring after .+ \(\d+ days\)$/)).toBeInTheDocument();
-    expect(within(dialog).getByRole('timer')).toHaveTextContent(
-      /^1[45]:\d\d left, then review again; nothing is lost$/,
-    );
+    expect(within(dialog).getByRole('timer')).toHaveTextContent(/^Preview valid for 1[45]:\d\d$/);
+    // With time in hand the clock is quiet: not amber.
+    expect(within(dialog).getByRole('timer')).not.toHaveAttribute('data-soon');
     expect(dialog).toHaveTextContent('The preview holds for 15 minutes; after that, review again.');
     // The box says two sentences, what releasing does and until when it can be undone; the rest is the foot's note.
     expect(within(dialog).getByTestId('release-review-approving')).toHaveTextContent(
-      /^Releasing reserves these lots in one committed transaction and asks Supply Chain Orchestrator for one packing task\. ?You can cancel a release until packing is marked started\.$/,
+      /^Releasing reserves this stock for these orders in one step and asks Supply Chain Orchestrator to open one packing task\. ?You can cancel a release until packing is marked started\.$/,
     );
-    expect(dialog).toHaveTextContent('The release does not post production or shipment.');
+    expect(dialog).toHaveTextContent('Nothing is shipped and no production is posted.');
     // The four figures stand as tiles, each over its unit; what is left out follows them directly, before the rules.
     const tiles = within(dialog).getByTestId('release-review-tiles');
     expect([...tiles.querySelectorAll('.release-total')].map((t) => t.textContent)).toEqual([
@@ -204,6 +205,8 @@ describe('the release review of the orders due now', () => {
     expect(new Set(icons).size).toBe(4);
     expect(tiles).toHaveAttribute('aria-hidden', 'true');
     const leftOut = within(dialog).getByTestId('release-review-excluded');
+    // With nothing on the page to open an order's Why not?, the left-out orders are words, not controls.
+    expect(within(leftOut).queryAllByRole('button')).toHaveLength(0);
     expect(tiles.compareDocumentPosition(leftOut) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(leftOut.compareDocumentPosition(rules) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // Before the release, until when it can be undone: the packing list offers Cancel release until packing starts.
@@ -235,7 +238,7 @@ describe('the release review of the orders due now', () => {
     expect(line).toHaveTextContent(/Released \d\d:\d\d [A-Z]{3,4} on this installation/);
     expect(line).not.toHaveTextContent('rel-1-1');
     expect(line).not.toHaveTextContent(/task/i);
-    expect(line).toHaveTextContent('The release does not post production or shipment.');
+    expect(line).toHaveTextContent('Nothing is shipped and no production is posted.');
     await waitFor(() => expect(within(region()).queryByRole('dialog')).not.toBeInTheDocument());
     const keys = new Set(approvals().map((c) => c.headers.get('Idempotency-Key')));
     expect(keys.size).toBe(1);
@@ -486,10 +489,11 @@ describe('the keyboard and the clock', () => {
     renderRegion({ now: () => Date.now() - 892_000 });
     const { dialog } = await openToday();
     const timer = within(dialog).getByRole('timer');
-    const left = (text: string | null) =>
-      Number(/^00:(\d\d) left, then review again; nothing is lost$/.exec(text ?? '')?.[1]);
+    const left = (text: string | null) => Number(/^Preview valid for 00:(\d\d)$/.exec(text ?? '')?.[1]);
     const first = left(timer.textContent);
     expect(first).toBeLessThanOrEqual(8);
+    // In its last two minutes the clock turns amber.
+    expect(timer).toHaveAttribute('data-soon', 'true');
     // It counts down: a later second is shown before the end.
     await waitFor(() => expect(left(timer.textContent)).toBeLessThan(first), { timeout: 20_000 });
     await waitFor(() => expect(timer).toHaveTextContent('This preview has expired; review again.'), {

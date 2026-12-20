@@ -5,23 +5,31 @@
 // the answers arrive; a row whose task has nothing to open yet is not a link and says why in its second line.
 // The next lot's row states the lot the board's answer names for the workspace's example ingredient (the plan stores
 // it, so the row agrees with GET /lots/next and the start's task line), and the humidity row says whether the issue
-// the damp spell raised is open. Nothing here sends a request of its own.
+// the damp spell raised is open. Under the next lot's row a quiet link shows a scan refusing a later lot: it opens the
+// packing list of the reader's newest release, at its scan bar, or while nothing is released a preview of that scan for
+// the row's ingredient. Nothing here sends a request of its own (the releases are the board's own read).
 import { Button, Paper, Title } from '@mantine/core';
 import { IconChevronDown, IconChevronRight, IconExternalLink } from '@tabler/icons-react';
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { percent } from '@/api/format';
-import { useWorkspaceInfo } from '@/api/hooks';
+import { useReleases, useWorkspaceInfo } from '@/api/hooks';
+import type { WorkspaceInfoNow } from '@/api/types';
 import * as W from '@/api/words';
 import { chipFigure, chipState, HUMIDITY_PATH, useHumidityStatus } from '@/panels/humidity';
 import { NEXT_LOT_PATH } from '@/panels/nextlot';
+import { exampleIngredient } from '@/panels/nextlot/request';
 import { OPENS_NEW_TAB } from '@/panels/shortage/words';
-import { DASHBOARD_PATH, SUPPLIERS_PATH, useBoardFigures, useDashboardTarget } from '@/panels/strip';
+import { SUPPLIERS_PATH, useBoardFigures, useDashboardTarget } from '@/panels/strip';
+import { dashboardRow } from '@/dashboardRow';
 import { SignInLine, type ProductAccount, type ViewerSignIn } from '@/SignInLine';
 import { splitFigure } from '@/taskFigure';
+import { packingListHref } from '@/routes';
+import { ScanPreview } from '@/ScanPreview';
+import { standingRelease } from '@/scanPreviewLots';
+import { SEE_A_SCAN } from '@/scanPreviewWords';
 import { expiryDate, shortLot } from '@/panels/nextlot/words';
 import {
-  dashboardSignInAs,
   expiresOn,
   HIDE_SIGN_IN,
   ISSUE_CLOSED,
@@ -45,6 +53,7 @@ function Task({
   note,
   signIn,
   credentials,
+  after,
 }: {
   testId: string;
   /** Where the row opens its task; null while there is nothing to open yet (the row is then plain text). */
@@ -63,6 +72,8 @@ function Task({
   signIn?: ProductAccount;
   /** The dashboard's read-only sign-in, under its row behind "Show the sign-in" when the workspace's answer carries it. */
   credentials?: ViewerSignIn | null;
+  /** A line of the row's own under its link, inside the same item. */
+  after?: ReactNode;
 }) {
   const signInId = useId();
   const signInBox = useId();
@@ -180,29 +191,9 @@ function Task({
       ) : lineDrawn && signIn ? (
         <SignInLine id={signInId} account={signIn} testId={`${testId}-sign-in`} signIn={credentials} />
       ) : null}
+      {after}
     </li>
   );
-}
-
-/** Where the dashboard's row opens, and its second line. */
-function dashboardRow(
-  info: { mode: string; dashboardSignIn?: { userName: string } } | undefined,
-  target: ReturnType<typeof useDashboardTarget>,
-): { href: string | null; newTab: boolean; figure: string | null } {
-  // The product's dashboards, and the user to sign in as where the workspace's answer gives it (its password stays
-  // behind "Show the sign-in").
-  if (target?.kind === 'bi')
-    return {
-      href: target.href,
-      newTab: true,
-      figure: info?.dashboardSignIn ? dashboardSignInAs(info.dashboardSignIn.userName) : W.DASHBOARD_BI,
-    };
-  if (target?.kind === 'picture') return { href: DASHBOARD_PATH, newTab: false, figure: W.DASHBOARD_PICTURE };
-  if (!info) return { href: null, newTab: false, figure: null };
-  // The hosted demo cannot open the product's own dashboard, and this build holds no picture of it.
-  if (info.mode === 'demo') return { href: null, newTab: false, figure: W.DASHBOARD_ON_AN_INSTALL };
-  // An installation whose dashboard's check has not passed yet.
-  return { href: null, newTab: false, figure: W.DASHBOARD_BEING_BUILT };
 }
 
 /**
@@ -225,6 +216,65 @@ function nextLotRow(board: ReturnType<typeof useBoardFigures>): {
   return { answer, note: lot.partName };
 }
 
+/**
+ * The quiet link under the next lot's row: to the packing list of the reader's newest release that stands, or, while
+ * there is none, a button that opens the preview of a scan for the row's ingredient. Its line is kept while the
+ * ingredient is not known yet, so nothing moves when it is. A release that appears while the preview is open leaves
+ * the preview open, to say so and link its packing list; the link takes its new form once the preview is closed.
+ */
+function SeeAScan({ partId, partName }: { partId: string | null; partName: string }) {
+  const releases = useReleases();
+  const [opened, setOpened] = useState(false);
+  // Set when the preview closes on a release that appeared while it was open: the link that takes the button's place
+  // takes the keyboard's focus with it, so the reader keeps their place on the card.
+  const focusLink = useRef(false);
+  const release = standingRelease(releases.data?.items);
+  if (!partId)
+    return (
+      <span className="scan-see" aria-hidden>
+        {'\u00a0'}
+      </span>
+    );
+  if (release && !opened)
+    return (
+      <a
+        href={packingListHref(release.releaseId)}
+        className="scan-see"
+        data-testid="contest-task-see-scan"
+        ref={(link) => {
+          if (link && focusLink.current) {
+            focusLink.current = false;
+            link.focus();
+          }
+        }}
+      >
+        {SEE_A_SCAN}
+      </a>
+    );
+  return (
+    <>
+      <button
+        type="button"
+        className="scan-see"
+        aria-haspopup="dialog"
+        onClick={() => setOpened(true)}
+        data-testid="contest-task-see-scan"
+      >
+        {SEE_A_SCAN}
+      </button>
+      <ScanPreview
+        opened={opened}
+        onClose={() => {
+          focusLink.current = !!release;
+          setOpened(false);
+        }}
+        partId={partId}
+        partName={partName}
+      />
+    </>
+  );
+}
+
 /** The four rows, always in the same order; each a link once its task has something to open. */
 export function ContestTasks() {
   const headingId = useId();
@@ -240,6 +290,12 @@ export function ContestTasks() {
   // No readings yet: the weather service has not reported, or reported none.
   const noReadings = !!info.data && (!humidity || chipState(humidity) === 'none');
   const nextLot = nextLotRow(board);
+  // The row's ingredient: the board's next lot names it; until the board answers, the workspace's own example.
+  const boardLot = board.state === 'ready' ? board.nextLot : null;
+  const workspace = info.data as WorkspaceInfoNow | undefined;
+  const scanPart = boardLot?.partId ?? exampleIngredient(workspace?.links?.lotApiExample);
+  const scanPartName =
+    boardLot?.partName ?? workspace?.parts?.find((p) => p.partId === scanPart)?.partName ?? scanPart ?? '';
   // The issue the damp spell raised in Supply Chain Orchestrator, said under the row's name beside its hours.
   const issue = !noReadings && humidity?.humidityIssue ? humidity.humidityIssue : null;
   const issueNote = issue ? (issue.status === 'closed' ? ISSUE_CLOSED : ISSUE_OPEN) : null;
@@ -269,6 +325,7 @@ export function ContestTasks() {
             figure={W.NEXT_LOT_ANSWERS}
             answer={nextLot.answer}
             note={nextLot.note}
+            after={<SeeAScan partId={scanPart} partName={scanPartName} />}
           />
           <Task
             testId="contest-task-humidity"

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 ### Images
 Read on 29 Nov 2026 with `docker buildx imagetools inspect <tag>`. A setting's default is the tag; a release tag pins

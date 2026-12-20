@@ -8,9 +8,15 @@
 # under the gateway's name on which nothing listens, so every request the edge passes on is refused. A client container
 # on the same network then asks the edge, and each answer must be 503 with each of the four security headers the edge
 # sends on every answer, once and with its value, and:
-#   the page's own address (/contrast/, /contrast/index.html): the small page that reloads itself every 30 seconds,
-#     as HTML, with Retry-After: 30 and Cache-Control: no-store, exactly as written below;
-#   the same address with ?reload=off: the same page without the reload, exactly as written below;
+#   the page's own address (/contrast/, /contrast/index.html): the edge's own page, as HTML, with Retry-After: 30 and
+#     Cache-Control: no-store: an HTML document in English whose title, first line and two links are as written below,
+#     that reloads itself every 30 seconds and says so, draws Contrast's mark from the paths of web/public/favicon.svg,
+#     holds the README's start lines (its first fenced block that starts with git clone, less its comments) as one
+#     block of code, links the repository, the first article as the README's row First Article on Developer
+#     Community links it, the second article and the listing on Open Exchange, links nothing else, holds no script
+#     and fetches nothing, and has a dark style for a reader who asks for one;
+#   the same address with ?reload=off: the same page without the reload, its first line and two links as written
+#     below and every other byte the same;
 #   a file of the page (a script, a style) and the API: the plain sentence "The demo is not answering just now: try
 #     again in a minute." alone, as plain text, with Retry-After: 30 and Cache-Control: no-store, and no reload.
 # The browser's icon at the root answers 302 to the page's icon, /contrast/favicon.svg, whatever the gateway does.
@@ -95,23 +101,51 @@ done
 
 SENTENCE="The demo is not answering just now: try again in a minute."
 UNTRACED="The demo could not read your address, so the request was not passed on."
-HEAD_HTML='<!doctype html>
+# The edge's own page: what each copy has of its own, and the rest of the page, which the two share.
+TOP='<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-RELOADING="$HEAD_HTML"'<meta http-equiv="refresh" content="30"><title>Contrast is not answering</title></head>
-<body><p>The demo is not answering just now: try again in a minute.</p>
-<p>This page reloads by itself every 30 seconds.</p>
-<p><a href="/contrast/">Reload now</a></p>
-<p><a href="/contrast/?reload=off">Stop reloading</a></p></body></html>'
-STILL="$HEAD_HTML"'<title>Contrast is not answering</title></head>
-<body><p>The demo is not answering just now: try again in a minute.</p>
-<p>This page does not reload by itself.</p>
-<p><a href="/contrast/?reload=off">Reload now</a></p>
-<p><a href="/contrast/">Reload by itself every 30 seconds</a></p></body></html>'
+TITLE='<title>Contrast: the demo is restarting</title>'
+REFRESH='<meta http-equiv="refresh" content="30">'
+TRIES='<p class="lead">The demo is restarting. This page tries again by itself every 30 seconds.</p>
+<p class="acts"><a href="/contrast/">Try again now</a> <a href="/contrast/?reload=off">Stop trying by itself</a></p>'
+STAYS='<p class="lead">The demo is restarting. This page does not try again by itself.</p>
+<p class="acts"><a href="/contrast/?reload=off">Try again now</a> <a href="/contrast/">Try again by itself every 30 seconds</a></p>'
+REPO=https://github.com/MxSalata/contrast
+ARTICLE2=https://community.intersystems.com/post/120th-pack-where-late-delivery-starts-cost-orders-already-ready
+LISTING=https://openexchange.intersystems.com/package/Contrast
+# What the page must agree with in the tree: the README's start lines and first article, and the mark's six paths.
+START=$(awk '/^```/ { if (inb && found) exit; inb = !inb; first = 1; next }
+  inb && first { first = 0; found = ($0 ~ /^git clone /) }
+  inb && found && !/^#/ { print }' "$ROOT/README.md")
+ARTICLE1=$(grep -m1 '^| First Article on Developer Community |' "$ROOT/README.md" | grep -o 'https://community\.intersystems\.com/post/[^)]*' | head -1)
+PATHS=$(grep -o '<path d="[^"]*"/>' "$ROOT/web/public/favicon.svg")
+expect "the README's start lines, read from it" "$(printf '%s\n' "$START" | wc -l | tr -d ' ') $(printf '%s\n' "$START" | head -1 | cut -d' ' -f1-2)" "3 git clone"
+case $ARTICLE1 in https://community.intersystems.com/post/?*) ok "the README's first article, read from it: $ARTICLE1" ;; *) bad "the README has no address in its row First Article on Developer Community: [$ARTICLE1]" ;; esac
+expect "the mark's paths, read from web/public/favicon.svg" "$(printf '%s\n' "$PATHS" | wc -l | tr -d ' ')" 6
+
+# page WHAT BODY OWN: the edge's own page, a copy with OWN (TRIES or STAYS) as its first line and links.
+page() {
+  local what=$1 body=$2 own=$3 hrefs want
+  case $body in "$TOP"*) ok "$what: an HTML document in English, for a phone's width" ;; *) bad "$what: does not open with [$TOP]" ;; esac
+  case $body in *'</main></body></html>') ok "$what: ends the document" ;; *) bad "$what: does not end with </main></body></html>" ;; esac
+  expect "$what: its title, once" "$(printf '%s' "$body" | grep -o '<title>[^<]*</title>' | sort | uniq -c | sed 's/^ *//')" "1 $TITLE"
+  case $body in *"$own"*) ok "$what: its first line and two links" ;; *) bad "$what: does not hold [$own]" ;; esac
+  case $body in *'<pre><code>'"$START"'</code></pre>'*) ok "$what: the README's start lines, as one block of code" ;; *) bad "$what: does not hold the README's start lines [$START]" ;; esac
+  case $body in *'<svg '*'viewBox="0 0 64 64"'*'</svg><h1>Contrast</h1>'*) ok "$what: Contrast's name beside its mark" ;; *) bad "$what: no mark drawn beside the name" ;; esac
+  expect "$what: the mark's six paths, in order" "$(printf '%s' "$body" | grep -o '<path d="[^"]*"/>' | tr '\n' ' ')" "$(printf '%s\n' "$PATHS" | tr '\n' ' ')"
+  want=$(printf '%s\n' "${own_links[@]}" "$REPO" "$ARTICLE1" "$ARTICLE2" "$LISTING" | sort | tr '\n' ' ')
+  hrefs=$(printf '%s' "$body" | grep -o 'href="[^"]*"' | sed 's/^href="//; s/"$//' | sort | tr '\n' ' ')
+  expect "$what: links the page, the repository, both articles and the listing, and nothing else" "$hrefs" "$want"
+  expect "$what: no script, no frame, no form, nothing fetched" \
+    "$(printf '%s' "$body" | grep -ciE '<script|<iframe|<form|<link|<img|src=|@import|url\(["'"'"']?(https?:)?//')" 0
+  case $body in *'@media (prefers-color-scheme:dark)'*) ok "$what: a dark style for a reader who asks for one" ;; *) bad "$what: no dark style" ;; esac
+}
 GUARDS=("X-Content-Type-Options: nosniff" "X-Frame-Options: DENY" "Referrer-Policy: same-origin"
   "Content-Security-Policy: frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
 
 # check WHAT HOST PATH TYPE BODY HEADER...: one answer, its status 503, each HEADER (and each of the four the edge
-# sends on every answer) once with its value, the body exactly BODY, and whether it reloads (only the page that says so).
+# sends on every answer) once with its value, the body exactly BODY, or the edge's own page for TRIES and STAYS, and
+# whether it reloads (the page that says so reloads, and no other answer does).
 check() {
   local what=$1 host=$2 path=$3 type=$4 want=$5 head body h refresh
   shift 5
@@ -123,17 +157,31 @@ check() {
     expect "$what: ${h%%:*} once" \
       "$(printf '%s\n' "$head" | grep -ic "^${h%%:*}:") $(printf '%s\n' "$head" | grep -i "^${h%%:*}:" | head -1)" "1 $h"
   done
-  expect "$what: the body" "$body" "$want"
-  refresh=$(printf '%s' "$body" | grep -c 'http-equiv="refresh"')
+  refresh=$(printf '%s' "$body" | grep -o 'http-equiv="refresh"[^>]*' | sort | uniq -c | sed 's/^ *//')
   case $want in
-    "$RELOADING") expect "$what: reloads by itself" "$refresh" 1 ;;
-    *) expect "$what: does not reload by itself" "$refresh" 0 ;;
+    TRIES)
+      own_links=(/contrast/ /contrast/?reload=off); page "$what" "$body" "$TRIES"
+      expect "$what: reloads by itself every 30 seconds" "$refresh" '1 http-equiv="refresh" content="30"'
+      RELOADING=$body ;;
+    STAYS)
+      own_links=(/contrast/?reload=off /contrast/); page "$what" "$body" "$STAYS"
+      expect "$what: does not reload by itself" "$refresh" ""
+      STILL=$body ;;
+    *)
+      expect "$what: the body" "$body" "$want"
+      expect "$what: does not reload by itself" "$refresh" "" ;;
   esac
 }
 HTML="text/html; charset=utf-8" TEXT="text/plain; charset=utf-8"
-check "GET /contrast/ (the page)" edge /contrast/ "$HTML" "$RELOADING" "Retry-After: 30" "Cache-Control: no-store"
-check "GET /contrast/index.html (the page by its file)" edge /contrast/index.html "$HTML" "$RELOADING" "Retry-After: 30" "Cache-Control: no-store"
-check "GET /contrast/?reload=off (the page, not reloading)" edge "/contrast/?reload=off" "$HTML" "$STILL" "Retry-After: 30" "Cache-Control: no-store"
+check "GET /contrast/ (the page)" edge /contrast/ "$HTML" TRIES "Retry-After: 30" "Cache-Control: no-store"
+first=$RELOADING
+check "GET /contrast/index.html (the page by its file)" edge /contrast/index.html "$HTML" TRIES "Retry-After: 30" "Cache-Control: no-store"
+expect "GET /contrast/index.html: the same page as /contrast/" "$([ "$RELOADING" = "$first" ] && echo same || echo differs)" same
+check "GET /contrast/?reload=off (the page, not reloading)" edge "/contrast/?reload=off" "$HTML" STAYS "Retry-After: 30" "Cache-Control: no-store"
+# The copy that stays still is the page that reloads with its own first line and links, and every other byte the same.
+same=${RELOADING/"$REFRESH"/}; same=${same/"$TRIES"/"$STAYS"}
+expect "GET /contrast/?reload=off: the page that reloads, less the reload, with its own first line and links" \
+  "$([ "$same" = "$STILL" ] && echo same || echo differs)" same
 check "GET /contrast/assets/index.js (a script of the page)" edge /contrast/assets/index.js "$TEXT" "$SENTENCE" "Retry-After: 30" "Cache-Control: no-store"
 check "GET /contrast/assets/index.css (a style of the page)" edge /contrast/assets/index.css "$TEXT" "$SENTENCE" "Retry-After: 30" "Cache-Control: no-store"
 check "GET /contrast/api/v1/health/live (the API)" edge /contrast/api/v1/health/live "$TEXT" "$SENTENCE" "Retry-After: 30" "Cache-Control: no-store"
@@ -147,10 +195,10 @@ expect "GET /favicon.ico (the browser's icon at the root)" \
   "$(printf '%s\n' "$icon" | head -1 | awk '{ print $2 }') $(printf '%s\n' "$icon" | sed -n 's/^[Ll]ocation: //p')" "302 /contrast/favicon.svg"
 
 # The limits of their own, per address. The routes that work a plan out share one (30 a minute, 10 more at once) and
-# the route that makes a workspace has a stricter one (10 a minute, 10 more at once); each other route counts only
-# against the limit for every request. A request the edge passes on finds no gateway and answers 503; one over a limit
-# answers 429 with the edge's line. Each set of requests is sent from the client in one go, so that no more than a
-# second passes and a limit gains at most one request back while they are sent.
+# the route that makes a workspace has a stricter one (10 a minute, 10 more at once); every other route counts
+# against the limit for every request and no other. A request the edge passes on finds no gateway and answers 503;
+# one over a limit answers 429 with the edge's line. Each set of requests is sent from the client in one go, so that
+# no more than a second passes and a limit gains at most one request back while they are sent.
 BUSY="Too many requests from your address: wait a few seconds and try again."
 # burst METHOD PATH N, then CHECKS of "METHOD PATH" after it: one line per request, "<status> <method> <path>", and for
 # each check also its body.
@@ -184,7 +232,7 @@ expect "then a receipt preview, by the same limit" "$(after "$lines" POST /contr
 expect "then making a workspace, by a limit of its own" "$(after "$lines" POST /contrast/api/v1/workspace)" "503 $SENTENCE"
 expect "then a read of health, by no limit of its own" "$(after "$lines" GET /contrast/api/v1/health/live | cut -d' ' -f1)" 503
 expect "then a read of the shortage, by no limit of its own" "$(after "$lines" GET /contrast/api/v1/shortages/se-1-PART001-1 | cut -d' ' -f1)" 503
-expect "then a path that only starts like a route that works a plan out" "$(after "$lines" POST /contrast/api/v1/plan/refresh-not | cut -d' ' -f1)" 503
+expect "then a path that starts like a route that works a plan out but is not one" "$(after "$lines" POST /contrast/api/v1/plan/refresh-not | cut -d' ' -f1)" 503
 
 lines=$(burst POST /contrast/api/v1/workspace 14 "GET /contrast/api/v1/workspace" "POST /contrast/api/v1/workspace/reset" \
   "POST /contrast/api/v1/workspace")

@@ -108,7 +108,11 @@ export const SHOW_ALL = (lines: number) => `Show all ${lines.toLocaleString('en-
 export const ABOUT = 'About this call';
 export const ABOUT_API = 'About this API';
 export const PARAMETERS = 'Parameters';
-export const NO_PARAMETERS = 'This call takes no parameters.';
+/**
+ * No parameter is in the description. On the discovered page a route map holds no query parameters, so the call's own
+ * comment, its title above, says what it needs.
+ */
+export const NO_PARAMETERS = 'The description names no parameters for this call.';
 export const NOT_FORMED = (names: string[]) => `Not formed by this page, so never sent: ${names.join(', ')}.`;
 export const PARAMETER_WHERE = (where: string) => `in ${where}`;
 export const REQUEST_BODY = 'Request body';

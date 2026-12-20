@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { approveRelease, newAction, previewRelease } from '@/api/client';
 import { gate } from '@/devmock/testing';
 import { renderPage } from '@/test/app';
+import { DEMO_FULL, demoFull, refuseStarts } from '@/test/refuseStarts';
 import { packingListHref } from '@/routes';
 
 afterEach(() => {
@@ -46,7 +47,7 @@ describe('a change of generation on the whole page', () => {
     expect(after).toContain('/contrast/api/v1/board');
   }, 60_000);
 
-  it('shows only the notice when the workspace expires while an approval is in flight, and reads nothing until "Start again"', async () => {
+  it('shows only the notice when the workspace expires while an approval is in flight and the fresh start is refused, and reads nothing until "Start again"', async () => {
     const user = userEvent.setup();
     // The approval is made at once; its answer is held until the workspace has expired and the notice is shown.
     const approvalAnswer = gate();
@@ -61,15 +62,18 @@ describe('a change of generation on the whole page', () => {
     const approve = await within(release).findByRole('button', { name: /^Release these [\d,]+ orders$/ });
     await user.click(approve);
 
-    // While the approval waits for its answer, the workspace expires and the next read meets the 410.
+    // While the approval waits for its answer, the workspace expires and the next read meets the 410; the fresh start the
+    // page then sends by itself is refused, because the demo is full.
+    refuseStarts(1, demoFull);
     api.expire();
     await user.click(
       within(screen.getByRole('region', { name: 'Orders' })).getByRole('tab', { name: /^Released\b/ }),
     );
     const notice = await screen.findByTestId('workspace-expired');
     expect(notice).toHaveTextContent(
-      'This demo workspace has expired after 24 hours without use. Nothing you did is kept.',
+      'This demo workspace is no longer here: each one lasts 24 hours at most, and a clean restart of the demo ends them all. Nothing you did is kept.',
     );
+    expect(screen.getByTestId('start-again-error')).toHaveTextContent(DEMO_FULL);
     expect(screen.queryByRole('region')).toBeNull();
     expect(screen.queryByRole('banner')).toBeNull();
     expect(window.location.hash).toBe('#/');
@@ -100,18 +104,22 @@ describe('a change of generation on the whole page', () => {
     ).toBeInTheDocument();
   });
 
-  it('says why "Start again" did not work, and leaves the notice in place', async () => {
+  it('says why the fresh start and "Start again" did not work, and leaves the notice in place', async () => {
     const user = userEvent.setup();
     const { api } = renderPage('#/', { delayMs: () => 0 });
     await screen.findByTestId('board-summary');
+    // POST /workspace is not answering: the page's own start shows its words, and so does each press.
+    const sent = refuseStarts(2, () => new Response('<html>Bad Gateway</html>', { status: 502 }));
     api.expire();
     await user.click(
       within(screen.getByRole('region', { name: 'Orders' })).getByRole('tab', { name: /^Released\b/ }),
     );
     const notice = await screen.findByTestId('workspace-expired');
-    // POST /workspace is not answering: the press shows its words and the person can press again.
-    vi.stubGlobal('fetch', async () => new Response('<html>Bad Gateway</html>', { status: 502 }));
+    expect(await screen.findByTestId('start-again-error')).toHaveTextContent(
+      'Contrast is not answering just now: give it a minute and try again.',
+    );
     await user.click(within(notice).getByRole('button', { name: 'Start again' }));
+    await waitFor(() => expect(sent.starts).toBe(2));
     expect(await screen.findByTestId('start-again-error')).toHaveTextContent(
       'Contrast is not answering just now: give it a minute and try again.',
     );

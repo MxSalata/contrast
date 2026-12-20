@@ -42,6 +42,9 @@ export const RECORD_ANYWAY = 'Record anyway';
 export const RECEIPT_COLUMN = 'Receipt';
 export const recordReceiptLabel = (supplierName: string, quantity: string) =>
   `Record receipt: ${supplierName}, ${quantity}`;
+/** The step after a decision, for assistive technology: its own words, then whose shipment it records. "Record receipt
+ * of today's 117 packs from Prairie Crunch Snacks". */
+export const recordReceiptFrom = (words: string, supplierName: string) => `${words} from ${supplierName}`;
 export const SEE_WHAT_THIS_CHANGES = 'See what this changes';
 export const CLOSE = 'Close';
 export const RECEIVED = 'Received';
@@ -365,6 +368,13 @@ function theShortage(partName: string): string {
 
 /** The shortage view's heading once a receipt recorded there closed its shortage: "Candy canes: no longer short". */
 export const noLongerShortHeading = (partName: string) => `${shortPartName(partName, true)}: no longer short`;
+
+/**
+ * The shortage view's heading once a receipt recorded there left no order due now short, while later orders still wait:
+ * "Candy canes: none short due now". The state line under it counts the later orders.
+ */
+export const noneShortDueNowHeading = (partName: string) =>
+  `${shortPartName(partName, true)}: none short due now`;
 
 /** Under that heading: "This receipt closed the candy-cane shortage: no order is short of candy canes now." */
 export const closedByReceipt = (partName: string) =>

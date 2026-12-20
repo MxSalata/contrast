@@ -453,12 +453,12 @@ describe('what this installation was built from', () => {
     renderWithBuild({
       commit: null,
       tag: null,
-      summary: 'The commit and tag it was built from were not recorded.',
+      summary: 'Built from a copy that names no commit or tag.',
     });
     await readyRead();
     const dialog = await openDrawer(user);
     expect(await within(dialog).findByTestId('drawer-built-from')).toHaveTextContent(
-      /^The commit and tag it was built from were not recorded\.$/,
+      /^Built from a copy that names no commit or tag\.$/,
     );
   });
 
@@ -476,7 +476,7 @@ describe('what this installation was built from', () => {
     expect(D.builtFromLine(COMMIT, null)).toBe('Built from commit 442ce0cb25a9.');
     expect(D.builtFromLine('442ce0cb', null)).toBe('Built from commit 442ce0cb.');
     expect(D.builtFromLine(null, 'v1.0.0')).toBe('Built from tag v1.0.0, commit not recorded.');
-    expect(D.builtFromLine(null, null)).toBe('The commit and tag it was built from were not recorded.');
+    expect(D.builtFromLine(null, null)).toBe('Built from a copy that names no commit or tag.');
   });
 });
 

@@ -1,5 +1,6 @@
-// The whole page once the demo workspace has expired: one notice and "Start again", which the person presses. Nothing
-// else is on the page, so no region reads and no poll runs until a new workspace exists.
+// The whole page once the demo workspace it showed is gone: the page's own fresh start, and only when that is refused,
+// one notice and "Start again". Nothing else is on the page, so no region reads and no poll runs until a new workspace
+// exists.
 import { Group, Stack, Title } from '@mantine/core';
 import * as W from '@/api/words';
 import { BrandMark } from '@/brand';

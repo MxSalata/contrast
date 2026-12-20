@@ -24,14 +24,17 @@ export const LISTS_AREA = 'What will be reserved, by ingredient and by order';
 export const pickLine = (part: string, lot: string, quantity: number) =>
   `${part}, lot ${lot} × ${count(quantity)}`;
 
+/** Said of each left-out order, which is pressed to see what stops it. */
+export const EXCLUDED_WHY_NOT = "Closes this review and opens the order's Why not?";
+
 /** The box that says what releasing does; the sentence in the middle is the shared "does not post" sentence. */
 export const APPROVING = 'Releasing';
 export const APPROVING_RESERVES =
-  'reserves these lots in one committed transaction and asks Supply Chain Orchestrator for one packing task.';
+  'reserves this stock for these orders in one step and asks Supply Chain Orchestrator to open one packing task.';
 /** In the dialog before the release: until when it can be undone, as the packing list offers it. */
 export const CANCEL_UNTIL_STARTED = 'You can cancel a release until packing is marked started.';
 export const CHECKED_AGAIN =
-  'Before writing, every order is checked again against current stock in one transaction; if anything changed, nothing is reserved and this review opens again.';
+  'As you release, every order is checked against the stock again; if anything changed, nothing is reserved and this review opens again.';
 
 /** The one line kept above the two buttons where the whole review scrolls as one page: the box above says the rest. */
 export const approvingShort = (orders: number) =>
@@ -40,6 +43,18 @@ export const approvingShort = (orders: number) =>
 export const RESERVING = 'Releasing';
 export const STALE_HEADING = 'The plan changed since this preview';
 export const REVIEW_AGAIN = 'Review again';
+/**
+ * Why an order is left out, with the ingredient that stops it where the row names one: "short of candy canes", "stock
+ * of gingerbread cookies expires too soon"; the state alone where it names none.
+ */
+export const leftOutWhy = (state: string, stateWords: string, part: string | null) =>
+  part === null
+    ? stateWords
+    : state === 'short'
+      ? `short of ${part}`
+      : state === 'no_lasting_stock'
+        ? `stock of ${part} expires too soon`
+        : stateWords;
 
 /** One difference between the preview and the plan now, from the refusal's own list. */
 export interface PreviewChange {

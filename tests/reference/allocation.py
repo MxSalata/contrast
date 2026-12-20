@@ -28,7 +28,7 @@ from datetime import date, datetime, timedelta
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJECT = os.path.dirname(os.path.dirname(HERE))
 DEFAULT_DATA = os.path.join(PROJECT, "data", "dataset")
-SCRIPT_VERSION = "2.1.0"
+SCRIPT_VERSION = "2.2.0"
 
 
 def _args():
@@ -494,6 +494,9 @@ QUEUE = sorted(OPEN, key=sort_committed)
 POSITION = {o["id"]: i for i, o in enumerate(QUEUE, start=1)}
 RECEIPT_ID = "rc-1-1"
 MONDAY_RECEIPT_SHIPMENT = "d9882c88-e199-4d8b-a7c6-42243814230c"
+# The 117 packs of candy canes expected on the planning date, and the late 440 (the shipment received on Monday).
+TODAYS_CANES = "a91f55ee-528e-43a5-9dfc-97b445ea05e6"
+LATE_CANES = MONDAY_RECEIPT_SHIPMENT
 MONDAY_RECEIPT_EXPIRY = {"PART001": "2028-12-31", "PART002": "2027-03-31", "PART015": "2027-03-31"}  # expiry of each Monday receipt lot
 
 
@@ -644,8 +647,21 @@ def hypo_for(shipment):
 
 
 def effect(P, base, shipment):
-    lots = supplied_lots() + hypo_for(shipment)
-    res, _, _ = plan(P, lots)
+    e, res = effect_together(P, base, [shipment])
+    del e["shipmentIds"]
+    return dict(e, shipmentId=shipment), res
+
+
+def effect_together(P, base, shipments, inclusive=None):
+    """The conditional effect of several undelivered shipments received together: every line of each one added as one
+    lot per part of that shipment, and the plan run once with all of them. base is the plan with no hypothetical lot under
+    the same reading. inclusive None follows the reading in force (LAST_DAY_COUNTS); True or False names one. A
+    hypothetical lot has no expiry, so the lots join each part after every known lot and the order in which the
+    shipments are named, which is the order of their receipt, changes nothing."""
+    assert len(set(shipments)) == len(shipments), shipments
+    hypo = [x for s in shipments for x in hypo_for(s)]
+    lots = supplied_lots() + hypo
+    res, _, _ = plan(P, lots, inclusive=inclusive)
     gained, lost, other = [], [], 0
     for oid in sorted(res, key=lambda k: res[k]["position"]):
         b, e = base[oid]["state"], res[oid]["state"]
@@ -658,8 +674,8 @@ def effect(P, base, shipment):
     bk = lambda ids: sum(OPEN_BY_ID[k]["baskets"] for k in ids)
     by = lambda ids: {g: sum(1 for k in ids if res[k]["dueGroup"] == g) for g in DUE_KEYS}
     byb = lambda ids: {g: sum(OPEN_BY_ID[k]["baskets"] for k in ids if res[k]["dueGroup"] == g) for g in DUE_KEYS}
-    return {"shipmentId": shipment,
-            "hypotheticalLots": [{"lotId": x["lot"], "partId": x["part"], "quantity": x["qty"]} for x in lots if x["kind"] == "hypothetical"],
+    return {"shipmentIds": list(shipments),
+            "hypotheticalLots": [{"lotId": x["lot"], "partId": x["part"], "quantity": x["qty"]} for x in sorted(hypo, key=lambda x: x["lot"])],
             "ordersGained": len(gained), "basketsGained": bk(gained), "ordersLost": len(lost), "basketsLost": bk(lost),
             "netOrders": len(gained) - len(lost), "netBaskets": bk(gained) - bk(lost), "stateChangedOther": other,
             "gainedByDueGroup": by(gained), "lostByDueGroup": by(lost),
@@ -667,6 +683,23 @@ def effect(P, base, shipment):
             "gained": [{"orderId": k, "dueGroup": DUE_ENUM[res[k]["dueGroup"]], "remainingBaskets": OPEN_BY_ID[k]["baskets"]} for k in gained],
             "lost": [{"orderId": k, "dueGroup": DUE_ENUM[res[k]["dueGroup"]], "remainingBaskets": OPEN_BY_ID[k]["baskets"],
                       "blockingParts": [x["part"] for x in res[k]["blockers"]]} for k in lost]}, res
+
+
+COUNT_KEYS = ("ordersGained", "basketsGained", "ordersLost", "basketsLost", "netOrders", "netBaskets", "stateChangedOther")
+
+
+def together_canes(P, base, late_alone, inclusive):
+    """The effect of today's 117 packs and the late 440 received together under one reading (inclusive as plan() takes
+    it), with whether naming them in the reverse order gives the same effect and whether it makes ready and costs
+    exactly the orders the late 440 alone does (late_alone: the 440's effect under the same reading)."""
+    both, _ = effect_together(P, base, [TODAYS_CANES, LATE_CANES], inclusive)
+    rev, _ = effect_together(P, base, [LATE_CANES, TODAYS_CANES], inclusive)
+    ids = lambda e, key: sorted(x["orderId"] for x in e[key])
+    both["receivedInEitherOrder"] = {k: v for k, v in rev.items() if k != "shipmentIds"} == \
+        {k: v for k, v in both.items() if k != "shipmentIds"}
+    both["sameGainedAsLateAlone"] = ids(both, "gained") == ids(late_alone, "gained")
+    both["sameLostAsLateAlone"] = ids(both, "lost") == ids(late_alone, "lost")
+    return both
 
 
 def lot_view(x, free, status, picked=None):
@@ -846,6 +879,16 @@ def extras(resV2, board_path, board):
             d988 = rows
     checks["effectsDisagreeingWithBoard"] = [e["shipmentId"] for e in effs if e.get("agreesWithBoardWhatItFrees") is False]
 
+    # today's 117 packs and the late 440 received together, named in both orders, under both readings of the last day
+    both = together_canes(P, fri, next(e for e in effs if e["shipmentId"] == LATE_CANES), None)
+    other_base, _, _ = plan(P, lots, inclusive=not LAST_DAY_COUNTS)
+    other_late, _ = effect_together(P, other_base, [LATE_CANES], inclusive=not LAST_DAY_COUNTS)
+    other = together_canes(P, other_base, other_late, not LAST_DAY_COUNTS)
+    both["otherReading"] = dict({k: other[k] for k in COUNT_KEYS + ("receivedInEitherOrder", "sameGainedAsLateAlone",
+                                                                   "sameLostAsLateAlone")},
+                                reading="counts" if not LAST_DAY_COUNTS else "too_soon",
+                                lateAlone={k: other_late[k] for k in COUNT_KEYS})
+
     # lot function
     ex_list = [("PART001", 1, None), ("PART001", 4, None), ("PART001", 70, None), ("PART001", 71, None),
                ("PART001", 4, "2027-01-20"), ("PART004", 1, None), ("PART004", 4, None), ("PART004", 10, None),
@@ -1011,6 +1054,7 @@ def extras(resV2, board_path, board):
                       "primaryBlocker": "blockers giving the state first, then shortfall/needed descending, then part id",
                       "dueGroups": "overdue: committed before P; today: equal; next7Days: P+1 to P+7; later: after P+7",
                       "effect": "every line of the shipment added as one lot per part, unknown expiry, eligible for every order, picked last",
+                      "effectTogether": "todayAndLateCanesTogether: the lots of both shipments added at once, each shipment's lines one lot per part; the shipments named in both orders give the same plan",
                       "release": "afterReleaseOfDueNow reserves exactly the Friday picks of the ready orders due now and marks them released; releaseOfFirstThree does the same for queue positions 1 to 3",
                       "receipts": "fridayAfterTwoCaneReceipts: two receipt lots of PART001 only (AC-38), expiry 2028-12-31, taken first to expire like any lot",
                       "strip": "supplier_on_time over delivered shipments; stock_inside_window = units in lots with expiry from P to P+%d; orders_past_committed = open orders committed before P, released included" % (SHELF_DAYS if not LAST_DAY_COUNTS else SHELF_DAYS - 1)},
@@ -1021,7 +1065,8 @@ def extras(resV2, board_path, board):
             "fridayStatesByDueGroup": fst, "afterReleaseOfDueNow": after, "effects": effs, "lotExamples": lot_ex,
             "mondayNothingReceived": mnr, "mondayWithReceipt": mwr,
             "fridayStrip": fri_strip, "releaseOfFirstThree": rel3, "fridayAfterTwoCaneReceipts": canes,
-            "otherReadingChanges": cx, "caneRunOut": run_out, "dueNowReleaseTakes": due_takes}
+            "otherReadingChanges": cx, "caneRunOut": run_out, "dueNowReleaseTakes": due_takes,
+            "todayAndLateCanesTogether": both}
 
 
 # ---------------------------------------------------------------------------------------------

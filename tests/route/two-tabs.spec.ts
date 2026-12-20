@@ -26,7 +26,7 @@ async function context(request: APIRequestContext): Promise<Context> {
 /** The board's plan line is that of the plan `planId`: it says when the plan was calculated and holds its id. */
 async function expectPlan(page: Page, planId: string, timeout: number) {
   await expect(page.getByTestId('board-plan')).toHaveAttribute('data-plan', planId, { timeout });
-  await expect(page.getByTestId('board-plan')).toHaveText(/^Calculated \d\d:\d\d \S+$/);
+  await expect(page.getByTestId('board-plan')).toHaveText(/^Calculated \d\d:\d\d warehouse time \(\S+\)$/);
 }
 
 /** The page's headline as it is now, or "" while it is not drawn. */
@@ -100,4 +100,47 @@ test('a tab left alone follows a reset and a release made beside it', async ({ b
     await windowA.close();
     await windowB.close();
   }
+});
+
+// A reset pressed in a tab that has not yet heard of a reset made beside it (another tab, another browser): the server
+// refuses it as made for a generation that has ended, and the tab says so in the confirmation, follows the reset that
+// was made, and never resets the workspace a second time.
+const RESET_ELSEWHERE =
+  'This workspace had already been reset, in another tab or browser. The page now shows it as that reset left it.';
+
+test('a reset pressed after a reset made beside it says so, and the tab follows that reset', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === 'phone', 'the header at desktop width');
+  test.setTimeout(240_000);
+  const before = await context(page.request);
+  await page.goto(pagePath);
+  await expectPlan(page, before.planId, 120_000);
+  // The reset beside the tab is made, as another tab would make it, at the moment the tab's own reset is on its way:
+  // the tab's request is held until that reset has answered, then sent on. So the tab cannot have heard of it first,
+  // and it resets holding the generation before.
+  let beside = 0;
+  await page.route('**/api/v1/workspace/reset', async (route) => {
+    if (route.request().method() === 'POST') {
+      const made = await page.request.post(apiPath('/workspace/reset'), {
+        headers: { 'X-Contrast-Request': '1', 'Idempotency-Key': randomUUID() },
+        data: {},
+      });
+      beside = made.status();
+    }
+    await route.continue();
+  });
+  await page.getByTestId('header-reset').click();
+  const refused = page.waitForResponse((r) => r.url().endsWith('/api/v1/workspace/reset') && r.request().method() === 'POST');
+  await page.getByTestId('header-reset-confirm').click();
+  expect((await refused).status(), "the tab's reset is refused: the generation it holds has ended").toBe(409);
+  expect(beside, 'the reset beside the tab answers 200').toBe(200);
+  await page.unroute('**/api/v1/workspace/reset');
+  const dialog = page.getByRole('dialog', { name: 'Reset this workspace?' });
+  await expect(dialog.getByTestId('header-reset-elsewhere')).toHaveText(RESET_ELSEWHERE, { timeout: 30_000 });
+  await expect(dialog.getByTestId('header-reset-error')).toHaveCount(0);
+  await expect(dialog.getByTestId('header-reset-confirm')).toHaveCount(0);
+  // The tab shows the plan the reset beside it made, long before its regular reads would have found it.
+  await expectPlan(page, `pl-${before.generation + 1}-1`, 20_000);
+  await dialog.getByRole('button', { name: 'Keep working' }).click();
+  await expect(dialog).toHaveCount(0);
+  expect((await context(page.request)).generation, 'the workspace was reset once, not twice').toBe(before.generation + 1);
 });

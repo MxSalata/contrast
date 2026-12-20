@@ -36,6 +36,7 @@ import {
   recordReceiptLabel,
   recordedLinePattern,
   stillShortLater,
+  noneShortDueNowHeading,
   AFTER_DETAILS,
   reviewToday,
   shipmentLine,
@@ -361,7 +362,12 @@ test('seventh step', async ({ page }, testInfo) => {
   await expect(page.getByTestId('shortage-state-line')).toHaveText(
     laterOnly ? stillShortLater(partName, blocked.total) : new RegExp(`^${escape(first)}`),
   );
-  if (laterOnly) await expect(page.getByTestId('shortage-state-line')).not.toContainText('Decision needed');
+  if (laterOnly) {
+    await expect(page.getByTestId('shortage-state-line')).not.toContainText('Decision needed');
+    // The title follows the receipt, and the way back to release the orders it made ready is the filled button.
+    await expect(page.getByTestId('shortage-title')).toHaveText(noneShortDueNowHeading(partName));
+    if (ready > 0) await expect(confirmation.getByTestId('receipt-back-to-board')).toHaveAttribute('data-variant', 'filled');
+  }
   await expect(received.getByTestId('received-here-ids').locator('li')).toContainText([AFTER_DETAILS.receipt(recorded.receipt.receiptId)]);
   // Where the shortage asks again because of the receipt, it says so, with the decision in force before it.
   if (after.shortage.lastTrigger === 'receipt') {

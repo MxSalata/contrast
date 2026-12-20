@@ -354,7 +354,7 @@ ClassMethod RoleTable(Output roles, Output users)
 /// runs with that role alone, and SQL checks privileges where the database's resource does not: without these a query
 /// by <class>%SQL.Statement</class> answers SQLCODE -99. They reach no further than the role's <code>%DB_SC:RW</code>:
 /// our own tables; reading the product's tables the application reads, which are the 17 tables the supplied files
-/// fill, by name; and reading the product's workflow tasks.
+/// fill, by name; reading the product's workflow tasks; and reading the notes of the product's scenario runs.
 ClassMethod GrantTable(Output grants)
 {
 	Kill grants
@@ -364,6 +364,7 @@ ClassMethod GrantTable(Output grants)
 		Set grants($Increment(grants)) = $ListBuild("SELECT", "SC_Data." _ file.table)
 	}
 	Set grants($Increment(grants)) = $ListBuild("SELECT", "EnsLib_Workflow.TaskResponse")
+	Set grants($Increment(grants)) = $ListBuild("SELECT", "SC_Core_Analytics_SAM_Data.ContextParameter")
 }
 
 /// The listing tables of the two late cubes. The product's forced issue check reads a cube's listing as the signed-in

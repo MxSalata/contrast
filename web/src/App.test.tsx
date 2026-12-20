@@ -10,6 +10,9 @@ import { renderPage } from '@/test/app';
 import { standsBy } from '@/test/tourTable';
 import { HEADLINE_TARGET, RECEIPT_STEP, RECEIPT_TARGET, TOUR_ROUTE } from '@/tour';
 
+// A row's "Why not?": its name is the visible words, then the store and its place in the queue.
+const WHY_NOT_NAMED = /^Why not\? /;
+
 /** How long a step of the judges' route may take to answer on a busy machine; a quiet one never reaches it. */
 const WAIT = 20_000;
 // Every find and wait in this file that names no time of its own waits as long as a step of the judges' route, and each test
@@ -106,7 +109,10 @@ describe('the plain page', () => {
       .getAllByRole('heading', { level: 3 })
       .map((h) => h.textContent);
     // The title with its state and the options are the view's headings; the rest stands under four closed ones.
-    expect(headings).toEqual(['Candy canes: short. 3 orders due now blocked.', 'Options the rules produce']);
+    expect(headings).toEqual([
+      'Candy canes: short. 3 orders due now blocked.',
+      "Options the rules produce, kept in Supply Chain Orchestrator's issue analysis",
+    ]);
     expect(
       [...panel.querySelectorAll('details.sh-fold > summary')].map((summary) => summary.textContent),
     ).toEqual([
@@ -123,7 +129,9 @@ describe('the plain page', () => {
     ).toBeInTheDocument();
     const first = within(panel).getByTestId('inbound-d9882c88-e199-4d8b-a7c6-42243814230c');
     expect(first).toHaveTextContent('Cocoa Ridge Chocolatiers440Wed 9 DecTue 8 DecPast its promised date');
-    const options = within(panel).getByRole('radiogroup', { name: 'Options the rules produce' });
+    const options = within(panel).getByRole('radiogroup', {
+      name: "Options the rules produce, kept in Supply Chain Orchestrator's issue analysis",
+    });
     expect(within(options).getByTestId('option-ask_dock')).toHaveTextContent(
       'Ask the dock: Prairie Crunch Snacks, 117 packsExpected today · promised Sun 13 Dec',
     );
@@ -163,11 +171,11 @@ describe('the plain page', () => {
       /^DetailsIssue CONTRAST-D-\w+, closed in Supply Chain Orchestrator$/,
     );
     expect(within(area).getByTestId('next-line')).toHaveTextContent(
-      /^Next: ask the dock yourself\. The decision sent no message and released no order\.$/,
+      /^Next: ask the dock yourself, then record the receipt when the shipment is in\. The decision sent no message and released no order\.$/,
     );
     expect(within(area).queryByTestId('decided-after')).toBeNull();
     expect(within(area).getByTestId('decided-saved')).toHaveTextContent(
-      /^Your decision is saved\. The [\d,]+ blocked orders stay short at least until packs are recorded\.$/,
+      /^Your decision is saved\. The 3 orders due now stay short at least until packs are recorded \(249 orders wait for candy canes on all dates\)\.$/,
     );
     expect(area).not.toHaveTextContent(/Decision recorded|\(A\)|Asked the dock/);
     expect(within(panel).queryByRole('group', { name: 'Decide' })).toBeNull();
@@ -234,9 +242,12 @@ describe('the plain page', () => {
     );
     const review = await screen.findByTestId('release-preview');
     expect(review).toHaveTextContent('3 orders, 3 baskets; 20 units will be reserved from 12 lots');
-    expect(review).toHaveTextContent(/\d\d:\d\d left, then review again; nothing is lost/);
+    expect(review).toHaveTextContent(/Preview valid for \d\d:\d\d/);
+    expect(review).toHaveTextContent(
+      'As you release, every order is checked against the stock again; if anything changed, nothing is reserved and this review opens again.',
+    );
     expect(review).toHaveTextContent('The preview holds for 15 minutes; after that, review again.');
-    expect(review).toHaveTextContent('The release does not post production or shipment.');
+    expect(review).toHaveTextContent('Nothing is shipped and no production is posted.');
     expect(review).toHaveTextContent('Contrast releases whole orders only.');
     await user.click(within(review).getByRole('button', { name: /^Release these [\d,]+ orders$/ }));
     expect(await screen.findByTestId('release-rel-1-1')).toHaveTextContent(
@@ -253,7 +264,35 @@ describe('the plain page', () => {
     const review = await screen.findByTestId('release-preview');
     expect(review).toHaveTextContent('94 orders, 116 baskets');
     expect(review).toHaveTextContent('Left out:');
-    expect(review).toHaveTextContent('93 Lakeview Supermarket (short)');
+    expect(review).toHaveTextContent('93 Lakeview Supermarket (short of candy canes)');
+  });
+
+  it("opens a left-out order's Why not? from the review, closing the review first and reserving nothing", async () => {
+    const user = userEvent.setup();
+    const { api } = renderPage();
+    const main = api.reference.orders.find((o) => o.position === 92)!;
+    await user.click(await screen.findByRole('button', { name: "Review today's release (94 orders)" }));
+    const review = await screen.findByTestId('release-preview');
+    const order = within(review).getByRole('button', {
+      name: '92 Main Street Market (short of candy canes)',
+    });
+    expect(order).toHaveAccessibleDescription("Closes this review and opens the order's Why not?");
+    await user.click(order);
+    await waitFor(() => expect(screen.queryByTestId('release-preview')).toBeNull());
+    await waitFor(() => expect(window.location.hash).toBe(`#/orders/${main.id}`));
+    await waitFor(() => expect(screen.getByTestId('evidence-heading')).toHaveFocus(), { timeout: 20_000 });
+    // The heading takes the focus as the window opens; the order's own answer follows once its evidence is read.
+    await waitFor(
+      () =>
+        expect(within(screen.getByTestId('evidence-panel')).getByTestId('evidence-answer')).toHaveTextContent(
+          'Main Street Market',
+        ),
+      { timeout: 20_000 },
+    );
+    // The preview was dropped as Discard drops it: nothing is released.
+    expect(
+      within(region('Release')).getByText('No release yet. To release only some orders, tick them first.'),
+    ).toBeInTheDocument();
   });
 
   it('says the application is starting while it is not ready, and tries again', async () => {
@@ -304,9 +343,10 @@ describe('the plain page', () => {
     // Offered, not started: nothing of the tour is open until the button is pressed.
     expect(screen.queryByRole('region', { name: 'Tour' })).toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
-    // The first visit selects the start order; the tour's first step keeps it selected, with its panel.
-    await waitFor(() => expect(window.location.hash).toMatch(/^#\/orders\//));
+    // The first visit marks the start order on the board, at the board's own address; the tour's first step keeps both.
+    await waitFor(() => expect(screen.getByTestId('order-row-93')).toHaveAttribute('aria-selected', 'true'));
     const selected = window.location.hash;
+    expect(selected).toBe('#/');
     await user.click(screen.getByRole('button', { name: 'Take the tour' }));
     expect(await screen.findByRole('heading', { name: 'The board' })).toBeInTheDocument();
     expect(window.location.hash).toBe(selected);
@@ -362,7 +402,7 @@ describe('the board and the evidence panel together', () => {
       "Press Why not? on an order that is not ready, or a store's name, to see why it can or cannot be packed today.",
     );
 
-    await user.click(within(row).getByRole('button', { name: 'Why not?' }));
+    await user.click(within(row).getByRole('button', { name: WHY_NOT_NAMED }));
     expect(window.location.hash).toBe(`#/orders/${lakeview.id}`);
     expect(row).toHaveAttribute('aria-selected', 'true');
     await waitFor(() => expect(screen.getByTestId('evidence-heading')).toHaveTextContent('Why not?'));
@@ -391,7 +431,7 @@ describe('the board and the evidence panel together', () => {
     expect(await screen.findByTestId('lots-passed-over')).toBeInTheDocument();
   });
 
-  it('returns from the shortage to the order selected before, its view kept in the address and its window closed', async () => {
+  it("returns from the shortage to the board's own address, the order shown before still marked and its window closed", async () => {
     const user = userEvent.setup();
     const { api } = renderPage();
     const ref = api.reference;
@@ -400,7 +440,7 @@ describe('the board and the evidence panel together', () => {
       name: 'Orders',
     });
     const row = await within(table).findByTestId(`order-row-${lakeview.position}`);
-    await user.click(within(row).getByRole('button', { name: 'Why not?' }));
+    await user.click(within(row).getByRole('button', { name: WHY_NOT_NAMED }));
     await user.click(await screen.findByTestId('open-lots'));
     expect(await screen.findByTestId('lots-passed-over')).toBeInTheDocument();
     // The board reads the shortage in the background for the line under it; that read has ended before the view opens.
@@ -415,9 +455,10 @@ describe('the board and the evidence panel together', () => {
     await user.click(within(region('Shortages')).getByRole('link', { name: 'See the shortage' }));
     // The view is drawn whole at once from the answer the board already read, so the first look waits for that work.
     const back = await screen.findByRole('link', { name: /Back to the board/ }, { timeout: 20_000 });
-    expect(back).toHaveAttribute('href', `#/orders/${lakeview.id}/lots`);
+    // The window does not come back with the board, so the address names the board alone.
+    expect(back).toHaveAttribute('href', '#/');
     await user.click(back);
-    await waitFor(() => expect(window.location.hash).toBe(`#/orders/${lakeview.id}/lots`));
+    await waitFor(() => expect(window.location.hash).toBe('#/'));
     // Going to another view closed the explanation.
     expect(screen.queryByTestId('lots-passed-over')).toBeNull();
     // The focus lands on what a person does next, today's release to review, not at the top of the page.
@@ -499,7 +540,7 @@ describe('the board and the evidence panel together', () => {
     expect(screen.getByTestId('review-today')).not.toHaveAttribute('data-focus-mark');
   }, 60_000);
 
-  it("puts the focus on the board's heading, with the page's focus mark, when no order is ready to release", async () => {
+  it("puts the focus on the board's heading, with no ring, when no order is ready to release", async () => {
     const user = userEvent.setup();
     renderPage('#/', { startState: 'decided', startReleased: true });
     await screen.findByTestId('todays-release-approved');
@@ -507,7 +548,9 @@ describe('the board and the evidence panel together', () => {
     await user.click(await screen.findByRole('link', { name: /Back to the board/ }));
     const heading = await screen.findByTestId('board-heading');
     await waitFor(() => expect(heading).toHaveFocus());
-    expect(heading).toHaveAttribute('data-focus-mark', 'true');
+    // A heading takes the focus for a screen reader's sake: it is not a control, so it carries no focus mark.
+    expect(heading).toHaveAttribute('tabindex', '-1');
+    expect(heading).not.toHaveAttribute('data-focus-mark');
     expect(screen.queryByTestId('review-today')).toBeNull();
   }, 60_000);
 
@@ -521,7 +564,7 @@ describe('the board and the evidence panel together', () => {
     await user.click(screen.getByTestId('packing-back'));
     const heading = await screen.findByTestId('board-heading');
     await waitFor(() => expect(heading).toHaveFocus());
-    expect(heading).toHaveAttribute('data-focus-mark', 'true');
+    expect(heading).not.toHaveAttribute('data-focus-mark');
   }, 60_000);
 
   it('heads a ready order\'s panel "Evidence · selected order"', async () => {
@@ -540,16 +583,20 @@ describe('the board and the evidence panel together', () => {
     await waitFor(() =>
       expect(screen.getByTestId('evidence-heading')).toHaveTextContent('Evidence · selected order'),
     );
-    expect(within(row).queryByRole('button', { name: 'Why not?' })).toBeNull();
+    expect(within(row).queryByRole('button', { name: WHY_NOT_NAMED })).toBeNull();
   });
 
-  it('selects the start order on a first visit without scrolling the page, and folds the ready orders from queue 1 above it', async () => {
+  it('marks the start order on a first visit without scrolling the page or naming it in the address, and folds the ready orders from queue 1 above it', async () => {
     const { api } = renderPage();
     const scroll = vi.spyOn(window, 'scrollTo');
     const previousScroll = Element.prototype.scrollIntoView;
     const intoView = vi.fn();
     Element.prototype.scrollIntoView = intoView;
-    await waitFor(() => expect(window.location.hash).toBe(`#/orders/${api.reference.demonstration.orderId}`));
+    const start = api.reference.orders.find((o) => o.id === api.reference.demonstration.orderId)!;
+    await waitFor(() =>
+      expect(screen.getByTestId(`order-row-${start.position}`)).toHaveAttribute('aria-selected', 'true'),
+    );
+    expect(window.location.hash).toBe('#/');
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(scroll).not.toHaveBeenCalled();
     expect(intoView).not.toHaveBeenCalled();
@@ -561,9 +608,11 @@ describe('the board and the evidence panel together', () => {
 
   it('comes back from the shortage view with no window, whether one was open or not', async () => {
     const user = userEvent.setup();
-    const { api } = renderPage();
-    const start = `#/orders/${api.reference.demonstration.orderId}`;
-    await waitFor(() => expect(window.location.hash).toBe(start));
+    renderPage();
+    // The board's own address: the start order a first visit marks is not named in it.
+    const start = '#/';
+    await waitFor(() => expect(screen.getByTestId('order-row-93')).toHaveAttribute('aria-selected', 'true'));
+    expect(window.location.hash).toBe(start);
     await user.click(await within(region('Shortages')).findByRole('link', { name: 'See the shortage' }));
     await user.click(await screen.findByRole('link', { name: /Back to the board/ }));
     await waitFor(() => expect(window.location.hash).toBe(start));
@@ -587,9 +636,11 @@ describe('the board and the evidence panel together', () => {
 
   it('comes back from the packing list to the order it left, with no window, whether one was open or not', async () => {
     const user = userEvent.setup();
-    const { api } = renderPage();
-    const start = `#/orders/${api.reference.demonstration.orderId}`;
-    await waitFor(() => expect(window.location.hash).toBe(start));
+    renderPage();
+    // The board's own address: the start order a first visit marks is not named in it.
+    const start = '#/';
+    await waitFor(() => expect(screen.getByTestId('order-row-93')).toHaveAttribute('aria-selected', 'true'));
+    expect(window.location.hash).toBe(start);
     await user.click(
       await within(region('Release')).findByRole('button', { name: /^Review today's release/ }),
     );
@@ -641,7 +692,7 @@ describe('the board and the evidence panel together', () => {
       if (cell.classList.contains('app-evidence-answer')) marked = true;
     });
     marks.observe(cell, { attributes: true, attributeFilter: ['class'] });
-    await user.click(within(row).getByRole('button', { name: 'Why not?' }));
+    await user.click(within(row).getByRole('button', { name: WHY_NOT_NAMED }));
     expect(document.activeElement).toBe(screen.getByTestId('evidence-heading'));
     await waitFor(() => expect(marked).toBe(true));
     expect(window.location.hash).toBe(`#/orders/${lakeview.id}`);
@@ -654,7 +705,7 @@ describe('the board and the evidence panel together', () => {
     const said: string[] = [];
     const watch = new MutationObserver(() => said.push(note.textContent ?? ''));
     watch.observe(note, { childList: true, characterData: true, subtree: true });
-    within(row).getByRole('button', { name: 'Why not?' }).focus();
+    within(row).getByRole('button', { name: WHY_NOT_NAMED }).focus();
     marked = false;
     await user.keyboard('{Enter}');
     expect(document.activeElement).toBe(screen.getByTestId('evidence-heading'));
@@ -680,7 +731,7 @@ describe('the board and the evidence panel together', () => {
     const table = await within(region('Orders')).findByRole('table', { name: 'Orders' });
     await user.click(
       within(within(table).getByTestId(`order-row-${other.position}`)).getByRole('button', {
-        name: 'Why not?',
+        name: WHY_NOT_NAMED,
       }),
     );
     await waitFor(() => expect(window.location.hash).toBe(`#/orders/${other.orderId}`));
@@ -720,7 +771,7 @@ describe('the board and the evidence panel together', () => {
     const row = within(tr);
     const button = byStoreName
       ? row.getByRole('link', { name: other.customerName })
-      : row.getByRole('button', { name: 'Why not?' });
+      : row.getByRole('button', { name: WHY_NOT_NAMED });
     await user.click(button);
     await waitFor(() => expect(window.location.hash).toBe(`#/orders/${other.orderId}`));
     await waitFor(() => expect(scroll).toHaveBeenCalled());

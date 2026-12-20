@@ -217,6 +217,25 @@
 .ev-part-blocking .ev-bar > span {
   background: var(--kit-state-short-bd);
 }
+/*
+ * Wherever the window is wide enough for the ingredients' table, each heading stands over what it names: "Needs" and
+ * its figures share one right edge in a column no wider than they need, and "Usable left" is centred over a column just
+ * as wide as the bar and the count it names, so the one heading spans both. The result starts a clear gutter after
+ * the count. The headings' alignment is set on the cells themselves, so it is overruled here.
+ */
+@container why-not (min-width: 34.01rem) {
+  .ev-parts thead th:is(:nth-child(2), :nth-child(3)),
+  .ev-parts .ev-part-figures > td.ev-num {
+    width: 1%;
+    white-space: nowrap;
+  }
+  .ev-parts thead th:nth-child(3) {
+    text-align: center !important;
+  }
+  .ev-parts .ev-part-figures > .ev-part-result {
+    padding-inline-start: 24px;
+  }
+}
 /* The window's head: the answer as its title, the order's place in one grey line, the answer's figures as chips. */
 .ev-title-answer {
   font-size: 1.35rem;
@@ -264,6 +283,15 @@
 .ev-lot-id {
   display: block;
   font-size: 0.75rem;
+}
+/* The lots table spans the window as the ingredients' table does, and each lot's first line holds its expiry and its
+   id, as its heading's first line names them, with the reason under them: heading and cells read line for line. */
+.ev-paper .ev-table.ev-lots {
+  width: 100%;
+}
+.ev-lots .ev-lot-id {
+  display: inline;
+  margin-inline-start: 8px;
 }
 /* The lots table's cells of two lines: the lot, then its reason under it. */
 .ev-line {
@@ -357,4 +385,12 @@
   .ev-parts .ev-usable-figure {
     min-width: 0;
   }
+}
+/* The queue's breakpoint named in the first line: its mark before the place, kept with the place on one line. */
+.ev-break-place {
+  white-space: nowrap;
+}
+/* A space's width between the mark and the place it marks, so "position 89" reads as words and not as the mark's. */
+.ev-break-place .queue-break-mark {
+  margin-inline-end: 0.4em;
 }

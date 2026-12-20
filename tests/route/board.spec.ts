@@ -149,9 +149,9 @@ function boardAnswer(page: Page, tab: string): Promise<Response> {
 // from one board answer, and the plan revision the screen prints.
 async function expectScreenMatches(page: Page, body: any) {
   const orders = page.getByRole('region', { name: 'Orders' });
-  // The plan's time is given with its time zone's short name, as "Calculated 16:09 EST"; the plan it names is the one
-  // of the answer.
-  await expect(orders.getByTestId('board-plan')).toHaveText(/^Calculated \d\d:\d\d \S+$/);
+  // The plan's time says whose clock it is, with its time zone's short name, as "Calculated 16:09 warehouse time (EST)";
+  // the plan it names is the one of the answer.
+  await expect(orders.getByTestId('board-plan')).toHaveText(/^Calculated \d\d:\d\d warehouse time \(\S+\)$/);
   await expect(orders.getByTestId('board-plan')).toHaveAttribute('data-plan', body.context.planId);
 
   const s = body.summary;
@@ -244,7 +244,7 @@ test('header', async ({ page }, testInfo) => {
   await expect(header).toContainText(`Snapshot: ${cellDate(ref.board.planningDate)} (supplied data)`, { timeout: 30_000 });
   await expect(header).toContainText('Priority: committed ship date, then date placed');
   await expect(header).toContainText(`${ref.extras.meta.shelfLifeDays} days, last day does not count`);
-  await expect(header).toContainText('Rules mode');
+  await expect(header).toContainText('Ranked by rules, no language model');
   // One plain line says this is a demonstration on sample data that reaches no real warehouse and that Reset puts it
   // all back; "Limits" opens the three limits, one press away.
   await expect(header.getByTestId('header-practice')).toHaveText(
@@ -439,7 +439,7 @@ test('after release', async ({ page }, testInfo) => {
   await expect(page.getByText("Today's orders are released")).toBeVisible();
 
   // The Released tab: its rows from the board route, and the banner with each standing release, where its packing task
-  // stands in Supply Chain Orchestrator, and the sentence that says what a release does not do.
+  // stands in Supply Chain Orchestrator, and once, the sentence that says what releasing did.
   const released = boardAnswer(page, 'released');
   await page.getByRole('tablist', { name: 'Board tabs' }).getByRole('tab', { name: 'Released' }).click();
   const releasedBody = await (await released).json();
@@ -448,9 +448,22 @@ test('after release', async ({ page }, testInfo) => {
   const banner = page.getByTestId('released-banner');
   // The sentence leads its line; on a local install whose reservations are mirrored the link to the product's reserved
   // lots follows it on the same line.
-  await expect(banner.getByText(/^The release does not post production or shipment\.( See the reserved lots in Supply Chain Orchestrator now.*)?$/)).toBeVisible();
+  await expect(
+    banner.getByText(
+      /^(Releasing held the stock for these orders|Each release held the stock for its orders) on their lots and gave them one packing list\. Nothing is shipped and no production is posted\.( See the reserved lots in Supply Chain Orchestrator now.*)?$/,
+    ),
+  ).toBeVisible();
   const lines = banner.locator('[data-testid^="released-line-"]');
   await expect(lines.first()).toBeVisible();
+  // Each released row's next step is its release's packing list; where the packing task stands is the banner's to
+  // say, once, never repeated on every row.
+  const releasedRows = page.getByRole('table', { name: 'Orders' }).locator('[data-testid^="order-row-"]');
+  await expect(releasedRows.first()).toBeVisible();
+  await expect(releasedRows.first().getByRole('link', { name: 'Packing list', exact: true })).toHaveAttribute(
+    'href',
+    /#\/releases\/[^/]+\/packing$/,
+  );
+  await expect(releasedRows.filter({ hasText: /packing task pending|Creating the packing task/ })).toHaveCount(0);
   for (const line of await lines.all()) {
     await expect(line).toContainText(/^Release \S+: [\d,]+ orders released, [\d,]+ baskets; [\d,]+ units reserved from [\d,]+ lots?\./);
   }
@@ -619,7 +632,9 @@ test('strip', async ({ page }, testInfo) => {
     `${tenthsPercent(suppliers.tenths)} by the date we asked (${count(suppliers.numerator!)})`,
   );
   const late = suppliers.denominator! - suppliers.secondary!.numerator;
-  await expect(supplierTile.getByTestId('tile-supplier_on_time-late-in-ten')).toHaveText(
+  const lateNote = supplierTile.getByTestId('tile-supplier_on_time-late-in-ten');
+  await expect(lateNote).toHaveText(`${lateInTen(late, suppliers.denominator!)} in 10 arrived late`);
+  await expect(lateNote).toHaveAccessibleDescription(
     `${lateInTen(late, suppliers.denominator!)} in 10 late against the promised date`,
   );
   await expect(supplierTile.getByRole('link', { name: 'Late deliveries by supplier' })).toHaveAttribute('href', '#/suppliers');
@@ -714,6 +729,33 @@ test('suppliers', async ({ page }, testInfo) => {
     'delivered after the date the supplier promised to deliver.',
   );
   await expect(dialog.getByTestId('supplier-list-foot')).toContainText('Each delivery is judged against the two dates on its own record.');
+  // Each figure column's heading sits over its figures, the All suppliers row's too: a single figure (rank, delivered,
+  // overdue) centred under its heading, a late count with its bar starting where its heading starts.
+  const aligned = await table.evaluate((t) => {
+    const box = (node: Node) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return range.getBoundingClientRect();
+    };
+    const heads = [...t.querySelectorAll('thead th')].map(box);
+    const out: string[] = [];
+    for (const tr of t.querySelectorAll('tbody tr')) {
+      [...tr.querySelectorAll('td')].forEach((td, i) => {
+        const name = `${tr.getAttribute('data-testid')} column ${i + 1}`;
+        const head = heads[i];
+        if (td.classList.contains('sl-num')) {
+          const r = box(td);
+          if (r.width > 0 && Math.abs(r.left + r.width / 2 - (head.left + head.width / 2)) > 1.5)
+            out.push(`${name}: not centred under its heading`);
+        } else if (td.classList.contains('sl-fig')) {
+          const figure = td.querySelector('.sl-late-figure')!.getBoundingClientRect();
+          if (Math.abs(figure.left - head.left) > 1.5) out.push(`${name}: does not start with its heading`);
+        }
+      });
+    }
+    return out;
+  });
+  expect(aligned, 'figures out of line with their headings').toEqual([]);
   await dialog.screenshot({ path: join(out, 'a-73-suppliers.png') });
 
   // The product's own two figures, beside ours, only where the board's figure carries both of them; else no line.
@@ -728,7 +770,70 @@ test('suppliers', async ({ page }, testInfo) => {
     await expect(product).toHaveCount(0);
   }
 
-  // "Close" goes back to the board's address.
+  // Each supplier's name opens its record in the same window: the row's figures, then the shipments behind them, which
+  // add up to the row pressed. "Back to the ranking" returns to the name, and Escape closes the window.
+  const row = list!.rows[0];
+  const answered = page.waitForResponse((r) => r.url().endsWith(`/suppliers/${row.supplierId}/deliveries`));
+  await table.getByRole('button', { name: `${row.supplierName}: its deliveries`, exact: true }).click();
+  const record = (await (await answered).json()) as {
+    supplier: typeof row;
+    overdue: { shipmentId: string; daysOverdue: number }[];
+    deliveries: { shipmentId: string; delivered: string; daysLateRequested: number; daysLateCommitted: number }[];
+    deliveriesTotal: number;
+  };
+  expect(record.supplier, "the record's supplier is the row pressed").toEqual(row);
+  expect(
+    [
+      record.deliveriesTotal,
+      record.deliveries.filter((s) => s.daysLateCommitted > 0).length,
+      record.deliveries.filter((s) => s.daysLateRequested > 0).length,
+      record.overdue.length,
+    ],
+    "the record's totals: delivered, late against each date, overdue",
+  ).toEqual([row.delivered, row.lateCommitted.numerator, row.lateRequested.numerator, row.overdueShipments]);
+  await expect(dialog.getByTestId('supplier-record-heading')).toHaveText(row.supplierName);
+  await expect(dialog.getByTestId('supplier-record-heading')).toBeFocused();
+  await expect(dialog.getByTestId('supplier-record-delivered')).toHaveText(count(row.delivered));
+  await expect(dialog.getByTestId('supplier-record-late-promised')).toHaveText(
+    `${count(row.lateCommitted.numerator)} (${tenthsPercent(row.lateCommitted.tenths)})`,
+  );
+  await expect(dialog.getByTestId('supplier-record-late-asked')).toHaveText(
+    `${count(row.lateRequested.numerator)} (${tenthsPercent(row.lateRequested.tenths)})`,
+  );
+  await expect(dialog.getByTestId('supplier-record-overdue')).toHaveText(count(row.overdueShipments));
+  const deliveredRows = dialog.getByRole('table', { name: 'Deliveries, newest first' }).locator('tbody tr');
+  await expect(deliveredRows, 'one row per delivery listed').toHaveCount(record.deliveries.length);
+  await expect(dialog.locator('tbody td[data-label="Against the promised date"][data-late="true"]')).toHaveCount(
+    row.lateCommitted.numerator,
+  );
+  await expect(dialog.locator('tbody td[data-label="Against the date we asked for"][data-late="true"]')).toHaveCount(
+    row.lateRequested.numerator,
+  );
+  await expect(dialog.getByRole('table', { name: 'Overdue, not yet delivered' }).locator('tbody tr')).toHaveCount(row.overdueShipments);
+  const longest = record.overdue[0];
+  await expect(dialog.getByTestId(`supplier-record-overdue-${longest.shipmentId}`)).toContainText(
+    `${longest.daysOverdue} ${longest.daysOverdue === 1 ? 'day' : 'days'}`,
+  );
+  await expect(deliveredRows.first()).toHaveAttribute('data-testid', `supplier-record-delivery-${record.deliveries[0].shipmentId}`);
+  await expect(deliveredRows.first()).toContainText(cellDate(record.deliveries[0].delivered));
+  await dialog.screenshot({ path: join(out, 'a-73-supplier-record.png') });
+  // The record ends on its own foot: the ranking's foot is not drawn under it.
+  await expect(dialog.getByTestId('supplier-list-foot')).toHaveCount(0);
+  await dialog.getByTestId('supplier-record-foot').scrollIntoViewIfNeeded();
+  await expect(dialog.getByTestId('supplier-record-foot')).toBeInViewport();
+  await page.screenshot({ path: join(out, 'a-73-supplier-record-end.png') });
+  await dialog.getByTestId('supplier-record-back').click();
+  await expect(dialog.getByTestId('supplier-record')).toHaveCount(0);
+  await expect(table.getByTestId(`supplier-open-${row.supplierId}`)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(dialog.getByTestId('supplier-record-heading')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
+
+  // Opened again, the window shows the ranking; "Close" goes back to the board's address.
+  await opener.click();
+  await expect(dialog.getByTestId('supplier-list-first-line')).toBeVisible();
   await dialog.getByRole('button', { name: 'Close' }).click();
   await expect(dialog).toHaveCount(0);
   await expect(opener).toBeFocused();

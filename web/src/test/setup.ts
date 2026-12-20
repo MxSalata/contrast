@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { platform } from '@floating-ui/react';
 import { configure } from '@testing-library/react';
-import { afterEach, expect } from 'vitest';
+import { afterEach, beforeEach, expect } from 'vitest';
 
 // findBy and waitFor wait 1 s by default; a loaded CI runner renders a page with its mock fetches in more than that.
 configure({ asyncUtilTimeout: 5_000 });
@@ -57,4 +57,10 @@ window.scrollTo = () => {};
 afterEach(() => {
   const titled = [...document.querySelectorAll('[title]')].map((e) => e.outerHTML.slice(0, 160));
   expect(titled, 'elements carrying a native title').toEqual([]);
+});
+
+// Each test opens the page afresh, as a link or a new tab does: the browser's entry for the address holds nothing the
+// test before it kept there (the page keeps the order marked on the board in it, for a reload).
+beforeEach(() => {
+  window.history.replaceState(null, '');
 });

@@ -1,6 +1,7 @@
-// A reload of the board draws the answer's window as the reader left it: the start order a first visit selects writes
-// its address, and a reload of that address opens no window over the board. A window left open opens again, and an
-// order's address opened afresh (a link, a new tab) opens it. In a file of its own so that each page is the first.
+// A reload of the board draws the page as the reader left it: the start order a first visit marks leaves the board's
+// own address, and a reload of it marks the same row with no window over the board. A window left open opens again,
+// a window closed leaves the board's address, and an order's address opened afresh (a link, a new tab) opens it. In a
+// file of its own so that each page is the first.
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -46,18 +47,18 @@ async function noWindow() {
 }
 
 describe("the answer's window after a reload of the board", () => {
-  it('stays closed over the start order a first visit selected, and opens again when it was left open', async () => {
+  it('stays closed over the start order a first visit marked, and opens again when it was left open', async () => {
     const user = userEvent.setup();
     const first = renderPage();
-    const start = `#/orders/${first.api.reference.demonstration.orderId}`;
-    await waitFor(() => expect(window.location.hash).toBe(start), WAIT);
     await boardDrawn();
+    expect(window.location.hash).toBe('#/');
     await noWindow();
+    expect(window.location.hash).toBe('#/');
     first.unmount();
 
     const second = reloadPage();
     await boardDrawn();
-    expect(window.location.hash).toBe(start);
+    expect(window.location.hash).toBe('#/');
     await noWindow();
 
     await user.click(screen.getByRole('link', { name: 'Lakeview Supermarket' }));
@@ -68,16 +69,18 @@ describe("the answer's window after a reload of the board", () => {
     expect(await screen.findByRole('dialog', LAKEVIEW, WAIT)).toBeVisible();
   }, 60_000);
 
-  it('stays closed after the reader closed it, and opens on the same address opened afresh', async () => {
+  it("stays closed after the reader closed it, and opens on the order's address opened afresh", async () => {
     const user = userEvent.setup();
     const first = renderPage();
     const start = `#/orders/${first.api.reference.demonstration.orderId}`;
-    await waitFor(() => expect(window.location.hash).toBe(start), WAIT);
     await boardDrawn();
     await user.click(screen.getByRole('link', { name: 'Lakeview Supermarket' }));
     const shown = await screen.findByRole('dialog', LAKEVIEW, WAIT);
+    expect(window.location.hash).toBe(start);
     await user.click(within(shown).getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    // Closed, the window leaves the board's own address.
+    expect(window.location.hash).toBe('#/');
     first.unmount();
 
     const second = reloadPage();

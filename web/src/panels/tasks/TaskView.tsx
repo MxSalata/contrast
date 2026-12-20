@@ -120,7 +120,7 @@ function TaskPage({
           </Title>
         </div>
         <div className="task-head-side">
-          <StateBadge shown={shown} words={words} testId="task-state" />
+          <StateBadge shown={shown} kind={task.kind} words={words} testId="task-state" />
           {task.open ? (
             <span className="task-times">
               {T.opened(actionTime(task.createdAt, timeZone))} ·{' '}

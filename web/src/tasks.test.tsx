@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { gate } from '@/devmock/testing';
 import { renderPage } from '@/test/app';
+import { taskToken, waitsForDecision } from '@/panels/tasks';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -115,6 +116,23 @@ describe('the list of workflow tasks', () => {
       /^No workflow task is open for this workspace in Supply Chain Orchestrator\.$/,
     );
     expect(screen.queryByTestId('tasks-open')).toBeNull();
+    // Under it, how tasks come to exist; the shortage is decided, so no decision waits to make one.
+    expect(screen.getByTestId('tasks-empty-how')).toHaveTextContent(
+      /^A decision task appears here once a shortage is analysed, and a packing task after you release orders\.$/,
+    );
+    expect(screen.queryByTestId('tasks-empty-shortage')).toBeNull();
+    // Each role's empty list says how its own tasks come.
+    const user = userEvent.setup();
+    const filter = screen.getByRole('radiogroup', { name: 'Show the open tasks routed to' });
+    await user.click(within(filter).getByRole('radio', { name: 'Packer · 0' }));
+    expect(screen.getByTestId('tasks-empty')).toHaveTextContent(/^No open task is routed to the packer\.$/);
+    expect(screen.getByTestId('tasks-empty-how')).toHaveTextContent(
+      /^Packing tasks appear here after you release orders\.$/,
+    );
+    await user.click(within(filter).getByRole('radio', { name: 'Warehouse manager · 0' }));
+    expect(screen.getByTestId('tasks-empty-how')).toHaveTextContent(
+      /^A decision task appears here once a shortage is analysed\.$/,
+    );
     // A visitor's demo gives no administrator list.
     expect(screen.queryByTestId('tasks-admin-list')).toBeNull();
   }, 60_000);
@@ -125,6 +143,21 @@ describe('the list of workflow tasks', () => {
       timeout: WAIT,
     });
     expect(screen.queryByTestId('tasks-open')).toBeNull();
+    // The shortage waits for its decision: the way to it is under the sentence, which already says where decisions are
+    // made, with no second sentence.
+    expect(screen.getByTestId('tasks-empty-shortage')).toHaveAttribute('href', `#/shortages/${EPISODE}`);
+    expect(screen.getByTestId('tasks-empty-shortage')).toHaveTextContent(/^See the shortage$/);
+    expect(screen.queryByTestId('tasks-empty-how')).toBeNull();
+    // A release still opens a packing task there: the Packer's empty list says how it comes.
+    const user = userEvent.setup();
+    const filter = screen.getByRole('radiogroup', { name: 'Show the open tasks routed to' });
+    await user.click(within(filter).getByRole('radio', { name: 'Packer · 0' }));
+    expect(screen.getByTestId('tasks-empty-how')).toHaveTextContent(
+      /^Packing tasks appear here after you release orders\.$/,
+    );
+    await user.click(within(filter).getByRole('radio', { name: 'Warehouse manager · 0' }));
+    expect(screen.queryByTestId('tasks-empty-how')).toBeNull();
+    await user.click(within(filter).getByRole('radio', { name: 'All · 0 open' }));
     // From the board, by the header's entry, the same sentence.
     window.location.hash = '#/';
     await screen.findByTestId(`shortage-line-${EPISODE}`, {}, { timeout: WAIT });
@@ -187,7 +220,11 @@ describe("the header's entry", () => {
     await waitFor(() => expect(screen.getByTestId('workflow-count')).toHaveTextContent('2 to answer'), {
       timeout: WAIT,
     });
-    const entry = screen.getByRole('link', { name: 'Workflow 2 to answer' });
+    // Two decisions wait, so the count takes the attention colour.
+    expect(screen.getByTestId('workflow-count')).toHaveAttribute('data-state', 'short');
+    const entry = screen.getByRole('link', {
+      name: /^Workflow: 2 tasks wait for a decision: candy canes/,
+    });
     expect(entry).toHaveAttribute('href', '#/tasks');
     expect(entry).not.toHaveAttribute('aria-current');
     expect(entry).toHaveAccessibleDescription(
@@ -197,6 +234,19 @@ describe("the header's entry", () => {
     await screen.findByTestId('tasks-view', {}, { timeout: WAIT });
     expect(screen.getByTestId('workflow-entry')).toHaveAttribute('aria-current', 'page');
   }, 60_000);
+
+  it('takes the attention colour while a task waits for a decision, and the slate otherwise', () => {
+    expect(waitsForDecision({ kind: 'shortage_decision', open: true })).toBe(true);
+    expect(waitsForDecision({ kind: 'humidity_decision', open: true })).toBe(true);
+    expect(waitsForDecision({ kind: 'shortage_decision', open: false })).toBe(false);
+    expect(waitsForDecision({ kind: 'packing', open: true })).toBe(false);
+    expect(waitsForDecision({ kind: 'inspection', open: true })).toBe(false);
+    expect(taskToken('waiting', 'shortage_decision')).toBe('short');
+    expect(taskToken('waiting', 'packing')).toBe('neutral');
+    expect(taskToken('waiting', 'inspection')).toBe('neutral');
+    expect(taskToken('ended', 'packing')).toBe('neutral');
+    expect(taskToken('done', 'packing')).toBe('ready');
+  });
 
   it('draws no count when no task is open', async () => {
     renderPage('#/tasks', { workspace: 'visitor', visitorIssues: 'simulated' });

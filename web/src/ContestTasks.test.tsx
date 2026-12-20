@@ -147,10 +147,10 @@ describe('the block of contest tasks', () => {
     expect(infoAgainMs(undefined)).toBe(false);
   });
 
-  it('says on the demo, with no picture in the build, what the dashboard is on an installation', async () => {
+  it('says on the demo, with no picture in the build, that the dashboard opens on a start of your own', async () => {
     renderPage('#/', { workspace: 'visitor' });
     await screen.findByTestId('contest-task-dashboard-figure', {}, { timeout: 20_000 });
-    expect(figure('dashboard')).toBe('Not in this demo: on an installation it opens the IRIS BI dashboard');
+    expect(figure('dashboard')).toBe('On your own start it opens the IRIS BI dashboard');
     const row = screen.getByTestId('contest-task-dashboard');
     expect(row).not.toHaveAttribute('href');
     expect(row).toHaveClass('app-task-waiting');

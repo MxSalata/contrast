@@ -182,6 +182,51 @@ describe("the header's second line", () => {
         expect(sentence).not.toHaveAttribute('data-left-out');
     });
 
+    it('gives the middle sentence way while the workspace line also holds the time of the last reset, and takes it back when that line narrows again', async () => {
+      layOut();
+      // The workspace line's drawn width, and each observed element's callback, so its change of size can be told.
+      let side = 0;
+      const rects = vi.mocked(HTMLElement.prototype.getBoundingClientRect);
+      const drawn = rects.getMockImplementation()!;
+      rects.mockImplementation(function (this: HTMLElement) {
+        if (!this.classList.contains('header-workspace')) return drawn.call(this);
+        return { top: 0, bottom: 20, left: 0, right: side, width: side, height: 20 } as DOMRect;
+      });
+      const observed = new Map<Element, ResizeObserverCallback>();
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          heard: ResizeObserverCallback;
+          constructor(heard: ResizeObserverCallback) {
+            this.heard = heard;
+          }
+          observe(el: Element) {
+            observed.set(el, this.heard);
+          }
+          unobserve() {}
+          disconnect() {}
+        },
+      );
+      const resized = (el: Element) =>
+        act(() => observed.get(el)?.([{ target: el } as ResizeObserverEntry], {} as ResizeObserver));
+      widths = [200, 290, 150];
+      renderHeaderPage();
+      const header = await screen.findByRole('banner');
+      const line = await within(header).findByTestId('header-practice');
+      await waitFor(() => expect(line.querySelectorAll('[data-sentence]')).toHaveLength(3));
+      const workspace = within(header).getByTestId('header-workspace');
+      await waitFor(() => expect(observed.has(workspace)).toBe(true));
+      expect(line.querySelectorAll('[data-left-out]')).toHaveLength(0);
+      // The time of the last reset joins the workspace line: the whole line no longer fits beside it.
+      side = 106;
+      resized(workspace);
+      await waitFor(() => expect(line.querySelectorAll('[data-left-out]')).toHaveLength(1));
+      expect(line.querySelectorAll('[data-sentence]')[1]).toHaveAttribute('data-left-out');
+      side = 0;
+      resized(workspace);
+      await waitFor(() => expect(line.querySelectorAll('[data-left-out]')).toHaveLength(0));
+    });
+
     it('measures the row again once the web fonts are ready, and keeps the longest form that then fits', async () => {
       layOut();
       let ready = () => {};

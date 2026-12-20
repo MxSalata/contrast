@@ -1,6 +1,6 @@
 /* The workflow view: Contrast's list of the product's workflow tasks and one task's page, in the page's centre column
-   as the shortage view is. Every state's colours are the state tokens': waiting the short state's amber, being recorded
-   the released state's blue, done the ready state's green, ended the grey of no lasting stock. */
+   as the shortage view is. Every state's colours are tokens: waiting the short state's vermilion, being recorded the
+   released state's blue, done the ready state's green, ended the kit's neutral slate, which is no order's state. */
 .tasks-view {
   max-width: var(--app-view-max);
   margin-inline: auto;
@@ -65,8 +65,15 @@
 .tasks-empty {
   padding: 12px 0;
 }
+/* Under the empty sentence: how tasks come to exist, and the way to the shortage whose decision makes one. */
+.tasks-empty-how {
+  padding-bottom: 12px;
+}
+.tasks-empty-box .tasks-empty:has(+ .tasks-empty-how) {
+  padding-bottom: 6px;
+}
 
-/* The open tasks: one row each, an amber rule at the left of each task still waiting on its role. */
+/* The open tasks: one row each, a vermilion rule at the left of each task still waiting on its role. */
 .tasks-list {
   list-style: none;
   margin: 0;
@@ -88,6 +95,10 @@
 }
 .tasks-row[data-shown='waiting'] {
   border-left-color: var(--kit-state-short-bd);
+}
+/* A task waiting in its normal course, whose pill is in the neutral slate, takes the slate's edge too. */
+.tasks-row[data-shown='waiting']:has(.tasks-state[data-state='neutral']) {
+  border-left-color: var(--kit-category-slate-bd);
 }
 .tasks-row[data-shown='recording'] {
   border-left-color: var(--kit-state-released-bd);
@@ -152,7 +163,7 @@
   outline-offset: 1px;
 }
 
-/* A state's pill, in its token's colours. */
+/* A state's pill, in its token's colours; an ended task's in the kit's neutral slate. */
 .tasks-state {
   display: inline-block;
   padding: 1px 10px;
@@ -178,10 +189,10 @@
   --tasks-state-bg: var(--kit-state-ready-bg);
   --tasks-state-bd: var(--kit-state-ready-bd);
 }
-.tasks-state[data-state='no_lasting_stock'] {
-  --tasks-state-fg: var(--kit-state-no_lasting_stock-fg);
-  --tasks-state-bg: var(--kit-state-no_lasting_stock-bg);
-  --tasks-state-bd: var(--kit-state-no_lasting_stock-bd);
+.tasks-state[data-state='neutral'] {
+  --tasks-state-fg: var(--kit-category-slate-fg);
+  --tasks-state-bg: var(--kit-category-slate-bg);
+  --tasks-state-bd: var(--kit-category-slate-bd);
 }
 
 /* The fold of the tasks answered in the last 24 hours. */
@@ -285,7 +296,7 @@
 /* A decision task's form: what Contrast knows around it, then one card per choice, the cards side by side at full
    width and one per row on narrower screens; each card's button takes its width. */
 .task-form {
-  margin-top: 16px;
+  margin-top: 10px;
 }
 .task-around {
   padding: 10px 14px;
@@ -298,6 +309,10 @@
   margin-top: 6px;
   font-size: 0.875rem;
   color: var(--mantine-color-anchor);
+  text-decoration: none;
+}
+.task-around-link:hover,
+.task-around-link:focus-visible {
   text-decoration: underline;
 }
 .task-around-link:focus-visible {
@@ -305,7 +320,7 @@
   outline-offset: 2px;
 }
 .task-h3 {
-  margin: 18px 0 2px;
+  margin: 12px 0 2px;
   font-size: 1rem;
   font-weight: 600;
 }
@@ -316,7 +331,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 12px;
-  margin-top: 10px;
+  margin-top: 8px;
 }
 .task-choice {
   display: flex;
@@ -337,8 +352,21 @@
   gap: 6px 8px;
 }
 .task-choice-name {
-  flex: 1;
   min-width: 0;
+  line-height: 1.35;
+}
+/* "Recommended by the rules" is never cut short: in a narrow card it takes a second line of its own row. */
+.task-choice-head .mantine-Badge-root {
+  height: auto;
+  min-height: var(--badge-height);
+  max-width: 100%;
+  padding-block: 3px;
+}
+.task-choice-head .mantine-Badge-label {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.35;
 }
 .task-letter {
   display: inline-grid;
@@ -355,36 +383,55 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   color: var(--mantine-color-dimmed);
 }
 .task-choice-button {
   min-height: 44px;
 }
-/* A choice's gains on the ready state's green rule, its costs (orders that become short) on the short state's amber. */
+/* A choice's two lines, "Gains:" and "Costs:", in the card's text colour under a rule, as on the shortage view's cards. */
 .task-trade {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin: 4px 0 0;
+  gap: 2px;
+  margin-top: 2px;
+  padding-top: 4px;
+  border-top: 1px solid var(--mantine-color-default-border);
   color: var(--mantine-color-text);
 }
-.task-trade-part {
-  padding-inline-start: 8px;
-  border-inline-start: 3px solid var(--kit-state-ready-bd);
-  font-size: 0.875rem;
+.task-trade-line {
+  font-size: 0.8125rem;
+  line-height: 1.4;
 }
-.task-trade-part[data-side='costs'] {
-  border-inline-start-color: var(--kit-state-short-bd);
+.task-trade-label {
+  font-weight: 700;
 }
-.task-trade-part dt {
-  font-size: 0.6875rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--mantine-color-dimmed);
+/* A decision task's option cards are drawn as the shortage view's: a 28 px letter box, the rules' pick a leading rule in
+   the brand's orange, chosen or not, and the chosen card a tint of that orange outlined all round. Their spacing is
+   close, so that with the gains and costs on two cards Decide still stands on the first screen at 1280 by 800. */
+.task-option {
+  gap: 4px;
+  padding: 8px 10px;
 }
-.task-trade-part dd {
-  margin: 0;
+.task-option .task-letter {
+  min-width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  font-size: 1rem;
+}
+.task-option.task-choice-pick {
+  border-color: var(--mantine-color-default-border);
+  box-shadow: inset 3px 0 0 var(--mantine-primary-color-filled);
+}
+.task-choice.task-option.task-choice-chosen {
+  border-color: var(--mantine-primary-color-filled);
+  box-shadow: 0 0 0 1px var(--mantine-primary-color-filled);
+  background: color-mix(in srgb, var(--mantine-primary-color-filled) 8%, var(--mantine-color-body));
+}
+.task-choice.task-option.task-choice-pick.task-choice-chosen {
+  box-shadow:
+    inset 3px 0 0 var(--mantine-primary-color-filled),
+    0 0 0 1px var(--mantine-primary-color-filled);
 }
 
 /* A packing task's release: four figures in a row (two by two on a phone), the task's own two actions, each card with
@@ -436,7 +483,7 @@
 }
 
 /* The strips after a press: being recorded in the released state's blue, done in the ready state's green, closed in
-   the grey of no lasting stock. A polite live region holds them. */
+   the kit's neutral slate. A polite live region holds them. */
 .task-strip {
   display: flex;
   align-items: flex-start;
@@ -456,9 +503,9 @@
   --task-strip-bd: var(--kit-state-ready-bd);
   --task-strip-bg: var(--kit-state-ready-bg);
 }
-.task-strip[data-state='no_lasting_stock'] {
-  --task-strip-bd: var(--kit-state-no_lasting_stock-bd);
-  --task-strip-bg: var(--kit-state-no_lasting_stock-bg);
+.task-strip[data-state='neutral'] {
+  --task-strip-bd: var(--kit-category-slate-bd);
+  --task-strip-bg: var(--kit-category-slate-bg);
 }
 .task-strip-icon {
   flex: none;
@@ -469,8 +516,8 @@
 .task-strip[data-state='ready'] .task-strip-icon {
   color: var(--kit-state-ready-fg);
 }
-.task-strip[data-state='no_lasting_stock'] .task-strip-icon {
-  color: var(--kit-state-no_lasting_stock-fg);
+.task-strip[data-state='neutral'] .task-strip-icon {
+  color: var(--kit-category-slate-fg);
 }
 .task-live:focus-visible {
   outline: 2px solid var(--mantine-primary-color-filled);
@@ -521,9 +568,9 @@
    an outlined sibling of the tour's filled button, so that it reads as a control beside the rules, which are
    information, at every width. The pointer over it tints its fill with the accent. Its icon takes cyan, the identity
    hue set farthest by the separation check of hues.css from everything beside it: the Rules mode chip's violet, the
-   Shelf life chip's pink where Rules mode is not shown, the count's amber and the outline's orange. The count is a badge
-   in the short state's colours, as wide for one figure as for two, and the view itself marks the entry as the current
-   place. */
+   Shelf life chip's pink where Rules mode is not shown, the count's vermilion and the outline's orange. The count is a badge
+   in the short state's colours while a task waits for a decision and in the kit's neutral slate otherwise, as wide for
+   one figure as for two, and the view itself marks the entry as the current place. */
 .tasks-entry {
   --entry-bg: var(--mantine-color-gray-1);
   --entry-bg-hover: color-mix(in srgb, var(--mantine-primary-color-filled) 12%, var(--mantine-color-gray-1));
@@ -611,6 +658,11 @@
   font-variant-numeric: tabular-nums;
   line-height: 1.3;
   text-align: center;
+}
+.tasks-entry-count[data-state='neutral'] {
+  border-color: var(--kit-category-slate-bd);
+  background: var(--kit-category-slate-bg);
+  color: var(--kit-category-slate-fg);
 }
 
 /* Narrower: the state and "Open task" go under the title; on a phone the button takes the row's width. */

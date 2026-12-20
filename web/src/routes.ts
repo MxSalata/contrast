@@ -23,6 +23,38 @@ export const TASK_ROUTE = '/tasks/:taskId';
 export const TASKS_HREF = '#/tasks';
 export const taskHref = (taskId: string) => `#/tasks/${encodeURIComponent(taskId)}`;
 
+// The address names the view in front of the reader and nothing else: an order's address while its window is open,
+// the board's own (#/) when the board shows with no window. The order marked on the board with no window open (the
+// start order a first visit marks, or the order whose window was just closed) is kept in the browser's own entry for
+// the address (its history state), so a reload marks the same row. An address opened afresh, from a link or in a new
+// tab, holds nothing.
+const MARK_KEY = 'contrastMarked';
+
+/** The order marked on the board when this tab last showed the address; null when the entry holds none. */
+export function markInEntry(): string | null {
+  try {
+    const state: unknown = window.history.state;
+    if (state && typeof state === 'object' && MARK_KEY in state) {
+      const marked = (state as Record<string, unknown>)[MARK_KEY];
+      return typeof marked === 'string' ? marked : null;
+    }
+  } catch {
+    // Nothing can be read: the row is marked as on a link.
+  }
+  return null;
+}
+
+/** Keeps in the address's entry the order marked on the board, beside what the router keeps there. */
+export function keepMarkInEntry(orderId: string | null): void {
+  try {
+    const state = window.history.state as Record<string, unknown> | null;
+    if ((state?.[MARK_KEY] ?? null) === orderId) return;
+    window.history.replaceState({ ...state, [MARK_KEY]: orderId }, '');
+  } catch {
+    // Nothing is kept: a reload marks the row as on a link.
+  }
+}
+
 /**
  * The board's address as it was last shown (the selected order, and its panel's view), so "Back to the board" from
  * the shortage view returns to it; the board itself until one is shown.

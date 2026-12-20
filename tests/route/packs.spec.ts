@@ -8,8 +8,8 @@ import { candyCanesEpisode } from './shortages';
 // moves by the keyboard and by its number box, with a name and a value a screen reader reads, its figures stay in view
 // while it is moved by keys, and its figures (the ready orders made short as a count) and rows follow it. Its four
 // stops, each naming the late shipment, go to a quantity with one press, and at a stop it says what that quantity frees
-// and costs. Its small print waits behind "How this is counted". The view keeps one bar of gains and losses for the
-// shipment, the picture's. Exploring it records nothing: every request it makes is a read, every read
+// and costs. How its losses run is said in plain sight; its small print waits behind "How this is counted". The view
+// keeps one bar of gains and losses for the shipment, the picture's. Exploring it records nothing: every request it makes is a read, every read
 // answers, and the console stays quiet. The words are the page's own, held here; every figure is read from the
 // route's own answer, so the spec holds under either reading of the shelf life's last day. It runs in Chromium, Firefox
 // and WebKit (playwright.config.ts).
@@ -23,6 +23,8 @@ test.beforeEach(async ({ request }) => {
 });
 const NAME = 'Packs of candy canes received from Cocoa Ridge Chocolatiers';
 const STORE = 'Lakeview Supermarket';
+/** A name read from an answer, made safe to stand inside a pattern as itself. */
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // One bar of gains and losses for the shipment in the whole view, the picture's for the whole shipment, and none in
 // the control, wherever the control is.
@@ -158,17 +160,26 @@ test('opens with the answer to its heading, follows the keyboard and its number 
   });
   expect(look).toEqual({ appearance: 'none', fill: `${(opening / full) * 100}%` });
 
-  // The small print, behind "How this is counted".
-  const counted = block.getByRole('button', { name: 'How this is counted' });
-  await expect(block.getByTestId('packs-losses')).toHaveCount(0);
-  await counted.click();
-  await expect(block.getByTestId('packs-losses')).toContainText(
-    `At ${packs.firstLoss} packs the first ready order becomes short`,
-  );
+  // What the reader can do with it, above the track.
+  await expect(block.getByTestId('packs-how')).toContainText('Drag, press + or -, type, or press a mark.');
+  await expect(block.getByTestId('packs-how-enter')).toBeHidden();
+  // How the losses run, in plain sight: where they start, the quantities above that cost nothing again, as the figures
+  // of every quantity show them, and where they never stop.
+  const losses = block.getByTestId('packs-losses');
+  await expect(losses).toBeVisible();
+  await expect(losses).toContainText(`At ${packs.firstLoss} packs the first ready order becomes short`);
+  const end = packs.lossAtEveryQuantityFrom ?? packs.fullQuantity + 1;
+  const again = packs.steps.filter((r) => r.ordersLost === 0 && r.from > packs.firstLoss && r.to < end);
+  if (again.length > 0 && again.length <= 3)
+    for (const r of again) await expect(losses).toContainText(`${r.from}`);
   if (packs.lossAtEveryQuantityFrom !== null)
-    await expect(block.getByTestId('packs-losses')).toContainText(
+    await expect(losses).toContainText(
       `from ${packs.lossAtEveryQuantityFrom} packs on at least one is short at every quantity.`,
     );
+  // The small print, behind "How this is counted".
+  const counted = block.getByRole('button', { name: 'How this is counted' });
+  await expect(block.getByTestId('packs-basis')).toHaveCount(0);
+  await counted.click();
   await expect(block.getByTestId('packs-basis')).toContainText('if received, assuming they keep long enough for every order');
   await expect(block.getByTestId('packs-basis')).toContainText('; recording the receipt asks their expiry date.');
   await counted.click();
@@ -298,9 +309,20 @@ test('opens with the answer to its heading, follows the keyboard and its number 
   await block.getByTestId('packs-stop-safe').click();
   await expect(slider).toHaveValue(String(safe));
   await expect(block.getByTestId('packs-stop-safe')).toHaveAttribute('aria-pressed', 'true');
-  await expect(said).toHaveText(
-    `At ${safe} packs, ${at.ordersGained} orders become ready, ${at.gainedDueNow} of them due now, and no ready order becomes short; 1 pack more makes ${next.ordersLost === 1 ? 'a ready order' : `${next.ordersLost} ready orders`} short.`,
-  );
+  // At the last quantity before the first loss one sentence explains it: the point of the pair where the two make the
+  // same net and different orders ready, else the sentence at the stop.
+  if (at.netOrders === next.netOrders && at.ordersGained !== next.ordersGained) {
+    await expect(block.getByTestId('packs-point')).toHaveText(
+      new RegExp(
+        `^At ${safe} packs ${at.ordersGained} orders become ready and none short; at ${safe + 1}, ${next.ordersGained} become ready and .* short\\. The total has not changed\\. Which orders you can pack has\\.$`,
+      ),
+    );
+    await expect(said).toHaveCount(0);
+  } else {
+    await expect(said).toHaveText(
+      `At ${safe} packs, ${at.ordersGained} orders become ready, ${at.gainedDueNow} of them due now, and no ready order becomes short; 1 pack more makes ${next.ordersLost === 1 ? 'a ready order' : `${next.ordersLost} ready orders`} short.`,
+    );
+  }
   // Moved off the stops, past the first loss, nothing is said, while it moves or once it rests.
   await slider.focus();
   await page.keyboard.press('ArrowRight');
@@ -398,8 +420,9 @@ test('says the boundary under the tiles, and its link lands on 119 with 120 one 
   ]);
   const link = page.getByRole('button', { name: linkWords });
   await expect(link).toHaveCount(1);
-  // Filling in its figures moved nothing under it.
-  if (before !== null) expect(await optionsTop()).toBe(before);
+  // Filling in its figures moved nothing under it (Firefox may report the same place a few hundred-thousandths of a
+  // pixel apart).
+  if (before !== null) expect(await optionsTop()).toBeCloseTo(before, 2);
   // The first thing under the tiles, on one line at a desk's width, the options at most 80 px under the tiles.
   const m = await page.evaluate(() => {
     const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
@@ -437,8 +460,13 @@ test('says the boundary under the tiles, and its link lands on 119 with 120 one 
   await expect.poll(() => inView(loss)).toBe(true);
   await expect.poll(() => inView(page.getByTestId('packs-heading'))).toBe(true);
   await expect(block.getByTestId('packs-figures')).toContainText('Become short00 baskets');
+  // The line above the track says what the reader can do, and what Enter gives from the mark that has the focus.
+  await expect(block.getByTestId('packs-how')).toContainText('Drag, press + or -, type, or press a mark.');
+  await expect(block.getByTestId('packs-how-enter')).toBeVisible();
+  await expect(block.getByTestId('packs-how-enter')).toHaveText(`Enter gives ${packs.firstLoss}.`);
   await page.keyboard.press('Enter');
   await expect(slider).toHaveValue(String(packs.firstLoss));
+  await expect(block.getByTestId('packs-how-enter')).toBeHidden();
   const s = stepAt(packs.steps, packs.firstLoss);
   await expect(block.getByTestId('packs-figures')).toContainText(`Become short${s.ordersLost}`);
   await expect(block.getByTestId('packs-rows').getByRole('listitem')).toHaveCount(s.ordersLost, { timeout: 60_000 });
@@ -479,8 +507,9 @@ test('opens from the board on the last quantity before the first loss', async ({
   await expect(block.getByTestId('packs-stop-safe')).toHaveAttribute('aria-pressed', 'true');
 });
 
-// Show me one, under the late shipment's count in the table of a fresh start: pressed, it opens one real order that
-// receiving the whole shipment would make short, the first of the shortage's own list, as before and after: "Now",
+// Why this order?, under the late shipment's count and the order named there, in the table of a fresh start: the order
+// is named before any press, with nothing read for it; pressed, it opens that real order that receiving the whole
+// shipment would make short, the first of the shortage's own list, as before and after: "Now",
 // ready, with what it needs and what is left at its turn as its evidence gives them; "With all 440 packs received",
 // short, with what it misses and what is left at its turn; then the orders the shipment makes ready that take it first,
 // both as the packs answer at the full quantity gives them; its two reads start on the press. Then the stop at the first loss finds one ready order made
@@ -527,8 +556,13 @@ test('shows one ready order the late shipment makes short, and the first loss at
   await expect(page.getByTestId('packs-fewest')).toBeVisible({ timeout: 150_000 });
   expect(reads.filter((r) => r.includes(one.orderId) || r.endsWith(`quantity=${full}`))).toEqual([]);
 
+  // Before any press the order is named under the count, from the shortage's own answer, and nothing is read for it.
+  await expect(page.getByTestId('result-all-dates-one')).toHaveText(
+    new RegExp(`^${escape(one.customerName)} · ships \\w{3} \\d{1,2} Dec · short of gingerbread cookies$`),
+  );
+  expect(reads.filter((r) => r.includes(one.orderId) || r.endsWith(`quantity=${full}`))).toEqual([]);
   const button = page.getByTestId('result-all-dates-show-one');
-  await expect(button).toHaveText('Show me one');
+  await expect(button).toHaveText('Why this order?');
   await button.click();
   await expect(button).toHaveAttribute('aria-expanded', 'true');
   const panel = page.getByTestId('show-one');
@@ -592,7 +626,13 @@ test('shows one ready order the late shipment makes short, and the first loss at
   const lost = stepAt(answer.packs.steps, answer.packs.firstLoss).ordersLost;
   expect(lost).toBe(1);
   await expect(block.getByTestId('packs-rows').getByRole('listitem')).toHaveCount(lost, { timeout: 60_000 });
-  await expect(block.getByTestId('packs-said')).toContainText(`At ${answer.packs.firstLoss} packs, `);
+  // The sentence under the pair: the point of the pair where the two make the same net, else the sentence at the stop.
+  const safeStep = stepAt(answer.packs.steps, answer.packs.firstLoss - 1);
+  const lossStep = stepAt(answer.packs.steps, answer.packs.firstLoss);
+  if (safeStep.netOrders === lossStep.netOrders && safeStep.ordersGained !== lossStep.ordersGained) {
+    await expect(block.getByTestId('packs-point')).toContainText(`; at ${answer.packs.firstLoss}, `);
+    await expect(block.getByTestId('packs-said')).toHaveCount(0);
+  } else await expect(block.getByTestId('packs-said')).toContainText(`At ${answer.packs.firstLoss} packs, `);
   expect(failed).toEqual([]);
   expect(consoleErrors).toEqual([]);
 });

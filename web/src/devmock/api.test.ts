@@ -19,6 +19,17 @@ const post = async (api: ReturnType<typeof createMockApi>, path: string, body: u
 };
 
 describe('the development mock', () => {
+  it("answers See Monday's look at the next working day as the reference counts it, recording nothing", async () => {
+    const r = await get(createMockApi(), '/days/next');
+    expect(r.status).toBe(200);
+    const { today, next, becomeShort, recorded } = r.body;
+    expect([today.date, today.due, today.ready, today.short]).toEqual(['2026-12-11', 97, 94, 3]);
+    expect([next.date, next.due, next.ready, next.short]).toEqual(['2026-12-14', 140, 117, 23]);
+    expect(becomeShort.orders).toBe(11);
+    expect(becomeShort.parts.map((p: { partId: string }) => p.partId)).toEqual(['PART004']);
+    expect(recorded).toBe(false);
+  });
+
   it('gives each order the state the reference gives it, and the same totals by due group', () => {
     const api = createMockApi();
     const ref = api.reference;

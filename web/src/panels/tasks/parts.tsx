@@ -17,7 +17,7 @@ import { Hint } from '@/kit/components/Hint';
 import { HUMIDITY_HREF } from '@/panels/humidity';
 import { backToBoardPressed, homeAddress, markReturn, packingListHref } from '@/routes';
 import { forgetOpened } from './opened';
-import { TASK_TOKEN, type TaskShown } from './state';
+import { taskToken, type TaskShown } from './state';
 import * as T from './words';
 
 const KIND_ICONS: Record<TaskKind, ComponentType<IconProps>> = {
@@ -38,10 +38,20 @@ export function KindChip({ kind }: { kind: TaskKind }) {
   );
 }
 
-/** The state's pill, in the colours of its state token. */
-export function StateBadge({ shown, words, testId }: { shown: TaskShown; words: string; testId?: string }) {
+/** The state's pill, in the colours of its state token for the task's kind. */
+export function StateBadge({
+  shown,
+  kind,
+  words,
+  testId,
+}: {
+  shown: TaskShown;
+  kind: TaskKind;
+  words: string;
+  testId?: string;
+}) {
   return (
-    <span className="tasks-state" data-state={TASK_TOKEN[shown]} data-shown={shown} data-testid={testId}>
+    <span className="tasks-state" data-state={taskToken(shown, kind)} data-shown={shown} data-testid={testId}>
       {words}
     </span>
   );

@@ -85,6 +85,23 @@ test('says what to do first and leads the tiles with the shipment the rules reco
       new RegExp(`^Ask the dock first: have ${ship.supplierName}' ${count(qty(ship))} packs of candy canes, .+, arrived\\?$`),
     );
     if (e.ordersLost === 0) await expect(page.getByTestId('shortage-aim')).toContainText('with none lost');
+    // Under it, the rule in words, only where the answer shows the asked shipment is the one the rules ask about first:
+    // every effect worked out, none of its own lost, and the most orders due now of the shipments that lose none.
+    const dueNow = (s: Ship) => s.whatItFrees.gainedDueNow ?? null;
+    const firstRule =
+      lead.optionId === 'ask_dock' &&
+      inbound.every((s) => s.whatItFrees.computed && s.whatItFrees.ordersLost !== null) &&
+      e.ordersLost === 0 &&
+      (dueNow(ship) ?? 0) > 0 &&
+      inbound
+        .filter((s) => s.whatItFrees.ordersLost === 0)
+        .every((s) => dueNow(s) !== null && dueNow(s)! <= dueNow(ship)!);
+    const rule = page.getByTestId('shortage-rule');
+    if (firstRule)
+      await expect(rule).toHaveText(
+        'The rules ask first about the delivery that makes the most orders due now ready without making a ready order short.',
+      );
+    else await expect(rule).toHaveCount(0);
     await expect(action).not.toContainText('What to do first');
   } else await expect(action).toHaveCount(0);
   const tiles = page.getByTestId('shortage-result');

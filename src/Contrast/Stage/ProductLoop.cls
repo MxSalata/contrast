@@ -4,8 +4,9 @@
 /// <code>production</code>. It never changes an item that does not carry the marker <code>Contrast:</code>, and what it
 /// returns never carries a setting's value or the product's own error text.</p>
 /// Stage <code>product_loop</code>, the last first-start stage, and readiness check <code>production</code>.
-/// <p>The stage puts our fourteen items into the product's own production, sets the speed of the product's analysis queue,
-/// builds the dashboard's cubes and the product's shipment cube, posts our KPI definitions, switches our services on,
+/// <p>The stage puts our fifteen items into the product's own production, sets the speed of the product's analysis queue,
+/// sets how many Scenario Analysis runs the product runs at once and how often it starts queued ones, builds the
+/// dashboard's cubes and the product's shipment cube, posts our KPI definitions, switches our services on,
 /// sends the hand-offs that earlier stages queued once and has the product check the decision KPI for issues. Each step
 /// is a method of its own, safe to repeat: it reads before it changes anything, corrects what is ours and leaves the
 /// rest alone, so a second run changes nothing. The stage ends only once the dashboard's own check passes, so a start
@@ -80,6 +81,16 @@ Parameter UPDATETRIES = 3;
 /// Seconds between two such requests.
 Parameter UPDATEWAIT = 1;
 
+/// The product's item that starts the queued Scenario Analysis runs, once per call interval. At the product's own
+/// interval of 30 s a run waits up to 30 s before it starts.
+Parameter SCOQUEUEITEM = "Queue Scenario Analysis";
+
+/// The product's item whose pool of jobs runs the Scenario Analysis runs, one run per job.
+Parameter SCORUNITEM = "Run Scenario Analysis";
+
+/// The product's item that runs the issue analyses. The stage never changes it: it stays at its pool of one.
+Parameter ISSUERUNITEM = "Run Issue Analysis";
+
 /// The stage's body: the steps in order, stopping at the first error. <var>mode</var> is not used.
 /// <p>On success <var>detail</var> says what now exists, for the progress line a person reads.</p>
 ClassMethod Run(mode As %String = "", Output detail As %String) As %Status
@@ -87,8 +98,10 @@ ClassMethod Run(mode As %String = "", Output detail As %String) As %Status
 	Set detail = ""
 	Set sc = ..StepItems(.detail) Quit:$$$ISERR(sc) sc
 	Set sc = ..StepInterval(.detail) Quit:$$$ISERR(sc) sc
+	Set sc = ..StepScenarioItems(.detail) Quit:$$$ISERR(sc) sc
 	Set sc = ..StepCubes(.detail)
 	Set:$$$ISOK(sc) sc = ..StepKpis(.detail)
+	Set:$$$ISOK(sc) sc = ##class(Contrast.Stage.Scenario).Run(.scoDetail)
 	Set:$$$ISOK(sc) sc = ..StepTriggers(.detail)
 	Set:$$$ISOK(sc) sc = ..StepHandoffs(.detail, .handled)
 	Set:$$$ISOK(sc) sc = ..StepWeather(.detail)
@@ -130,7 +143,8 @@ ClassMethod NotRunning() As %String [ Private ]
 /// The stage's verify: what the steps configure, read back, each failing with its own detail. It reads configuration,
 /// our cubes and the product's shipment cube once the cube sync's mark is clear (<method>MarkCleared</method>), and the
 /// KPI definitions the product holds (one list of their names); then the dashboard's own check, waited for as
-/// <method>DashboardReady</method> says, and step (g)'s comparison. It never reads what is
+/// <method>DashboardReady</method> says, and step (g)'s comparison. The product's two Scenario Analysis items are read
+/// as the production's definition holds them (<method>ScenarioItemsDiffer</method>). It never reads what is
 /// running: the analysis interval and the items' running state are check <code>production</code>'s. A failure here
 /// on a later start stops that start, and the start after it runs the stage again, which puts back what was missing.
 /// <p>When everything answers it takes a few seconds. Its waits are bounded: 30 s at most for the cube sync's mark,
@@ -173,6 +187,8 @@ ClassMethod Verify(Output detail As %String) As %Status
 			Set detail = "the first interval of the product's analysis queue was not kept: " _ ..Again("keeps it")
 			Quit
 		}
+		Set detail = ..ScenarioItemsDiffer(production, .have)
+		Quit:detail'=""
 		If $Get(^Contrast.Config("triggers")) '= 1 {
 			Set detail = "Contrast's services are not switched on: " _ ..Again("switches them on")
 			Quit
@@ -186,6 +202,7 @@ ClassMethod Verify(Output detail As %String) As %Status
 		Quit:detail'=""
 		Set detail = ..KpisPosted()
 		Quit:detail'=""
+		Do ##class(Contrast.Stage.Scenario).Verify(.scoDetail)
 		If '..DashboardReady(.why) {
 			Set detail = ..NotReady(why)
 			Quit
@@ -198,16 +215,16 @@ ClassMethod Verify(Output detail As %String) As %Status
 		Set detail = ##class(Contrast.Setup).ReadWhy("Contrast's production items could not be checked")
 	}
 	If detail '= "" Quit ..Failed(detail)
-	Set detail = "our fourteen production items present; analysis queue, triggers, cubes and KPIs set"
+	Set detail = "our fifteen production items present; analysis queue, triggers, cubes and KPIs set"
 	Quit $$$OK
 }
 
-/// Readiness check <code>production</code>: the product's production runs; our fourteen items are enabled and running
+/// Readiness check <code>production</code>: the product's production runs; our fifteen items are enabled and running
 /// and none is in error; the analysis queue's interval is the one the setting gives; and the four workflow roles
 /// exist. <var>detail</var> is one plain sentence naming the first part that fails and the one thing to do, in the
 /// words of the stage's own lines. It reads only, and never the stage's own record.
 /// <p><var>figures</var>: <code>running</code> (the production runs; the readiness guard of the routes that need the
-/// production reads it), <code>itemsRunning</code> (0 to 14) and <code>analysisIntervalSeconds</code> (empty when it
+/// production reads it), <code>itemsRunning</code> (0 to 15) and <code>analysisIntervalSeconds</code> (empty when it
 /// cannot be read).</p>
 ClassMethod Ready(Output detail As %String, Output figures As %DynamicObject) As %Boolean
 {
@@ -259,18 +276,18 @@ ClassMethod Ready(Output detail As %String, Output figures As %DynamicObject) As
 			}
 		}
 		Quit:detail'=""
-		Set detail = "Production and our fourteen items running."
+		Set detail = "Production and our fifteen items running."
 	} Catch ex {
 		Do ##class(Contrast.Setup).LogFault(..#EVENT, ex.AsStatus())
 		Set detail = ##class(Contrast.Setup).ReadWhy("the state of Supply Chain Orchestrator's production could not be read")
 	}
-	If detail = "Production and our fourteen items running." Quit 1
+	If detail = "Production and our fifteen items running." Quit 1
 	// A readiness detail is one sentence with its full stop.
 	Set detail = detail_"."
 	Quit 0
 }
 
-/// Step (a): our fourteen items in the product's production. All fourteen names and their markers are read before anything
+/// Step (a): our fifteen items in the product's production. All fifteen names and their markers are read before anything
 /// changes, so a clash found late leaves nothing half done. A missing item is added; one of ours is corrected to
 /// what <method>ItemTable</method> gives, and a setting an earlier version set on it and the table no longer lists
 /// (<method>Retired</method>) is removed. The production is saved and updated only when something changed.
@@ -328,7 +345,7 @@ ClassMethod StepItems(Output detail As %String) As %Status
 		Set detail = ##class(Contrast.Setup).ReadWhy("Contrast's items could not be added to the product's production")
 	}
 	If detail '= "" Quit ..Failed(detail)
-	Set detail = "our fourteen production items present"
+	Set detail = "our fifteen production items present"
 	Quit $$$OK
 }
 
@@ -463,6 +480,141 @@ ClassMethod IntervalAgain() As %String [ Private ]
 {
 	If $Get(^Contrast.Config("route")) = "docker" Quit "start Contrast again, which sets it from that setting"
 	Quit "run the install again, which sets it from that setting"
+}
+
+/// Step (b), continued: the product runs the Scenario Analysis runs Contrast starts side by side and starts them
+/// soon. Its item <parameter>SCORUNITEM</parameter> gets a pool of <code>CONTRAST_SCO_POOL</code> jobs, so that many
+/// runs go at once, and its item <parameter>SCOQUEUEITEM</parameter> the call interval
+/// <code>CONTRAST_SCO_POLL_SECONDS</code>, so a queued run waits at most that long before it starts (the product's
+/// own interval is 30 s). <parameter>ISSUERUNITEM</parameter> is never touched.
+/// <p>The pool and the interval each item had before our first change are kept once, in
+/// <code>^Contrast.Install("changes", item, "PoolSize")</code> and <code>^Contrast.Install("changes", item,
+/// "CallInterval")</code>, and never overwritten afterwards, so the uninstall puts them back
+/// (<method>PutScenarioItemsBack</method>). When a first value cannot be read the step stops before it changes
+/// anything. The production is saved when an item changed, and the running production takes it through
+/// <method>Update</method>, as <method>StepInterval</method> does; it is also asked when the item holds the interval
+/// while the running queue still holds another. Nothing else of either item changes.</p>
+ClassMethod StepScenarioItems(Output detail As %String) As %Status
+{
+	Set detail = "", why = ""
+	Try {
+		Set pool = ##class(Contrast.Setup).Setting("CONTRAST_SCO_POOL")
+		If (pool '? 1.2N) || (+pool < 1) || (+pool > 16) {
+			Set why = ##class(Contrast.Setup).BadSetting("CONTRAST_SCO_POOL", pool, "is not 1 to 16 jobs", "4")
+			Quit
+		}
+		Set poll = ##class(Contrast.Setup).Setting("CONTRAST_SCO_POLL_SECONDS")
+		If (poll '? 1.5N) || (+poll < 1) {
+			Set why = ##class(Contrast.Setup).BadSetting("CONTRAST_SCO_POLL_SECONDS", poll, "is not 1 to 99999 whole seconds", "2")
+			Quit
+		}
+		Set production = ..Production()
+		If '$IsObject(production) {
+			Set why = ..NoProduction()
+			Quit
+		}
+		Do ..Index(production, .have)
+		Set why = ..ScenarioItemMissing(.have)
+		Quit:why'=""
+		Set run = production.Items.GetAt(have(..#SCORUNITEM)), queue = production.Items.GetAt(have(..#SCOQUEUEITEM))
+		Set firstPool = run.PoolSize
+		Set firstPoll = ..SettingOf(queue, "Adapter", "CallInterval", .found)
+		If 'found || (firstPoll = "") Set firstPoll = $Get(^Ens.Runtime("ConfigItem", ..#SCOQUEUEITEM, "Setting", "Adapter", "CallInterval"))
+		If firstPoll = "" Set firstPoll = ..AdapterDefault(queue.ClassName, "CallInterval")
+		Set keptPool = $Data(^Contrast.Install("changes", ..#SCORUNITEM, "PoolSize")), keptPoll = $Data(^Contrast.Install("changes", ..#SCOQUEUEITEM, "CallInterval"))
+		If ('keptPool && (firstPool '? 1.N)) || ('keptPoll && (firstPoll '? 1.N)) {
+			Set why = "the first settings of the product's Scenario Analysis items could not be read, so nothing was changed: " _ ##class(Contrast.Setup).FromClean()
+			Quit
+		}
+		Set:'keptPool ^Contrast.Install("changes", ..#SCORUNITEM, "PoolSize") = firstPool
+		Set:'keptPoll ^Contrast.Install("changes", ..#SCOQUEUEITEM, "CallInterval") = firstPoll
+		Set changed = 0, sc = $$$OK, notStopped = 0
+		If +run.PoolSize '= +pool {
+			Set run.PoolSize = +pool, changed = 1
+		}
+		Set held = ..SettingOf(queue, "Adapter", "CallInterval", .found)
+		If 'found || (+held '= +poll) {
+			Do ..SetSetting(queue, "Adapter", "CallInterval", +poll)
+			Set changed = 1
+		}
+		Set:changed sc = production.%Save()
+		Set running = $Get(^Ens.Runtime("ConfigItem", ..#SCOQUEUEITEM, "Setting", "Adapter", "CallInterval"))
+		If $$$ISOK(sc) && (changed || ((running '= "") && (+running '= +poll))) && ..ProductionRunning() {
+			Set sc = ..Update(.notStopped)
+			Set:$$$ISOK(sc) changed = 1
+		}
+		If $$$ISERR(sc) {
+			Do ##class(Contrast.Setup).LogFault(..#EVENT, sc)
+			Set why = $Select(notStopped: "the product's Scenario Analysis items were busy and did not take their new settings in time: " _ ..Again("sets them"), 1: ##class(Contrast.Setup).ReadWhy("the product's production did not take the Scenario Analysis settings"))
+			Quit
+		}
+		Do:changed ##class(Contrast.Log).Write("info", ..#EVENT, "scenario analysis pool and queue interval set")
+	} Catch ex {
+		Do ##class(Contrast.Setup).LogFault(..#EVENT, ex.AsStatus())
+		Set why = ##class(Contrast.Setup).ReadWhy("the product's production did not take the Scenario Analysis settings")
+	}
+	If why '= "" Quit ..IntervalFailed(why, .detail)
+	Set detail = "scenario analysis pool and queue interval set"
+	Quit $$$OK
+}
+
+/// The sentence for the first of the product's two Scenario Analysis items that <var>have</var> (as
+/// <method>Index</method> fills it) does not hold, or "" when both are there.
+ClassMethod ScenarioItemMissing(ByRef have) As %String [ Private ]
+{
+	For name = ..#SCORUNITEM, ..#SCOQUEUEITEM {
+		Return:'$Data(have(name)) "the product's Scenario Analysis item " _ name _ " is missing from " _ ..#PRODUCTION _ ": " _ ##class(Contrast.Setup).FromClean()
+	}
+	Quit ""
+}
+
+/// For the stage's verify: the first pool and interval of the product's two Scenario Analysis items were kept, and
+/// the items in <var>production</var> hold the pool and interval the settings give. Returns the first that fails, as a
+/// sentence with what to do, or "" when all hold. It reads the production's definition, never the running jobs.
+ClassMethod ScenarioItemsDiffer(production As Ens.Config.Production, ByRef have) As %String [ Private ]
+{
+	Set out = ..ScenarioItemMissing(.have)
+	Quit:out'="" out
+	If '$Data(^Contrast.Install("changes", ..#SCORUNITEM, "PoolSize")) || '$Data(^Contrast.Install("changes", ..#SCOQUEUEITEM, "CallInterval")) {
+		Quit "the first settings of the product's Scenario Analysis items were not kept: " _ ..Again("keeps them")
+	}
+	Set pool = ##class(Contrast.Setup).Setting("CONTRAST_SCO_POOL"), poll = ##class(Contrast.Setup).Setting("CONTRAST_SCO_POLL_SECONDS")
+	If +production.Items.GetAt(have(..#SCORUNITEM)).PoolSize '= +pool {
+		Quit "the product's Scenario Analysis item " _ ..#SCORUNITEM _ " differs from what the install sets: " _ ..Again("sets it")
+	}
+	Set value = ..SettingOf(production.Items.GetAt(have(..#SCOQUEUEITEM)), "Adapter", "CallInterval", .found)
+	If 'found || (+value '= +poll) {
+		Quit "the product's Scenario Analysis item " _ ..#SCOQUEUEITEM _ " differs from what the install sets: " _ ..Again("sets it")
+	}
+	Quit ""
+}
+
+/// For the uninstall: sets, unsaved, the pool of <parameter>SCORUNITEM</parameter> and the call interval of
+/// <parameter>SCOQUEUEITEM</parameter> in <var>production</var> back to the values
+/// <method>StepScenarioItems</method> kept before its first change. An item with no value kept is left as it is.
+/// Returns 1 when it changed either item; the caller saves the production and has the running production take it.
+ClassMethod PutScenarioItemsBack(production As Ens.Config.Production) As %Boolean
+{
+	Set changed = 0
+	Quit:'$IsObject(production) changed
+	Do ..Index(production, .have)
+	Set pool = $Get(^Contrast.Install("changes", ..#SCORUNITEM, "PoolSize"))
+	If (pool '= "") && $Data(have(..#SCORUNITEM), index) {
+		Set item = production.Items.GetAt(index)
+		If item.PoolSize '= pool {
+			Set item.PoolSize = pool, changed = 1
+		}
+	}
+	Set poll = $Get(^Contrast.Install("changes", ..#SCOQUEUEITEM, "CallInterval"))
+	If (poll '= "") && $Data(have(..#SCOQUEUEITEM), index) {
+		Set item = production.Items.GetAt(index)
+		Set value = ..SettingOf(item, "Adapter", "CallInterval", .found)
+		If 'found || (value '= poll) {
+			Do ..SetSetting(item, "Adapter", "CallInterval", poll)
+			Set changed = 1
+		}
+	}
+	Quit changed
 }
 
 /// Step (c): the dashboard's five cubes (<class>Contrast.BI.Dashboard</class> <code>CUBES</code>, the two over the
@@ -658,11 +810,13 @@ ClassMethod StepReady(Output detail As %String) As %Status
 /// second for <parameter>BISECONDS</parameter> s at most, since the hand-off worker clears the mark within seconds.
 /// While it fails because the product's list of KPIs did not answer, it is asked again every 2 s,
 /// <parameter>APITRIES</parameter> times in all, as <method>KpisPosted</method> does. Each check waits 3 s at most for
-/// that list, so the wait ends within about 85 s. <var>why</var> is the check's own sentence when it fails.
+/// that list, so the wait ends within about 85 s. When it fails because a cube reads as not built (under load a cube
+/// built a moment before can still count no facts), that cube is built once more with <method>Build</method> and the
+/// check asked again, once in all. <var>why</var> is the check's own sentence when it fails.
 ClassMethod DashboardReady(Output why As %String) As %Boolean
 {
 	Set why = "", passed = ##class(Contrast.BI.Dashboard).Ready(.why)
-	Set started = $ZHorolog, tries = 1, unread = ##class(Contrast.BI.Dashboard).#UNREADKPIS
+	Set started = $ZHorolog, tries = 1, unread = ##class(Contrast.BI.Dashboard).#UNREADKPIS, rebuilt = 0
 	For {
 		Quit:passed
 		Set seconds = $ZHorolog - started
@@ -673,6 +827,10 @@ ClassMethod DashboardReady(Output why As %String) As %Boolean
 		} ElseIf (why = unread) && (tries < ..#APITRIES) {
 			Set tries = tries + 1
 			Hang 2
+		} ElseIf 'rebuilt && (why ? 1"Cube "1.E1" is not built.") {
+			// The cube the check names is built again, once; a build that fails leaves the check to say so.
+			Set rebuilt = 1, cube = $Piece($Extract(why, 6, *), " is not built.")
+			Do ..Build(cube, "the cube " _ cube _ " could not be built")
 		} Else {
 			Quit
 		}
@@ -960,7 +1118,9 @@ ClassMethod StepHandoffs(Output detail As %String, Output handled As %Integer) A
 /// operations, then the services, the hand-off worker first among them. Each workflow operation's name is its
 /// workflow role. The shortage analysis runs in a pool of five, so analyses of several workspaces at once, each of
 /// which may wait up to <code>CONTRAST_AI_TIMEOUT_SECONDS</code> on the language model, wait side by side rather
-/// than one behind another; each of its steps takes the workspace's lock and is safe to run again.
+/// than one behind another; each of its steps takes the workspace's lock and is safe to run again. The call action of
+/// the Scenario Analysis runs Contrast starts is one of the processes: the product sends it a request when a run is
+/// resolved, and it answers that nothing was done and changes nothing.
 ClassMethod ItemTable(Output items)
 {
 	Kill items
@@ -968,6 +1128,7 @@ ClassMethod ItemTable(Output items)
 	Set items($Increment(items)) = $ListBuild("Contrast.BP.HumidityAnalysis", "Contrast.BP.HumidityAnalysis", 1, "Contrast: analyses a damp spell at a location and asks the planner to decide", "")
 	Set items($Increment(items)) = $ListBuild("Contrast.BP.PackingProcess", "Contrast.BP.PackingProcess", 1, "Contrast: sends the packing task of a released order and records its start", "")
 	Set items($Increment(items)) = $ListBuild("Contrast.BP.InspectionProcess", "Contrast.BP.InspectionProcess", 1, "Contrast: sends the inspection task after a damp spell and records its answer", "")
+	Set items($Increment(items)) = $ListBuild("Contrast.SAM.NoAction", "Contrast.SAM.NoAction", 1, "Contrast: the call action of Contrast's Scenario Analysis runs, which does nothing", "")
 	Set items($Increment(items)) = $ListBuild("ContrastDecisions", "EnsLib.Workflow.Operation", 1, "Contrast: the planner's shortage decisions", "")
 	Set items($Increment(items)) = $ListBuild("ContrastPacking", "EnsLib.Workflow.Operation", 1, "Contrast: the packer's packing tasks", "")
 	Set items($Increment(items)) = $ListBuild("ContrastInspection", "EnsLib.Workflow.Operation", 1, "Contrast: the planner's damp-spell decisions", "")

@@ -95,8 +95,8 @@ def allocation(reading, *, hypothetical_lots=()):
     """Check the rules, then allocate: one pass over the open orders in queue order.
 
     reading: what the model's read() returned, with no errors.
-    hypothetical_lots: lots made by lots.hypothetical_lot() for the lines of one
-        expected shipment. Each joins its part's lots after every lot with a
+    hypothetical_lots: lots made by lots.hypothetical_lot() for the lines of one or
+        more expected shipments. Each joins its part's lots after every lot with a
         known expiry; none is stock.
     The setting of the last day is read here, once, for the whole run.
     Returns an Allocation. Raises RulesDataError when the rules find a breach.

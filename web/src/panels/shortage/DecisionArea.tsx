@@ -15,6 +15,7 @@ import { SEE_ISSUE } from '@/panels/product/words';
 import { Hint } from '@/kit/components/Hint';
 import { backToBoardPressed, homeAddress, markReturn } from '@/routes';
 import { DockBrief } from './DockBrief';
+import { NotHereYetButton, NotHereYetPanel } from './NotHereYet';
 import { gainedDueNowOf, suggestedShipment } from './inbound';
 import { Options } from './OptionsAndProposal';
 import {
@@ -27,6 +28,7 @@ import {
   zonedDecided,
 } from './afterWords';
 import { controlShipment } from './packsWords';
+import { recordReceiptFrom } from './receiptWords';
 import { useSavingLine } from './savingLine';
 import { TryAgain } from './TryAgain';
 import * as P from './words';
@@ -44,14 +46,14 @@ export function DecisionArea({
   timeZone,
   onRefresh,
   held = false,
-  onShowShipment,
+  onRecordShipment,
 }: {
   detail: ShortageDetail;
   timeZone: string;
   onRefresh: () => void;
   held?: boolean;
-  /** After a decision about a shipment: brings its row of the shipments, with its "Record receipt", into view. */
-  onShowShipment?: (shipmentId: string) => void;
+  /** After a decision about a shipment: opens that shipment's receipt, the dialog its row's "Record receipt" opens. */
+  onRecordShipment?: (shipmentId: string) => void;
 }) {
   const { shortage, evidence, context } = detail;
   const issue = shortage.decisionIssue;
@@ -79,6 +81,10 @@ export function DecisionArea({
   const hintId = useId();
   const noteId = useId();
   const nextLineId = useId();
+  const whyId = useId();
+  // "Not here yet" after "Ask the dock" is decided: open for the decision issue it was opened on, and for no other.
+  const notHereId = useId();
+  const [notHereFor, setNotHereFor] = useState<string | null>(null);
   // The issue a choice was sent for. The answer to a choice comes before the issue reads "deciding", so until the
   // issue moves on (or the choice is refused) the area says the choice is being saved and the buttons stay off: they
   // never come back for a moment between the answer and the next read.
@@ -106,7 +112,20 @@ export function DecisionArea({
   // over the cards under a pointer that only rests where the button was.
   const [ownFor, setOwnFor] = useState<string | null>(null);
   const decidedRef = useRef<HTMLParagraphElement>(null);
+  const afterRef = useRef<HTMLDivElement>(null);
   const ownDecided = issue?.state === 'decided' && ownFor === issue.decisionIssueId;
+  // The decision's result and the next step come into view together once the reader's own decision is recorded.
+  const shown = useRef<string | null>(null);
+  useEffect(() => {
+    const line = decidedRef.current;
+    if (!ownDecided || !line || !issue || shown.current === issue.decisionIssueId) return;
+    const step =
+      afterRef.current?.querySelector<HTMLElement>('[data-testid="next-step"]') ?? afterRef.current;
+    // Until the next step is on the page there is nothing to bring into view with the line: a later answer tries again.
+    if (!step) return;
+    shown.current = issue.decisionIssueId;
+    showResult(line, step);
+  }, [ownDecided, issue]);
   useEffect(() => {
     const line = decidedRef.current;
     if (!ownDecided || !line) return;
@@ -156,7 +175,8 @@ export function DecisionArea({
   // Whether the cards can be chosen now, and else the option the decision being saved or made names.
   let offering = false;
   let marked: OptionId | null = null;
-  let decidedAt: string | null = null;
+  // Whether the proposal the cards show is older than the evidence: then no card shows a figure.
+  let stale = false;
   const rowRef = useRef<HTMLDivElement>(null);
 
   if (shortage.state === 'resolved' || issue?.state === 'cancelled') {
@@ -184,6 +204,7 @@ export function DecisionArea({
       </Group>
     );
   } else if (held || issue.state === 'superseded' || evidence.evidenceChanged) {
+    stale = true;
     body = (
       <Group gap="sm">
         <Text fw={600} role="status" data-testid="evidence-changed">
@@ -267,18 +288,19 @@ export function DecisionArea({
     // the decision is stated once, then that it is saved, then in one line the act it leaves to the reader and that
     // Contrast sent nothing, then the one solid button for the next step.
     const action = shortage.state === 'action_outstanding' ? shortage.actionOutstanding : null;
-    decidedAt = chosen ? actionTime(chosen.decidedAt, timeZone) : null;
     // The next step, by what is true now: a decision about a shipment waits for packs, which are recorded from a row
-    // here (in a workspace that records receipts); else the orders that are ready can be released. Where receiving the
-    // decided shipment would leave ready orders short, the step points at the table's marked row instead, the one that
-    // frees orders with none becoming short, so the page never leads to the receipt that opens a new shortage.
+    // here (in a workspace that records receipts); else the orders that are ready can be released. The solid button
+    // follows the decision made. Where receiving the decided shipment would leave ready orders short, the table's marked
+    // row, the one that frees orders with none becoming short, stands beside it as a quiet button, and one sentence says
+    // why.
     const decidedShip = option?.shipmentId
       ? evidence.inbound.find((s) => s.shipmentId === option.shipmentId)
       : null;
     const suggested = suggestedShipment(evidence.inbound);
     const leavesShort = !!decidedShip?.whatItFrees.computed && (decidedShip.whatItFrees.ordersLost ?? 0) > 0;
-    const nextShip =
-      !decidedShip || context.readOnly ? null : leavesShort && suggested ? suggested : decidedShip;
+    const nextShip = !decidedShip || context.readOnly ? null : decidedShip;
+    const otherShip =
+      nextShip && leavesShort && suggested && suggested.shipmentId !== nextShip.shipmentId ? suggested : null;
     const partQuantity = (s: InboundView) =>
       s.lines.filter((l) => l.partId === shortage.partId).reduce((n, l) => n + l.quantity, 0);
     // The button names the shipment as the packs control does ("today's 117"), with its unit.
@@ -290,11 +312,23 @@ export function DecisionArea({
             unitsName(shortage.partName) || 'units',
             partQuantity(nextShip),
           ),
+          supplierName: nextShip.supplierName,
         }
       : null;
-    // When the step names the marked row instead of the decided shipment, one sentence above it says why.
+    const other = otherShip
+      ? {
+          shipmentId: otherShip.shipmentId,
+          words: recordReceiptOf(
+            controlShipment(detail, otherShip),
+            unitsName(shortage.partName) || 'units',
+            partQuantity(otherShip),
+          ),
+          supplierName: otherShip.supplierName,
+        }
+      : null;
+    // When the marked row stands beside the decided shipment, one sentence above them says why.
     const why =
-      nextShip && decidedShip && nextShip !== decidedShip
+      otherShip && decidedShip
         ? P.nextNotDecided(
             shortage.partName,
             {
@@ -303,14 +337,17 @@ export function DecisionArea({
               ordersLost: decidedShip.whatItFrees.ordersLost ?? 0,
             },
             {
-              supplierName: nextShip.supplierName,
-              quantity: partQuantity(nextShip),
-              ordersGained: nextShip.whatItFrees.ordersGained ?? 0,
-              gainedDueNow: gainedDueNowOf(nextShip),
+              supplierName: otherShip.supplierName,
+              quantity: partQuantity(otherShip),
+              ordersGained: otherShip.whatItFrees.ordersGained ?? 0,
+              gainedDueNow: gainedDueNowOf(otherShip),
               dueNow: shortage.figures.blockedOrders.overdue + shortage.figures.blockedOrders.today,
             },
           )
         : null;
+    // While the dock's call is outstanding, "Not here yet" opens what can be done if the dock says no.
+    const notHereOffered = !!action && option?.optionId === 'ask_dock';
+    const notHereOpen = notHereFor === issue.decisionIssueId;
     body = (
       <Box>
         {action || (chosen && option) ? (
@@ -337,7 +374,9 @@ export function DecisionArea({
         {/* What the decision leaves as it is, in words; the product's issue id stays one press away under it. */}
         {action || (chosen && option) ? (
           <Box pl={28} mt={4}>
-            <Text data-testid="decided-saved">{decisionSaved(shortage.figures.blockedOrders.total)}</Text>
+            <Text data-testid="decided-saved">
+              {decisionSaved(shortage.figures.blockedOrders, shortage.partName)}
+            </Text>
             {issue.productIssueUid ? (
               <Details lines={[issueDetail(issue.productIssueUid)]} testId="decided-issue" />
             ) : null}
@@ -347,7 +386,7 @@ export function DecisionArea({
         {action && option ? (
           <Text mt="xs" fw={400} id={nextLineId} data-testid="next-line">
             <Text span fw={600} data-testid="next-line-act">
-              {nextAct(option.optionId)}
+              {nextAct(option.optionId, next && onRecordShipment ? 'record-receipt' : 'review-release')}
             </Text>{' '}
             {NOTHING_SENT_OR_RELEASED}
           </Text>
@@ -358,18 +397,28 @@ export function DecisionArea({
           </Text>
         ) : null}
         {action && why ? (
-          <Text mt="xs" data-testid="next-why">
+          <Text mt="xs" id={whyId} data-testid="next-why">
             {why}
           </Text>
         ) : null}
         {/* The next step as the one solid button, with the message to copy beside it (under it on a phone). */}
         {action ? (
-          <div className="sh-after-row" data-testid="after-row">
+          <div className="sh-after-row" data-testid="after-row" ref={afterRef}>
             <NextStep
               shipment={next}
-              onShowShipment={onShowShipment}
+              other={other}
+              onRecordShipment={onRecordShipment}
               describedBy={option ? nextLineId : undefined}
+              otherDescribedBy={why ? whyId : undefined}
             />
+            {/* The second way forward after asking the dock, for the answer no, beside the receipt for the answer yes. */}
+            {notHereOffered ? (
+              <NotHereYetButton
+                open={notHereOpen}
+                controls={notHereId}
+                onToggle={() => setNotHereFor(notHereOpen ? null : issue.decisionIssueId)}
+              />
+            ) : null}
             {option ? <DockBrief detail={detail} optionId={option.optionId} /> : null}
             {/* The product's own record of the decision's issue, where the product holds it, one press away. */}
             {issue.productIssueUid ? (
@@ -379,6 +428,7 @@ export function DecisionArea({
             ) : null}
           </div>
         ) : null}
+        {notHereOffered && notHereOpen ? <NotHereYetPanel detail={detail} id={notHereId} /> : null}
       </Box>
     );
   } else {
@@ -435,7 +485,7 @@ export function DecisionArea({
           choice={offering ? choice : marked}
           onChoose={offering && !decide.isPending ? setChoice : undefined}
           settled={!offering && marked !== null}
-          decidedAt={decidedAt}
+          stale={stale}
         />
         {body}
         {/* A decision that failed in the product says so in its own form, and nothing else beside it. */}
@@ -492,29 +542,72 @@ function DecideFrame({
   return <>{children}</>;
 }
 
-/** The one next step after a decision: record the receipt from the shipment's row, or review today's release. */
+/**
+ * After the reader's own decision: the decided line and the next step's button under it are brought into view together
+ * where they are not, clear of the sticky header; where both do not fit on the screen, the decided line comes first.
+ * Nothing moves where the page is not laid out (no height), or where both are already in view.
+ */
+function showResult(first: HTMLElement, last: HTMLElement) {
+  const line = first.getBoundingClientRect();
+  const step = last.getBoundingClientRect();
+  if (!line.height || !step.height) return;
+  const header = document.querySelector('.app-header')?.getBoundingClientRect().bottom ?? 0;
+  const top = Math.max(header, 0) + 16;
+  if (line.top >= top && step.bottom + 16 <= window.innerHeight) return;
+  const up = line.top - top;
+  const by = line.top < top ? up : Math.min(step.bottom + 24 - window.innerHeight, up);
+  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  window.scrollBy?.({ top: by, behavior: still ? 'auto' : 'smooth' });
+}
+
+/** The one next step after a decision: open the shipment's receipt, or review today's release. */
 function NextStep({
   shipment,
-  onShowShipment,
+  other = null,
+  onRecordShipment,
   describedBy,
+  otherDescribedBy,
 }: {
-  shipment: { shipmentId: string; words: string } | null;
-  onShowShipment?: (shipmentId: string) => void;
+  shipment: { shipmentId: string; words: string; supplierName: string } | null;
+  /** The table's marked row, where the decided shipment would leave ready orders short: a quiet button beside it. */
+  other?: { shipmentId: string; words: string; supplierName: string } | null;
+  onRecordShipment?: (shipmentId: string) => void;
   /** The line above it, which says the act the button follows. */
   describedBy?: string;
+  /** The sentence that says why the quiet button stands beside the solid one. */
+  otherDescribedBy?: string;
 }) {
-  if (shipment && onShowShipment)
+  // The receipt opens in a dialog straight from the step, so the button says that it opens one.
+  if (shipment && onRecordShipment)
     return (
-      <Button
-        variant="filled"
-        aria-describedby={describedBy}
-        onClick={() => onShowShipment(shipment.shipmentId)}
-        className="sh-next-step"
-        data-testid="next-step"
-        data-next="record-receipt"
-      >
-        {shipment.words}
-      </Button>
+      <>
+        <Button
+          variant="filled"
+          // Its name says whose shipment it records, as each row's "Record receipt" does.
+          aria-label={recordReceiptFrom(shipment.words, shipment.supplierName)}
+          aria-describedby={describedBy}
+          aria-haspopup="dialog"
+          onClick={() => onRecordShipment(shipment.shipmentId)}
+          className="sh-next-step"
+          data-testid="next-step"
+          data-next="record-receipt"
+        >
+          {shipment.words}
+        </Button>
+        {other ? (
+          <Button
+            variant="default"
+            aria-label={recordReceiptFrom(other.words, other.supplierName)}
+            aria-describedby={otherDescribedBy}
+            aria-haspopup="dialog"
+            onClick={() => onRecordShipment(other.shipmentId)}
+            className="sh-next-step"
+            data-testid="next-step-other"
+          >
+            {other.words}
+          </Button>
+        ) : null}
+      </>
     );
   return (
     <Button

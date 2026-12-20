@@ -12,8 +12,9 @@ import {
 import { useOneLineOf } from '@/panels/board/oneLine';
 
 /**
- * The second, smaller line under a shortage on the board. Its room is kept from the first paint, so nothing under it
- * moves when the shortage's answer arrives; the board never waits for that answer, which is read in the background.
+ * The second line under a shortage on the board (the page's body size on a laptop-wide window, smaller below). Its
+ * room is kept from the first paint, so nothing under it moves when the shortage's answer arrives; the board never
+ * waits for that answer, which is read in the background.
  * The line stays empty until both the shortage's answer and the board's count of open orders are in. It says in words
  * what each delivery frees and the ready orders it loses, the one the board leads with first and then the late
  * shipment ("Today's 117 packs free 56 orders, none lost. The late 440 free 104, but lose 9 ready orders."), in a
@@ -21,19 +22,22 @@ import { useOneLineOf } from '@/panels/board/oneLine';
  * state's colour; the nets stay on the shortage view's tiles. Of its forms it
  * shows the first that keeps to one line: those words, the same in fewer words, then the figures alone (both
  * deliveries, then the one the board leads with). `actionNamed`: whether the board's line above names the action, so
- * the figures alone may call the first delivery the recommendation.
+ * the figures alone may call the first delivery the recommendation. `waitForAct`: while the advice is still being
+ * worked out, the line stays empty in its kept room, so what a delivery costs never shows before the act it weighs.
  */
 export function ShortageTrade({
   episodeId,
   openOrders,
   actionNamed = false,
+  waitForAct = false,
 }: {
   episodeId: string;
   openOrders: number | null;
   actionNamed?: boolean;
+  waitForAct?: boolean;
 }) {
   const q = useShortageInBackground(episodeId);
-  const read = q.data && openOrders !== null ? q.data : null;
+  const read = q.data && openOrders !== null && !waitForAct ? q.data : null;
   const two = read ? twoDeliveries(read, actionNamed) : null;
   const one = read ? oneDelivery(read, actionNamed) : null;
   const plain = read ? plainForms(read) : { both: false, forms: [] };
@@ -70,7 +74,7 @@ export function ShortageTrade({
       data-testid={`shortage-trade-${episodeId}`}
       data-lines={lines}
       data-form={shown ? (inWords ? 'words' : 'figures') : undefined}
-      data-state={shown ? 'shown' : q.data && openOrders !== null ? 'none' : 'waiting'}
+      data-state={shown ? 'shown' : read ? 'none' : 'waiting'}
     >
       {shown
         ? shown.map((p, i) =>

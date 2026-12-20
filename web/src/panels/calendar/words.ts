@@ -22,11 +22,18 @@ export const KEYS = 'Left and right move between days. Enter picks a day. Home g
 export const TAP_A_DAY = 'Tap a day to see its orders.';
 export const COLUMN_KEY =
   'Each column: the orders due that day, stacked by state, with their count over the bar and the date under it; with an ingredient chosen, a ringed figure under the date counts those that wait for it.';
+/**
+ * The board's tab's days, marked by a line along the top of their columns: the calendar always draws the whole window,
+ * so the tab says where to look rather than what is drawn. "Next 7 days: 12 Dec to 18 Dec, marked along the top."
+ */
+export const tabDays = (tab: string, range: string) => `${tab}: ${range}, marked along the top.`;
 /** The key to the marks above the days: its heading, then each mark drawn beside its words. */
 export const MARKS_ABOVE = 'Marks above the days:';
 export const MARK_SHIPMENT = 'an undelivered shipment on its expected day';
 export const MARK_SHORT = 'carries a short ingredient';
 export const MARK_LATE = 'past its date and not received';
+/** The line along the top of the board's tab's days, in the key beside the marks it sits over. */
+export const MARK_TAB = "a line along the top: the board's tab's days";
 export const DAY_YOU_PICKED = 'The day you picked';
 export const SHIPMENTS_BY_DAY = 'Undelivered shipments for these ingredients expected by this day';
 export const BY_STORE = 'By store';

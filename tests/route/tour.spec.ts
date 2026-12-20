@@ -1,6 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, type Locator, type Page } from '@playwright/test';
 
+// The options' heading once the product has analysed the issue: its issue analysis keeps them.
+const OPTIONS_IN_PRODUCT = "Options the rules produce, kept in Supply Chain Orchestrator's issue analysis";
+
 // The tour holds on a real start: its card stays in reach while a long page scrolls under it (pinned to a corner of
 // the screen on a desktop, in its bar on a phone), and it stays with the reader who presses the release's Packing list
 // its sixth card speaks of, and comes back with them to the board. After the release the board's headline is whole
@@ -188,19 +191,34 @@ test('@place the bubble stands beside what it names', async ({ page }, testInfo)
     expect(meet(box, keep), `step 1 meets the Release box at ${at}`).toBe(false);
     expect(box.x + box.width).toBeLessThanOrEqual(width);
     expect(box.y + box.height).toBeLessThanOrEqual(height);
-    // The title at 16 px; the first line at the queue row's own text size; Under the hood open on a desktop.
+    // The title at 16 px; the first line at the queue row's own text size; Under the hood folded on a first visit.
     expect(await title(page).evaluate((el) => getComputedStyle(el).fontSize)).toBe('16px');
     const rowText = await page
       .locator('[data-kit-tour="why-not"]')
       .evaluate((el) => getComputedStyle(el.closest('tr')!.querySelector('td')!).fontSize);
     expect(await card(page).locator('.kit-tour-say').evaluate((el) => getComputedStyle(el).fontSize)).toBe(rowText);
-    await expect(card(page).locator('details[open]')).toHaveCount(1);
+    const hood = card(page).getByTestId('kit-tour-hood');
+    await expect(hood).not.toHaveAttribute('open');
+    // Folded, the card is shorter than it is with the hood open, and once opened the hood stays open on the cards
+    // after (step 2's below).
+    const folded = (await card(page).boundingBox())!.height;
+    await hood.locator('summary').click();
+    await expect(hood).toHaveAttribute('open', '');
+    box = await settled(page);
+    expect(folded, `step 1 folded is shorter than open at ${at}`).toBeLessThan(box.height);
+    // Opened, the larger card still stands clear of the row and of the Release box, inside the window.
+    expect(meet(box, row), `step 1 opened meets the row at ${at}`).toBe(false);
+    expect(meet(box, keep), `step 1 opened meets the Release box at ${at}`).toBe(false);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(box.y + box.height).toBeLessThanOrEqual(height);
 
     // Step 2: the window at the right, the bubble just left of it, three numbered marks on what the words number.
     await forward(page).click();
     await expect(title(page)).toHaveText("What Lakeview Supermarket's order needs", { timeout: 30_000 });
     const window = page.locator('.evidence-window');
     await expect(window).toBeVisible({ timeout: 60_000 });
+    // Opened on the first card, Under the hood is open on the second.
+    await expect(card(page).getByTestId('kit-tour-hood')).toHaveAttribute('open', '');
     await ringed(page, 'evidence');
     box = await settled(page);
     expect(box.width, `step 2 width at ${at}`).toBeGreaterThanOrEqual(320);
@@ -249,6 +267,58 @@ test('@place the bubble stands beside what it names', async ({ page }, testInfo)
     expect(meet(box, release), `step 5 meets the release box at ${at}`).toBe(false);
     await page.screenshot({ path: testInfo.outputPath(`tour-place-${width}x${height}.png`) });
     await card(page).getByRole('button', { name: 'Exit tour' }).click();
+  }
+});
+
+test('@place the seventh card stands clear of the marked row it asks the reader to press in', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === 'phone', "On a phone the card is the bar at the foot of the screen.");
+  test.setTimeout(600_000);
+  // Skipped to the seventh card with nothing released, its title speaks of today's orders, not of the last 3.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await freshTour(page);
+  await stepTo(page, "Record the 117 packs and release today's orders");
+  for (const [width, height] of [
+    [1280, 800],
+    [1366, 768],
+  ]) {
+    const at = `${width} by ${height}`;
+    await page.setViewportSize({ width, height });
+    await freshTour(page);
+    // The route as a first visit walks it: Ask the dock decided, today's 94 orders released, then the seventh card.
+    await stepTo(page, 'Choose Ask the dock, then Decide');
+    await page
+      .getByRole('radiogroup', { name: OPTIONS_IN_PRODUCT, exact: true })
+      .getByRole('radio', { name: /^A Ask the dock/ })
+      .click();
+    await page.getByTestId('decide-button').click();
+    await expect(forward(page)).toHaveText('Next', { timeout: 120_000 });
+    await stepTo(page, 'Release these 94 orders');
+    await page.getByTestId('release-approve').click();
+    await expect(forward(page)).toHaveText('Next', { timeout: 60_000 });
+    await forward(page).click();
+    // The title keeps its last figure on the line of the word before it: "the last 3" never leaves a lone "3".
+    await expect(title(page)).toHaveText('Record the 117 packs and release the last 3', { timeout: 30_000 });
+    expect(await title(page).textContent()).toBe('Record the 117 packs and release the last\u00a03');
+    await page.locator('[data-kit-tour="receipt-next"] a[href*="/shortages/"]').first().click();
+    // On the shortage view: the card stands beside the marked row, which it rings, and covers neither the row nor its
+    // Record receipt, both whole on the screen with the card.
+    const row = page.locator('tr[data-suggested]');
+    const record = row.locator('[data-testid^="record-receipt-"]');
+    await expect(record).toHaveAttribute('data-kit-tour-try', /.+/, { timeout: 30_000 });
+    await ringed(page, 'receipt-row');
+    // The view looks at the marked row again 400 and 1,200 ms after it opens: the card is measured once both are past.
+    await page.waitForTimeout(1_300);
+    const box = await settled(page);
+    const rowBox = (await row.boundingBox())!;
+    const recordBox = (await record.boundingBox())!;
+    expect(meet(box, rowBox), `the card meets the marked row at ${at}`).toBe(false);
+    expect(meet(box, recordBox), `the card meets its Record receipt at ${at}`).toBe(false);
+    expect(await wholeInView(page, row), `the marked row whole on the screen at ${at}`).toBe(true);
+    expect(await wholeInView(page, record), `its Record receipt whole on the screen at ${at}`).toBe(true);
+    expect(box.y, `the card below the header at ${at}`).toBeGreaterThanOrEqual((await headerBottom(page)) - 1);
+    expect(box.y + box.height).toBeLessThanOrEqual(height);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    await page.screenshot({ path: testInfo.outputPath(`tour-receipt-${width}x${height}.png`) });
   }
 });
 
@@ -323,7 +393,7 @@ test('@press decided by hand while step 3 is open: step 4 says the decision is r
   await stepTo(page, 'The shortage and its options');
   // Next waits while the shortage is read or analysed, and the card says so; it never moves on by itself.
   const dockCard = page
-    .getByRole('radiogroup', { name: 'Options the rules produce' })
+    .getByRole('radiogroup', { name: OPTIONS_IN_PRODUCT, exact: true })
     .getByRole('radio', { name: /^A Ask the dock/ });
   await expect(dockCard).toBeEnabled({ timeout: 120_000 });
   await expect(title(page)).toHaveText('The shortage and its options');
@@ -353,7 +423,7 @@ test('@press starts on a workspace already decided and released: each card says 
   await expect(page.getByTestId('board-summary')).toBeVisible({ timeout: 120_000 });
   await page.locator('[data-kit-tour="receipt-next"] a[href*="/shortages/"], a[href*="#/shortages/"]').first().click();
   const dockCard = page
-    .getByRole('radiogroup', { name: 'Options the rules produce' })
+    .getByRole('radiogroup', { name: OPTIONS_IN_PRODUCT, exact: true })
     .getByRole('radio', { name: /^A Ask the dock/ });
   await expect(dockCard).toBeEnabled({ timeout: 120_000 });
   await dockCard.check();
@@ -408,4 +478,31 @@ test('@motion under reduced motion Next draws no pointer: the card says what it 
     'window',
   ]);
   await page.screenshot({ path: testInfo.outputPath('motion-step2.png') });
+});
+
+test("the order's window closed by hand at the second card stays closed, and Next goes on to the third card", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'This case runs in the desktop project; the phone project holds it in tour-phone.spec.ts.');
+  test.setTimeout(240_000);
+  await freshTour(page);
+  await forward(page).click();
+  await expect(title(page)).toHaveText(/^What .+'s order needs$/, { timeout: 30_000 });
+  const win = page.locator('.evidence-window');
+  await expect(win).toBeVisible({ timeout: 60_000 });
+  await page.waitForTimeout(1_500);
+  await win.getByRole('button', { name: 'Close' }).first().click();
+  await expect(win).toHaveCount(0, { timeout: 10_000 });
+  // The window stays closed while the card stands on the board (the tour pressed Why not? once, as the step came).
+  for (let i = 0; i < 8; i++) {
+    await page.waitForTimeout(750);
+    await expect(win, `the window is still closed ${(i + 1) * 750} ms after Close`).toHaveCount(0);
+  }
+  await expect(page).toHaveURL(/#\/$/);
+  await expect(title(page)).toHaveText(/^What .+'s order needs$/);
+  await page.screenshot({ path: testInfo.outputPath('tour-closed-step2.png') });
+  await expect(forward(page)).toBeEnabled({ timeout: 60_000 });
+  await forward(page).click();
+  await expect(title(page)).toHaveText('The shortage and its options', { timeout: 60_000 });
+  await expect(page).toHaveURL(/#\/shortages\//);
 });

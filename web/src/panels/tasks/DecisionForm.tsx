@@ -6,7 +6,7 @@ import { Alert, Box, Button, Text } from '@mantine/core';
 import { IconAlertTriangle } from '@tabler/icons-react';
 import { useState } from 'react';
 import { ApiError, newAction, type Action } from '@/api/client';
-import { actionTime, percent, quantityWithUnit, sentenceDate } from '@/api/format';
+import { actionTime, percent, quantityWithUnit, sentenceDate, shortPartName } from '@/api/format';
 import { keys, useDecide, useShortage } from '@/api/hooks';
 import { isLost } from '@/api/ownChange';
 import { lostByPartOf, type OptionId, type ShortageDetail, type Task } from '@/api/types';
@@ -26,7 +26,7 @@ const RETRYABLE = new Set(['workspace_busy', 'production_stopped']);
 
 /**
  * What Contrast knows around the task: the shipment the shortage view weighs first, and the way to the shortage. What
- * receiving it gains and costs is on the first choice's card, so the choices stay within the first screen.
+ * receiving each choice's shipment gains and costs is on that choice's card.
  */
 function Around({ detail, href }: { detail: ShortageDetail; href: string }) {
   const ship = firstLateShipment(detail);
@@ -52,14 +52,23 @@ function Around({ detail, href }: { detail: ShortageDetail; href: string }) {
   );
 }
 
-/** What each choice does, as the shortage view's list of options says it. */
+/** What each choice does, as the shortage view's list of options says it, with its shipment and ingredient named. */
 function linesOf(detail: ShortageDetail, optionId: OptionId): string[] {
   const option = detail.shortage.decisionIssue?.options.find((o) => o.optionId === optionId);
   if (!option) return [];
-  const lines = [option.sentence];
   const ship = option.shipmentId
     ? detail.evidence.inbound.find((s) => s.shipmentId === option.shipmentId)
     : null;
+  const { partId, partName } = detail.shortage;
+  const qty = ship ? ship.lines.filter((l) => l.partId === partId).reduce((n, l) => n + l.quantity, 0) : 0;
+  const lines = [
+    T.namedShipment(
+      option.sentence,
+      ship && qty > 0
+        ? T.shipmentFrom(quantityWithUnit(qty, partName), ship.supplierName)
+        : T.shipmentOfPart(shortPartName(partName, false)),
+    ),
+  ];
   const record = optionId === 'chase_supplier' && ship ? ship.supplierRecord : null;
   if (record)
     lines.push(
@@ -72,11 +81,11 @@ function linesOf(detail: ShortageDetail, optionId: OptionId): string[] {
 }
 
 /**
- * What asking the dock gains and costs: the effect of receiving its shipment, where the shortage view works it out. A
- * choice that receives nothing today gains and costs nothing the page has worked out, so it shows none.
+ * What a choice about a shipment gains and costs: the effect of receiving its shipment, where the shortage view works it
+ * out, for asking the dock and for chasing the supplier alike. Holding names no shipment, so it shows none.
  */
 function tradeOf(detail: ShortageDetail, optionId: OptionId): ChoiceCard['trade'] {
-  if (optionId !== 'ask_dock') return undefined;
+  if (optionId !== 'ask_dock' && optionId !== 'chase_supplier') return undefined;
   const option = detail.shortage.decisionIssue?.options.find((o) => o.optionId === optionId);
   const ship = option?.shipmentId
     ? detail.evidence.inbound.find((s) => s.shipmentId === option.shipmentId)

@@ -139,7 +139,7 @@ export function ChoiceForm({
             {cards.map((c) => (
               <div
                 key={c.optionId}
-                className={`task-choice${c.pick ? ' task-choice-pick' : ''}`}
+                className={`task-choice task-option${c.pick ? ' task-choice-pick' : ''}`}
                 data-testid={`task-choice-${c.letter}`}
               >
                 <CardBody card={c} />
@@ -180,7 +180,7 @@ export function ChoiceForm({
             {cards.map((c) => (
               <label
                 key={c.optionId}
-                className={`task-choice task-choice-open${c.pick ? ' task-choice-pick' : ''}${chosenId === c.optionId ? ' task-choice-chosen' : ''}`}
+                className={`task-choice task-option task-choice-open${c.pick ? ' task-choice-pick' : ''}${chosenId === c.optionId ? ' task-choice-chosen' : ''}`}
                 data-testid={`task-choice-${c.letter}`}
               >
                 <input
@@ -242,7 +242,7 @@ export function ChoiceForm({
             {cards.map((c) => (
               <div
                 key={c.optionId}
-                className={`task-choice${c.optionId === settledId ? ' task-choice-chosen' : ' task-choice-greyed'}`}
+                className={`task-choice task-option${c.pick ? ' task-choice-pick' : ''}${c.optionId === settledId ? ' task-choice-chosen' : ' task-choice-greyed'}`}
                 data-testid={`task-choice-${c.letter}`}
                 data-chosen={c.optionId === settledId || undefined}
               >
@@ -282,7 +282,7 @@ export function ChoiceForm({
               <Details lines={stage.details ?? []} testId="task-done-ids" />
               {stage.elsewhere ? (
                 <Text size="sm" mt={4} data-testid="task-elsewhere">
-                  <span className="tasks-state" data-state="no_lasting_stock">
+                  <span className="tasks-state" data-state="neutral">
                     {T.ANSWERED_ELSEWHERE}
                   </span>{' '}
                   {T.ANSWERED_ELSEWHERE_LINE}
@@ -294,7 +294,7 @@ export function ChoiceForm({
             </Anchor>
           </div>
         ) : stage.stage === 'ended' ? (
-          <div className="task-strip" data-state="no_lasting_stock" data-testid="task-ended">
+          <div className="task-strip" data-state="neutral" data-testid="task-ended">
             <IconInfoCircle size={18} aria-hidden className="task-strip-icon" />
             <div className="task-strip-text">
               <Text size="sm" data-testid="task-ended-line">
@@ -336,7 +336,10 @@ export function ChoiceForm({
   );
 }
 
-/** A choice's letter, name and the rules' pick tag, then what it does and, where worked out, what it gains and costs. */
+/**
+ * A choice's letter with its tags (the reader's decision, the rules' pick) in one row, as on the shortage view's cards,
+ * its name the card's whole width under them, then what it does and, where worked out, what it gains and costs.
+ */
 function CardBody({
   card: c,
   label = null,
@@ -354,9 +357,6 @@ function CardBody({
         <span className="task-letter" aria-hidden>
           {c.letter}
         </span>
-        <Text fw={700} className="task-choice-name">
-          {c.name}
-        </Text>
         {label ? (
           <Badge
             variant="light"
@@ -382,6 +382,9 @@ function CardBody({
           </Badge>
         ) : null}
       </div>
+      <Text fw={700} className="task-choice-name">
+        {c.name}
+      </Text>
       <div className="task-choice-lines">
         {c.lines.map((line) => (
           <Text size="sm" key={line}>
@@ -390,17 +393,17 @@ function CardBody({
         ))}
         {c.trade ? (
           <>
-            <dl className="task-trade" data-testid={`task-trade-${c.letter}`}>
-              <div className="task-trade-part" data-side="gains">
-                <dt>{T.GAINS}</dt>
-                <dd>{c.trade.gains}</dd>
-              </div>
-              <div className="task-trade-part" data-side="costs">
-                <dt>{T.COSTS}</dt>
-                <dd>{c.trade.costs}</dd>
-              </div>
-            </dl>
-            <Text size="xs">{c.trade.condition}</Text>
+            <div className="task-trade" data-testid={`task-trade-${c.letter}`}>
+              <Text className="task-trade-line">
+                <span className="task-trade-label">{T.GAINS}</span> {c.trade.gains}
+              </Text>
+              <Text className="task-trade-line">
+                <span className="task-trade-label">{T.COSTS}</span> {c.trade.costs}
+              </Text>
+            </div>
+            <Text size="xs" c="dimmed">
+              {c.trade.condition}
+            </Text>
           </>
         ) : null}
       </div>

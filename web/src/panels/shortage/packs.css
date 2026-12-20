@@ -5,16 +5,20 @@
    track's right, level with the slider; on a narrow screen it goes under it. */
 .pk-control {
   --pk-num-size: 24px;
-  --pk-above: 0px;
+  --pk-strip: 0px;
+  --pk-above: var(--pk-strip);
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   gap: 8px 12px;
   margin-block: 8px 4px;
 }
+.pk-control[data-strip] {
+  --pk-strip: 16px;
+}
 .pk-control[data-mode='positioned'],
 .pk-control[data-mode='legend'] {
-  --pk-above: calc(var(--pk-num-size) + 4px);
+  --pk-above: calc(var(--pk-num-size) + 4px + var(--pk-strip));
 }
 .pk-track {
   position: relative;
@@ -155,6 +159,107 @@
   outline-offset: 3px;
   border-radius: 4px;
 }
+/* The strip over the groove: what every quantity costs in ready orders, 14 px high with 2 px under it (the room
+   --pk-strip keeps for it), drawn between half a thumb in at either end, as the slider puts its quantities. A bar per
+   run that costs some, in the short state's colour and as tall as its count against the most; a hairline where none
+   are; a marker in ink where the control is. The few quantities around the first loss, magnified clear of the track
+   under their name: a cell each, filled where some are short and empty where none are (never the colour alone), between
+   the first and the last of them. */
+.pk-strip {
+  position: relative;
+  height: 14px;
+  margin: 0 0 2px;
+  cursor: pointer;
+}
+.pk-strip-bars {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 10px;
+  width: calc(100% - 20px);
+  height: 100%;
+  overflow: visible;
+}
+.pk-strip-base {
+  stroke: var(--mantine-color-dimmed);
+  stroke-width: 1px;
+}
+.pk-strip-bar {
+  fill: var(--kit-state-short-text);
+}
+/* The strip's key, a dimmed line under the track (under the captions at a desk's width). */
+.pk-strip-key {
+  margin-top: 2px;
+  color: var(--mantine-color-dimmed);
+  line-height: 1.4;
+}
+.pk-strip-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--mantine-color-text);
+  pointer-events: none;
+}
+.pk-inset {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 14px;
+  font-size: 11px;
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mantine-color-text);
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* In the numbers' row, just after the first loss's number, centred on the row. */
+.pk-inset[data-at='numbers'] {
+  position: absolute;
+  top: calc((var(--pk-num-size) - 14px) / 2);
+}
+/* In a row of its own over the strip, at the track's right end (a phone), no wider than its cells and numbers. */
+.pk-inset[data-at='row'] {
+  justify-content: flex-end;
+  width: fit-content;
+  margin: 0 0 4px auto;
+}
+.pk-control[data-inset-row] {
+  --pk-above: calc(var(--pk-num-size) + 4px + var(--pk-strip) + 18px);
+}
+/* With the marks as buttons there is no numbers' row above the slider: only the inset's row and the strip. */
+.pk-control[data-mode='buttons'][data-inset-row] {
+  --pk-above: calc(var(--pk-strip) + 18px);
+}
+.pk-inset-name {
+  flex: none;
+  color: var(--mantine-color-dimmed);
+}
+.pk-inset-label {
+  flex: none;
+}
+.pk-inset-cells {
+  display: flex;
+  flex: none;
+  gap: 1px;
+}
+.pk-inset-cell {
+  flex: none;
+  width: 12px;
+  height: 10px;
+  box-sizing: border-box;
+  border: 1px solid var(--mantine-color-dimmed);
+  border-radius: 1px;
+}
+.pk-inset-cell[data-short] {
+  border-color: var(--kit-state-short-text);
+  background: var(--kit-state-short-text);
+}
+.pk-inset-cell[data-here] {
+  outline: 2px solid var(--mantine-color-text);
+  outline-offset: 0;
+}
 /* A coarse pointer: larger numbers. */
 @media (pointer: coarse) {
   .pk-control {
@@ -167,6 +272,11 @@
   margin-left: -1px;
   background: var(--mantine-color-text);
 }
+:root[data-kit-contrast='high'] .pk-strip-base,
+:root[data-kit-contrast='high'] .pk-inset-cell:not([data-short]) {
+  stroke: var(--mantine-color-text);
+  border-color: var(--mantine-color-text);
+}
 /* Forced colours: the system's own slider, and the stems in the system's text colour. */
 @media (forced-colors: active) {
   .pk-range {
@@ -176,10 +286,27 @@
   .pk-stem {
     background: CanvasText;
   }
+  .pk-strip-bar {
+    fill: CanvasText;
+  }
+  .pk-strip-base {
+    stroke: CanvasText;
+  }
+  .pk-strip-marker {
+    background: Highlight;
+  }
+  .pk-inset-cell {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+  }
+  .pk-inset-cell[data-short] {
+    background: CanvasText;
+  }
 }
 /* On a narrow screen the box goes under the track, with no room kept for the numbers above it. */
 @media (max-width: 36em) {
-  .pk-control[data-mode] {
+  .pk-control[data-mode],
+  .pk-control[data-mode][data-inset-row] {
     --pk-above: 0px;
   }
 }
@@ -274,4 +401,15 @@
    block of its own, not a paragraph, so it keeps its one line past 1280 px as the line it took the place of did. */
 .pk-boundary {
   line-height: 1.35;
+}
+
+/* What Enter gives from the mark that has the focus: always laid out, as wide as its widest wording and kept on one
+   line, and seen while it is said, so that focusing a mark moves nothing on the page. */
+.pk-enter {
+  display: inline-block;
+  min-width: 8.5em;
+  white-space: nowrap;
+}
+.pk-enter[data-shown='false'] {
+  visibility: hidden;
 }

@@ -41,6 +41,8 @@ export interface ReleasePanelProps {
   onReleased(): void;
   /** Unticks every ticked order: the bar of the ticked orders' "Clear". */
   onClear?(): void;
+  /** Opens an order's "Why not?": a left-out order pressed in the review. */
+  onWhyNot?(orderId: string): void;
 }
 
 type Selection = { orderIds: string[] } | { selection: 'due_now' };
@@ -131,7 +133,7 @@ function ReleaseLine({
   );
 }
 
-export function ReleasePanel({ selected, onReleased, onClear }: ReleasePanelProps) {
+export function ReleasePanel({ selected, onReleased, onClear, onWhyNot }: ReleasePanelProps) {
   const client = useQueryClient();
   const leave = useAnswerClose();
   const releases = useReleases();
@@ -180,6 +182,18 @@ export function ReleasePanel({ selected, onReleased, onClear }: ReleasePanelProp
     preview.reset();
     giveFocusBack();
   };
+
+  // A left-out order pressed in the review: the review closes as Discard closes it, and once it has faded out and its
+  // focus trap has let go, that order's "Why not?" opens and takes the focus; closing that window puts the focus on
+  // the order's own "Why not?" on the board.
+  const whyNot = onWhyNot
+    ? (orderId: string) => {
+        setReview(null);
+        approve.reset();
+        preview.reset();
+        setTimeout(() => onWhyNot(orderId), CLOSED_MS);
+      }
+    : undefined;
 
   const approveNow = () => {
     if (!review || resetting) return;
@@ -358,6 +372,7 @@ export function ReleasePanel({ selected, onReleased, onClear }: ReleasePanelProp
         onApprove={approveNow}
         onDiscard={close}
         onReviewAgain={() => review && ask(review.selection, true)}
+        onWhyNot={whyNot}
       />
 
       {isLost(approve.error) ? (

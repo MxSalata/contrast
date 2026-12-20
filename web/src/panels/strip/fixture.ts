@@ -27,6 +27,8 @@ interface RefSupplierRow {
 
 export const board = JSON.parse(boardText) as {
   planningDate: string;
+  summary: { V2: { open: number } };
+  parts: { part: string; onHand: number }[];
   suppliers: RefSupplierRow[];
   suppliersDateRange: [string, string];
   inbound: { supplierId: string; pastCommitted: boolean }[];
@@ -113,6 +115,11 @@ export const productRead = (numerator: number, denominator: number, readAt = CAL
   reason: null,
 });
 
+/** Every unit in stock on the snapshot: the units of every ingredient's lots, by the reference's parts. */
+export const ON_HAND = board.parts.reduce((sum, p) => sum + p.onHand, 0);
+/** Every open order of the plan on the snapshot. */
+export const OPEN_ORDERS = board.summary.V2.open;
+
 export interface FixtureOptions {
   /** The list of late deliveries; null as before it is built. */
   bySupplier?: SuppliersList | null;
@@ -124,6 +131,10 @@ export interface FixtureOptions {
   planId?: string;
   /** Hours of the newest damp spell; null when no reading is stored. */
   humidityHours?: number | null;
+  /** false: the stock figure without the units in stock, as a route before it sent them. */
+  stockWhole?: false;
+  /** null: a board answer without the count of open orders. */
+  openOrders?: null;
 }
 
 /** The four figures, as GET /board sends them on the Friday snapshot. */
@@ -180,6 +191,8 @@ export function figures(options: FixtureOptions = {}): StripFigure[] {
       id: 'stock_inside_window',
       label: 'Stock too close to expiry to ship',
       value: strip.stock_inside_window.value,
+      // The same units over every unit in stock, as the route sends them.
+      ...(options.stockWhole === false ? {} : pct(strip.stock_inside_window.value, ON_HAND)),
       unit: 'units',
       formulaId: 'stock_inside_window_v1',
       formula: `Units whose expiry date is from the planning date to the day before the planning date plus ${extras.meta.shelfLifeDays} days`,
@@ -273,6 +286,7 @@ export const ready = (options: FixtureOptions = {}, boardPlanId = PLAN_ID): Boar
   state: 'ready',
   figures: figures(options),
   boardPlanId,
+  ...(options.openOrders === null ? {} : { openOrders: OPEN_ORDERS }),
 });
 
 export const BI: DashboardTarget = { kind: 'bi', href: BI_ADDRESS };

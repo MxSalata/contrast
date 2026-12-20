@@ -133,14 +133,44 @@ ClassMethod SelfTestInput() As %String
 	Quit text
 }
 
-/// The input document of a workspace as one JSON text (one SQL statement per source, no call per row).
+/// The input document of a workspace as one JSON text (one read per source, no call per row).
 /// <var>scope</var> is <code>full</code>, or a part id: then the orders, their lines and shipment lines are empty, and
 /// the lots, reservations, receipts and inbound shipments are those of the part. The settings come from the
-/// <code>Workspace</code> row; the releases, reservations and receipts are the workspace's in <var>generation</var>.
+/// <code>Workspace</code> row; the releases, reservations and receipts are the workspace's in <var>generation</var>
+/// (<method>WorkspacePart</method>, always read live from Contrast's own tables). The product's rows are read through
+/// <var>reader</var> (<method>ProductPart</method>): the live tables (<class>Contrast.Reader.Live</class>) when it is
+/// "", or a Scenario Analysis snapshot (<class>Contrast.Reader.Snapshot</class>).
 /// Quantities and dates are passed as SQL gives them, as strings; an SQL NULL is JSON null, never "".
 /// <p>Throws a status of ours: <code>not_found</code> when the workspace has no row, <code>server_error</code> when a
 /// statement fails.</p>
-ClassMethod BuildInput(workspaceId As %String, generation As %Integer, scope As %String) As %String
+ClassMethod BuildInput(workspaceId As %String, generation As %Integer, scope As %String, reader As Contrast.Reader.Base = "") As %String
+{
+	Set part = $Select(scope = "full": "", 1: scope)
+	Set workspace = ..WorkspacePart(workspaceId, generation, scope)
+	If '$IsObject(reader) Set reader = ##class(Contrast.Reader.Live).%New()
+	Set product = {}
+	Do ..ProductPart(reader, part, product)
+	// The members in the document's own order: the engine's input hash and every stored digest depend on the text.
+	Set document = {"schemaVersion": "contrast-engine-input/1"}
+	Do document.%Set("settings", workspace.settings)
+	For key = "orders", "orderLines", "shipmentLines", "bom", "lots", "inbound", "deliveries" {
+		Do document.%Set(key, product.%Get(key))
+	}
+	For key = "releases", "reservations", "receipts" {
+		Do document.%Set(key, workspace.%Get(key))
+	}
+	Do document.%Set("catalogue", product.catalogue)
+	Quit document.%ToJSON()
+}
+
+/// The workspace's own part of the input document, read live from Contrast's tables:
+/// <code>{"settings", "releases", "reservations", "receipts"}</code>, each as <method>BuildInput</method> puts it in
+/// the document. The settings come from the <code>Workspace</code> row; the releases, reservations and receipts are the
+/// workspace's in <var>generation</var>, and with a part id as <var>scope</var> the reservations and receipts are
+/// those of the part.
+/// <p>Throws a status of ours: <code>not_found</code> when the workspace has no row, <code>server_error</code> when a
+/// statement fails.</p>
+ClassMethod WorkspacePart(workspaceId As %String, generation As %Integer, scope As %String = "full") As %DynamicObject
 {
 	Set part = $Select(scope = "full": "", 1: scope)
 	Set rs = ..Rows("SELECT %ODBCOUT(planningDate), shelfLifeDays, priorityRule, overdueBasis, timeZone, shelfLifeLastDay FROM Contrast_Data.Workspace WHERE id = ?", workspaceId)
@@ -156,100 +186,8 @@ ClassMethod BuildInput(workspaceId As %String, generation As %Integer, scope As 
 	Do ..Put(settings, "timeZone", rs.%GetData(5))
 	// The reading counts of the shelf life's last day is left out, so the input is the one made before that setting.
 	If rs.%GetData(6) = "too_soon" Do settings.%Set("shelfLifeLastDay", "too_soon")
-	Set document = {"schemaVersion": "contrast-engine-input/1"}
-	Do document.%Set("settings", settings)
-
-	Set orders = [], orderLines = [], shipmentLines = []
-	If part = "" {
-		Set open = "SELECT o.uid FROM SC_Data.SalesOrder o WHERE o.orderStatus IN ("_..#OPENSTATUSES_")"
-		Set rs = ..Rows("SELECT uid, customerId, orderStatus, orderPlacedDate, requestedShipDate, committedShipDate FROM SC_Data.SalesOrder WHERE orderStatus IN ("_..#OPENSTATUSES_")")
-		While rs.%Next() {
-			Set row = {}
-			Do ..Put(row, "orderId", rs.%GetData(1)), ..Put(row, "customerId", rs.%GetData(2)), ..Put(row, "status", rs.%GetData(3))
-			Do ..Put(row, "placedDate", rs.%GetData(4)), ..Put(row, "requestedShipDate", rs.%GetData(5)), ..Put(row, "committedShipDate", rs.%GetData(6))
-			Do orders.%Push(row)
-		}
-		Do ..Ended(rs)
-		Set rs = ..Rows("SELECT l.uid, l.salesOrderId, l.lineNumber, l.productId, l.quantity FROM SC_Data.SalesOrderLine l WHERE l.salesOrderId IN ("_open_")")
-		While rs.%Next() {
-			Set row = {}
-			Do ..Put(row, "lineId", rs.%GetData(1)), ..Put(row, "orderId", rs.%GetData(2)), ..Put(row, "lineNumber", rs.%GetData(3), "number")
-			Do ..Put(row, "basketId", rs.%GetData(4)), ..Put(row, "quantity", rs.%GetData(5))
-			Do orderLines.%Push(row)
-		}
-		Do ..Ended(rs)
-		Set rs = ..Rows("SELECT s.uid, s.salesOrderLineId, s.quantityShipped FROM SC_Data.SalesShipmentLine s WHERE s.salesOrderLineId IN (SELECT l.uid FROM SC_Data.SalesOrderLine l WHERE l.salesOrderId IN ("_open_"))")
-		While rs.%Next() {
-			Set row = {}
-			Do ..Put(row, "shipmentLineId", rs.%GetData(1)), ..Put(row, "orderLineId", rs.%GetData(2)), ..Put(row, "quantity", rs.%GetData(3))
-			Do shipmentLines.%Push(row)
-		}
-		Do ..Ended(rs)
-	}
-	Do document.%Set("orders", orders), document.%Set("orderLines", orderLines), document.%Set("shipmentLines", shipmentLines)
-
-	// The BOM rows that are neither an alternate nor a substitute.
-	Set bom = []
-	Set rs = ..Rows("SELECT productId, itemId, quantity FROM SC_Data.BOM WHERE isAlternate = 0 AND substituteFor IS NULL")
-	While rs.%Next() {
-		Set row = {}
-		Do ..Put(row, "basketId", rs.%GetData(1)), ..Put(row, "partId", rs.%GetData(2)), ..Put(row, "quantity", rs.%GetData(3))
-		Do bom.%Push(row)
-	}
-	Do ..Ended(rs)
-	Do document.%Set("bom", bom)
-
-	Set lots = []
-	// The lots Contrast added for its own receipts are left out: the plan counts each receipt from Contrast's tables.
-	Set ours = ##class(Contrast.Handoff.ReceiptMirror).NotOurs()
-	If part = "" {
-		Set rs = ..Rows("SELECT uid, productId, quantity, expirationDate FROM SC_Data.ProductInventory WHERE "_ours)
-	} Else {
-		Set rs = ..Rows("SELECT uid, productId, quantity, expirationDate FROM SC_Data.ProductInventory WHERE productId = ? AND "_ours, part)
-	}
-	While rs.%Next() {
-		Set row = {}
-		Do ..Put(row, "lotId", rs.%GetData(1)), ..Put(row, "partId", rs.%GetData(2)), ..Put(row, "quantity", rs.%GetData(3)), ..Put(row, "expiry", rs.%GetData(4))
-		Do lots.%Push(row)
-	}
-	Do ..Ended(rs)
-	Do document.%Set("lots", lots)
-
-	// Supply shipments: every one that is not Delivered (a NULL status included) is inbound, with its lines.
-	If part = "" {
-		Set rs = ..Rows("SELECT supplyShipmentId, productId, quantityShipped FROM SC_Data.SupplyShipmentLine")
-	} Else {
-		Set rs = ..Rows("SELECT supplyShipmentId, productId, quantityShipped FROM SC_Data.SupplyShipmentLine WHERE productId = ?", part)
-	}
-	Kill lines
-	While rs.%Next() {
-		Set shipment = rs.%GetData(1)
-		If shipment = "" Continue
-		Set row = {}
-		Do ..Put(row, "partId", rs.%GetData(2)), ..Put(row, "quantity", rs.%GetData(3))
-		If '$Data(lines(" "_shipment)) Set lines(" "_shipment) = []
-		Do lines(" "_shipment).%Push(row)
-	}
-	Do ..Ended(rs)
-	Set inbound = [], deliveries = []
-	Set rs = ..Rows("SELECT uid, supplierId, status, actualShipDate, estimatedTimeOfArrival, requestedTimeOfArrival, committedTimeOfArrival, actualTimeOfArrival FROM SC_Data.SupplyShipment")
-	While rs.%Next() {
-		Set shipment = rs.%GetData(1), row = {}
-		If rs.%GetData(3) = "Delivered" {
-			Do ..Put(row, "shipmentId", shipment), ..Put(row, "supplierId", rs.%GetData(2)), ..Put(row, "deliveredAt", rs.%GetData(8))
-			Do ..Put(row, "requestedDelivery", rs.%GetData(6)), ..Put(row, "committedDelivery", rs.%GetData(7))
-			Do deliveries.%Push(row)
-		} Else {
-			If (part '= "") && '$Data(lines(" "_shipment)) Continue
-			Do ..Put(row, "shipmentId", shipment), ..Put(row, "supplierId", rs.%GetData(2)), ..Put(row, "status", rs.%GetData(3))
-			Do ..Put(row, "shipDate", rs.%GetData(4)), ..Put(row, "eta", rs.%GetData(5))
-			Do ..Put(row, "requestedDelivery", rs.%GetData(6)), ..Put(row, "committedDelivery", rs.%GetData(7))
-			Do row.%Set("lines", $Select($Data(lines(" "_shipment)): lines(" "_shipment), 1: []))
-			Do inbound.%Push(row)
-		}
-	}
-	Do ..Ended(rs)
-	Do document.%Set("inbound", inbound), document.%Set("deliveries", deliveries)
+	Set workspace = {}
+	Do workspace.%Set("settings", settings)
 
 	// Our own rows of this workspace and generation.
 	Set releases = []
@@ -261,7 +199,7 @@ ClassMethod BuildInput(workspaceId As %String, generation As %Integer, scope As 
 		Do releases.%Push(row)
 	}
 	Do ..Ended(rs)
-	Do document.%Set("releases", releases)
+	Do workspace.%Set("releases", releases)
 	Set reservations = []
 	If part = "" {
 		Set rs = ..Rows("SELECT releaseId, orderId, lotId, quantity FROM Contrast_Data.Reservation WHERE workspaceId = ? AND generation = ? AND state = 'active'", workspaceId, generation)
@@ -274,7 +212,7 @@ ClassMethod BuildInput(workspaceId As %String, generation As %Integer, scope As 
 		Do reservations.%Push(row)
 	}
 	Do ..Ended(rs)
-	Do document.%Set("reservations", reservations)
+	Do workspace.%Set("reservations", reservations)
 	If part = "" {
 		Set rs = ..Rows("SELECT receiptId, partId, quantity, %ODBCOUT(expiryDate) FROM Contrast_Data.ReceiptLine WHERE workspaceId = ? AND generation = ?", workspaceId, generation)
 	} Else {
@@ -300,16 +238,114 @@ ClassMethod BuildInput(workspaceId As %String, generation As %Integer, scope As 
 		Do receipts.%Push(row)
 	}
 	Do ..Ended(rs)
-	Do document.%Set("receipts", receipts)
+	Do workspace.%Set("receipts", receipts)
+	Quit workspace
+}
+
+/// The product's part of the input document, read through <var>reader</var> into <var>document</var>: the members
+/// <code>orders</code>, <code>orderLines</code>, <code>shipmentLines</code>, <code>bom</code>, <code>lots</code>,
+/// <code>inbound</code>, <code>deliveries</code> and <code>catalogue</code>. <var>part</var> is "" for the whole
+/// input, or a part id.
+ClassMethod ProductPart(reader As Contrast.Reader.Base, part As %String, document As %DynamicObject) [ Private ]
+{
+	Set orders = [], orderLines = [], shipmentLines = []
+	If part = "" {
+		Set rs = reader.Rows("openOrders")
+		While rs.%Next() {
+			Set row = {}
+			Do ..Put(row, "orderId", rs.%GetData(1)), ..Put(row, "customerId", rs.%GetData(2)), ..Put(row, "status", rs.%GetData(3))
+			Do ..Put(row, "placedDate", rs.%GetData(4)), ..Put(row, "requestedShipDate", rs.%GetData(5)), ..Put(row, "committedShipDate", rs.%GetData(6))
+			Do orders.%Push(row)
+		}
+		Do ..Ended(rs)
+		Set rs = reader.Rows("openOrderLines")
+		While rs.%Next() {
+			Set row = {}
+			Do ..Put(row, "lineId", rs.%GetData(1)), ..Put(row, "orderId", rs.%GetData(2)), ..Put(row, "lineNumber", rs.%GetData(3), "number")
+			Do ..Put(row, "basketId", rs.%GetData(4)), ..Put(row, "quantity", rs.%GetData(5))
+			Do orderLines.%Push(row)
+		}
+		Do ..Ended(rs)
+		Set rs = reader.Rows("openShipmentLines")
+		While rs.%Next() {
+			Set row = {}
+			Do ..Put(row, "shipmentLineId", rs.%GetData(1)), ..Put(row, "orderLineId", rs.%GetData(2)), ..Put(row, "quantity", rs.%GetData(3))
+			Do shipmentLines.%Push(row)
+		}
+		Do ..Ended(rs)
+	}
+	Do document.%Set("orders", orders), document.%Set("orderLines", orderLines), document.%Set("shipmentLines", shipmentLines)
+
+	// The BOM rows that are neither an alternate nor a substitute.
+	Set bom = []
+	Set rs = reader.Rows("bom")
+	While rs.%Next() {
+		Set row = {}
+		Do ..Put(row, "basketId", rs.%GetData(1)), ..Put(row, "partId", rs.%GetData(2)), ..Put(row, "quantity", rs.%GetData(3))
+		Do bom.%Push(row)
+	}
+	Do ..Ended(rs)
+	Do document.%Set("bom", bom)
+
+	// Every lot but the ones Contrast added for its own receipts: the plan counts each receipt from Contrast's tables.
+	Set lots = []
+	If part = "" {
+		Set rs = reader.Rows("lots")
+	} Else {
+		Set rs = reader.Rows("lotsOfPart", part)
+	}
+	While rs.%Next() {
+		Set row = {}
+		Do ..Put(row, "lotId", rs.%GetData(1)), ..Put(row, "partId", rs.%GetData(2)), ..Put(row, "quantity", rs.%GetData(3)), ..Put(row, "expiry", rs.%GetData(4))
+		Do lots.%Push(row)
+	}
+	Do ..Ended(rs)
+	Do document.%Set("lots", lots)
+
+	// Supply shipments: every one that is not Delivered (a NULL status included) is inbound, with its lines.
+	If part = "" {
+		Set rs = reader.Rows("shipmentLines")
+	} Else {
+		Set rs = reader.Rows("shipmentLinesOfPart", part)
+	}
+	Kill lines
+	While rs.%Next() {
+		Set shipment = rs.%GetData(1)
+		If shipment = "" Continue
+		Set row = {}
+		Do ..Put(row, "partId", rs.%GetData(2)), ..Put(row, "quantity", rs.%GetData(3))
+		If '$Data(lines(" "_shipment)) Set lines(" "_shipment) = []
+		Do lines(" "_shipment).%Push(row)
+	}
+	Do ..Ended(rs)
+	Set inbound = [], deliveries = []
+	Set rs = reader.Rows("shipments")
+	While rs.%Next() {
+		Set shipment = rs.%GetData(1), row = {}
+		If rs.%GetData(3) = "Delivered" {
+			Do ..Put(row, "shipmentId", shipment), ..Put(row, "supplierId", rs.%GetData(2)), ..Put(row, "deliveredAt", rs.%GetData(8))
+			Do ..Put(row, "requestedDelivery", rs.%GetData(6)), ..Put(row, "committedDelivery", rs.%GetData(7))
+			Do deliveries.%Push(row)
+		} Else {
+			If (part '= "") && '$Data(lines(" "_shipment)) Continue
+			Do ..Put(row, "shipmentId", shipment), ..Put(row, "supplierId", rs.%GetData(2)), ..Put(row, "status", rs.%GetData(3))
+			Do ..Put(row, "shipDate", rs.%GetData(4)), ..Put(row, "eta", rs.%GetData(5))
+			Do ..Put(row, "requestedDelivery", rs.%GetData(6)), ..Put(row, "committedDelivery", rs.%GetData(7))
+			Do row.%Set("lines", $Select($Data(lines(" "_shipment)): lines(" "_shipment), 1: []))
+			Do inbound.%Push(row)
+		}
+	}
+	Do ..Ended(rs)
+	Do document.%Set("inbound", inbound), document.%Set("deliveries", deliveries)
 
 	// Display names only: the engine's rules never read them.
 	Set customers = {}, baskets = {}, parts = {}, suppliers = {}
-	Set rs = ..Rows("SELECT uid, name FROM SC_Data.Customer")
+	Set rs = reader.Rows("customers")
 	While rs.%Next() {
 		If (rs.%GetData(1) '= "") && (rs.%GetData(2) '= "") Do customers.%Set(rs.%GetData(1), rs.%GetData(2), "string")
 	}
 	Do ..Ended(rs)
-	Set rs = ..Rows("SELECT uid, name, type FROM SC_Data.Product")
+	Set rs = reader.Rows("products")
 	While rs.%Next() {
 		Set id = rs.%GetData(1), name = rs.%GetData(2), type = rs.%GetData(3)
 		If (id = "") || (name = "") Continue
@@ -317,13 +353,12 @@ ClassMethod BuildInput(workspaceId As %String, generation As %Integer, scope As 
 		If type = "Part" Do parts.%Set(id, name, "string")
 	}
 	Do ..Ended(rs)
-	Set rs = ..Rows("SELECT uid, name FROM SC_Data.Supplier")
+	Set rs = reader.Rows("suppliers")
 	While rs.%Next() {
 		If (rs.%GetData(1) '= "") && (rs.%GetData(2) '= "") Do suppliers.%Set(rs.%GetData(1), rs.%GetData(2), "string")
 	}
 	Do ..Ended(rs)
 	Do document.%Set("catalogue", {"customers": (customers), "baskets": (baskets), "parts": (parts), "suppliers": (suppliers)})
-	Quit document.%ToJSON()
 }
 
 /// One call of the engine's entry point <var>entry</var> (one of <parameter>ENTRIES</parameter>) on the input text,
@@ -788,9 +823,9 @@ ClassMethod WritePlanLines(plan As %DynamicObject, workspaceId As %String, gener
 
 /// The four <code>BoardFigure</code> rows of the workspace, rewritten: the supplier figure from the figures' record
 /// of all suppliers, with its list of late deliveries by supplier named from the catalogue of <var>input</var>, the
-/// document the figures were computed from; the two counts from the plan's summary, the stock figure's lots and their
-/// last day from the figures' lot bands and stock window, and humidity with every figure null, which the weather's
-/// own figure then fills in <method>Publish</method>.
+/// document the figures were computed from; the two counts from the plan's summary; the stock figure's units, also out
+/// of every unit on hand, its lots and their last day from the figures' lot bands and stock window; and humidity with
+/// every figure null, which the weather's own figure then fills in <method>Publish</method>.
 ClassMethod WriteFigures(plan As %DynamicObject, figures As %DynamicObject, workspaceId As %String, generation As %Integer, planId As %String, input As %String) [ Private ]
 {
 	&sql(DELETE FROM Contrast_Data.BoardFigure WHERE workspaceId = :workspaceId)
@@ -805,7 +840,7 @@ ClassMethod WriteFigures(plan As %DynamicObject, figures As %DynamicObject, work
 			Set row.numerator = all.onTimeRequested, row.secondNumerator = all.onTimeCommitted, row.denominator = all.delivered
 			Set row.bySupplier = ..SupplierList(figures, input)
 		} ElseIf figureId = "stock_inside_window" {
-			Set row.value = plan.summary.stock.insideWindow
+			Set row.value = plan.summary.stock.insideWindow, row.numerator = row.value, row.denominator = plan.summary.stock.onHand
 			Set row.lotCount = figures.lotsByBand.insideWindow
 			Set row.lotsExpireBy = $Select(figures.stockWindow.to = "": "", 1: $ZDateH(figures.stockWindow.to, 3))
 		} ElseIf figureId = "orders_past_committed" {
@@ -2020,6 +2055,81 @@ ClassMethod PacksAheadList(input As %String, parts As %String) As %String [ Lang
         if part_id:
             pairs.extend([shipment_id, part_id] for shipment_id in evidence.effect_set(reading.document, [part_id]))
     return json.dumps(pairs)
+}
+
+/// The next working day previewed on the workspace's current data, worked out on request and never kept: the plan made
+/// from one input twice, once for the planning date and once for the next working day (the next day from Monday to
+/// Friday) with nothing else changed, so nothing is received in between and the releases, receipts and settings of the
+/// workspace stay as they are. Each day gets the open orders due on it (overdue or due that day) and, of those, the
+/// ready, short, no-lasting-stock and released ones; then the orders ready on the planning date that are short on the
+/// next working day, with the ingredients that stop them. Nothing is written: the plan in force, the board and the
+/// workspace are left as they are. Returns <code>{"today", "next", "becomeShort"}</code>: each day
+/// <code>{"date", "due", "ready", "short", "noLastingStock", "released"}</code> in orders, and <code>becomeShort</code>
+/// <code>{"orders", "orderIds" (in queue order, at most 50), "parts": [{"partId", "partName", "orders"}]}</code>, the
+/// parts most orders first, then by id. Throws an error of ours as <method>NextLots</method> does.
+ClassMethod DayAhead(workspaceId As %String, generation As %Integer) As %DynamicObject
+{
+	Do ..CurrentPlan(workspaceId, generation)
+	Set input = ..BuildInput(workspaceId, generation, "full")
+	Set document = ##class(%DynamicObject).%FromJSON(input)
+	Set today = document.settings.planningDate, day = $ZDateH(today, 3) + 1
+	// Saturday (6) and Sunday (0) are no working days.
+	While (",0,6,") [ (","_$ZDate(day, 10)_",") { Set day = day + 1 }
+	Set next = $ZDate(day, 3)
+	Do document.settings.%Set("planningDate", next)
+	Set sc = ..Unwrap(..Call("plan_json", input), .first)
+	If $$$ISERR(sc) $$$ThrowStatus(sc)
+	Set sc = ..Unwrap(..Call("plan_json", document.%ToJSON()), .second)
+	If $$$ISERR(sc) $$$ThrowStatus(sc)
+	Set out = {}
+	For key = "today", "next" {
+		Set plan = $Select(key = "today": first, 1: second)
+		Set one = {"date": ($Select(key = "today": today, 1: next)), "due": 0, "ready": 0, "short": 0, "noLastingStock": 0, "released": 0}
+		Set groups = plan.summary.byDueGroup.%GetIterator()
+		While groups.%GetNext(, .group) {
+			If (group.dueGroup '= "overdue") && (group.dueGroup '= "today") Continue
+			Set cells = group.byState.%GetIterator()
+			While cells.%GetNext(, .cell) {
+				Set state = $Case(cell.state, "no_lasting_stock": "noLastingStock", : cell.state)
+				Do one.%Set("due", one.due + cell.orders, "number")
+				If ",ready,short,noLastingStock,released," [ (","_state_",") Do one.%Set(state, one.%Get(state) + cell.orders, "number")
+			}
+		}
+		Do out.%Set(key, one)
+	}
+	// The orders ready on the planning date, by id, then each one short on the next working day with what stops it.
+	Set iter = first.orders.%GetIterator()
+	While iter.%GetNext(, .order) { If order.state = "ready" Set ready(order.orderId) = 1 }
+	Set ids = [], count = 0
+	Set iter = second.orders.%GetIterator()
+	While iter.%GetNext(, .order) {
+		If (order.state '= "short") || '$Data(ready(order.orderId)) Continue
+		Set count = count + 1
+		If ids.%Size() < 50 Do ids.%Push(order.orderId)
+		Kill seen
+		Set blockers = order.blockers.%GetIterator()
+		While blockers.%GetNext(, .blocker) {
+			If $Data(seen(blocker.partId)) Continue
+			Set seen(blocker.partId) = 1, parts(blocker.partId) = $Get(parts(blocker.partId)) + 1
+		}
+	}
+	Set names = document.catalogue.parts, part = ""
+	For {
+		Set part = $Order(parts(part), 1, orders) Quit:part=""
+		Set byCount(-orders, part) = ""
+	}
+	Set list = [], orders = ""
+	For {
+		Set orders = $Order(byCount(orders)) Quit:orders=""
+		Set part = ""
+		For {
+			Set part = $Order(byCount(orders, part)) Quit:part=""
+			Set name = $Select($IsObject(names) && (names.%GetTypeOf(part) = "string"): names.%Get(part), 1: part)
+			Do list.%Push({"partId": (part), "partName": (name), "orders": (-orders)})
+		}
+	}
+	Do out.%Set("becomeShort", {"orders": (count), "orderIds": (ids), "parts": (list)})
+	Quit out
 }
 
 }

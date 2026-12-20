@@ -13,8 +13,8 @@ import { SWITCH_SENTENCES } from '@/panels/drawer/words';
 import { axeViolations } from '@/test/a11y';
 import { renderUi } from '@/test/render';
 import { DecisionArea } from './DecisionArea';
-import { adviceOf, FixBlock, firstLateShipment, productSteps, ProductSteps } from './FixBlock';
-import { ProposalBlock } from './OptionsAndProposal';
+import { adviceOf, adviceRuleOf, FixBlock, firstLateShipment, productSteps, ProductSteps } from './FixBlock';
+import { optionsHeading, ProposalBlock } from './OptionsAndProposal';
 import { inboundStatus, inboundStatusInSentence } from './inbound';
 import {
   HELD_CHECK_SECONDS,
@@ -380,7 +380,9 @@ describe('the block under the heading: both sides of the fix, the pick and the w
 
   it('says how the options were ranked beside their heading, once, with no link to Decide above the cards', async () => {
     showPanel({ current: (x) => x });
-    const options = await screen.findByRole('radiogroup', { name: 'Options the rules produce' });
+    const options = await screen.findByRole('radiogroup', {
+      name: "Options the rules produce, kept in Supply Chain Orchestrator's issue analysis",
+    });
     const pick = await screen.findByTestId('fix-pick');
     expect(pick.closest('[data-kit-tour="shortage-options"]')).toContainElement(options);
     await waitFor(() => expect(pick).toHaveTextContent('Ranked by rules'));
@@ -444,14 +446,18 @@ describe('the block under the heading: both sides of the fix, the pick and the w
     // The decided text says Contrast told nobody, in place of a sentence about tasks.
     const area = screen.getByTestId('decision-area');
     expect(screen.getByTestId('decided-line')).toHaveTextContent(/^Decided 14:12 GMT: ask the dock\.$/);
+    // Rendered without a way to open a receipt, the solid button is today's release, and the line names it.
+    expect(screen.getByTestId('next-step')).toHaveTextContent("Review today's release");
     expect(screen.getByTestId('next-line').textContent).toBe(
-      'Next: ask the dock yourself. The decision sent no message and released no order.',
+      "Next: ask the dock yourself, and review today's release. The decision sent no message and released no order.",
     );
     expect(screen.queryByTestId('decided-after')).toBeNull();
     expect(area).not.toHaveTextContent(/sends no task|Decision recorded/);
     // The decision is not stated twice: the product's sentence stands in for the page's shorter one.
     expect(area).not.toHaveTextContent(/Ask the dock \(A\)/);
-    expect(nextAct('chase_supplier')).toBe('Next: ask the supplier yourself.');
+    expect(nextAct('chase_supplier', 'record-receipt')).toBe(
+      'Next: ask the supplier yourself, then record the receipt when the shipment is in.',
+    );
   });
 
   it('says nothing is sent or released after a decision to hold, and speaks of no call to the dock', async () => {
@@ -471,7 +477,7 @@ describe('the block under the heading: both sides of the fix, the pick and the w
       }),
     );
     expect(screen.getByTestId('next-line').textContent).toBe(
-      'Next: review again tomorrow. The decision sent no message and released no order.',
+      "Next: review today's release, and look at this shortage again tomorrow. The decision sent no message and released no order.",
     );
     expect(screen.queryByTestId('decided-after')).toBeNull();
     // The decided lines under the cards (which still name each option) speak of no call to the dock.
@@ -1107,7 +1113,7 @@ describe('the decided line', () => {
     );
     expect(screen.getByTestId('decided-line').textContent).not.toContain(uid.slice(0, 8));
     expect(screen.getByTestId('decided-saved')).toHaveTextContent(
-      decisionSaved(d.shortage.figures.blockedOrders.total),
+      decisionSaved(d.shortage.figures.blockedOrders, d.shortage.partName),
     );
     expect(screen.getByTestId('decided-saved').textContent).not.toContain(uid.slice(0, 8));
     const ids = screen.getByTestId('decided-issue');
@@ -1805,6 +1811,80 @@ describe('the whole choice on one screen', () => {
     expect(adviceOf(withEffect(smaller, ship.shipmentId, 20, 1))!.aim).toBeNull();
   });
 
+  it('says the rule under the advice where it asks the dock about the shipment the first rule names, and only there', async () => {
+    const d = await friday();
+    const ship = shipOf(d, 'ask_dock');
+    const late = firstLateShipment(d)!;
+    const other = d.evidence.inbound.find(
+      (s) => s.shipmentId !== ship.shipmentId && s.shipmentId !== late.shipmentId,
+    )!;
+    // One shipment's effect as a test sets it: what it frees due now and whether it makes a ready order short.
+    const frees = (a: ShortageDetail, id: string, set: Record<string, unknown>): ShortageDetail => ({
+      ...a,
+      evidence: {
+        ...a.evidence,
+        inbound: a.evidence.inbound.map((s) =>
+          s.shipmentId === id ? { ...s, whatItFrees: { ...s.whatItFrees, ...set } } : s,
+        ),
+      },
+    });
+    // On both readings of the 21st day, and with the aim's second form, the rule stands under the aim.
+    for (const r of [d, withEffect(d, late.shipmentId, 104, 9), withEffect(d, late.shipmentId, 10, 2)])
+      expect(adviceOf(r)!.rule).toBe(V.ADVICE_RULE);
+    showLoop(d);
+    const rule = screen.getByTestId('shortage-rule');
+    expect(rule.textContent).toBe(
+      'The rules ask first about the delivery that makes the most orders due now ready without making a ready order short.',
+    );
+    expect(within(screen.getByTestId('shortage-action')).getByTestId('shortage-rule')).toBe(rule);
+    expect(
+      screen.getByTestId('shortage-aim').compareDocumentPosition(rule) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    // The asked shipment makes a ready order short, as where the rules fall back on the overdue one: no rule.
+    expect(adviceOf(withEffect(d, ship.shipmentId, 20, 1))).toMatchObject({ aim: null, rule: null });
+    // Another shipment that makes no ready order short would free more orders due now: the words would not hold.
+    const freed = ship.whatItFrees.gainedDueNow!;
+    expect(adviceOf(frees(d, other.shipmentId, { ordersLost: 0, gainedDueNow: freed + 1 }))!.rule).toBeNull();
+    // One that frees as many keeps them: it shares the most.
+    expect(adviceOf(frees(d, other.shipmentId, { ordersLost: 0, gainedDueNow: freed }))!.rule).toBe(
+      V.ADVICE_RULE,
+    );
+    // One that frees more but makes a ready order short is not of the rule's shipments.
+    expect(adviceOf(frees(d, other.shipmentId, { ordersLost: 1, gainedDueNow: freed + 1 }))!.rule).toBe(
+      V.ADVICE_RULE,
+    );
+    // A shipment whose effect is not worked out: the answer cannot show the most.
+    expect(adviceOf(frees(d, other.shipmentId, { computed: false, ordersLost: null }))!.rule).toBeNull();
+    // Chasing the supplier first, holding, and a decision in force: no rule.
+    expect(adviceOf({ ...d, evidence: { ...d.evidence, rulesPick: 'chase_supplier' } })!.rule).toBeNull();
+    expect(adviceOf({ ...d, evidence: { ...d.evidence, rulesPick: 'hold_review' } })!.rule).toBeNull();
+    expect(adviceRuleOf(answer(d, { issue: { state: 'decided' as const } }))).toBeNull();
+  });
+
+  it("names the product's issue analysis in the options' heading once it has analysed the issue", async () => {
+    const d = await friday();
+    expect(optionsHeading(d)).toBe(P.OPTIONS_IN_PRODUCT);
+    // Before the analysis, and for an issue the workspace simulates, the plain words.
+    expect(optionsHeading(answer(d, { issue: { state: 'raising' as const } }))).toBe(W.OPTIONS_HEADING);
+    expect(optionsHeading(answer(d, { issue: { state: 'analysing' as const } }))).toBe(W.OPTIONS_HEADING);
+    expect(optionsHeading(answer(d, { issue: { simulated: true } }))).toBe(W.OPTIONS_HEADING);
+    expect(optionsHeading(answer(d, { issue: null }))).toBe(W.OPTIONS_HEADING);
+    showLoop(d);
+    // One accessible name for the group: the heading alone, with how the options were ranked beside it, not in it.
+    const group = screen.getByRole('radiogroup', {
+      name: "Options the rules produce, kept in Supply Chain Orchestrator's issue analysis",
+    });
+    expect(group).toHaveAccessibleName(P.OPTIONS_IN_PRODUCT);
+    const heading = screen.getByRole('heading', { level: 3, name: P.OPTIONS_IN_PRODUCT });
+    expect(heading.parentElement).toContainElement(screen.getByTestId('proposal-source'));
+  });
+
+  it("keeps the options' plain heading for a simulated issue, which the product never holds", async () => {
+    showLoop(answer(await friday(), { issue: { simulated: true } }));
+    expect(screen.getByRole('radiogroup')).toHaveAccessibleName('Options the rules produce');
+    expect(document.body.textContent).not.toContain('issue analysis');
+  });
+
   it('joins the state line to the title while a decision is awaited, with no "Decision needed."', async () => {
     showPanel({ current: (d) => d });
     const title = await screen.findByTestId('shortage-title', {}, { timeout: 10_000 });
@@ -1812,6 +1892,59 @@ describe('the whole choice on one screen', () => {
     expect(within(title).getByTestId('shortage-state-line')).toHaveTextContent('3 orders due now blocked.');
     expect(document.querySelector('.sh-panel')!.textContent).not.toContain('Decision needed.');
     expect(document.querySelector('.sh-panel')!.textContent).not.toContain('What to do first');
+  }, 20_000);
+
+  it('keeps the state line in the title once decided, so the line under the cards is the one that says Decided', async () => {
+    const chosen = { optionId: 'ask_dock' as const, comment: '', decidedAt: '2026-12-11T14:12:00Z' };
+    const decided = (d: ShortageDetail) =>
+      answer(d, {
+        issue: { state: 'decided', chosen },
+        shortage: {
+          state: 'action_outstanding',
+          actionOutstanding: {
+            optionId: 'ask_dock',
+            decidedAt: chosen.decidedAt,
+            sentence: 'Decided 14:12: ask the dock.',
+          },
+        },
+      });
+    showPanel({ current: decided });
+    const title = await screen.findByTestId('shortage-title', {}, { timeout: 10_000 });
+    await waitFor(() => expect(title).toHaveTextContent('Candy canes: short. 3 orders due now blocked.'));
+    await screen.findByTestId('decided-line', {}, { timeout: 10_000 });
+    expect(within(title).getByTestId('shortage-state-line')).toHaveTextContent('3 orders due now blocked.');
+    expect(screen.getAllByTestId('shortage-state-line')).toHaveLength(1);
+    expect(document.querySelector('.sh-panel')!.textContent!.match(/Decided 14:12/g)).toHaveLength(1);
+    expect(screen.getByTestId('your-decision')).toHaveTextContent(/^Your decision$/);
+  }, 20_000);
+
+  it('says the shortage is still short for later orders once decided with none due now, and no Decided above the cards', async () => {
+    const chosen = { optionId: 'ask_dock' as const, comment: '', decidedAt: '2026-12-11T14:12:00Z' };
+    const decidedLater = (d: ShortageDetail) =>
+      answer(d, {
+        issue: { state: 'decided', chosen },
+        shortage: {
+          state: 'action_outstanding',
+          actionOutstanding: {
+            optionId: 'ask_dock',
+            decidedAt: chosen.decidedAt,
+            sentence: 'Decided 14:12: ask the dock.',
+          },
+          figures: {
+            ...d.shortage.figures,
+            blockedOrders: { overdue: 0, today: 0, next_7_days: 45, later: 148, total: 193 },
+          },
+        },
+      });
+    showPanel({ current: decidedLater });
+    const line = await screen.findByTestId('shortage-state-line', {}, { timeout: 10_000 });
+    await waitFor(() => expect(line).toHaveTextContent('Candy canes: still short for 193 later orders.'));
+    await screen.findByTestId('decided-line', {}, { timeout: 10_000 });
+    expect(screen.getByTestId('shortage-title')).toHaveClass('sh-title', 'sh-title-ink');
+    expect(screen.getByTestId('decided-saved')).toHaveTextContent(
+      'Your decision is saved. The 193 orders due later stay short at least until packs are recorded.',
+    );
+    expect(document.querySelector('.sh-panel')!.textContent!.match(/Decided 14:12/g)).toHaveLength(1);
   }, 20_000);
 
   it('gives each card its eyebrow in the row of its letter, a short title, its dates, and no sentence of the instance', async () => {

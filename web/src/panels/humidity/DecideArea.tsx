@@ -278,7 +278,7 @@ export function Options({
   );
 }
 
-/** The Decide group, the version's note, and the read-only line where this workspace may not decide. */
+/** The read-only line where this workspace may not decide, the options, the Decide group and the version's note. */
 export function DecideArea({
   decision,
   mode,
@@ -338,6 +338,15 @@ export function DecideArea({
 
   return (
     <>
+      {/* Where this workspace may not decide, it says so before the cards, so that nobody presses one to find out. */}
+      {decision.readOnly ? (
+        <Group gap={6} wrap="nowrap" align="flex-start" className="hum-read-only">
+          <IconLock size={16} aria-hidden className="hum-icon" />
+          <Text size="sm" data-testid="humidity-read-only">
+            {mode === 'demo' ? H.READ_ONLY_DEMO : H.READ_ONLY_WORKSPACE}
+          </Text>
+        </Group>
+      ) : null}
       {withOptions ? (
         <Options
           place={place ?? H.THE_WAREHOUSE}
@@ -414,14 +423,6 @@ export function DecideArea({
           // The way out: the panel's state line above says once what happened.
           <Group gap="sm" align="center" wrap="wrap" data-testid="humidity-failed">
             <HumidityTryAgain decisionIssueId={decision.decisionIssueId} />
-          </Group>
-        ) : null}
-        {decision.readOnly ? (
-          <Group gap={6} wrap="nowrap" align="flex-start" className="hum-read-only">
-            <IconLock size={16} aria-hidden className="hum-icon" />
-            <Text size="sm" data-testid="humidity-read-only">
-              {mode === 'demo' ? H.READ_ONLY_DEMO : H.READ_ONLY_WORKSPACE}
-            </Text>
           </Group>
         ) : null}
         {/* A decision that failed says so in its own sentence, and nothing else beside it. */}

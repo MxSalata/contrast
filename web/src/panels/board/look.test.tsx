@@ -8,6 +8,7 @@ import * as W from '@/api/words';
 import { mockApi } from '@/devmock/testing';
 import { STATE_PALETTE } from '@/kit/theme';
 import { stateWords } from './stateWords';
+import { whyNotName } from './words';
 
 /**
  * The board's look: each state in its one colour wherever it is named (the due boxes, the orders line, the sentence of
@@ -112,7 +113,11 @@ describe('the board in its colours', () => {
     const region = await screen.findByRole('region', { name: 'Orders' }, { timeout: 20_000 });
     const button = await within(region).findByTestId('why-not-93', {}, { timeout: 20_000 });
     expect(button).toHaveClass('board-why-not');
-    expect(button).toHaveAccessibleName(W.WHY_NOT);
+    // Its name begins with its visible words, then says whose order it is and its place, and on the start order that it
+    // is the one to start at, as long as "Start here" is drawn beside the store.
+    const started = button.closest('tr')!.querySelector('[data-testid="start-here"][data-shown]') !== null;
+    expect(button).toHaveAccessibleName(whyNotName('Lakeview Supermarket', 93, started));
+    expect(button).toHaveAccessibleName(/^Why not\? Lakeview Supermarket, queue 93/);
     expect(button).toHaveTextContent(/^Why not\?$/);
     expect(button.querySelector('.app-question-mark')).not.toBeNull();
     expect(screen.getByTestId('evidence-none')).toHaveTextContent(W.EVIDENCE_NONE_SELECTED);

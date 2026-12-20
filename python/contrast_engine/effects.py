@@ -6,7 +6,8 @@ the two runs are compared order by order. An order that was short or had no
 lasting stock and is ready in the second run is gained; one that was ready and
 is not any more is lost. The effect is conditional: it holds only after a
 verified receipt with an expiry date, and an expected shipment is never stock.
-One shipment per call; combinations of shipments are never computed.
+effect() takes one shipment; effect_together() takes several received
+together, the lots of every one of them added to one second run.
 """
 
 import collections
@@ -200,9 +201,38 @@ def effect(reading, base_run, shipment_id):
     """
     made = hypothetical_lots(reading.document, shipment_id)
     comparison = compare(base_run, allocate.allocation(reading, hypothetical_lots=made))
+    return _result({"shipmentId": shipment_id}, made, comparison)
+
+
+def effect_together(reading, base_run, shipment_ids):
+    """The conditional effect of several undelivered shipments received together.
+
+    The allocation runs a second time with the hypothetical lots of every
+    shipment at once, one lot per part of each shipment (lot ids name the
+    shipment, so two shipments of one part make two lots). The lots are put in
+    lot id order before the allocation, so the order in which the shipments are
+    named never reaches it. The order of their receipt changes no order's state
+    either: a hypothetical lot has no expiry and joins its part after every lot
+    with a known one (the reference, which keeps the order named, holds this
+    for both orders). Returns effect()'s fields with "shipmentIds"
+    (as given) in place of "shipmentId". ValueError when the list is empty or
+    names a shipment twice; KeyError for a shipment that is not an undelivered
+    shipment of the input.
+    """
+    shipment_ids = list(shipment_ids)
+    if not shipment_ids or len(set(shipment_ids)) != len(shipment_ids):
+        raise ValueError("shipment_ids must name at least one shipment, each once: " + repr(shipment_ids))
+    made = sorted((lot for shipment_id in shipment_ids for lot in hypothetical_lots(reading.document, shipment_id)),
+                  key=lambda lot: lot["lotId"])
+    comparison = compare(base_run, allocate.allocation(reading, hypothetical_lots=made))
+    return _result({"shipmentIds": shipment_ids}, made, comparison)
+
+
+def _result(head, made, comparison):
+    """An effect's fields after its head (the shipment id, or the ids): the lots, the lists and the counts."""
     lost = lost_records(comparison)
-    result = {
-        "shipmentId": shipment_id,
+    result = dict(head)
+    result.update({
         "label": LABEL,
         "labelText": EFFECT_LABEL,
         "hypotheticalLots": _lot_list(made),
@@ -212,7 +242,7 @@ def effect(reading, base_run, shipment_id):
         "gained": [{"orderId": before["orderId"], "dueGroup": before["dueGroup"],
                     "remainingBaskets": before["remainingBaskets"]} for before, _ in comparison.gained],
         "lost": lost,
-    }
+    })
     result.update(counts(comparison))
     return result
 

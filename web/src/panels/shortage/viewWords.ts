@@ -1,5 +1,6 @@
 // The words of the shortage view's frame: the line of jumps at its top, the title in the state that asks for a decision,
-// the advice under it, the option cards' dates and record, and the four headings that keep the rest one press away.
+// the advice under it and the rule it follows, the option cards' dates and record, and the four headings that
+// keep the rest one press away.
 // Every figure, name and date comes from the answer; nothing here is a figure of its own.
 import { count, shortPartName } from '@/api/format';
 import type { OptionId } from '@/api/types';
@@ -104,6 +105,14 @@ export function adviceAlone(a: { single: boolean; freed: number; dueNow: number;
   const later = a.later > 0 ? ` and ${count(a.later)} later ${a.later === 1 ? 'one' : 'ones'}` : '';
   return `${a.single ? 'It frees' : 'They free'} ${dueNowFreed(a.freed, a.dueNow)}${later}, with none lost.`;
 }
+
+/**
+ * Under the advice, where it asks the dock about the shipment the rules' first rule names: that rule, in words, as
+ * Contrast's engine applies it (of the shipments that make no ready order short, the one that makes the most orders due
+ * now ready).
+ */
+export const ADVICE_RULE =
+  'The rules ask first about the delivery that makes the most orders due now ready without making a ready order short.';
 
 /** An option card's eyebrow, in the row of its letter: why it stands where it does. */
 export const EYEBROW_HOLD = 'Changes nothing today';

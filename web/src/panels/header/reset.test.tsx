@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { approveRelease, newAction, previewRelease } from '@/api/client';
+import { approveRelease, getWorkspace, newAction, previewRelease } from '@/api/client';
 import { actionTime } from '@/api/format';
 import type { AuditList, WorkspaceInfo } from '@/api/types';
 import * as W from '@/api/words';
@@ -126,6 +126,147 @@ describe('the reset of a workspace', () => {
     expect(second.headers.get('Idempotency-Key')).not.toBe(first.headers.get('Idempotency-Key'));
     expect(await within(header).findByTestId('header-reset-time')).toBeInTheDocument();
   });
+
+  it('says that another tab or browser reset the workspace first, follows that reset, and offers its own reset again once closed', async () => {
+    let first = true;
+    const { calls } = renderHeaderPage('#/', {
+      before: (path, request) => {
+        if (first && path === '/workspace/reset' && request.method === 'POST') {
+          first = false;
+          return refusal(409, 'generation_ended', 'This workspace was reset.');
+        }
+        return undefined;
+      },
+    });
+    await screen.findByTestId('board-summary', {}, { timeout: 20_000 });
+    const { dialog } = await openConfirmation();
+    await user().click(within(dialog).getByRole('button', { name: RESET_IDLE }));
+    // The confirmation stays, or comes back once the page has read the workspace again, and says what happened in place
+    // of the reset's button; no refusal is shown.
+    const said = await screen.findByTestId('header-reset-elsewhere', {}, { timeout: 20_000 });
+    expect(said).toHaveTextContent(
+      /^This workspace had already been reset, in another tab or browser\. The page now shows it as that reset left it\.$/,
+    );
+    expect(said).toHaveAttribute('role', 'status');
+    const shown = screen.getByRole('dialog', { name: RESET_CONFIRM_TITLE });
+    expect(within(shown).queryByTestId('header-reset-error')).toBeNull();
+    expect(within(shown).queryByTestId('header-reset-confirm')).toBeNull();
+    expect(within(shown).queryByTestId('header-reset-body')).toBeNull();
+    // The page reads the workspace again from its start.
+    await waitFor(
+      () =>
+        expect(
+          calls.filter((r) => r.method === 'POST' && new URL(r.url).pathname.endsWith('/workspace')).length,
+        ).toBeGreaterThanOrEqual(2),
+      { timeout: 20_000 },
+    );
+    await screen.findByTestId('board-summary', {}, { timeout: 20_000 });
+
+    const stays = screen.getByRole('dialog', { name: RESET_CONFIRM_TITLE });
+    await user().click(within(stays).getByRole('button', { name: KEEP_WORKING }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: RESET_CONFIRM_TITLE })).toBeNull(), {
+      timeout: 20_000,
+    });
+    // Opened again, it is the plain confirmation, and its reset goes through.
+    const again = await openConfirmation();
+    expect(within(again.dialog).queryByTestId('header-reset-elsewhere')).toBeNull();
+    expect(within(again.dialog).queryByTestId('header-reset-error')).toBeNull();
+    expect(again.dialog).toHaveTextContent(RESET_CONFIRM_BODY);
+    await user().click(within(again.dialog).getByRole('button', { name: RESET_IDLE }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: RESET_CONFIRM_TITLE })).toBeNull(), {
+      timeout: 20_000,
+    });
+    expect(resets(calls)).toHaveLength(2);
+  }, 60_000);
+
+  it('keeps the confirmation and says so when a read of the page hears of the reset made elsewhere before its own reset is answered', async () => {
+    // The reset is held while another tab's reset has already ended the generation: a read sent meanwhile is refused
+    // first, then the reset itself.
+    const resetAnswer = gate();
+    let holding = false;
+    const { calls } = renderHeaderPage('#/', {
+      before: async (path, request) => {
+        if (path === '/workspace/reset' && request.method === 'POST') {
+          holding = true;
+          await resetAnswer.closed;
+          holding = false;
+          return refusal(409, 'generation_ended', 'This workspace was reset.');
+        }
+        if (holding && request.method === 'GET')
+          return refusal(409, 'generation_ended', 'This workspace was reset.');
+        return undefined;
+      },
+    });
+    await screen.findByTestId('board-summary', {}, { timeout: 20_000 });
+    const { dialog } = await openConfirmation();
+    await user().click(within(dialog).getByRole('button', { name: RESET_IDLE }));
+    await waitFor(() => expect(holding).toBe(true));
+    await getWorkspace().catch(() => undefined);
+    // The end the read heard of did not close the confirmation: the reset of this tab is still on its way.
+    expect(screen.getByRole('dialog', { name: RESET_CONFIRM_TITLE })).toBeInTheDocument();
+    resetAnswer.open();
+    const said = await screen.findByTestId('header-reset-elsewhere', {}, { timeout: 20_000 });
+    expect(said).toHaveTextContent(
+      /^This workspace had already been reset, in another tab or browser\. The page now shows it as that reset left it\.$/,
+    );
+    const shown = screen.getByRole('dialog', { name: RESET_CONFIRM_TITLE });
+    expect(within(shown).queryByTestId('header-reset-error')).toBeNull();
+    await screen.findByTestId('board-summary', {}, { timeout: 20_000 });
+    const stays = screen.getByRole('dialog', { name: RESET_CONFIRM_TITLE });
+    expect(resets(calls)).toHaveLength(1);
+    // Closed, it leaves the page as the other tests find it: no "already reset" kept for the next opening.
+    await user().click(within(stays).getByRole('button', { name: KEEP_WORKING }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: RESET_CONFIRM_TITLE })).toBeNull(), {
+      timeout: 20_000,
+    });
+    const again = await openConfirmation();
+    expect(within(again.dialog).queryByTestId('header-reset-elsewhere')).toBeNull();
+    await user().click(within(again.dialog).getByRole('button', { name: KEEP_WORKING }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: RESET_CONFIRM_TITLE })).toBeNull(), {
+      timeout: 20_000,
+    });
+  }, 60_000);
+
+  it('closes the confirmation and says nothing of another tab when a read hears of the end its own reset made before that reset is answered', async () => {
+    // The reset is held after it has ended the generation on the server: a read sent meanwhile is refused, then the
+    // reset itself is answered as made.
+    const resetAnswer = gate();
+    let holding = false;
+    const { calls } = renderHeaderPage('#/', {
+      before: async (path, request) => {
+        if (path === '/workspace/reset' && request.method === 'POST') {
+          holding = true;
+          await resetAnswer.closed;
+          holding = false;
+          return undefined;
+        }
+        if (holding && request.method === 'GET')
+          return refusal(409, 'generation_ended', 'This workspace was reset.');
+        return undefined;
+      },
+    });
+    await screen.findByTestId('board-summary', {}, { timeout: 20_000 });
+    const { dialog } = await openConfirmation();
+    await user().click(within(dialog).getByRole('button', { name: RESET_IDLE }));
+    await waitFor(() => expect(holding).toBe(true));
+    await getWorkspace().catch(() => undefined);
+    resetAnswer.open();
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: RESET_CONFIRM_TITLE })).toBeNull(), {
+      timeout: 20_000,
+    });
+    await screen.findByTestId('board-summary', {}, { timeout: 20_000 });
+    expect(screen.queryByTestId('header-reset-elsewhere')).toBeNull();
+    expect(screen.queryByRole('dialog', { name: RESET_CONFIRM_TITLE })).toBeNull();
+    expect(resets(calls)).toHaveLength(1);
+    // Opened again, it offers the reset plainly.
+    const again = await openConfirmation();
+    expect(within(again.dialog).queryByTestId('header-reset-elsewhere')).toBeNull();
+    expect(within(again.dialog).getByTestId('header-reset-body')).toBeInTheDocument();
+    await user().click(within(again.dialog).getByRole('button', { name: KEEP_WORKING }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: RESET_CONFIRM_TITLE })).toBeNull(), {
+      timeout: 20_000,
+    });
+  }, 60_000);
 
   it('says plainly that reset is not available where the installation does not have it yet', async () => {
     renderHeaderPage('#/', {

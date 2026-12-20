@@ -1,11 +1,15 @@
-"""The README's opening: what Contrast is, then a short TL;DR with both shipments' figures, then the row of links.
+"""The README's opening: the question, what Contrast is and the pack where a late delivery starts to cost, a TL;DR, a
+short list, the row of links, the picture, why the 9 orders are short, the one-minute route, the moving picture, what is kept
+where and the other links; then what Contrast does, for a glance.
 
-A reader with a minute, and the Open Exchange listing, which starts with the same block, meet in this order: what
-Contrast is, the TL;DR, the row of links, the picture of the two shipments, the words it uses right under that picture,
-the moving picture, and then what is kept in the product and what in Contrast's own tables. The TL;DR's figures are held to
-the reference by scripts/readme-figures.py; this file holds where each block sits and what it says.
+A reader with a minute, and the Open Exchange listing, which starts with the same block, meet them in that order. Each
+sentence with a figure is a statement of docs/facts.json, which holds its figures to the reference; this file finds
+each statement by its id and holds where it sits. So a sentence of the opening is reworded in docs/facts.json and in
+the README alone. In the contest's voting week a link to the film may lead the row of links and a row may join the
+table of claims with no change here.
 """
 
+import importlib.util
 import json
 import re
 from pathlib import Path
@@ -14,101 +18,186 @@ ROOT = Path(__file__).resolve().parents[2]
 README = (ROOT / "README.md").read_text(encoding="utf-8")
 FIRST_SCREEN = README.split("<!-- readme:first-screen-end -->", 1)[0]
 LABEL = "**TL;DR:** "
-WHAT_IT_IS = "**Contrast is a gift-basket packing planner built on InterSystems Supply Chain Orchestrator.**"
-WORDS = "On the page, an order that can be packed today is **ready**, and an order whose ingredient runs out before its turn in the queue is **short**."
+DEMO = "https://contrast.mxsalata.com/contrast/"
+TRY = "**Try it in the browser (no sign-in)**"
+JUDGES = "https://github.com/MxSalata/contrast/blob/main/docs/JUDGES.md"
+CHECKS = JUDGES + "#check-it-in-the-products-own-pages"
 KEPT = "**Kept in Supply Chain Orchestrator:** "
-CHECKS = "https://github.com/MxSalata/contrast/blob/main/docs/JUDGES.md#check-it-in-the-products-own-pages"
-CAPTION = "*Watch: Sam presses **See the shortage**, compares two deliveries, opens **Show me one** and tries the late shipment's packs, before anything is recorded.*"
-SAM = "Contrast answers the first question of Sam, the warehouse manager, on a December morning: "
+MORE = "**More:** "
+MINUTE = "**One minute, in the browser:** on the demo, "
+ARTICLE = ("https://community.intersystems.com/post/"
+           "issues-analysis-and-workflow-tasks-supply-chain-orchestrator-round-trip-and-traps-it")
+ARTICLE_TITLE = "Issues, analysis and workflow tasks in Supply Chain Orchestrator: the round trip, and the traps in it"
+SECOND = "https://community.intersystems.com/post/120th-pack-where-late-delivery-starts-cost-orders-already-ready"
+SECOND_TITLE = "The 120th pack: where a late delivery starts to cost the orders already ready"
+RUN = '<a name="run-it-yourself"></a>**Run it yourself.** You need '
+
+
+def load_figures():
+    spec = importlib.util.spec_from_file_location("readme_figures", ROOT / "scripts" / "readme-figures.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+FIGURES = load_figures()
+
+
+def load_docs_check():
+    spec = importlib.util.spec_from_file_location("check_docs", ROOT / "tests" / "readme" / "check-docs.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+DOCS = load_docs_check()
+FACTS = json.loads((ROOT / "docs" / "facts.json").read_text(encoding="utf-8"))
+
+
+def said(statement_id):
+    """The README's statement of that id, as the reader meets it, with its figures from docs/facts.json."""
+    found = [s for s in FACTS["statements"] if s.get("id") == statement_id]
+    assert len(found) == 1 and "README.md" in found[0]["in"], (statement_id, found)
+    return FIGURES.normalise(FIGURES.Render(FACTS["facts"]).format(found[0]["say"])).strip()
+
+
+def fact(name):
+    entry = FACTS["facts"][name]
+    return entry["value"] if entry.get("tie", "key") in ("key", "setting") else entry["stated"]
 
 
 def paragraphs(text):
     return [block.strip() for block in re.split(r"\n\s*\n", text) if block.strip()]
 
 
+def plain(block):
+    return FIGURES.normalise(block).strip()
+
+
 def sentences(text):
     return [s for s in re.split(r"(?<=[.?!])\s+(?=[A-Za-z])", text) if s]
 
 
-def tldr():
-    found = [block for block in paragraphs(FIRST_SCREEN) if block.startswith(LABEL)]
+BLOCKS = paragraphs(FIRST_SCREEN)
+
+
+def picture():
+    found = [n for n, block in enumerate(BLOCKS) if block.startswith("<p>") and "/docs/images/two-shipments-light.png" in block]
     assert len(found) == 1, found
     return found[0]
 
 
 def link_row():
-    rows = [block for block in paragraphs(FIRST_SCREEN) if block.startswith("[") and " · [" in block]
-    assert len(rows) == 1, rows
-    return rows[0]
+    found = [n for n, block in enumerate(BLOCKS) if block.startswith("[") and " · [" in block]
+    assert len(found) == 1, [BLOCKS[n][:60] for n in found]
+    return found[0]
 
 
-def test_the_first_screen_opens_with_what_contrast_is_then_the_tldr_the_links_and_the_picture():
-    blocks = paragraphs(FIRST_SCREEN)
-    assert blocks[0].startswith("<h1"), blocks[0][:60]
-    assert blocks[1].startswith('<p align="center"><strong>'), blocks[1][:60]
-    assert blocks[2].startswith(WHAT_IT_IS + "\\\n"), blocks[2][:60]
-    assert len(blocks[2].splitlines()) == 2, blocks[2]
-    assert blocks[3] == tldr()
-    assert blocks[4] == link_row()
-    assert blocks[5].startswith("<p>") and blocks[5].endswith("</p>"), blocks[5][:60]
-    assert "/docs/images/two-shipments-light.png#gh-light-mode-only" in blocks[5], blocks[5][:200]
-    assert "/docs/images/two-shipments-dark.png#gh-dark-mode-only" in blocks[5], blocks[5][:200]
-    assert blocks[6].startswith(WORDS), blocks[6][:60]
-    assert blocks[7].startswith(SAM), blocks[7][:60]
+def tldr():
+    found = [n for n, block in enumerate(BLOCKS) if block.startswith(LABEL)]
+    assert len(found) == 1, found
+    return found[0]
 
 
-def test_where_things_are_kept_comes_right_under_the_moving_picture():
-    blocks = paragraphs(FIRST_SCREEN)
-    gif = next(n for n, block in enumerate(blocks) if "see-the-shortage-light.gif" in block)
-    assert blocks[gif + 1].startswith(KEPT) and "**Kept in Contrast's own tables:** " in blocks[gif + 1], blocks[gif + 1][:60]
-    assert "](" + CHECKS + ")" in blocks[gif + 1], blocks[gif + 1]
+def links(block):
+    """(text, target) of each link of a block, in order."""
+    return re.findall(r"\[((?:[^\[\]]|\*\*)+)\]\(([^)]+)\)", block)
 
 
-def test_the_words_ready_and_short_are_said_right_under_the_picture_before_any_use_in_the_text_below_it():
-    after = FIRST_SCREEN[FIRST_SCREEN.index(tldr()) + len(tldr()):]
-    picture = after.index("<p>\n  <img ")
-    above, below = after[:picture], after[after.index("</p>", picture) + len("</p>"):]
-    assert not re.search(r"\b(?:ready|short)\b", above), above[:200]
-    assert below.lstrip().startswith(WORDS), below[:200]
-    first_ready = re.search(r"\bready\b", below).start()
-    first_short = re.search(r"\bshort\b", below).start()
-    assert below.index(WORDS) <= min(first_ready, first_short), below[:200]
+def block_starting(prefix):
+    found = [n for n, block in enumerate(BLOCKS) if block.startswith(prefix)]
+    assert len(found) == 1, (prefix, found)
+    return found[0]
 
 
-def fact(name):
-    return json.loads((ROOT / "docs" / "facts.json").read_text(encoding="utf-8"))["facts"][name]["stated"]
+def test_the_first_screen_opens_with_the_question_then_what_contrast_is_and_where_the_cost_begins():
+    assert BLOCKS[0].startswith("<h1"), BLOCKS[0][:60]
+    assert BLOCKS[1] == '<p align="center"><strong>' + said("first_question") + "</strong></p>", BLOCKS[1][:80]
+    lines = BLOCKS[2].splitlines()
+    assert len(lines) == 2 and lines[0] == "**" + said("first_what") + "**\\", BLOCKS[2][:120]
+    assert plain(lines[1]) == said("first_lead"), lines[1]
+    assert len(sentences(said("first_lead"))) == 1, said("first_lead")
+    for figure in (fact("packs_first_loss"), fact("late_qty")):
+        assert str(figure) in said("first_lead"), (figure, said("first_lead"))
+    # The board is the snapshot of Fri 11 Dec, so no other weekday is named for the data.
+    assert "Monday" not in FIRST_SCREEN, "Monday"
 
 
-def test_the_tldr_leads_with_the_pack_where_the_cost_begins_then_gives_both_shipments_whole():
-    """Plain words for a stranger: what a delivery costs (ready orders left short), then the result, the last pack of the
-    late shipment that costs nothing and the first that costs an order, said of the packs and never of a named store;
-    then what each whole shipment frees and costs, the late one first, so the TL;DR is read once."""
-    text = tldr()[len(LABEL):]
-    said = sentences(text)
-    assert len(said) == 3, said
+def test_the_tldr_is_three_sentences_the_late_delivery_before_todays():
+    assert tldr() == 3, tldr()
+    text = BLOCKS[tldr()]
+    assert plain(text) == plain(LABEL) + " " + said("first_tldr"), text
+    parts = sentences(said("first_tldr"))
+    assert len(parts) == 3, parts
+    assert parts[0].startswith("On the contest's data for Friday 11 December, with nothing on hold, "), parts[0]
+    assert FIRST_SCREEN.count("with nothing on hold") == 1
+    assert parts[1].startswith("Of the late %d packs of candy canes, the first %d cost no ready order"
+                               % (fact("late_qty"), fact("packs_last_safe"))), parts[1]
+    assert "ready on today's shelf short of gingerbread cookies" in parts[1], parts[1]
+    assert parts[2].startswith("The %d packs of candy canes expected today make %d orders ready, all %d orders due now among them"
+                               % (fact("early_qty"), fact("early_gained"), fact("early_today"))), parts[2]
     assert '"' not in text and "\u201c" not in text, text
-    assert said[0] == ("before a delivery is recorded, Contrast shows which orders it would let you pack and what it would cost: "
-                       "the ready orders it would leave short."), said[0]
-    safe, loss = fact("packs_last_safe"), fact("packs_first_loss")
-    assert said[1].startswith("On the contest's own data, the first %d of the " % safe), said[1]
-    assert said[1].endswith("cost nothing, and the %dth costs an order that is ready now." % loss), said[1]
-    assert not re.search(r"Supermarket|Market|Pharmacy|Grocers|Online|Foods|store", said[1]), said[1]
-    assert "of candy canes" in said[1] and "short of gingerbread cookies" in said[2], said
-    figures = re.findall(r"\d+", said[2])
-    assert len(figures) == 5, figures
-    late, freed, cost = said[2].find("All "), said[2].find("more orders ready to pack"), said[2].find("ready orders short")
-    today, none = said[2].find("expected today"), said[2].find("leave no ready order short")
-    assert -1 < late < freed < cost < today < none, said[2]
 
 
-def test_the_two_shipments_come_first_as_a_picture_then_the_moving_picture_with_its_caption():
-    after_links = FIRST_SCREEN[FIRST_SCREEN.index(link_row()) + len(link_row()):]
-    # A light and dark pair is one picture: its dark twin, which only GitHub's dark theme shows, is left out.
-    pictures = re.findall(r'<img src="https://raw\.githubusercontent\.com/MxSalata/contrast/main/docs/images/([a-z-]+\.(?:png|gif))'
-                          r'(?!#gh-dark-mode-only)[#"]', after_links)
-    assert pictures[:2] == ["two-shipments-light.png", "see-the-shortage-light.gif"], pictures
-    assert FIRST_SCREEN.index("two-shipments-light.png") < FIRST_SCREEN.index(CAPTION) < FIRST_SCREEN.index("see-the-shortage-light.gif")
-    assert "Monday" not in FIRST_SCREEN and "on a December morning" in FIRST_SCREEN
+def test_the_late_deliverys_cost_is_said_of_todays_shelf_and_never_as_a_missed_date():
+    """The engine counts only stock on the shelf: the 9 are ready now and would become short with the late delivery
+    received alone, and gingerbread is on its way to them, so no sentence says they will miss their dates."""
+    late = said("first_tldr")
+    for figure in (fact("late_qty"), fact("lost"), fact("gained"), fact("early_qty"), fact("early_gained")):
+        assert re.search(r"(?<![\d,])%s(?![\d,])" % figure, late), (figure, late)
+    assert not re.search(r"\bwill miss\b|\bmiss(?:es)? (?:its|their) dates?\b", README, re.I)
+
+
+def test_a_short_list_follows_the_tldr_then_the_row_of_links_and_the_picture():
+    items = BLOCKS[4].splitlines()
+    assert 1 <= len(items) <= 3 and all(item.startswith("- **") and item.endswith(".") for item in items), items
+    assert link_row() == 5 and picture() == 6, (link_row(), picture())
+    assert "/docs/images/two-shipments-dark.png#gh-dark-mode-only" in BLOCKS[picture()], BLOCKS[picture()][:200]
+
+
+def test_why_the_9_are_short_and_the_one_minute_route_follow_the_picture():
+    assert plain(BLOCKS[7]) == said("first_terms"), BLOCKS[7]
+    minute = block_starting(MINUTE)
+    assert minute == 8 and said("first_minute") in plain(BLOCKS[minute]), BLOCKS[minute]
+    route = plain(BLOCKS[minute])
+    assert route.index("**See the shortage**") < route.index("**Compare ") < route.index("**Take the tour**"), route
+    assert "see-the-shortage-light.gif" in BLOCKS[9], BLOCKS[9][:80]
+
+
+def test_what_is_kept_where_then_the_other_links_come_before_run_it_yourself():
+    kept, more = block_starting(KEPT), block_starting(MORE)
+    run = block_starting(RUN)
+    assert 9 < kept < more < run, (kept, more, run)
+    assert "**Kept in Contrast's own tables:** " in BLOCKS[kept] and "](" + CHECKS + ")" in BLOCKS[kept], BLOCKS[kept]
+    assert "On the demo a release reserves nothing in the product and receipts stay in Contrast" in BLOCKS[kept]
+    targets = [u for _, u in links(BLOCKS[more])]
+    assert targets[0] == "https://github.com/MxSalata/contrast#" + claims_table_anchor(), targets
+    assert ARTICLE in targets and SECOND in targets, targets
+
+
+def test_the_row_of_links_starts_with_the_demo_then_the_route_and_run_it_yourself():
+    """The demo leads the row; in the voting week a link to the film may lead it instead, with the demo right after it,
+    and nothing else changes."""
+    row = links(BLOCKS[link_row()])
+    texts, targets = [t for t, _ in row], [u for _, u in row]
+    first = 1 if texts[0].startswith(("Watch the film", "**Watch the film")) and targets[0].startswith("https://") else 0
+    assert targets[first] == DEMO and texts[first] == TRY, row[:2]
+    assert targets[first + 1:first + 3] == [JUDGES, "https://github.com/MxSalata/contrast#run-it-yourself"], targets
+
+
+def test_what_contrast_does_comes_right_after_the_first_screen_as_eight_to_twelve_short_lines():
+    rest = README.split("<!-- readme:first-screen-end -->", 1)[1]
+    assert rest.lstrip().startswith("## What Contrast does\n"), rest[:60]
+    section = rest[rest.index("## What Contrast does\n"):rest.index("\n## ", rest.index("## What Contrast does\n") + 1)]
+    lines = [line for line in section.splitlines() if line.startswith("- ")]
+    assert 8 <= len(lines) <= 12, len(lines)
+    for line in lines:
+        assert len(DOCS.words(line)) <= 22, (len(DOCS.words(line)), line)
+        assert line.endswith((".", "?**", ")).")), line
+        assert not re.search(r"\b(?:only|first)\b", line, re.I), line
+    # The large feature, once it is in the tree, is the second line, right after where the cost begins.
+    if "**Try both deliveries in Supply Chain Orchestrator**" in README:
+        assert lines[1].startswith("- **Try both deliveries in Supply Chain Orchestrator**"), lines[1]
 
 
 def claims_table_anchor():
@@ -119,10 +208,15 @@ def claims_table_anchor():
     return re.sub(r"[^a-z0-9 -]", "", heading[3:].strip().lower()).replace(" ", "-")
 
 
-def test_the_row_of_links_reaches_the_route_and_the_table_of_claims():
-    targets = re.findall(r"\]\(([^)]+)\)", link_row())
-    assert targets[:2] == ["https://github.com/MxSalata/contrast/blob/main/docs/JUDGES.md",
-                           "https://github.com/MxSalata/contrast#" + claims_table_anchor()], targets
+def claims_rows():
+    lines = README.splitlines()
+    head = next(n for n, line in enumerate(lines) if line.rstrip().endswith("| Proof | Added |"))
+    rows = []
+    for line in lines[head + 2:]:
+        if not line.startswith("|"):
+            break
+        rows.append(line)
+    return rows
 
 
 TESTED = ("Tested on x86-64; not yet run on a Mac ([supported platforms](https://github.com/MxSalata/contrast/blob/main/"
@@ -130,71 +224,68 @@ TESTED = ("Tested on x86-64; not yet run on a Mac ([supported platforms](https:/
 TWO_LINES = 210  # characters as shown: two lines of the page's 830 px column, with room for wider fonts than the render's
 
 
-def test_run_it_yourself_gives_the_cost_in_two_lines_at_most_then_the_three_lines_then_the_address_alone():
-    start = FIRST_SCREEN.index('<a name="run-it-yourself"></a>**Run it yourself.** You need ')
+def test_run_it_yourself_gives_the_cost_then_the_three_lines_what_the_start_prints_the_address_the_check_and_the_stop():
+    start = FIRST_SCREEN.index(RUN)
     block = FIRST_SCREEN.index("```shell\n", start)
     cost = FIRST_SCREEN[start:block].strip()
     assert "\n" not in cost, cost
     shown = re.sub(r"<[^>]+>|\*\*", "", cost)
     assert len(shown) <= TWO_LINES, (len(shown), shown)
-    for said in ("Docker with Compose", "GB of memory", "GB of disk", "are recommended", "GB download", "minutes at",
-                 "minutes to start"):
-        assert said in cost, said
+    for words in ("Docker with Compose", "GB of memory", "GB of disk", "are recommended", "GB download", "minutes at",
+                  "minutes to start"):
+        assert words in cost, words
     # What a start needs is no stricter than the guide: the sizes are recommended, and the platforms are the next line's.
     for elsewhere in ("Mac", "x86-64", "Tested", "No key"):
         assert elsewhere not in cost, elsewhere
     after = paragraphs(FIRST_SCREEN[FIRST_SCREEN.index("```\n", block + 1) + 4:])
-    assert after[0].startswith("Open <http://localhost:8080/contrast/> in a browser; "), after[0]
-    assert "`curl` needs `-L`" in after[0], after[0]
-    assert after[1] == TESTED, after[1]
+    # Right under the block: the build, the quiet minute, and the line that prints the address, since the start does not.
+    assert after[0].startswith("The first run builds "), after[0]
+    for words in ("may print nothing for a minute or more; that is normal.", "The start prints no address by itself: ",
+                  '`docker compose logs --no-log-prefix contrast | grep "^contrast "`',
+                  "docs/INSTALL.md#the-six-stages-of-the-first-start"):
+        assert words in after[0], words
+    assert after[1].startswith("Open <http://localhost:8080/contrast/> in a browser; "), after[1]
+    # What a terminal sees, where its check is, and Docker on another machine, on the address's own line.
+    for words in ("`curl` needs `-L`", "loading screen", "with no desktop", "Docker on another machine? ", "`ssh -L "):
+        assert words in after[1], words
+    assert after[2] == TESTED, after[2]
     # The block itself says where to look once the command returns: a juror who reads only the block knows.
     assert "\n# once it ends on Healthy lines, open http://localhost:8080/contrast/\n```" in FIRST_SCREEN
-    # Right after what was tested: the folder the clone made, then how to stop and how to remove.
-    assert after[2].startswith("`cd contrast` enters the folder the clone made. "), after[2]
-    assert "`docker compose down`" in after[2] and "`docker compose down -v`" in after[2], after[2]
+    # Then the terminal's check, and how to stop and what each removal takes away.
+    assert after[3].startswith("**Check it:** `./scripts/verify.sh`, which needs python3, ") and "ends on PASS" in after[3], after[3]
+    assert after[4].startswith("Stop with `docker compose down`; "), after[4]
+    for words in ("`docker compose down -v`", "`docker compose down -v --rmi all`", "build cache",
+                  "docs/INSTALL.md#start-again-stop-update-remove"):
+        assert words in after[4], words
     # Windows, Docker Desktop and the CPUs are one link to the install guide, so a Linux reader passes one line.
     conditions = [block for block in after if block.startswith("Windows PowerShell, Docker Desktop, or more than ")]
     assert len(conditions) == 1 and "docs/INSTALL.md#on-windows-on-docker-desktop-or-with-many-cpus" in conditions[0]
     assert "$env:" not in FIRST_SCREEN and "cores.yml" not in FIRST_SCREEN
-    assert "may print nothing for a minute or more; that is normal." in FIRST_SCREEN
 
 
-DEMO = "https://contrast.mxsalata.com/contrast/"
-PATH = "**One minute, in the browser:** "
-
-
-def test_the_demo_comes_right_after_the_table_of_claims_in_the_row_of_links_and_has_its_own_row_there():
-    targets = re.findall(r"\]\(([^)]+)\)", link_row())
-    assert targets[2] == DEMO, targets
-    assert "[**Try it in the browser**](" + DEMO + ")" in link_row(), link_row()
+def test_the_demo_has_its_own_row_in_the_table_of_claims_and_the_route_opens_on_it():
     route = next(line for line in README.splitlines() if line.startswith("| 1 | The board | "))
     assert "Open <http://localhost:8080/contrast/> or [the demo](" + DEMO + "): " in route, route
-    lines = README.splitlines()
-    head = next(n for n, line in enumerate(lines) if line.rstrip().endswith("| Proof | Added |"))
-    rows = [line for line in lines[head + 2:] if line.startswith("|")]
-    demo = [row for row in rows if row.startswith("| Online Demo | ")]
+    demo = [row for row in claims_rows() if row.startswith("| Online Demo | ")]
     assert len(demo) == 1, demo
     assert demo[0].split(" | ")[1].startswith("[contrast.mxsalata.com/contrast/](" + DEMO + ")"), demo[0]
     assert "**Check:** it opens on \"Due now: " in demo[0], demo[0]
 
 
-def test_a_minute_on_the_demo_ends_on_the_packs_control_named_by_what_it_answers():
-    """The one-minute path names the presses and the control's question, never how the control is drawn, so it stays
-    true whether the quantities are a slider with named stops or a marked track."""
-    found = [block for block in paragraphs(FIRST_SCREEN) if block.startswith(PATH)]
-    assert len(found) == 1, found
-    path = found[0]
-    assert "](" + DEMO + ")" in path, path
-    places = [path.index(said) for said in ("**See the shortage**", "**Compare ", "\"How many packs are enough?\"", "Enter")]
-    assert places == sorted(places), path
-    assert not re.search(r"\b(?:slider|track|thumb|drag)", path, re.I), path
-    assert FIRST_SCREEN.index(SAM) < FIRST_SCREEN.index(PATH) < FIRST_SCREEN.index(CAPTION)
+def test_the_table_of_claims_takes_a_later_row_as_any_other():
+    """A claim added in the contest's voting week, such as the film or a second article, is one more row of the same
+    form: a title, a proof that links it, and a +. No row is fixed by its place."""
+    rows = claims_rows()
+    assert len(rows) >= 11, len(rows)
+    for row in rows:
+        cells = [c.strip() for c in row.strip().strip("|").split(" | ")]
+        assert len(cells) == 3 and "](https://" in cells[1] and cells[2] == "+", row[:80]
 
 
-def test_the_code_read_says_what_verify_needs_and_links_the_line_that_runs_the_package_managers_tests():
+def test_the_code_read_sends_to_the_check_under_run_it_yourself_and_links_the_line_that_runs_the_package_managers_tests():
     read = README[README.index("> **For InterSystems engineers: a three-minute code read.**"):]
     read = read[:read.index("\n\n", read.index("verify.sh"))]
-    assert "`./scripts/verify.sh`, which needs python3, checks a running start" in read, read
+    assert "`./scripts/verify.sh` ([Run it yourself](https://github.com/MxSalata/contrast#run-it-yourself))" in read, read
     assert ("[`zpm \"test contrast -only\"`](https://github.com/MxSalata/contrast/blob/main/docs/DEVELOPING.md"
             "#the-core-suite-by-the-package-manager)") in read, read
 
@@ -213,13 +304,19 @@ def test_each_public_workflow_has_its_badge_by_the_start_linked_to_its_runs():
     for name, alt in badges:
         declared = re.search(r"^name: (.+)$", (WORKFLOWS / name).read_text(encoding="utf-8"), re.M).group(1).strip()
         assert alt == declared, (name, alt, declared)
+    # The line right under the row says what each check proves, by the badge's own name.
+    row = next(n for n, block in enumerate(BLOCKS) if block.startswith("<p><a href=\"https://github.com/MxSalata/contrast/actions/"))
+    legend = BLOCKS[row + 1]
+    assert legend.startswith("What each badge checks: "), legend
+    for _, alt in badges:
+        assert "`" + alt + "`, " in legend, (alt, legend)
 
 
 def test_the_third_task_names_its_service_its_business_kpi_and_its_issue_and_links_the_organisers_answer():
     row = next(line for line in README.splitlines() if line.startswith("| **3. Humidity Alerts**"))
-    for said in ("a business service of IRIS interoperability", "the Business KPI `ContrastDampSpell` raises one issue",
-                 "[the organisers allow](https://community.intersystems.com/post/doubt-sco-workbench#comment-289008)"):
-        assert said in row, said
+    for words in ("a business service of IRIS interoperability", "the Business KPI `ContrastDampSpell` raises one issue",
+                  "[the organisers allow](https://community.intersystems.com/post/doubt-sco-workbench#comment-289008)"):
+        assert words in row, words
     guide = (ROOT / "docs" / "JUDGES.md").read_text(encoding="utf-8")
     read = guide[guide.index("#### How Data Integration was read"):]
     read = read[:read.index("\n\n", read.index("\n\n") + 2)]
@@ -232,17 +329,25 @@ def test_the_dataset_row_names_the_field_as_the_one_contrast_adds_to_the_product
     assert "product field" not in row, row
 
 
-ARTICLE = ("https://community.intersystems.com/post/"
-           "issues-analysis-and-workflow-tasks-supply-chain-orchestrator-round-trip-and-traps-it")
-ARTICLE_TITLE = "Issues, analysis and workflow tasks in Supply Chain Orchestrator: the round trip, and the traps in it"
-
-
-def test_the_first_article_has_its_row_in_the_table_of_claims_and_a_link_in_the_row_of_links():
-    """The article on the Developer Community is claimed by its own title, linked to its address, and the row of links
-    at the top reaches the same address."""
-    lines = README.splitlines()
-    head = next(n for n, line in enumerate(lines) if line.rstrip().endswith("| Proof | Added |"))
-    rows = [line for line in lines[head + 2:] if line.startswith("|")]
-    article = [row for row in rows if row.startswith("| First Article on Developer Community | ")]
+def test_the_first_article_has_its_row_in_the_table_of_claims_and_a_link_on_the_first_screen():
+    """The article on the Developer Community is claimed by its own title, linked to its address, and the first screen
+    reaches the same address once."""
+    article = [row for row in claims_rows() if row.startswith("| First Article on Developer Community | ")]
     assert article == ["| First Article on Developer Community | [" + ARTICLE_TITLE + "](" + ARTICLE + ") | + |"], article
-    assert re.findall(r"\]\(([^)]+)\)", link_row()).count(ARTICLE) == 1, link_row()
+    assert FIRST_SCREEN.count("](" + ARTICLE + ")") == 1, FIRST_SCREEN.count(ARTICLE)
+
+
+def test_the_second_article_has_its_row_in_the_table_of_claims_and_a_link_on_the_first_screen():
+    """The second article is claimed by its published title; the first screen's link to it says the pack in the
+    words of the page."""
+    article = [row for row in claims_rows() if row.startswith("| Second Article on Developer Community | ")]
+    assert article == ["| Second Article on Developer Community | [" + SECOND_TITLE + "](" + SECOND + ") | + |"], article
+    assert FIRST_SCREEN.count("](" + SECOND + ")") == 1, FIRST_SCREEN.count(SECOND)
+
+
+def test_the_changelogs_newest_heading_is_the_modules_version():
+    """The listing's release and the package carry one version, and the changelog's newest section is headed by it."""
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    version = re.search(r"<Version>([^<]+)</Version>", (ROOT / "module.xml").read_text(encoding="utf-8")).group(1)
+    headings = re.findall(r"^## (.+)$", changelog, re.M)
+    assert headings[0] == version and "Unreleased" not in headings, headings

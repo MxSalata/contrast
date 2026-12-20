@@ -25,6 +25,8 @@ const EPISODE = 'se-1-PART001-1';
 /** The late shipment, 440 packs of candy canes from Cocoa Ridge Chocolatiers. */
 const LATE = 'd9882c88-e199-4d8b-a7c6-42243814230c';
 const WAIT = { timeout: 5_000 };
+/** A name read from an answer, made safe to stand inside a pattern as itself. */
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -110,9 +112,13 @@ describe('Show me one', () => {
     const full = late.lines.filter((l) => l.partId === 'PART001').reduce((n, l) => n + l.quantity, 0);
     // The button stands in the late shipment's row, under its count of ready orders made short, which carries the
     // warning's icon; the row of the shipment that costs none has neither.
-    const button = screen.getByRole('button', { name: O.showMeOneName(e.ordersLost!) });
-    expect(button).toHaveTextContent(O.SHOW_ME_ONE);
-    expect(within(screen.getByTestId('result-lost')).getByRole('button')).toBe(button);
+    const button = screen.getByRole('button', {
+      name: O.whyThisOrderName(e.ordersLost!, first.customerName),
+    });
+    expect(button).toHaveTextContent(O.WHY_THIS_ORDER);
+    // It is the cell's first button; "All 9" stands beside it.
+    expect(within(screen.getByTestId('result-lost')).getAllByRole('button')[0]).toBe(button);
+    expect(within(screen.getByTestId('result-lost')).getAllByRole('button')).toHaveLength(2);
     expect(within(screen.getByTestId('result-lost')).getByText(String(e.ordersLost))).toBeInTheDocument();
     expect(screen.getByTestId('result-lost').querySelector('.cmp-warn')).not.toBeNull();
     expect(within(screen.getByTestId('lead-lost')).queryByRole('button')).toBeNull();
@@ -120,6 +126,28 @@ describe('Show me one', () => {
     // Nothing is read for it until it is pressed.
     expect(button).toHaveAttribute('aria-expanded', 'false');
     expect(reads(calls, first.orderId, full)).toEqual([]);
+    // Before any press, the order it opens is named between the count and the button, from the shortage's own answer:
+    // its store, its ship day and what it is short of; and again under the table, for a table too narrow to hold it.
+    const line = O.oneInView(
+      first.customerName,
+      first.committedShipDate,
+      first.shortOf.map((p) => p.partName),
+    );
+    expect(line).toMatch(
+      new RegExp(`^${escape(first.customerName)} · ships \\w{3} \\d{1,2} \\w{3} · short of `),
+    );
+    const named = within(screen.getByTestId('result-lost')).getByTestId('result-all-dates-one');
+    expect(named).toHaveTextContent(line);
+    expect(named.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      screen.getByTestId('result-lost').querySelector('.cmp-fig')!.compareDocumentPosition(named) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getByTestId('result-all-dates-one-below')).toHaveTextContent(
+      `One of the ${e.ordersLost}: ${line}`,
+    );
+    expect(screen.queryByTestId('lead-all-dates-one')).toBeNull();
+    expect(screen.queryByTestId('lead-all-dates-one-below')).toBeNull();
 
     await user.click(button);
     expect(button).toHaveAttribute('aria-expanded', 'true');
@@ -190,7 +218,7 @@ describe('Show me one', () => {
       if (u.pathname.endsWith('/evidence') || u.searchParams.has('quantity')) await held;
       return inner(input, init);
     });
-    await user.click(screen.getByRole('button', { name: /^Show me one/ }));
+    await user.click(screen.getByRole('button', { name: /^Why this order\?/ }));
     const panel = screen.getByTestId('show-one');
     expect(within(panel).getByTestId('show-one-order')).toBeInTheDocument();
     expect(within(panel).getByTestId('show-one-before-wait')).toHaveTextContent(O.SHOW_ONE_COUNTING);
@@ -204,7 +232,7 @@ describe('Show me one', () => {
   it('closes when another shipment is picked in the picture', async () => {
     const user = userEvent.setup();
     await show();
-    await user.click(screen.getByRole('button', { name: /^Show me one/ }));
+    await user.click(screen.getByRole('button', { name: /^Why this order\?/ }));
     expect(screen.getByTestId('show-one')).toBeInTheDocument();
     const chips = document.querySelector<HTMLElement>('.sh-shipment-chips')!;
     const another = within(chips)
@@ -217,7 +245,10 @@ describe('Show me one', () => {
     await user.click(late);
     expect(late).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByTestId('show-one')).toBeNull();
-    expect(screen.getByRole('button', { name: /^Show me one/ })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: /^Why this order\?/ })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
   });
 
   it('names the ingredient for all the ready orders made short only where they all lack that one', async () => {
@@ -231,7 +262,7 @@ describe('Show me one', () => {
       };
     });
     const e = detail.evidence.inbound.find((s) => s.shipmentId === LATE)!.whatItFrees;
-    await user.click(screen.getByRole('button', { name: /^Show me one/ }));
+    await user.click(screen.getByRole('button', { name: /^Why this order\?/ }));
     expect(screen.getByTestId('show-one-why')).toHaveTextContent(
       `These ${e.ordersLost} were ready: the packs make orders earlier in the queue ready, and those take what these need first.`,
     );
@@ -255,7 +286,11 @@ describe('Show me one', () => {
     const lost = otherAt(full).lost;
     const first = lost.orders[0];
     const part = first.shortOf[0];
-    await user.click(screen.getByRole('button', { name: O.showMeOneName(lost.total) }));
+    await user.click(
+      screen.getByRole('button', {
+        name: O.whyThisOrderName(lost.total, late.whatItFrees.lostOrders!.orders[0].customerName),
+      }),
+    );
     expect(screen.getByTestId('show-one-order')).toHaveTextContent(
       O.showOneHead(first.customerName, first.position, first.committedShipDate),
     );
@@ -285,13 +320,67 @@ describe('Show me one', () => {
         lostOrders: { total: 0, more: 0, orders: [] },
       };
     });
-    expect(screen.queryByRole('button', { name: /^Show me one/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Why this order\?/ })).toBeNull();
     expect(document.querySelector('.cmp-warn')).toBeNull();
     expect(screen.queryByTestId('show-one-why')).toBeNull();
+  });
+
+  it('brings the order it opens into view and says which order opened, the focus staying on the button', async () => {
+    const scrolled = vi.fn();
+    const was = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scrolled;
+    try {
+      const user = userEvent.setup();
+      const { detail } = await show();
+      const first = detail.evidence.inbound.find((s) => s.shipmentId === LATE)!.whatItFrees.lostOrders!
+        .orders[0];
+      const button = screen.getByRole('button', { name: /^Why this order\?/ });
+      // Its words are one piece under one underline, the chevron beside them.
+      expect(button.querySelector('.cmp-show-one-words')!.textContent).toBe(O.WHY_THIS_ORDER);
+      const said = screen.getByTestId('show-one-said');
+      expect(said).toHaveAttribute('role', 'status');
+      expect(said).toBeEmptyDOMElement();
+      expect(scrolled).not.toHaveBeenCalled();
+      await user.click(button);
+      const panel = screen.getByTestId('show-one');
+      await waitFor(() => expect(scrolled).toHaveBeenCalledTimes(1));
+      expect(scrolled.mock.contexts[0]).toBe(panel);
+      expect(scrolled.mock.calls[0][0]).toMatchObject({ block: 'nearest' });
+      expect(said).toHaveTextContent(
+        O.showOneHead(first.customerName, first.position, first.committedShipDate),
+      );
+      expect(button).toHaveFocus();
+      await user.click(button);
+      expect(screen.queryByTestId('show-one')).toBeNull();
+      expect(said).toBeEmptyDOMElement();
+      expect(scrolled).toHaveBeenCalledTimes(1);
+    } finally {
+      Element.prototype.scrollIntoView = was;
+    }
   });
 });
 
 describe('the words of Show me one', () => {
+  it('names the order under the count by its store, day and ingredients, and under the table as one of them', () => {
+    const one = O.oneInView('Hilltop General Store', '2026-12-24', ['Gingerbread Cookies (6 ct)']);
+    expect(one).toBe('Hilltop General Store · ships Thu 24 Dec · short of gingerbread cookies');
+    expect(O.oneInView('Hilltop General Store', '2026-12-24', [])).toBe(
+      'Hilltop General Store · ships Thu 24 Dec',
+    );
+    expect(O.oneInViewBelow(9, one)).toBe(
+      'One of the 9: Hilltop General Store · ships Thu 24 Dec · short of gingerbread cookies',
+    );
+    expect(O.oneInViewBelow(1, one)).toBe(
+      'The one made short: Hilltop General Store · ships Thu 24 Dec · short of gingerbread cookies',
+    );
+    expect(O.whyThisOrderName(9, 'Hilltop General Store')).toBe(
+      'Why this order? Hilltop General Store is one of the 9 ready orders made short',
+    );
+    expect(O.whyThisOrderName(1, 'Hilltop General Store')).toBe(
+      'Why this order? Hilltop General Store is the ready order made short',
+    );
+  });
+
   it('says each line from its figures, in the singular too', () => {
     expect(
       O.showOneWhy({
@@ -407,7 +496,7 @@ describe('Show me one leads to 119 and 120', () => {
     try {
       await show();
       const first = (await getShortagePacks(EPISODE, { shipmentId: LATE, orderId: null })).packs.firstLoss!;
-      await user.click(screen.getByRole('button', { name: /^Show me one/ }));
+      await user.click(screen.getByRole('button', { name: /^Why this order\?/ }));
       const link = await within(screen.getByTestId('show-one')).findByRole(
         'button',
         { name: `Compare ${first - 1} and ${first} packs` },
@@ -434,7 +523,7 @@ describe('Show me one leads to 119 and 120', () => {
   it('has no such link where the control shows another shipment', async () => {
     const user = userEvent.setup();
     await show();
-    await user.click(screen.getByRole('button', { name: /^Show me one/ }));
+    await user.click(screen.getByRole('button', { name: /^Why this order\?/ }));
     await screen.findByTestId('show-one-compare', {}, WAIT);
     // Another shipment picked for the control, the one the rules lead with, whose tiles have no Show me one: the panel
     // of the late shipment stays only through its own tile, so the link goes with the control's shipment.
@@ -455,7 +544,7 @@ describe('Show me one as before and after', () => {
     const first = late.whatItFrees.lostOrders!.orders[0];
     const part = first.shortOf[0];
     const full = late.lines.filter((l) => l.partId === 'PART001').reduce((n, l) => n + l.quantity, 0);
-    await user.click(screen.getByRole('button', { name: /^Show me one/ }));
+    await user.click(screen.getByRole('button', { name: /^Why this order\?/ }));
     const panel = screen.getByRole('region', { name: O.showOneName(`the late ${full}`) });
     expect(panel).toBe(screen.getByTestId('show-one'));
     // The head: the store, its place and its day, from the shortage's own list.
@@ -533,7 +622,7 @@ describe('Show me one as before and after', () => {
       if (u.searchParams.has('quantity')) await packsHeld;
       return inner(input, init);
     });
-    await user.click(screen.getByRole('button', { name: /^Show me one/ }));
+    await user.click(screen.getByRole('button', { name: /^Why this order\?/ }));
     const panel = screen.getByTestId('show-one');
     expect(panel).toHaveAttribute('aria-busy', 'true');
     releaseEvidence();
@@ -565,7 +654,7 @@ describe('Show me one as before and after', () => {
     );
     const first = detail.evidence.inbound.find((s) => s.shipmentId === LATE)!.whatItFrees.lostOrders!
       .orders[0];
-    await user.click(await screen.findByRole('button', { name: /^Show me one/ }, WAIT));
+    await user.click(await screen.findByRole('button', { name: /^Why this order\?/ }, WAIT));
     await user.click(screen.getByTestId('show-one-board'));
     expect(await screen.findByTestId('order-opened', {}, WAIT)).toHaveTextContent(first.orderId);
   });
@@ -592,7 +681,7 @@ describe('what the order misses, where the answer does not say', () => {
     await show(undefined, (client, d) =>
       client.setQueryData(packsKey(EPISODE, d.context.planId, LATE, null, full), without),
     );
-    await user.click(screen.getByRole('button', { name: /^Show me one/ }));
+    await user.click(screen.getByRole('button', { name: /^Why this order\?/ }));
     const after = await screen.findByTestId('show-one-after', {}, WAIT);
     expect(after.textContent).toBe('Lacks gingerbread cookies.');
     expect(after).not.toHaveTextContent('Missing');
@@ -614,7 +703,7 @@ describe('what the order misses, where the answer does not say', () => {
     await show(undefined, (client, d) =>
       client.setQueryData(packsKey(EPISODE, d.context.planId, LATE, null, full), some),
     );
-    await user.click(screen.getByRole('button', { name: /^Show me one/ }));
+    await user.click(screen.getByRole('button', { name: /^Why this order\?/ }));
     const after = await screen.findByTestId('show-one-after', {}, WAIT);
     expect([...after.querySelectorAll('.one-line')].map((l) => l.textContent)).toEqual([
       'Missing 1 pack of gingerbread cookies.',
@@ -634,7 +723,7 @@ describe('Show those orders', () => {
       .find((o) => o.orderId === first.orderId)!
       .shortOf.find((p) => p.partId === first.shortOf[0].partId)!.takenBy;
     expect(taken.total).toBeGreaterThan(10);
-    await user.click(screen.getByRole('button', { name: /^Show me one/ }));
+    await user.click(screen.getByRole('button', { name: /^Why this order\?/ }));
     const those = await screen.findByRole('button', { name: `Show those ${taken.total} orders` }, WAIT);
     expect(those).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByTestId('show-one-those')).toBeNull();
@@ -673,7 +762,7 @@ describe('Show those orders', () => {
     await show(undefined, (client, d) =>
       client.setQueryData(packsKey(EPISODE, d.context.planId, LATE, null, full), one),
     );
-    await user.click(screen.getByRole('button', { name: /^Show me one/ }));
+    await user.click(screen.getByRole('button', { name: /^Why this order\?/ }));
     const that = await screen.findByRole('button', { name: 'Show that order' }, WAIT);
     await user.click(that);
     const items = within(screen.getByTestId('show-one-those'))

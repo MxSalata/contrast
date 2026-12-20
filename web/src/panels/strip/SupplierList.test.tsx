@@ -2,6 +2,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
 import { cellDate, count, percent } from '@/api/format';
 import { axeViolations } from '@/test/a11y';
@@ -403,5 +404,199 @@ describe("the supplier list's blocks in its stylesheet", () => {
     expect(phone).toContain('.sl-table thead { position: absolute;');
     // None of these rules is written outside the phone's width.
     expect(sheet.slice(0, at)).not.toContain('td[data-label]::before');
+  });
+});
+
+describe("the supplier list's columns", () => {
+  it("sets every figure column's heading over its figures: single figures centred, the late counts and bars together", () => {
+    show();
+    const table = screen.getByRole('table', { name: 'Late deliveries by supplier' });
+    const heads = [...table.querySelectorAll('thead th')];
+    for (const tr of [...table.querySelectorAll('tbody tr')]) {
+      // Each cell carries its heading's own class, so a heading and its column's figures share one alignment.
+      [...tr.querySelectorAll('td')].forEach((td, i) => {
+        expect(td.classList.contains('sl-num'), `${heads[i].textContent}: centred alike`).toBe(
+          heads[i].classList.contains('sl-num'),
+        );
+        expect(td.classList.contains('sl-fig'), `${heads[i].textContent}: started alike`).toBe(
+          heads[i].classList.contains('sl-fig'),
+        );
+      });
+    }
+    expect(heads.filter((h) => h.classList.contains('sl-num')).map((h) => h.textContent)).toEqual([
+      'Rank',
+      'Delivered',
+      'Overdue, not yet delivered',
+    ]);
+    const sheet = readFileSync(join(process.cwd(), 'src', 'panels/strip/strip.css'), 'utf8').replace(
+      /\s+/g,
+      ' ',
+    );
+    expect(sheet).toContain('.sl-table .sl-num { text-align: center;');
+    expect(sheet).toContain('.sl-table .sl-fig { text-align: start; }');
+  });
+});
+
+describe("a supplier's record", () => {
+  const list = F.suppliersList();
+  const row = list.rows[0];
+  const id = row.supplierId!;
+  // An answer in the API's own shape, with exactly as many shipments of each kind as the row counts.
+  const shipment = (n: number, late: { asked: number; promised: number } | null) => ({
+    shipmentId: `${String(n).padStart(8, '0')}-0000-4000-8000-000000000000`,
+    lines: [{ partId: 'PART004', partName: 'Gingerbread Cookies (10 ct)', quantity: 10 + n }],
+    requested: '2026-12-05',
+    committed: '2026-12-04',
+    delivered: late ? '2026-12-03' : null,
+    daysLateRequested: late ? late.asked : null,
+    daysLateCommitted: late ? late.promised : null,
+    daysOverdue: late ? null : 7,
+  });
+  const deliveries = Array.from({ length: row.delivered }, (_, i) =>
+    shipment(i + 100, {
+      promised: i < row.lateCommitted.numerator ? 1 + (i % 3) : 0,
+      asked: i < row.lateRequested.numerator ? 1 : 0,
+    }),
+  );
+  const overdue = Array.from({ length: row.overdueShipments ?? 0 }, (_, i) => shipment(i + 1, null));
+  const answer = {
+    context: {
+      workspaceId: 'base',
+      kind: 'base',
+      scenario: 'friday',
+      state: 'active',
+      generation: 1,
+      revision: 0,
+      planId: 'pl-1-1',
+      planRevision: 1,
+      planningDate: '2026-12-11',
+      rulesHash: 'a'.repeat(64),
+      snapshotId: 'crunchco-2026-12-11',
+      readOnly: false,
+      expiresAt: null,
+    },
+    supplier: row,
+    overdue,
+    deliveries,
+    deliveriesTotal: deliveries.length,
+    rule: 'same_day_on_time',
+  };
+
+  function stub(status = 200) {
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {
+      asked.push(String(input));
+      return new Response(
+        JSON.stringify(
+          status === 200
+            ? answer
+            : {
+                code: 'not_found',
+                message: "No supplier with this id in the current plan's list of late deliveries.",
+                correlationId: 'c-1',
+              },
+        ),
+        {
+          status,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      );
+    });
+    return asked;
+  }
+
+  function showRecord() {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const onClose = vi.fn();
+    renderUi(
+      <QueryClientProvider client={client}>
+        <SupplierList opened onClose={onClose} board={F.ready()} timeZone={F.TIME_ZONE} onRetry={vi.fn()} />
+      </QueryClientProvider>,
+    );
+    return { onClose, dialog: screen.getByRole('dialog', { name: 'Late deliveries by supplier' }) };
+  }
+
+  it("opens from the supplier's name, a button named for what it opens, and its totals are the row's", async () => {
+    const asked = stub();
+    const user = userEvent.setup();
+    const { dialog } = showRecord();
+    const open = within(dialog).getByRole('button', { name: `${row.supplierName}: its deliveries` });
+    expect(open).toHaveTextContent(row.supplierName);
+    // The All suppliers row is no supplier: it opens nothing.
+    expect(within(screen.getByTestId('supplier-row-all')).queryByRole('button')).toBeNull();
+    await user.click(open);
+    await screen.findByTestId('supplier-record-deliveries-table');
+    expect(asked.some((u) => u.endsWith(`/suppliers/${id}/deliveries`))).toBe(true);
+    expect(screen.getByTestId('supplier-record-heading')).toHaveTextContent(row.supplierName);
+    expect(screen.getByTestId('supplier-record-heading')).toHaveFocus();
+    expect(screen.getByTestId('supplier-record-delivered')).toHaveTextContent(count(row.delivered));
+    expect(screen.getByTestId('supplier-record-late-promised')).toHaveTextContent(
+      `${count(row.lateCommitted.numerator)} (${percent(row.lateCommitted)})`,
+    );
+    expect(screen.getByTestId('supplier-record-late-asked')).toHaveTextContent(
+      `${count(row.lateRequested.numerator)} (${percent(row.lateRequested)})`,
+    );
+    expect(screen.getByTestId('supplier-record-overdue')).toHaveTextContent(count(row.overdueShipments!));
+    // The record's rows add up to the row pressed.
+    const delivered = within(screen.getByTestId('supplier-record-deliveries-table'))
+      .getAllByRole('row')
+      .slice(1);
+    expect(delivered).toHaveLength(row.delivered);
+    const lateBy = (label: string) =>
+      delivered.filter(
+        (r) => r.querySelector(`td[data-label="${label}"]`)?.getAttribute('data-late') === 'true',
+      ).length;
+    expect(lateBy('Against the promised date')).toBe(row.lateCommitted.numerator);
+    expect(lateBy('Against the date we asked for')).toBe(row.lateRequested.numerator);
+    const late = within(screen.getByTestId('supplier-record-overdue-table')).getAllByRole('row').slice(1);
+    expect(late).toHaveLength(row.overdueShipments!);
+    expect(late[0]).toHaveTextContent('7 days');
+    expect(delivered[0]).toHaveTextContent('00000100');
+    expect(delivered[0]).toHaveTextContent('110 × Gingerbread Cookies (10 ct)');
+    expect(delivered[0]).toHaveTextContent('1 day late');
+    expect(delivered[delivered.length - 1]).toHaveTextContent(/on time.*on time/);
+    expect(screen.getByTestId('supplier-record-foot')).toHaveTextContent(
+      'a delivery on the day itself on time.',
+    );
+    expect(await axeViolations(dialog)).toEqual([]);
+    vi.unstubAllGlobals();
+  });
+
+  it('goes back to the ranking with the focus on the name that opened it, and Escape closes the window', async () => {
+    stub();
+    const user = userEvent.setup();
+    const { onClose } = showRecord();
+    await user.click(screen.getByTestId(`supplier-open-${id}`));
+    await screen.findByTestId('supplier-record-deliveries-table');
+    expect(screen.queryByTestId('supplier-list-foot')).toBeNull();
+    await user.click(screen.getByTestId('supplier-record-back'));
+    expect(screen.queryByTestId('supplier-record')).toBeNull();
+    expect(screen.getByTestId(`supplier-open-${id}`)).toHaveFocus();
+    await user.keyboard('{Enter}');
+    await screen.findByTestId('supplier-record-heading');
+    await user.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+
+  it('says why when the record could not be read, and offers to read it again', async () => {
+    stub(404);
+    const user = userEvent.setup();
+    showRecord();
+    await user.click(screen.getByTestId(`supplier-open-${id}`));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent("The supplier's shipments could not be read: ");
+    expect(within(alert).getByRole('button', { name: 'Try again' })).toBeVisible();
+    vi.unstubAllGlobals();
+  });
+
+  it('words each delivery against its date, and says how many are listed when the answer holds fewer', () => {
+    expect(S.againstDate(0)).toBe('on time');
+    expect(S.againstDate(1)).toBe('1 day late');
+    expect(S.againstDate(12)).toBe('12 days late');
+    expect(S.daysOverdue(1)).toBe('1 day');
+    expect(S.carriedLine(1200, 'PART099', null)).toBe('1,200 × PART099');
+    expect(S.recordFoot(400, 412)).toMatch(/The newest 400 of 412 deliveries are listed\.$/);
+    expect(S.recordFoot(304, 304)).not.toMatch(/listed/);
   });
 });

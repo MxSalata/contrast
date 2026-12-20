@@ -13,7 +13,8 @@ route_image_version() { local t=${ROUTE_IMAGE%%@*}; t=${t##*:v}; printf '%s\n' "
 # with the package manager (plain-*, F8*), serve it at /contrast/index.html; the Docker route serves it at /contrast/.
 route_page_path() { case $1 in plain-*|F8*) echo /contrast/index.html ;; *) echo /contrast/ ;; esac; }
 
-# run_route 'tests/route/<name>.spec.ts["title"]' LOG [FIXTURE]: exit 0 passed, 1 failed.
+# run_route 'tests/route/<name>.spec.ts["title"]' LOG [FIXTURE]: exit 0 passed, 1 failed. The title is matched as written:
+# Playwright reads -g as a regular expression, so its special characters (a question mark, brackets) are escaped first.
 # Each row has an output folder of its own, <log's folder>/route/<log's name>/, because Playwright empties its output
 # folder when it starts: a later row of the same id would otherwise remove the screenshots of the one before. What one
 # title hands to the next, across a step (run_step), goes in the unit's hand-over folder, <log's folder>/hand/, mounted
@@ -130,7 +131,7 @@ route_container() {
       cp -r /src /work && cd /work &&
       npm ci --silent --no-audit --no-fund &&
       npx tsc -p tsconfig.json &&
-      if [ -n "$TITLE" ]; then npx playwright test "$SPEC" -g "$TITLE"; else npx playwright test "$SPEC"; fi'
+      if [ -n "$TITLE" ]; then npx playwright test "$SPEC" -g "$(printf "%s" "$TITLE" | sed "s/[][\\.*^\$?+(){}|]/\\\\&/g")"; else npx playwright test "$SPEC"; fi'
 }
 
 # route_log_lines OUT LOG: for each NAME-correlation-id.txt a spec saved in its output folder OUT, the instance's own log

@@ -134,7 +134,7 @@ Method TestResetWithdraws()
 /// The roles: the inspection tasks have a role of their own whose members are <code>contrast_sam</code> and
 /// <code>SuperUser</code>, the instance's administrator; <code>SuperUser</code> is in no other role of ours, so the
 /// product's inbox never shows it a decision task. On the instance the memberships are as the table gives them, and the
-/// two items that serve the role, its process and its workflow operation, run, with the readiness check counting fourteen.
+/// two items that serve the role, its process and its workflow operation, run, with the readiness check counting fifteen.
 Method TestInspectorsRole()
 {
 	Do ##class(Contrast.Stage.Code).WorkflowTable(.members)
@@ -156,7 +156,7 @@ Method TestInspectorsRole()
 	Do $$$AssertEquals($ListToString(held), "contrast_sam", "the damp spell's decisions keep their role, with contrast_sam alone")
 	Do $$$AssertEquals(##class(Contrast.Stage.ProductLoop).ItemState("Contrast.BP.InspectionProcess")_" "_##class(Contrast.Stage.ProductLoop).ItemState("ContrastInspectors"), "running running", "the inspection process and the role's workflow operation run")
 	Do $$$AssertTrue(##class(Contrast.Stage.ProductLoop).Ready(.detail, .figures), "the readiness check production passes ("_$Get(detail)_")")
-	Do $$$AssertEquals($Get(detail)_" "_figures.itemsRunning, "Production and our fourteen items running. 14", "counting fourteen items")
+	Do $$$AssertEquals($Get(detail)_" "_figures.itemsRunning, "Production and our fifteen items running. 15", "counting fifteen items")
 	Do $$$AssertTrue($ListFind($ListFromString(##class(Contrast.Uninstall).#WORKFLOWROLES), "ContrastInspectors"), "the uninstall removes the role")
 }
 

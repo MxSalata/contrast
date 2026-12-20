@@ -312,6 +312,50 @@
       "from": "extras:effects[shipmentId=d9882c88-e199-4d8b-a7c6-42243814230c].ordersLost",
       "value": 9
     },
+    "both_gained": {
+      "about": "Orders made ready if today's 117 packs and the late shipment are both received, in either order: the late shipment's own",
+      "from": "extras:todayAndLateCanesTogether.ordersGained",
+      "value": 104
+    },
+    "both_lost": {
+      "about": "Ready orders left short of gingerbread if today's 117 packs and the late shipment are both received, in either order: the same orders as the late shipment alone",
+      "from": "extras:todayAndLateCanesTogether.ordersLost",
+      "value": 9
+    },
+    "run_early_gained": {
+      "about": "Orders Supply Chain Orchestrator's run stores as made ready by the shipment expected on the planning date, received alone in its snapshot",
+      "tie": "stated",
+      "stated": 56,
+      "equals": "@early_gained",
+      "why": "Read on a real start of the contest's data on 20 Dec 2026, on a fresh workspace: Supply Chain Orchestrator's record of a run of template ContrastDeliveries, which received each delivery in a snapshot of its own and ran Contrast's allocation there, stores 56 orders made ready for today's 117 packs. The check holds it equal to Contrast's own figure for the same delivery, fact early_gained"
+    },
+    "run_early_lost": {
+      "about": "Ready orders that run stores as made short by that shipment (the texts say no ready order)",
+      "tie": "stated",
+      "stated": 0,
+      "equals": "@early_lost",
+      "why": "Read on a real start of the contest's data on 20 Dec 2026, on a fresh workspace: Supply Chain Orchestrator's record of a run of template ContrastDeliveries, which received each delivery in a snapshot of its own and ran Contrast's allocation there, stores 0 ready orders made short for today's 117 packs. The check holds it equal to Contrast's own figure for the same delivery, fact early_lost"
+    },
+    "run_late_gained": {
+      "about": "Orders that run stores as made ready by the late shipment, received alone in its snapshot",
+      "tie": "stated",
+      "stated": 104,
+      "equals": "@gained",
+      "why": "Read on a real start of the contest's data on 20 Dec 2026, on a fresh workspace: Supply Chain Orchestrator's record of a run of template ContrastDeliveries, which received each delivery in a snapshot of its own and ran Contrast's allocation there, stores 104 orders made ready for the late 440. The check holds it equal to Contrast's own figure for the same delivery, fact gained"
+    },
+    "run_late_lost": {
+      "about": "Ready orders that run stores as made short by the late shipment; the order ids it notes are Contrast's",
+      "tie": "stated",
+      "stated": 9,
+      "equals": "@lost",
+      "why": "Read on a real start of the contest's data on 20 Dec 2026, on a fresh workspace: Supply Chain Orchestrator's record of a run of template ContrastDeliveries, which received each delivery in a snapshot of its own and ran Contrast's allocation there, stores 9 ready orders made short for the late 440, and notes their 9 order ids, the ids of Contrast's own figure in the same order. The check holds it equal to Contrast's own figure for the same delivery, fact lost"
+    },
+    "sco_expiry_days": {
+      "about": "Days after the latest lot of an ingredient in the snapshot that a lot received in Scenario Analysis is dated",
+      "tie": "stated",
+      "stated": 1,
+      "why": "The rule's own: ContrastReceive, in src/Contrast/SAM/Deliveries.cls, dates each lot it receives one day after the latest expiry date of that ingredient's lots in the snapshot"
+    },
     "net_orders": {
       "about": "Net orders ready if the late shipment is received",
       "from": "extras:effects[shipmentId=d9882c88-e199-4d8b-a7c6-42243814230c].netOrders",
@@ -992,6 +1036,58 @@
       "from": "extras:fridayStrip.orders_past_committed.value",
       "value": 82
     },
+    "stock_on_hand": {
+      "about": "Units on hand, every ingredient's lots: the whole the stock tile's units are part of",
+      "op": "total",
+      "from": "board:parts",
+      "field": "onHand",
+      "value": 122783
+    },
+    "stock_window_pct": {
+      "about": "The stock tile's units as a share of every unit on hand",
+      "op": "percent",
+      "from": [
+        "@stock_window_units",
+        "@stock_on_hand"
+      ],
+      "value": "52.6"
+    },
+    "stock_window_in_ten": {
+      "about": "The same share out of ten, the stock tile's plain line",
+      "op": "tenths",
+      "from": [
+        "@stock_window_units",
+        "@stock_on_hand"
+      ],
+      "value": 5
+    },
+    "past_ship_pct": {
+      "about": "Orders past their committed ship date as a share of every open order",
+      "op": "percent",
+      "from": [
+        "@past_ship",
+        "@open_orders"
+      ],
+      "value": "16.3"
+    },
+    "on_time_c_pct_1": {
+      "about": "SUP-0001, the least often on time: share delivered by the promised date, the low end of the suppliers' tile's range",
+      "op": "percent",
+      "from": [
+        "board:suppliers[supplierId=SUP-0001].onTimeVsCommitted",
+        "@delivered_1"
+      ],
+      "value": "55.6"
+    },
+    "on_time_c_pct_3": {
+      "about": "SUP-0003, the most often on time: share delivered by the promised date, the high end of the suppliers' tile's range",
+      "op": "percent",
+      "from": [
+        "board:suppliers[supplierId=SUP-0003].onTimeVsCommitted",
+        "@delivered_3"
+      ],
+      "value": "67.0"
+    },
     "giftly_id": {
       "about": "Giftly Online's order id",
       "from": "board:orders[id=908585fa-41b6-4adb-b26c-77c868bc6501].id",
@@ -1285,6 +1381,18 @@
       "stated": "2.40.3",
       "why": "The recorded run of the first start"
     },
+    "clean_docker": {
+      "about": "Docker version of the run on a Docker of its own with no image, 20 Dec 2026",
+      "tie": "stated",
+      "stated": "29.1.3",
+      "why": "The recorded run of 20 Dec 2026 in Docker in Docker on a Linux virtual machine (docker version inside it)"
+    },
+    "clean_compose": {
+      "about": "Compose version of the run on a Docker of its own with no image, 20 Dec 2026",
+      "tie": "stated",
+      "stated": "5.0.0",
+      "why": "The recorded run of 20 Dec 2026 in Docker in Docker on a Linux virtual machine (docker compose version inside it: v5.0.0)"
+    },
     "compose_min": {
       "about": "The lowest Docker Compose the text names",
       "tie": "stated",
@@ -1403,7 +1511,7 @@
       "about": "The images a Docker install builds",
       "tie": "stated",
       "stated": 3,
-      "why": "Contrast's image and the web gateway's; a fact of the build"
+      "why": "Contrast's image, the web gateway's and the weather container's: a start of the tree on 20 Dec 2026 printed one Built line for each; a fact of the build"
     },
     "volumes": {
       "about": "The volumes the one-shot container prepares",
@@ -1470,6 +1578,12 @@
       "tie": "stated",
       "stated": 6.2,
       "why": "Measured on the tested first start the install guide's stage lines came from; a fact of the build, not of the contest's data"
+    },
+    "build_cache_gb": {
+      "about": "Disk the first build's cache keeps after the built images are removed",
+      "tie": "stated",
+      "stated": 6.5,
+      "why": "Measured on 20 Dec 2026 in a Docker 29.1.3 of its own with no image (Docker in Docker on a Linux virtual machine with 16 CPUs): after the first start and docker compose down -v --rmi all, docker system df showed Build Cache 6.476GB, and docker builder prune -f reclaimed 6.476GB and left 0B; a clean Ubuntu 24.04 machine with Docker 29.10.2 showed 6.49GB the same way; a fact of the build, not of the contest's data"
     },
     "product_api_port": {
       "about": "The port of the instance's own web server inside the product's image, the product API's default address on the IPM route",
@@ -1554,6 +1668,18 @@
       "tie": "stated",
       "stated": 7,
       "why": "The rows of the README's judges' route and the steps of docs/JUDGES.md"
+    },
+    "tour_next_presses": {
+      "about": "Presses the tour's Next makes for the reader on the route's steps",
+      "tie": "stated",
+      "stated": 3,
+      "why": "The tour's cards in web/src/tour.ts: Next presses Why not? on the first card, See the shortage on the second and Review today's release on the fifth; the third card moves down to the choice and presses nothing"
+    },
+    "tour_turns": {
+      "about": "Steps of the tour at which the press is the reader's own",
+      "tie": "stated",
+      "stated": 3,
+      "why": "The tour's cards in web/src/tour.ts: the fourth (choose a card and press Decide), the sixth (the release) and the seventh (the receipt and the last release) are the reader's turn"
     },
     "recreate_minutes_low": {
       "about": "The shortest the start takes to replace an instance that had begun to start, in minutes",
@@ -1819,6 +1945,22 @@
       },
       "value": 8
     },
+    "overdue_shipments_north": {
+      "about": "Of those, North Pole Confections' (SUP-0001): its row of that column, and the overdue shipments its record lists",
+      "op": "count",
+      "from": "board:inbound",
+      "where": {
+        "supplierId": "SUP-0001",
+        "pastCommitted": true
+      },
+      "value": 3
+    },
+    "north_longest_overdue_days": {
+      "about": "Days past the promised date of North Pole Confections' longest overdue shipment, the first row of its record's overdue table",
+      "tie": "stated",
+      "stated": 7,
+      "why": "Worked out: shipment 43e9dae9 of the contest's supply shipments, promised for 4 Dec, still on the way on 11 Dec (fact planning); the record's overdue table reads \"7 days\" on its first row on a real start"
+    },
     "others_past_eta": {
       "about": "Other candy-cane shipments past their expected date but not their promised date on the planning date",
       "op": "count",
@@ -1892,10 +2034,10 @@
       "why": "The page's own waiting line while a receipt is recorded; recording took 3.8 seconds on a default first start"
     },
     "table_minutes": {
-      "about": "Minutes the route takes done from the judges' guide's route table alone, worked out from reading and presses with the instance's measured waits",
+      "about": "Minutes the route takes done from the judges' guide's route table, with reading, from a walk on a real start",
       "tie": "stated",
-      "stated": 2,
-      "why": "Worked out on 1 Dec 2026: 1.87 minutes for the seven rows, each read once at 240 words a minute (69 seconds), its presses found in 2 seconds each (32 seconds) and the instance's waits (10.6 seconds); 1.6 to 2.1 minutes at 1 to 3 seconds a press"
+      "stated": 3,
+      "why": "Walked on 20 Dec 2026 on a real start of the contest's data, at 1280 by 800 in Chromium, pressing each control the route's table names: 18 presses (10 in step 7, the expiry date's day, month and year counted as three), the page's own waits from each press to the words it waits for 21.3 seconds in all (Decide 8.1). With the table's Step, Press and Look for read once (271 words) and each step's Look for read again on the page (116 words) at 240 words a minute, and 2 to 5 seconds to find each press: 2.6 to 3.5 minutes, step 7 34 to 39% of it"
     },
     "arm64_test_row": {
       "about": "The tested table's row for the emulated arm64 start",
@@ -2014,7 +2156,7 @@
     "api_operations": {
       "about": "The calls the API's description lists",
       "tie": "stated",
-      "stated": 45,
+      "stated": 49,
       "why": "The operations of docs/api/openapi.yaml; a test of the documents counts them there"
     },
     "python_min": {
@@ -2134,7 +2276,7 @@
       "why": "The packs control on the late shipment, GET /shortages/{episodeId}/packs as the page shows it, on a first start on 12 Dec 2026 (default settings); tests/route/packs.spec.ts holds the fewest, the last before a loss and the first loss to the route's answer"
     },
     "show_one_takers": {
-      "about": "Orders the late 440 make ready that come earlier in the queue than the order Show me one opens and take its gingerbread first",
+      "about": "Orders the late 440 make ready that come earlier in the queue than the order Why this order? opens and take its gingerbread first",
       "tie": "stated",
       "stated": 53,
       "why": "Read on a real start of the default reading on 19 Dec 2026: the card for Hilltop General Store, queue 250, reads \"53 orders the packs make ready come earlier in the queue and take the gingerbread cookies first\" and offers Show those 53 orders; 58 on a start under CONTRAST_SHELF_LIFE_LAST_DAY=counts"
@@ -2157,6 +2299,18 @@
       "stated": 124,
       "why": "The packs control on the late shipment, GET /shortages/{episodeId}/packs as the page shows it, on a first start on 12 Dec 2026 (default settings); tests/route/packs.spec.ts holds the fewest, the last before a loss and the first loss to the route's answer"
     },
+    "packs_gap_first": {
+      "about": "The first of the late shipment's packs after the first loss at which no ready order is short again",
+      "tie": "stated",
+      "stated": 122,
+      "why": "python/tests/test_packs.py, test_where_the_late_shipment_starts_to_cost: the engine's count for the late shipment, held equal to the reference at every quantity, makes one ready order short at 120 and 121 packs, none at 122 and 123, and at least one at every quantity from 124 on; the page says the same under How this is counted"
+    },
+    "packs_gap_last": {
+      "about": "The last of the late shipment's packs after the first loss at which no ready order is short",
+      "tie": "stated",
+      "stated": 123,
+      "why": "python/tests/test_packs.py, test_where_the_late_shipment_starts_to_cost: the engine's count for the late shipment, held equal to the reference at every quantity, makes one ready order short at 120 and 121 packs, none at 122 and 123, and at least one at every quantity from 124 on; the page says the same under How this is counted"
+    },
     "packs_safe_ready": {
       "about": "Orders made ready at the last quantity before a loss",
       "tie": "stated",
@@ -2168,6 +2322,12 @@
       "tie": "stated",
       "stated": 3,
       "why": "The packs control on the late shipment, GET /shortages/{episodeId}/packs as the page shows it, on a first start on 12 Dec 2026 (default settings); tests/route/packs.spec.ts holds the fewest, the last before a loss and the first loss to the route's answer"
+    },
+    "packs_loss_ready": {
+      "about": "Orders made ready at the first quantity that makes a ready order short",
+      "tie": "stated",
+      "stated": 59,
+      "why": "The packs control on the late shipment as the page shows it, on a real start of the tip on 20 Dec 2026 (default settings): at 119 and at 120 packs \"At 119 packs 58 orders become ready and none short; at 120, 59 become ready and one short.\"; tests/route/packs-strip.spec.ts holds the sentence to the route's answer"
     },
     "packs_step": {
       "about": "The one pack more that makes a ready order short",
@@ -2209,13 +2369,37 @@
       "about": "Words a minute at which the route's table is read in the worked-out time",
       "tie": "stated",
       "stated": 240,
-      "why": "Worked out on 1 Dec 2026: 1.87 minutes for the seven rows, each read once at 240 words a minute (69 seconds), its presses found in 2 seconds each (32 seconds) and the instance's waits (10.6 seconds); 1.6 to 2.1 minutes at 1 to 3 seconds a press"
+      "why": "Walked on 20 Dec 2026 on a real start of the contest's data, at 1280 by 800 in Chromium, pressing each control the route's table names: 18 presses (10 in step 7, the expiry date's day, month and year counted as three), the page's own waits from each press to the words it waits for 21.3 seconds in all (Decide 8.1). With the table's Step, Press and Look for read once (271 words) and each step's Look for read again on the page (116 words) at 240 words a minute, and 2 to 5 seconds to find each press: 2.6 to 3.5 minutes, step 7 34 to 39% of it"
     },
     "route_press_s": {
-      "about": "Seconds to find each press in the worked-out time",
+      "about": "Fewest seconds to find each press in the route's time",
       "tie": "stated",
       "stated": 2,
-      "why": "Worked out on 1 Dec 2026: 1.87 minutes for the seven rows, each read once at 240 words a minute (69 seconds), its presses found in 2 seconds each (32 seconds) and the instance's waits (10.6 seconds); 1.6 to 2.1 minutes at 1 to 3 seconds a press"
+      "why": "Walked on 20 Dec 2026 on a real start of the contest's data, at 1280 by 800 in Chromium, pressing each control the route's table names: 18 presses (10 in step 7, the expiry date's day, month and year counted as three), the page's own waits from each press to the words it waits for 21.3 seconds in all (Decide 8.1). With the table's Step, Press and Look for read once (271 words) and each step's Look for read again on the page (116 words) at 240 words a minute, and 2 to 5 seconds to find each press: 2.6 to 3.5 minutes, step 7 34 to 39% of it"
+    },
+    "route_press_s_high": {
+      "about": "Most seconds to find each press in the route's time",
+      "tie": "stated",
+      "stated": 5,
+      "why": "Walked on 20 Dec 2026 on a real start of the contest's data, at 1280 by 800 in Chromium, pressing each control the route's table names: 18 presses (10 in step 7, the expiry date's day, month and year counted as three), the page's own waits from each press to the words it waits for 21.3 seconds in all (Decide 8.1). With the table's Step, Press and Look for read once (271 words) and each step's Look for read again on the page (116 words) at 240 words a minute, and 2 to 5 seconds to find each press: 2.6 to 3.5 minutes, step 7 34 to 39% of it"
+    },
+    "route_presses": {
+      "about": "Presses the judges' route takes, from its table, as walked on a real start",
+      "tie": "stated",
+      "stated": 18,
+      "why": "Walked on 20 Dec 2026 on a real start of the contest's data, at 1280 by 800 in Chromium, pressing each control the route's table names: 18 presses (10 in step 7, the expiry date's day, month and year counted as three), the page's own waits from each press to the words it waits for 21.3 seconds in all (Decide 8.1). With the table's Step, Press and Look for read once (271 words) and each step's Look for read again on the page (116 words) at 240 words a minute, and 2 to 5 seconds to find each press: 2.6 to 3.5 minutes, step 7 34 to 39% of it"
+    },
+    "route_presses_step7": {
+      "about": "Presses of the route's step 7, as walked on a real start",
+      "tie": "stated",
+      "stated": 10,
+      "why": "Walked on 20 Dec 2026 on a real start of the contest's data, at 1280 by 800 in Chromium, pressing each control the route's table names: 18 presses (10 in step 7, the expiry date's day, month and year counted as three), the page's own waits from each press to the words it waits for 21.3 seconds in all (Decide 8.1). With the table's Step, Press and Look for read once (271 words) and each step's Look for read again on the page (116 words) at 240 words a minute, and 2 to 5 seconds to find each press: 2.6 to 3.5 minutes, step 7 34 to 39% of it"
+    },
+    "route_waits_s": {
+      "about": "Seconds of the page's own waits over the route's presses, rounded, as walked on a real start",
+      "tie": "stated",
+      "stated": 20,
+      "why": "Walked on 20 Dec 2026 on a real start of the contest's data, at 1280 by 800 in Chromium, pressing each control the route's table names: 18 presses (10 in step 7, the expiry date's day, month and year counted as three), the page's own waits from each press to the words it waits for 21.3 seconds in all (Decide 8.1). With the table's Step, Press and Look for read once (271 words) and each step's Look for read again on the page (116 words) at 240 words a minute, and 2 to 5 seconds to find each press: 2.6 to 3.5 minutes, step 7 34 to 39% of it"
     },
     "next_lot_other_expiry": {
       "about": "The expiry of that lot",
@@ -2360,7 +2544,7 @@
       "about": "Decision tasks waiting for the warehouse manager on a first start (the candy canes' shortage and the damp spell)",
       "tie": "stated",
       "stated": 2,
-      "why": "The Workflow entry's tooltip on a real start of the tip on 12 Dec 2026: \"Decisions for the warehouse manager: 2.\"; the same under both readings of the shelf life's last day"
+      "why": "The Workflow entry's tooltip on a real start of the tree on 20 Dec 2026: \"2 tasks wait for a decision: candy canes and the damp spell.\"; the count was 2 under both readings of the shelf life's last day on 12 Dec 2026"
     },
     "last_release_units": {
       "about": "Units the release of the last 3 orders reserves, after the receipt of the judges' route",
@@ -2485,8 +2669,8 @@
     "core_assertions": {
       "about": "The assertions of the core suite on a start as it is left",
       "tie": "stated",
-      "stated": 37,
-      "why": "Counted by the package manager's test command on a fresh container of the product's image after the install with IPM, on 15 Dec 2026"
+      "stated": 44,
+      "why": "Counted by the package manager's test command on four fresh starts of the product by the README's lines, on 20 Dec 2026"
     }
   },
   "statements": [
@@ -2629,7 +2813,7 @@
       "in": [
         "docs/JUDGES-STEPS.md"
       ],
-      "say": "**Look for:** \"Due now: {ready_due} of {due_now} orders ready to pack, {short_due} short.\" and the orange-outlined \"Start here\" button on Lakeview Supermarket's order (pressed, it opens that order's Why not?)."
+      "say": "**Look for:** \"Due now: {ready_due} of {due_now} orders ready to pack, {short_due} short.\" and the blue-outlined \"Start here\" button on Lakeview Supermarket's order (pressed, it opens that order's Why not?)."
     },
     {
       "in": [
@@ -2641,7 +2825,7 @@
       "in": [
         "docs/JUDGES-STEPS.md"
       ],
-      "say": "record the receipt of Prairie Crunch Snacks' {early_qty} packs, \"Expected today\", with the expiry date {receipt_expiry:%-d %b %Y}; then, on the board, release the last {short_due}. **Look for:** \"Every order that is ready now stays ready\", then \"Due now: {due_now} of {due_now} orders released. Today's release is done; {later_shortages_end} decision for later dates stays open.\""
+      "say": "press **Record receipt of today's {early_qty} packs**, under your decision, which opens the receipt of Prairie Crunch Snacks' {early_qty} packs, \"Expected today\"; record it with the expiry date {receipt_expiry:%-d %b %Y}; then, on the board, release the last {short_due}. **Look for:** \"Every order that is ready now stays ready\", then \"Due now: {due_now} of {due_now} orders released. Today's release is done; {later_shortages_end} decision for later dates stays open.\""
     },
     {
       "in": [
@@ -2671,7 +2855,7 @@
       "in": [
         "docs/JUDGES.md"
       ],
-      "say": "the tile \"Suppliers on time\" reads {on_time_com_pct}% by the promised date ({on_time_com:,}) and {on_time_req_pct}% by the date we asked ({on_time_req:,}), of {delivered_all:,} deliveries, with \"{late_all_tenths} in 10 late against the promised date\" (on a screen 1920 wide or more: \"North Pole Confections: {late_c_pct_1}% after its promise · {late_r_pct_1}% after our date\"); its link **Late deliveries by supplier** opens the same list."
+      "say": "the tile \"Suppliers on time\" reads {on_time_com_pct}% by the promised date ({on_time_com:,}) and {on_time_req_pct}% by the date we asked ({on_time_req:,}), of {delivered_all:,} deliveries, with \"{late_all_tenths} in 10 arrived late\", which explains itself as \"{late_all_tenths} in 10 late against the promised date\" (on a screen 1920 wide or more: \"North Pole Confections: {late_c_pct_1}% after its promise · {late_r_pct_1}% after our date\"); its link **Late deliveries by supplier** opens the same list."
     },
     {
       "in": [
@@ -2779,7 +2963,7 @@
       "in": [
         "docs/JUDGES.md"
       ],
-      "say": "## The route in {route_steps:w} steps From this table alone, the route takes about {table_minutes:w} minutes to click through once Contrast runs (worked out from the table: reading and presses, with the instance's measured waits); allow longer to check what you see."
+      "say": "## The route in {route_steps:w} steps From this table, the route takes about {table_minutes:w} minutes once Contrast runs, with reading (walked on a real start: its {route_presses} presses, {route_presses_step7} of them in step 7, and the page's own waits, about {route_waits_s} seconds in all, with the table and each step's words read at {route_read_wpm} words a minute and {route_press_s} to {route_press_s_high} seconds to find each press); allow longer to read each screen in full and to check what you see."
     },
     {
       "in": [
@@ -2816,7 +3000,7 @@
       "in": [
         "README.md"
       ],
-      "say": "{humidity_hours:W} hours in a row at {humidity_pct}% humidity or more is a damp spell; the Business KPI `ContrastDampSpell` raises one issue for each, with an inspection decision in the product's Issue Management."
+      "say": "{humidity_hours:W} hours in a row at {humidity_pct}% humidity or more is a damp spell; the Business KPI `ContrastDampSpell` raises one issue for each, with an inspection decision in the product's Issue Management, read-only on the demo."
     },
     {
       "in": [
@@ -3147,6 +3331,62 @@
     },
     {
       "in": [
+        "docs/INSTALL.md",
+        "docs/JUDGES.md"
+      ],
+      "say": "while the instance goes through its {stages:w} stages"
+    },
+    {
+      "in": [
+        "docs/INSTALL.md",
+        "docs/JUDGES.md"
+      ],
+      "say": "ssh -L {web_port}:localhost:{web_port} <user>@<server>"
+    },
+    {
+      "in": [
+        "docs/INSTALL.md"
+      ],
+      "say": "the port is published on `{bind_address}`"
+    },
+    {
+      "in": [
+        "docs/INSTALL.md"
+      ],
+      "say": "then open `http://<server>:{web_port}/contrast/`"
+    },
+    {
+      "in": [
+        "docs/INSTALL.md"
+      ],
+      "say": "with the instance's web server on port {product_api_port}"
+    },
+    {
+      "in": [
+        "docs/INSTALL.md"
+      ],
+      "say": "docker run -d --name sco -p {bind_address}:{product_api_port}:{product_api_port} {product_image}"
+    },
+    {
+      "in": [
+        "docs/INSTALL.md"
+      ],
+      "say": "the {product_images:w} product images it was built on among them, in Docker's build cache (about {build_cache_gb} GB)"
+    },
+    {
+      "in": [
+        "docs/INSTALL.md"
+      ],
+      "say": "docker image rm {product_image}"
+    },
+    {
+      "in": [
+        "docs/INSTALL.md"
+      ],
+      "say": "| Docker {clean_docker} with Compose {clean_compose} and no image or build cache"
+    },
+    {
+      "in": [
         "docs/INSTALL.md"
       ],
       "say": "Memory: {memory_gb} GB available to Docker. The instance uses about {idle_gb} GB when idle and up to about {load_gb} GB on the judges' route."
@@ -3227,7 +3467,7 @@
       "in": [
         "docs/JUDGES-STEPS.md"
       ],
-      "say": "\"Candy canes run out at position {cane_run_out}: the {cane_usable} usable packs are taken. Later orders that need them are short.\""
+      "say": "a bold label outlined in the colour of Short reads \"Candy canes run out at position {cane_run_out}\", then \"the {cane_usable} usable packs are taken. Later orders that need them are short.\""
     },
     {
       "in": [
@@ -3251,7 +3491,7 @@
       "in": [
         "docs/JUDGES-STEPS.md"
       ],
-      "say": "with \"lose {lost} ready orders\" in bold brown"
+      "say": "with \"lose {lost} ready orders\" in bold, in the colour of Short"
     },
     {
       "in": [
@@ -3309,12 +3549,6 @@
     },
     {
       "in": [
-        "README.md"
-      ],
-      "say": "For judges: the route in {route_steps:w} steps"
-    },
-    {
-      "in": [
         "docs/JUDGES-STEPS.md"
       ],
       "say": "The {route_steps:w} steps of [the judges' route]"
@@ -3335,13 +3569,7 @@
       "in": [
         "README.md"
       ],
-      "say": "**See the shortage**: \"Ask the dock first\" about the {early_qty} packs expected today; then one table of both deliveries: today's {early_qty}, due now {ready_due} → {due_now}, +{early_gained} ready, none short, net +{early_net}; the late {late_qty}, {ready_due} → {due_now}, +{gained} ready, {lost} short, net +{net_orders}. Under the {lost}, **Show me one** opens one of those orders: ready now, short with all {late_qty} received. **Compare {packs_last_safe} and {packs_first_loss} packs** sets them side by side: the first {packs_last_safe} of the late {late_qty} cost no ready order; the {packs_first_loss}th costs one"
-    },
-    {
-      "in": [
-        "README.md"
-      ],
-      "say": "The board for {planning:%a %-d %b %Y} opens on \"Due now: {ready_due} of {due_now} orders ready to pack, {short_due} short.\""
+      "say": "**See the shortage**: \"Ask the dock first\" about the {early_qty} packs expected today; then one table of both deliveries, with **Why this order?** and **Compare {packs_last_safe} and {packs_first_loss} packs**"
     },
     {
       "in": [
@@ -3401,12 +3629,6 @@
     },
     {
       "in": [
-        "README.md"
-      ],
-      "say": "the {stages:w} stages, settings"
-    },
-    {
-      "in": [
         "docs/INSTALL.md"
       ],
       "say": "| `CONTRAST_LOAD_DATA` | `1` | What the first start loads into the product's tables: `1` the contest's {data_files} data files, into empty tables only; `0` nothing"
@@ -3415,19 +3637,7 @@
       "in": [
         "docs/INSTALL.md"
       ],
-      "say": "remove the {product_images:w} product images it was built on (about {images_gb} GB)"
-    },
-    {
-      "in": [
-        "docs/INSTALL.md"
-      ],
       "say": "Ready on {compose_ready_lowest}; on {compose_refused} Docker refused the start as too old for its API"
-    },
-    {
-      "in": [
-        "docs/INSTALL.md"
-      ],
-      "say": "docker image rm {product_image} containers.intersystems.com/intersystems/webgateway:{iris_version}"
     },
     {
       "in": [
@@ -3445,7 +3655,7 @@
       "in": [
         "docs/JUDGES-STEPS.md"
       ],
-      "say": "such as \"Calculated 16:09 EST\"; the plan's id is in its tooltip. The first box, \"Due today or overdue\", reads \"{ready_due} of {due_now} ready\" over a bar, with \"{short_due} short · {due_baskets} open baskets\" under it."
+      "say": "such as \"Calculated 16:09 warehouse time (EST)\"; the plan's id is in its tooltip. The first box, \"Due today or overdue\", reads \"{ready_due} of {due_now} ready\" over a bar, with \"{short_due} short · {due_baskets} open baskets\" under it."
     },
     {
       "in": [
@@ -3517,6 +3727,12 @@
       "in": [
         "docs/JUDGES.md"
       ],
+      "say": "Each supplier's name in the list opens its record in the same window, the shipments behind its row: for North Pole Confections its {overdue_shipments_north} overdue shipments still on the way, the longest {north_longest_overdue_days} days past the promised date, then its {delivered_1} deliveries newest first, each on time or days late against the date we asked for and the date promised, {late_c_1} of them late against the promised date and {late_r_1} against the date we asked for."
+    },
+    {
+      "in": [
+        "docs/JUDGES.md"
+      ],
       "say": "set the Ingredient to Peppermint Bark (8 oz): the answer begins \"Use lot {pb_lot:.8} next: expires {pb_expiry:%-d %b %Y}\", and no table of the two readings follows, as both take the same lot."
     },
     {
@@ -3535,19 +3751,8 @@
       "in": [
         "README.md"
       ],
-      "say": "Which orders can we pack today, and will a delivery stop us packing others?"
-    },
-    {
-      "in": [
-        "README.md"
-      ],
-      "say": "See which orders have every ingredient they need, with enough shelf life left to ship."
-    },
-    {
-      "in": [
-        "README.md"
-      ],
-      "say": "On the page, an order that can be packed today is **ready**, and an order whose ingredient runs out before its turn in the queue is **short**."
+      "say": "Which orders can we pack today, and will a delivery stop us packing others?",
+      "id": "first_question"
     },
     {
       "in": [
@@ -3559,7 +3764,8 @@
       "in": [
         "README.md"
       ],
-      "say": "Contrast is a gift-basket packing planner built on InterSystems Supply Chain Orchestrator."
+      "say": "Contrast is a one-screen board for a warehouse manager, built on InterSystems Supply Chain Orchestrator.",
+      "id": "first_what"
     },
     {
       "in": [
@@ -3577,13 +3783,13 @@
       "in": [
         "README.md"
       ],
-      "say": "You need Docker with Compose {compose_min} or later; {memory_gb} GB of memory and {disk_gb} GB of disk are recommended. First run: a {download_gb_about} GB download ({download_minutes_100mbit} minutes at {download_line_mbit} Mbit/s), then about {start_minutes_about:w} minutes to start on Linux:"
+      "say": "You need Git and Docker with Compose {compose_min}+; {memory_gb} GB of memory and {disk_gb} GB of disk are recommended. First run: a {download_gb_about} GB download ({download_minutes_100mbit} minutes at {download_line_mbit} Mbit/s), then about {start_minutes_about:w} minutes to start on Linux:"
     },
     {
       "in": [
         "README.md"
       ],
-      "say": "Port {web_port} taken (`port is already allocated`)? Start on another port, then open the page on it:"
+      "say": "Port {web_port} taken?"
     },
     {
       "in": [
@@ -3682,7 +3888,7 @@
       "in": [
         "docs/ARCHITECTURE.md"
       ],
-      "say": "the {contrast_fields:w} custom attributes, the mirrored `quantityReserved`, the lots of recorded receipts, the {kpis:w} KPIs, the {cubes:w} cubes, the dashboard, the production items, the interval of the product's issue analysis queue and the {workflow_roles:w} workflow roles above"
+      "say": "the {contrast_fields:w} custom attributes, the mirrored `quantityReserved`, the lots of recorded receipts, the {kpis:w} KPIs, the {cubes:w} cubes, the dashboard, the production items, the interval of the product's issue analysis queue, the template `ContrastDeliveries` with its rules, the production item `Contrast.SAM.NoAction`, the pool of `Run Scenario Analysis`, the interval of `Queue Scenario Analysis`, the task `Contrast delete old snapshots` and the {workflow_roles:w} workflow roles above"
     },
     {
       "in": [
@@ -3791,7 +3997,7 @@
       "in": [
         "docs/JUDGES-STEPS.md"
       ],
-      "say": "ends with the total row: {reserved_units} units and {reserved_lots} lots. \"Left out:\" lists the {short_due} short orders due now: Main Street Market (position {first_short_position}), Lakeview Supermarket ({lakeview_position}) and Riverbend Pharmacy ({third_short_position}). A timer counts down from \"{preview_minutes}:00 left, then review again; nothing is lost\". This preview holds for {preview_minutes} minutes and reserves nothing; after that, **Review again** makes a new one."
+      "say": "ends with the total row: {reserved_units} units and {reserved_lots} lots. \"Left out:\" lists the {short_due} short orders due now: Main Street Market (position {first_short_position}), Lakeview Supermarket ({lakeview_position}) and Riverbend Pharmacy ({third_short_position}). A grey timer counts down from \"Preview valid for {preview_minutes}:00\". This preview holds for {preview_minutes} minutes and reserves nothing; after that, **Review again** makes a new one."
     },
     {
       "in": [
@@ -4111,7 +4317,7 @@
       "in": [
         "docs/JUDGES-STEPS.md"
       ],
-      "say": "\"Next: ask the dock yourself. The decision sent no message and released no order.\", then the button **Record receipt of today's {early_qty} packs**"
+      "say": "\"Next: ask the dock yourself, then record the receipt when the shipment is in. The decision sent no message and released no order.\", then the button **Record receipt of today's {early_qty} packs**"
     },
     {
       "in": [
@@ -4161,7 +4367,7 @@
       "in": [
         "docs/JUDGES-STEPS.md"
       ],
-      "say": "press **Record receipt** on the row of Prairie Crunch Snacks' {early_qty}, \"Expected today\". The quantity is filled in. The contest's data gives the shipment no expiry date and the page suggests none, so for this route choose {receipt_expiry:%-d}, {receipt_expiry:%b} and {receipt_expiry:%Y} under **Expiry date**: a date this guide picks, not one from the data."
+      "say": "press **Record receipt of today's {early_qty} packs**: it opens the receipt of Prairie Crunch Snacks' {early_qty}, \"Expected today\", and marks that shipment's row under \"Every undelivered shipment of candy canes ({cane_shipments})\", which stands open by itself once a decision is made or today's orders are released. That row's own **Record receipt** opens the same form. The quantity is filled in. The contest's data gives the shipment no expiry date and the page suggests none, so for this route choose {receipt_expiry:%-d}, {receipt_expiry:%b} and {receipt_expiry:%Y} under **Expiry date**: a date this guide picks, not one from the data."
     },
     {
       "in": [
@@ -4281,7 +4487,7 @@
       "in": [
         "docs/JUDGES.md"
       ],
-      "say": "**Record receipt** on the row of Prairie Crunch Snacks' {early_qty}, \"Expected today\"; **Expiry date** {receipt_expiry:%-d %b %Y} (the data gives none); **See what this changes**; **Record receipt**; **Back to the board**; **Review today's release ({short_due} orders)**; **Release these {short_due} orders** | \"Due now: {due_now} of {due_now} orders released. Today's release is done; {later_shortages_end} decision for later dates stays open.\" |"
+      "say": "**Record receipt of today's {early_qty} packs**, under the decision, which opens the receipt of Prairie Crunch Snacks' {early_qty}, \"Expected today\"; **Expiry date** {receipt_expiry:%-d %b %Y} (the data gives none); **See what this changes**; **Record receipt**; **Back to the board**; **Review today's release ({short_due} orders)**; **Release these {short_due} orders** | \"Due now: {due_now} of {due_now} orders released. Today's release is done; {later_shortages_end} decision for later dates stays open.\" |"
     },
     {
       "in": [
@@ -4400,12 +4606,6 @@
         "docs/SETTINGS.md"
       ],
       "say": "`{weather_image}`"
-    },
-    {
-      "in": [
-        "README.md"
-      ],
-      "say": "Watch it start: [the {stages:w} stages](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#the-six-stages-of-the-first-start)."
     },
     {
       "in": [
@@ -4549,6 +4749,18 @@
         "docs/JUDGES.md"
       ],
       "say": "walks the same {route_steps:w} steps on the page itself"
+    },
+    {
+      "in": [
+        "docs/JUDGES.md"
+      ],
+      "say": "Next makes {tour_next_presses:w} of the presses, and at {tour_turns:w} steps the press is yours."
+    },
+    {
+      "in": [
+        "docs/JUDGES-STEPS.md"
+      ],
+      "say": "**Take the tour** asks for **Try the sample note**, which fills in the expiry date as well, while this route chooses {receipt_expiry:%-d %b %Y} by hand."
     },
     {
       "in": [
@@ -4795,29 +5007,25 @@
     },
     {
       "in": [
-        "docs/INSTALL.md",
-        "README.md"
+        "docs/INSTALL.md"
       ],
       "say": "contrast task 1, late deliveries by supplier: {late_all_pct}% late against the promised date ({late_all} of {delivered_all:,} deliveries); most often late: North Pole Confections, {late_c_pct_1}% after its promise, {late_r_pct_1}% after our date"
     },
     {
       "in": [
-        "docs/INSTALL.md",
-        "README.md"
+        "docs/INSTALL.md"
       ],
       "say": "contrast task 2, next lot to use: for Gingerbread Cookies (10 ct), lot {next_lot:.8}, which expires {next_expiry:%-d %b %Y}"
     },
     {
       "in": [
-        "docs/INSTALL.md",
-        "README.md"
+        "docs/INSTALL.md"
       ],
       "say": "contrast task 3, humidity alerts: damp spell, {spell_readings} hours (replay)"
     },
     {
       "in": [
-        "docs/INSTALL.md",
-        "README.md"
+        "docs/INSTALL.md"
       ],
       "say": "contrast task 4, dashboard: {kpis} KPIs, http://localhost:{web_port}/contrast/bi/"
     },
@@ -4858,10 +5066,113 @@
       "say": "titled \"Lakeview Supermarket: short by {lakeview_needed} packs of candy canes\", with \"Queue {lakeview_position} of {open_orders} · {lakeview_baskets} baskets · due {planning:%a %-d %b}\" and the sentence"
     },
     {
+      "id": "first_tldr",
       "in": [
         "README.md"
       ],
-      "say": "On the contest's own data, the first {packs_last_safe} of the {late_qty} late packs of candy canes cost nothing, and the {packs_first_loss}th costs an order that is ready now. All {late_qty} make {gained} more orders ready to pack but leave {lost} ready orders short of gingerbread cookies, while the {early_qty} packs expected today make {early_gained} more ready and leave {early_lost:no} ready order short."
+      "say": "On the contest's data for {planning:%A %-d %B}, with nothing on hold, {ready_due} of the {due_now} orders due now are ready and {short_due} are short of candy canes. Of the late {late_qty} packs of candy canes, the first {packs_last_safe} cost no ready order; all {late_qty} packs make {gained} orders ready and leave {lost} orders that are ready on today's shelf short of gingerbread cookies. The {early_qty} packs of candy canes expected today make {early_gained} orders ready, all {early_today} orders due now among them, and leave {early_lost:no} ready order short."
+    },
+    {
+      "id": "first_both",
+      "in": [
+        "README.md"
+      ],
+      "say": "**And if both arrive?** The same {both_lost} ready orders become short."
+    },
+    {
+      "id": "first_run",
+      "in": [
+        "README.md"
+      ],
+      "say": "each delivery received in a snapshot of its own and nowhere else, Contrast's rule run there: the same {run_late_lost} orders left short by the late {late_qty} packs. The run decides nothing."
+    },
+    {
+      "in": [
+        "README.md"
+      ],
+      "say": "**Try both deliveries in Supply Chain Orchestrator** runs the product's Scenario Analysis: the same {run_late_lost} orders left short."
+    },
+    {
+      "in": [
+        "README.md"
+      ],
+      "say": "**All {lost}**, beside **Why this order?**, lists them by store and ship date and says when the cost bites."
+    },
+    {
+      "id": "first_lead",
+      "in": [
+        "README.md"
+      ],
+      "say": "Before anyone decides, it counts a late delivery one pack at a time: the {packs_first_loss}th of the late {late_qty} packs costs an order ready on today's shelf."
+    },
+    {
+      "id": "first_gap",
+      "in": [
+        "README.md"
+      ],
+      "say": "{packs_gap_first} and {packs_gap_last} of the late {late_qty} packs cost no ready order; from the {packs_loss_every}th to the last, at least one ready order is always left short."
+    },
+    {
+      "id": "first_terms",
+      "in": [
+        "README.md"
+      ],
+      "say": "The {lost} orders are due later in December: orders earlier in the queue, made ready by the late {late_qty} packs, take their gingerbread cookies."
+    },
+    {
+      "id": "first_minute",
+      "in": [
+        "README.md"
+      ],
+      "say": "press **See the shortage**, **Why this order?**, **All {lost}**, **Compare {packs_last_safe} and {packs_first_loss} packs** and **Try both deliveries in Supply Chain Orchestrator**. Or press **Take the tour**: it walks the {route_steps:w} steps on the page, says under the hood what runs each, and makes {tour_next_presses:w} presses, showing each first; at {tour_turns:w} steps the press is yours."
+    },
+    {
+      "in": [
+        "README.md"
+      ],
+      "say": "the {packs_first_loss}th of the late {late_qty} packs"
+    },
+    {
+      "in": [
+        "README.md"
+      ],
+      "say": "**Compare {packs_last_safe} and {packs_first_loss} packs**: {packs_last_safe} of the late {late_qty} packs cost no order ready on today's shelf; the {packs_first_loss}th costs {packs_loss_orders:w}."
+    },
+    {
+      "in": [
+        "README.md"
+      ],
+      "say": "**Why this order?**, under the {lost}, opens one of them: ready now, short with all {late_qty} received."
+    },
+    {
+      "in": [
+        "README.md"
+      ],
+      "say": "Run `ssh -L {web_port}:localhost:{web_port} <host>`"
+    },
+    {
+      "in": [
+        "README.md"
+      ],
+      "say": "The first run builds {built_images:w} images and prints a long build log before its `Waiting` lines."
+    },
+    {
+      "in": [
+        "README.md"
+      ],
+      "say": "prints it and the {contest_tasks:w} contest tasks' answers"
+    },
+    {
+      "in": [
+        "README.md"
+      ],
+      "say": "and `docker compose down -v --rmi all` the {built_images:w} images too"
+    },
+    {
+      "in": [
+        "README.md"
+      ],
+      "say": "a clean machine starts by the {start_lines:w} lines"
     },
     {
       "in": [
@@ -4885,7 +5196,7 @@
       "in": [
         "docs/JUDGES-STEPS.md"
       ],
-      "say": "\"At {packs_last_safe} packs, {packs_safe_ready} orders become ready, {packs_safe_due_now} of them due now, and no ready order becomes short; {packs_step} pack more makes a ready order short.\""
+      "say": "At {packs_last_safe} and at {packs_first_loss} it says \"At {packs_last_safe} packs {packs_safe_ready} orders become ready and none short; at {packs_first_loss}, {packs_loss_ready} become ready and {packs_loss_orders:w} short. The total has not changed. Which orders you can pack has.\""
     },
     {
       "in": [
@@ -4903,7 +5214,7 @@
       "in": [
         "docs/JUDGES.md"
       ],
-      "say": "| Estimated | Reading at {route_read_wpm} words a minute and {route_press_s} s a press, with the instance's measured waits |"
+      "say": "| Estimated | A walk of the route on a real start: its {route_presses} presses and the page's own waits, measured; the table and each step's words read at {route_read_wpm} words a minute, and {route_press_s} to {route_press_s_high} s to find each press |"
     },
     {
       "in": [
@@ -4987,7 +5298,7 @@
       "in": [
         "docs/JUDGES-STEPS.md"
       ],
-      "say": "such as \"Decisions for the warehouse manager: {decisions_first_start}.\""
+      "say": "such as \"{decisions_first_start} tasks wait for a decision: candy canes and the damp spell.\""
     },
     {
       "in": [
@@ -5087,12 +5398,6 @@
     },
     {
       "in": [
-        "README.md"
-      ],
-      "say": "end with the address and the {contest_tasks:w} contest tasks' answers, within seconds of the command's end:"
-    },
-    {
-      "in": [
         "docs/JUDGES.md"
       ],
       "say": "**What the counts include.** The {open_orders} open orders are the {orders_status_open} orders whose status is Open and the {part_shipped_left} partly shipped orders that still have baskets to pack; the other {part_shipped_none_left} partly shipped orders have nothing left to pack and are not counted. The {due_now} due now are those of the {open_orders} whose committed ship date is {planning:%A %-d %B} or earlier, {overdue} overdue and {due_today} due that day, and orders due the same day are served by date placed. The same data counted in other ways gives other totals: {orders_status_open}, the orders whose status is Open alone; {open_and_part_shipped}, those {orders_status_open} and all {part_shipped_all} partly shipped orders, the {part_shipped_none_left} with nothing left among them; {due_of_520} and {due_before_of_520}, the orders of those {open_and_part_shipped} whose committed ship date is on or before, or before, {planning:%-d %B}; {due_by_monday}, the orders of the {open_orders} due by Monday {monday_after}."
@@ -5107,7 +5412,7 @@
       "in": [
         "docs/JUDGES-STEPS.md"
       ],
-      "say": "\"Your decision is saved. The {cane_waiting} blocked orders stay short at least until packs are recorded.\""
+      "say": "\"Your decision is saved. The {short_due} orders due now stay short at least until packs are recorded ({cane_waiting} orders wait for candy canes on all dates).\""
     },
     {
       "in": [
@@ -5138,7 +5443,7 @@
       "in": [
         "docs/JUDGES-STEPS.md"
       ],
-      "say": "Then the table \"Each delivery received alone: what it would change\", the recommended delivery first: \"Today's {early_qty} packs\", \"Prairie Crunch Snacks, expected today · recommended by the rules\", due now {ready_due} → {due_now}, +{early_gained} become ready, none become short, net +{early_net}; \"The late {late_qty} packs\", \"Cocoa Ridge Chocolatiers, {late_days_past} days late\", {ready_due} → {due_now}, +{gained} ready, {lost} become short, net +{net_orders}. Under the {lost}, **Show me one** opens one of those orders as before and after: its store, queue and day; \"Now\", ready, what it needs and what is left at its turn; \"With all {late_qty} packs received\", short, what it is missing and what is left at its turn; then the orders the packs make ready earlier in the queue, which take its gingerbread first, the nearest named, and **Show those {show_one_takers} orders**."
+      "say": "Then the table \"Each delivery received alone: what it would change\", the recommended delivery first: \"Today's {early_qty} packs\", \"Prairie Crunch Snacks, expected today · recommended by the rules\", due now {ready_due} → {due_now}, +{early_gained} become ready, none become short, net +{early_net}; \"The late {late_qty} packs\", \"Cocoa Ridge Chocolatiers, {late_days_past} days late\", {ready_due} → {due_now}, +{gained} ready, {lost} become short, net +{net_orders}. Under the {lost}, one of those orders is named by its store, ship day and what it is short of, and **Why this order?** opens it as before and after: its store, queue and day; \"Now\", ready, what it needs and what is left at its turn; \"With all {late_qty} packs received\", short, what it is missing and what is left at its turn; then the orders the packs make ready earlier in the queue, which take its gingerbread first, the nearest named, and **Show those {show_one_takers} orders**."
     },
     {
       "in": [
@@ -5198,13 +5503,13 @@
       "in": [
         "docs/JUDGES-STEPS.md"
       ],
-      "say": "once \"Ranked by rules\" shows beside \"Options the rules produce\" (it reads Waiting, then Analysing, under a minute after a start)"
+      "say": "once \"Ranked by rules\" shows beside \"Options the rules produce, kept in Supply Chain Orchestrator's issue analysis\" (it reads Waiting, then Analysing, under a minute after a start)"
     },
     {
       "in": [
         "docs/JUDGES-STEPS.md"
       ],
-      "say": "Under \"Every undelivered shipment of candy canes ({cane_shipments})\", which stands open by itself once a decision is made or today's orders are released"
+      "say": "under \"Every undelivered shipment of candy canes ({cane_shipments})\", which stands open by itself once a decision is made or today's orders are released"
     },
     {
       "in": [
@@ -5276,13 +5581,13 @@
       "in": [
         "README.md"
       ],
-      "say": "{cane_run_out}: the {cane_usable} usable packs are taken. Later orders that need them are short.\""
+      "say": "Candy canes run out at position {cane_run_out}\" in an outline, then \"the {cane_usable} usable packs are taken. Later orders that need them are short.\""
     },
     {
       "in": [
         "README.md"
       ],
-      "say": "Lakeview Supermarket's row at position {lakeview_position}, marked Start here in an orange outline and Short, blocked by {cane_name}, taken by earlier orders, highlighted, with Why not? filled beside its state"
+      "say": "Lakeview Supermarket's row at position {lakeview_position}, marked Start here in a blue outline and Short, blocked by {cane_name}, taken by earlier orders, highlighted, with Why not? beside its state, drawn as on the other short rows"
     },
     {
       "in": [
@@ -5306,13 +5611,13 @@
       "in": [
         "README.md"
       ],
-      "say": "\"Due now, ready {ready_due} → {due_now}\" and \"All dates +{early_gained} ready, none become short, net +{early_net}\""
+      "say": "For today's packs: due now {ready_due} → {due_now}, +{early_gained} become ready, none become short, net +{early_net}."
     },
     {
       "in": [
         "README.md"
       ],
-      "say": "\"Due now, ready {ready_due} → {due_now}\" and \"All dates +{gained} ready, {lost} become short, net +{net_orders}\", with Show me one under it"
+      "say": "For the late packs from Cocoa Ridge Chocolatiers: {ready_due} → {due_now}, +{gained} ready, {lost} become short, net +{net_orders}, with Why this order? and All {lost} under the {lost}."
     },
     {
       "in": [
@@ -5324,13 +5629,13 @@
       "in": [
         "README.md"
       ],
-      "say": "{packs_last_safe} of {late_qty} packs: \"At {packs_last_safe} packs, {packs_safe_ready} orders become ready, {packs_safe_due_now} of them due now, and no ready order becomes short; {packs_step} pack more makes a ready order short.\""
+      "say": "{packs_last_safe} of {late_qty} packs: \"At {packs_last_safe} packs {packs_safe_ready} orders become ready and none short; at {packs_first_loss}, {packs_loss_ready} become ready and {packs_loss_orders:w} short. The total has not changed. Which orders you can pack has.\""
     },
     {
       "in": [
         "README.md"
       ],
-      "say": "\"{packs_first_loss}: the first that makes a ready order short\", where Become short reads {packs_loss_orders}"
+      "say": "{packs_first_loss}, marked \"First to make a ready order short\", where Become short reads {packs_loss_orders}"
     },
     {
       "in": [
@@ -5352,15 +5657,15 @@
     },
     {
       "in": [
-        "docs/DEVELOPING.md"
+        "docs/JUDGES-STEPS.md"
       ],
-      "say": "Methods: {core_methods} total, {core_methods} passed, 0 failed Assertions: {core_assertions} total, {core_assertions} passed, 0 failed"
+      "say": "Releasing held the stock for these orders on their lots and gave them one packing list."
     },
     {
       "in": [
-        "README.md"
+        "docs/DEVELOPING.md"
       ],
-      "say": "**Compare {packs_last_safe} and {packs_first_loss} packs**. \"How many packs are enough?\" rests at {packs_last_safe}, the last that costs nothing; press Enter for {packs_first_loss}."
+      "say": "Methods: {core_methods} total, {core_methods} passed, 0 failed Assertions: {core_assertions} total, {core_assertions} passed, 0 failed"
     },
     {
       "in": [
@@ -5376,9 +5681,33 @@
     },
     {
       "in": [
-        "README.md"
+        "docs/ARCHITECTURE.md"
       ],
-      "say": "It prints no address: the start's own lines, read with `docker compose logs --no-log-prefix contrast | grep \"^contrast \"`, end with the address and the four contest tasks' answers"
+      "say": "dated {sco_expiry_days:w} day after the latest lot of that ingredient in the snapshot"
+    },
+    {
+      "in": [
+        "docs/ARCHITECTURE.md"
+      ],
+      "say": "On a fresh workspace of the contest's data the run stores, for today's {early_qty} packs, {run_early_gained} orders made ready and {run_early_lost:no} ready order made short, and for the late {late_qty}, {run_late_gained} made ready and {run_late_lost} made short: the same orders as Contrast's plan. Its recommendation is today's {early_qty}."
+    },
+    {
+      "in": [
+        "docs/JUDGES.md"
+      ],
+      "say": "On a fresh workspace: `complete`, and in both columns today's {early_qty} packs +{run_early_gained} ready, none short, the late {late_qty} +{run_late_gained} ready, {run_late_lost} short, the same {run_late_lost} orders, Neither no change,"
+    },
+    {
+      "in": [
+        "docs/JUDGES.md"
+      ],
+      "say": "and its `recommendation` is the snapshot of today's {early_qty}"
+    },
+    {
+      "in": [
+        "docs/JUDGES.md"
+      ],
+      "say": "dating each lot it receives {sco_expiry_days:w} day after the latest lot of that ingredient in its snapshot;"
     }
   ],
   "notFigures": {
@@ -5520,8 +5849,8 @@
         "why": "the contest survey's address"
       },
       {
-        "pattern": "compares two deliveries",
-        "why": "the two shipments the moving picture compares, not a figure of the data"
+        "pattern": "two deliveries compared",
+        "why": "the two shipments the moving picture compares, not a count"
       },
       {
         "pattern": "One result to check|one-result-to-check",
@@ -5530,6 +5859,10 @@
       {
         "pattern": "Show me one",
         "why": "the name of a link on the page, not a figure"
+      },
+      {
+        "pattern": "Why this order\\?",
+        "why": "the name of a button on the page, not a figure"
       },
       {
         "pattern": "a three-minute code read",
@@ -5544,16 +5877,56 @@
         "why": "one transaction, not a figure of the data"
       },
       {
-        "pattern": "One minute, in the browser",
-        "why": "the time the demo's path takes, not a count"
-      },
-      {
         "pattern": "which needs python3",
         "why": "the name of Python's interpreter"
       },
       {
         "pattern": "#comment-289008",
         "why": "the number of the organisers' comment in its link"
+      },
+      {
+        "pattern": "#comment-289096",
+        "why": "the number of the organisers' comment on the shelf life's last day, in its link"
+      },
+      {
+        "pattern": "The 120th pack:",
+        "why": "the title of the second article on the Developer Community, in its row of the table of claims"
+      },
+      {
+        "pattern": "120th-pack-where-late-delivery",
+        "why": "the second article's address"
+      },
+      {
+        "pattern": "at least one ready order",
+        "why": "the word one, not a count"
+      },
+      {
+        "pattern": "one pack at a time",
+        "why": "the step of the count, not a figure of the data"
+      },
+      {
+        "pattern": "localhost:8090",
+        "why": "an example port"
+      },
+      {
+        "pattern": "Watch the film \\(\\d+:\\d\\d\\)",
+        "why": "the film's running time, in its link"
+      },
+      {
+        "pattern": "One minute, in the browser",
+        "why": "the name of the quickest route, not a measured time"
+      },
+      {
+        "pattern": "\\| Video \\| \\[[^\\]]*\\]",
+        "why": "the film's published title in the table of claims"
+      },
+      {
+        "pattern": "open port 8090",
+        "why": "an example port"
+      },
+      {
+        "pattern": "#the-six-stages-of-the-first-start",
+        "why": "a section's anchor in the install guide"
       }
     ],
     "docs/JUDGES.md": [
@@ -5728,6 +6101,10 @@
       {
         "pattern": "#comment-289008",
         "why": "the number of the organisers' comment in its link"
+      },
+      {
+        "pattern": "scsam/v1",
+        "why": "the version in the address of the product's Scenario Analysis API"
       }
     ],
     "docs/JUDGES-STEPS.md": [
@@ -6042,6 +6419,18 @@
       {
         "pattern": "even one signed in",
         "why": "the word one as a pronoun"
+      },
+      {
+        "pattern": "scsam/v1",
+        "why": "the version in the address of the product's Scenario Analysis API"
+      },
+      {
+        "pattern": "then the one that makes the most ready",
+        "why": "the word one as a pronoun"
+      },
+      {
+        "pattern": "(?<= )[6-9]\\. \\*\\*",
+        "why": "the numbers of a list"
       }
     ],
     "docs/DEVELOPING.md": [

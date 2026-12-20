@@ -13,6 +13,7 @@ Standard library only; run with pytest from the repository root.
 
 import importlib.util
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -166,9 +167,8 @@ def test_lakeview_sentence_holds_the_evidence_words(capsys):
 
 
 def test_a_changed_figure_read_by_key_fails(tmp_path, capsys):
-    fails_on(tmp_path, capsys, "README.md", "All 440 make 104 more orders ready to pack", "All 440 make 105 more orders ready to pack",
-             "not found word for word: \"On the contest's own data, the first 119 of the 440 late packs of candy canes cost nothing, "
-             "and the 120th costs an order that is ready now. All 440 make 104 more orders ready to pack")
+    fails_on(tmp_path, capsys, "README.md", "four tiles: 94 orders, 116 baskets,", "four tiles: 94 orders, 117 baskets,",
+             "not found word for word: \"four tiles: 94 orders, 116 baskets, 813 units to reserve, 23 lots,")
 
 
 def test_a_changed_figure_worked_out_from_keys_fails(tmp_path, capsys):
@@ -204,8 +204,8 @@ def test_a_changed_figure_in_words_fails(tmp_path, capsys):
 
 
 def test_a_changed_setting_default_fails(tmp_path, capsys):
-    fails_on(tmp_path, capsys, "README.md", "Port 8080 taken (", "Port 8081 taken (",
-             "not found word for word: \"Port 8080 taken (`port is already allocated`)? Start on another port, then open the page on it:\"")
+    fails_on(tmp_path, capsys, "README.md", "Port 8080 taken?", "Port 8081 taken?",
+             "not found word for word: \"Port 8080 taken?\"")
 
 
 def test_a_changed_setting_in_a_rule_fails(tmp_path, capsys):
@@ -225,7 +225,7 @@ def test_a_changed_build_figure_fails(tmp_path, capsys):
 
 def test_a_changed_platform_figure_fails(tmp_path, capsys):
     fails_on(tmp_path, capsys, "README.md", " 4 GB of memory and ", " 3 GB of memory and ",
-             "or later; 4 GB of memory and 12 GB of disk are recommended")
+             "2.24+; 4 GB of memory and 12 GB of disk are recommended")
 
 
 def test_a_token_replaced_without_its_fact_fails(tmp_path, capsys):
@@ -303,7 +303,14 @@ def test_a_changed_setting_default_makes_facts_out_of_date(tree_copy, capsys):
     assert "fact preview_minutes is stored as 15 but its source gives 10" in out
 
 
-def test_the_tldrs_cost_follows_the_engines_count(tree_copy, capsys):
+def opening(tree, statement_id):
+    """The README's opening statement of that id as the copy's facts render it."""
+    facts = json.loads((tree / "docs" / "facts.json").read_text(encoding="utf-8"))
+    statement = next(s for s in facts["statements"] if s.get("id") == statement_id)
+    return figures.normalise(figures.Render(facts["facts"]).format(statement["say"]))
+
+
+def test_the_late_deliverys_cost_follows_the_engines_count(tree_copy, capsys):
     extras_path = tree_copy / "tests" / "reference" / "extras.json"
     extras = json.loads(extras_path.read_text(encoding="utf-8"))
     late = next(e for e in extras["effects"] if e["shipmentId"] == "d9882c88-e199-4d8b-a7c6-42243814230c")
@@ -314,9 +321,10 @@ def test_the_tldrs_cost_follows_the_engines_count(tree_copy, capsys):
     assert code == 0, out
     code, out = run(["--root", str(tree_copy), "--check", "README.md"], capsys)
     assert code == 1, out
-    assert ("the 120th costs an order that is ready now. All 440 make 104 more orders ready to pack but leave 2 ready orders "
-            "short of gingerbread "
-            "cookies, while the 117 packs expected today make 56 more ready and leave no ready order short.\"") in out, out
+    late = opening(tree_copy, "first_tldr")
+    assert re.search(r"(?<![\d,.])2(?![\d,.])", late) and not re.search(r"(?<![\d,.])9(?![\d,.])", late), late
+    assert "not found word for word: \"" + late + "\"" in out, out
+    assert "**Why this order?**, under the 2, opens one of them" in out, out
 
 
 def test_the_two_shipments_no_ready_order_short_follows_the_engines_count(tree_copy, capsys):
@@ -409,3 +417,33 @@ def test_the_package_registry_line_installs_the_version_the_start_installs():
     facts = json.loads((ROOT / "docs" / "facts.json").read_text(encoding="utf-8"))["facts"]
     vendored = sorted(p.name[len("zpm-"):-len(".xml")] for p in (ROOT / "vendor" / "ipm").glob("zpm-*.xml"))
     assert vendored == [facts["ipm_registry_version"]["stated"]], vendored
+
+
+def test_every_figure_of_the_scenario_analysis_run_equals_contrasts_own():
+    """The run's figures, read from Supply Chain Orchestrator's record on a real start, are each held to Contrast's
+    figure for the same delivery, which the reference gives."""
+    facts = json.loads((ROOT / "docs" / "facts.json").read_text(encoding="utf-8"))["facts"]
+    pairs = {fact_id: fact["equals"] for fact_id, fact in facts.items() if "equals" in fact}
+    assert pairs == {"run_early_gained": "@early_gained", "run_early_lost": "@early_lost",
+                     "run_late_gained": "@gained", "run_late_lost": "@lost"}, pairs
+    assert figures.unequal(facts, figures.load_sources(ROOT)) == []
+
+
+def test_a_run_figure_that_differs_from_contrasts_own_fails(tree_copy, capsys):
+    facts_path = tree_copy / "docs" / "facts.json"
+    facts = json.loads(facts_path.read_text(encoding="utf-8"))
+    facts["facts"]["run_late_lost"]["stated"] = 8
+    facts_path.write_text(json.dumps(facts), encoding="utf-8")
+    code, out = run(["--root", str(tree_copy), "--check", "docs/ARCHITECTURE.md"], capsys)
+    assert code == 1, out
+    assert "docs/facts.json: fact run_late_lost is 8 but fact lost, which it must equal, is 9" in out
+
+
+def test_equals_that_names_no_fact_is_refused(tree_copy, capsys):
+    facts_path = tree_copy / "docs" / "facts.json"
+    facts = json.loads(facts_path.read_text(encoding="utf-8"))
+    facts["facts"]["run_late_lost"]["equals"] = "@lost_orders_late"
+    facts_path.write_text(json.dumps(facts), encoding="utf-8")
+    code, out = run(["--root", str(tree_copy), "--check", "docs/ARCHITECTURE.md"], capsys)
+    assert code == 2, out
+    assert "fact run_late_lost: equals names no fact: '@lost_orders_late'" in out

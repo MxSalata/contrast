@@ -15,7 +15,9 @@ import { actionTime, cellDate, count } from '@/api/format';
 import type { BoardRow, NextAction as NextActionId, OrderState, PackingState, Shortage } from '@/api/types';
 import * as W from '@/api/words';
 import { Hint } from '@/kit/components/Hint';
+import { packingListHref } from '@/routes';
 import { DueDate } from './DueDate';
+import { QueueBreakMark, breakpointParts } from './QueueBreakMark';
 import { dueCell } from './dueWords';
 import type { BoardLine } from './fold';
 import { rowMarkText } from './markWords';
@@ -115,7 +117,7 @@ export function TableHead({ select }: { select?: SelectShownProps }) {
 
 /**
  * The mark of the question "Why not?", on the button; the sentence that tells the reader to press it carries the same
- * mark (app.css). It is drawn by the style sheet, so the button's text and name stay "Why not?".
+ * mark (app.css). It is drawn by the style sheet, so the button's text stays "Why not?" and its name begins with it.
  */
 export function QuestionMark() {
   return <span className="app-question-mark" aria-hidden />;
@@ -170,10 +172,7 @@ function NextAction({
   // A packing task the product did not accept is still pending in the row's own words: the release says it was not sent.
   // It is sent again from the banner or the packing list, not from each of the release's rows.
   if (release?.state === 'failed' && row.releaseId) return <>{W.PACKING_NOT_SENT}</>;
-  // An open task the product has not given its id yet is still being made there, as the banner says.
-  if (release?.state === 'open' && release.beingMade && !release.startedAt)
-    return <>{W.CREATING_PACKING_TASK}</>;
-  // A Released row's packing words follow the release as the banner reads it, so the two agree while the board's own
+  // A Released row's packing follows the release as the banner reads it, so the two agree while the board's own
   // answer is read again.
   const action =
     release && row.nextAction.startsWith('packing_')
@@ -186,16 +185,24 @@ function NextAction({
     packingTask: release?.task ?? null,
     packingStarted: started,
   });
-  // A released order whose packing task is open: the state column's chip says Released, so this cell shows the task's
-  // number alone, small and grey, and the row stays one line; the whole sentence is kept for a reader of words.
-  if (action === 'packing_open' && release?.task)
+  // A released order whose packing has not started: the banner says once where the release's packing task stands, so
+  // the row's next step is the release's packing list, the same link on each of its rows. Once the product has given
+  // the task its number, the number follows, small and grey, and the whole sentence is kept for a reader of words.
+  if ((action === 'packing_pending' || action === 'packing_open') && row.releaseId && !started)
     return (
-      <>
-        <span className="app-sr">{words}</span>
-        <span className="board-next-task" aria-hidden="true" data-testid={`next-task-${row.position}`}>
-          {W.taskShort(release.task)}
-        </span>
-      </>
+      <span className="board-next-packing">
+        <Anchor href={packingListHref(row.releaseId)} size="sm" data-testid={`next-packing-${row.position}`}>
+          {W.PACKING_LIST}
+        </Anchor>
+        {action === 'packing_open' && release?.task && !release.beingMade ? (
+          <>
+            <span className="app-sr">{words}</span>
+            <span className="board-next-task" aria-hidden="true" data-testid={`next-task-${row.position}`}>
+              {W.taskShort(release.task)}
+            </span>
+          </>
+        ) : null}
+      </span>
     );
   return started ? (
     <Hint label={W.ACTION_TIME_TITLE}>
@@ -206,17 +213,30 @@ function NextAction({
   );
 }
 
-/** The line under the row where a short part's usable units run out. */
+/**
+ * The line under the row where a short part's usable units run out: the queue's breakpoint. A fine rule crosses the
+ * table there, the breakpoint's mark stands in the queue's column, and the first sentence, which names the place,
+ * stands in a pill; the rest of the line follows it. Read aloud, the line is the same sentence whole.
+ */
 export function RunOutLine({ line }: { line: Extract<BoardLine, { kind: 'runOut' }> }) {
   const r = line.runOut;
+  const words = W.runOutLine(r.partName, r.position, r.usableUnits);
+  const parts = breakpointParts(words);
   return (
     <Table.Tr data-testid={`run-out-${r.partId}`} className="board-run-out">
       <Table.Td colSpan={W.COLUMNS.length}>
         <span className="board-run-out-text">
-          <span className="board-line-icon">
-            <IconAlertTriangle size={14} aria-hidden />
+          <span className="board-line-icon board-break-gutter">
+            <QueueBreakMark />
           </span>
-          {W.runOutLine(r.partName, r.position, r.usableUnits)}
+          {parts ? (
+            <span className="board-break-words">
+              <span className="board-break-pill">{parts.head}</span>
+              <span className="app-sr">{parts.mark.trim()}</span> {parts.rest}
+            </span>
+          ) : (
+            words
+          )}
         </span>
       </Table.Td>
     </Table.Tr>
@@ -314,7 +334,6 @@ export function OrderRow({
   lastDay,
 }: OrderRowProps) {
   const b = r.primaryBlocker;
-  const storeId = `store-${r.orderId}`;
   const due = dueCell(r.committedShipDate, planningDate, r.state === 'released');
   const mark = rowMarkText(r, lastDay);
   return (
@@ -344,7 +363,6 @@ export function OrderRow({
       <Table.Td fw={600} className="board-col-store">
         <span className="board-store">
           <a
-            id={storeId}
             href={`#/orders/${encodeURIComponent(r.orderId)}`}
             onClick={(event) => onShowOrder(event, r.orderId)}
             className="board-store-name"
@@ -365,7 +383,7 @@ export function OrderRow({
                 style={startMark === 'room' ? { visibility: 'hidden' } : undefined}
                 onClick={(event) => onWhyNot(event, r.orderId)}
               >
-                <IconChevronRight size={12} aria-hidden />
+                <IconChevronRight size={14} stroke={2.5} aria-hidden />
                 {W.START_HERE}
               </button>
             </Hint>
@@ -404,11 +422,9 @@ export function OrderRow({
                 size="compact-xs"
                 variant="outline"
                 className="board-why-not"
-                data-selected={selected || undefined}
-                data-start={isStart || undefined}
                 data-testid={`why-not-${r.position}`}
                 data-kit-tour={isStart ? 'why-not' : undefined}
-                aria-describedby={storeId}
+                aria-label={B.whyNotName(r.customerName, r.position, isStart && startMark === 'shown')}
                 leftSection={<QuestionMark />}
                 onClick={(event) => onWhyNot(event, r.orderId)}
               >
@@ -425,7 +441,7 @@ export function OrderRow({
       >
         {b ? (
           <>
-            {b.partName} · {W.CAUSE_WORDS[b.cause]}
+            {b.partName} · <span className="board-cause">{W.CAUSE_WORDS[b.cause]}</span>
             {r.blockerCount > 1 ? ` +${r.blockerCount - 1} more` : ''}
           </>
         ) : (

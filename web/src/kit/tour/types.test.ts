@@ -178,7 +178,7 @@ describe("Contrast's tour", () => {
         'The API page',
       ],
       [
-        '(1) What each delivery frees and leaves short, (2) the options the rules produce, (3) their pick.',
+        "(1) What each delivery frees and leaves short, (2) the options the rules produce, kept in Supply Chain Orchestrator's issue analysis, (3) their pick.",
         'Next moves down to the choice.',
         "Supply Chain Orchestrator runs Contrast's BPL process, Contrast.BP.ShortageAnalysis, on this issue: one scenario per option in its issue analysis.",
         undefined,
@@ -197,7 +197,7 @@ describe("Contrast's tour", () => {
       ],
       [
         'Releasing reserves the lots once and asks Supply Chain Orchestrator for a packing task; then its Packing list is here to print.',
-        'Your turn: press the Release button.',
+        "Your turn: press Release these 94 orders in Review today's release.",
         "One transaction writes the release and its reserved lots (Contrast.Release). Then Contrast's packing process sends the packing task to the product's Workflow.",
         'Workflow',
       ],

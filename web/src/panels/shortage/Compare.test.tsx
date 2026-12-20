@@ -1,7 +1,8 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getBoard, getShortage } from '@/api/client';
+import { createWorkspace, getBoard, getShortage } from '@/api/client';
 import { count, unitsName } from '@/api/format';
 import { createQueryClient, keys } from '@/api/hooks';
 import type { BoardResponse, InboundView, ShortageDetail, ShortagePacks } from '@/api/types';
@@ -14,6 +15,8 @@ import { gainedDueNowOf, inboundStatusInSentence } from './inbound';
 import { controlShipment } from './packsWords';
 import { leadOf } from './proposal';
 import * as O from './showOneWords';
+import { SCO_HEAD_ID } from './scoJump';
+import * as SW from './scoWords';
 import counted from './packs-counts.json';
 
 const EPISODE = 'se-1-PART001-1';
@@ -154,13 +157,18 @@ describe('the deliveries compared in one table', () => {
       // The rules' own shipment is named as the packs control names it, and the late one after it.
       expect(rowOf(rows[0]).name).toBe(`Today's ${count(qtyOf(detail, pick))} packs`);
       expect(rowOf(rows[1]).name).toBe(`The late ${count(qtyOf(detail, late))} packs`);
-      // The late row's cost is the heaviest figure, in the short state's colour, and "Show me one" stands under it.
+      // The late row's cost is the heaviest figure, in the short state's colour, and "Why this order?" stands under it.
       const lost = within(screen.getByTestId('result-lost'));
       const figure = screen.getByTestId('result-lost').querySelector('.cmp-fig')!;
       expect(figure).toHaveAttribute('data-state', 'short');
       expect(figure).toHaveClass('cmp-lost');
-      const button = lost.getByRole('button', { name: O.showMeOneName(late.whatItFrees.ordersLost!) });
-      expect(button).toHaveTextContent(O.SHOW_ME_ONE);
+      const button = lost.getByRole('button', {
+        name: O.whyThisOrderName(
+          late.whatItFrees.ordersLost!,
+          late.whatItFrees.lostOrders!.orders[0].customerName,
+        ),
+      });
+      expect(button).toHaveTextContent(O.WHY_THIS_ORDER);
       expect(button).toHaveAttribute('aria-expanded', 'false');
       expect(figure.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       // The rules' own makes none short: no button, no warning.
@@ -188,7 +196,7 @@ describe('the deliveries compared in one table', () => {
     expect(rows).toHaveLength(1);
     expect(screen.queryByTestId('result-lead')).toBeNull();
     expect(rowOf(rows[0]).sub).toMatch(/ · recommended by the rules$/);
-    expect(within(rows[0]).getByRole('button', { name: /^Show me one/ })).toBeInTheDocument();
+    expect(within(rows[0]).getByRole('button', { name: /^Why this order\?/ })).toBeInTheDocument();
     expect(screen.getByTestId('result-basis')).toHaveTextContent(
       `If the ${count(qtyOf(detail, late))} packs of candy canes from ${late.supplierName} are received`,
     );
@@ -209,5 +217,104 @@ describe('the deliveries compared in one table', () => {
     expect(
       screen.getByTestId('result-shown-caption').querySelector('.cmp-name-sub')!.textContent,
     ).not.toMatch(/ · /);
+  });
+
+  /** The view once the decision named is in force, its action outstanding. */
+  const decided = (optionId: string) => (d: ShortageDetail) => {
+    d.shortage.state = 'action_outstanding';
+    d.shortage.decisionIssue!.state = 'decided';
+    d.shortage.actionOutstanding = {
+      optionId,
+      decidedAt: '2026-12-11T22:24:00Z',
+      sentence: optionId,
+    } as ShortageDetail['shortage']['actionOutstanding'];
+  };
+
+  it("keeps both deliveries after a decision for the late shipment, the rules' pick first and the decision marked", async () => {
+    const { detail, container } = await show(decided('chase_supplier'));
+    const pick = leadOf({ ...detail, shortage: { ...detail.shortage, actionOutstanding: null } })!.ship!;
+    expect(pick.shipmentId).not.toBe(LATE);
+    const table = screen.getByRole('table', { name: M.CMP_CAPTION });
+    const rows = within(table).getAllByRole('row').slice(2);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toBe(screen.getByTestId('result-lead'));
+    expect(rows[1]).toBe(screen.getByTestId('result-shown'));
+    expect(rowOf(rows[0]).name).toMatch(new RegExp(`^Today's ${count(qtyOf(detail, pick))} `));
+    expect(rowOf(rows[0]).sub).toMatch(/ · recommended by the rules$/);
+    expect(rowOf(rows[1]).sub).toMatch(/ · your decision$/);
+    // The mark at the side goes with the decision in force.
+    expect(rows[0]).not.toHaveClass('cmp-lead');
+    expect(rows[1]).toHaveClass('cmp-lead');
+    expect(screen.getByTestId('shortage-result')).toHaveClass('cmp-two');
+    expect(within(rows[1]).getByRole('button', { name: /^Why this order\?/ })).toBeInTheDocument();
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("keeps both deliveries after a decision that names no shipment, the rules' pick first and marked", async () => {
+    const { detail } = await show(decided('hold_review'));
+    const hold = detail.shortage.decisionIssue!.options.find((o) => o.optionId === 'hold_review')!;
+    expect(hold.shipmentId ?? null).toBeNull();
+    const rows = within(screen.getByRole('table', { name: M.CMP_CAPTION }))
+      .getAllByRole('row')
+      .slice(2);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toBe(screen.getByTestId('result-lead'));
+    expect(rowOf(rows[0]).sub).toMatch(/ · recommended by the rules$/);
+    expect(rowOf(rows[1]).sub).not.toMatch(/ · /);
+    expect(rows[0]).toHaveClass('cmp-lead');
+    expect(rows[1]).not.toHaveClass('cmp-lead');
+  });
+});
+
+describe('the link down to Would Supply Chain Orchestrator agree?', () => {
+  /** The view with the run in Supply Chain Orchestrator on (the mock's runs) or off, the workspace's context read. */
+  async function withRun(on: boolean) {
+    const { calls } = mockApi(on ? { scoRuns: { stepMs: 10 } } : {});
+    const detail = await getShortage(EPISODE);
+    const board = (await getBoard()) as BoardResponse;
+    const client = createQueryClient();
+    client.setQueryData(keys.start, await createWorkspace());
+    client.setQueryData(keys.board('due_now'), { pages: [board], pageParams: [null] });
+    const user = userEvent.setup();
+    renderUi(
+      <QueryClientProvider client={client}>
+        <FixBlock detail={detail} worklistUrl={null} timeZone="Europe/London" />
+      </QueryClientProvider>,
+    );
+    await screen.findByTestId('shortage-result', {}, WAIT);
+    return { user, calls };
+  }
+
+  it("ends the line under the table and moves the focus to the run's button", async () => {
+    const { user } = await withRun(true);
+    const link = await screen.findByTestId('sco-jump', {}, WAIT);
+    // In the line that says what the figures assume, so the table gains no line of its own.
+    expect(screen.getByTestId('result-basis')).toContainElement(link);
+    expect(link).toHaveTextContent(SW.JUMP);
+    expect(link).toHaveAccessibleName(SW.jumpName(true));
+    expect(link.tagName).toBe('BUTTON');
+    const start = await screen.findByTestId('sco-start', {}, WAIT);
+    expect(document.getElementById(SCO_HEAD_ID)).toHaveTextContent(SW.LEAD);
+    link.focus();
+    await user.keyboard('{Enter}');
+    expect(start).toHaveFocus();
+  });
+
+  it('moves the focus to the heading where the run has no button to press', async () => {
+    const { user } = await withRun(true);
+    await user.click(await screen.findByTestId('sco-start', {}, WAIT));
+    // After the press the button goes and the run is under way.
+    await waitFor(() => expect(screen.queryByTestId('sco-start')).toBeNull(), WAIT);
+    await user.click(screen.getByTestId('sco-jump'));
+    expect(document.getElementById(SCO_HEAD_ID)).toHaveFocus();
+  });
+
+  it('is not drawn where the run in Supply Chain Orchestrator is off', async () => {
+    const { calls } = await withRun(false);
+    await waitFor(() =>
+      expect(calls.some((r) => new URL(r.url).pathname.endsWith('/sco-runs/latest'))).toBe(true),
+    );
+    expect(screen.queryByTestId('sco-run')).toBeNull();
+    expect(screen.queryByTestId('sco-jump')).toBeNull();
   });
 });

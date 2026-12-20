@@ -317,15 +317,18 @@ describe("the evidence panel on Lakeview Supermarket's order", () => {
     const outside = rules(sheet.slice(0, opens) + sheet.slice(closes + 1));
     for (const r of outside.filter((x) => /\.ev-columns?\b/.test(x.selector)))
       for (const d of r.declarations) expect(d).not.toMatch(/^(display|grid|float|columns?)\b/);
-    // And no other container query of the sheet lays them out: the only other one is the narrow window's, for the
-    // ingredients' table.
+    // And no other container query of the sheet lays them out: the others are the ingredients' table's, one for a
+    // window wide enough for its columns and one for the narrow window.
     const queries = [...sheet.matchAll(/@container[^{]*\{/g)].map((m) => m[0]);
     expect(queries).toEqual([
       '@container why-not (min-width: 1400px) {',
+      '@container why-not (min-width: 34.01rem) {',
       '@container why-not (max-width: 34rem) {',
     ]);
-    const narrow = sheet.indexOf('@container why-not (max-width: 34rem) {');
-    expect(sheet.slice(narrow, sheet.indexOf('\n}', narrow))).not.toMatch(/\.ev-columns?\b/);
+    for (const query of queries.slice(1)) {
+      const at = sheet.indexOf(query);
+      expect(sheet.slice(at, sheet.indexOf('\n}', at))).not.toMatch(/\.ev-columns?\b/);
+    }
   });
 
   it("keeps the suppliers' table inside a phone's sheet, so it scrolls sideways only on a narrower screen still", async () => {

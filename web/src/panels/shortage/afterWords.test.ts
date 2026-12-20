@@ -3,6 +3,7 @@ import * as A from './actionWords';
 import {
   NEXT_DECISION,
   NOTHING_SENT_OR_RELEASED,
+  askedShipment,
   decidedHint,
   decisionSaved,
   issueDetail,
@@ -11,7 +12,9 @@ import {
   recordReceiptOf,
   sameShipmentDock,
   sameShipmentSupplier,
+  serviceNote,
   stillShortLater,
+  supplierPacksLine,
   zonedDecided,
 } from './afterWords';
 import { ACTION_TIME_TITLE } from '@/api/words';
@@ -19,14 +22,31 @@ import * as P from './words';
 
 describe('the shortage view after an act settles', () => {
   it('says the decision is saved and frees no order by itself, in place of the issue id', () => {
-    expect(decisionSaved(120)).toBe(
-      'Your decision is saved. The 120 blocked orders stay short at least until packs are recorded.',
+    // The orders due now first, as the board counts them, then the orders that wait for the part on all dates.
+    const canes = 'Candy Canes (12 ct)';
+    expect(decisionSaved({ overdue: 0, today: 3, total: 249 }, canes)).toBe(
+      'Your decision is saved. The 3 orders due now stay short at least until packs are recorded (249 orders wait for candy canes on all dates).',
     );
-    expect(decisionSaved(1)).toBe(
-      'Your decision is saved. The blocked order stays short at least until packs are recorded.',
+    expect(decisionSaved({ overdue: 1, today: 0, total: 1 }, canes)).toBe(
+      'Your decision is saved. The order due now stays short at least until packs are recorded.',
     );
-    expect(decisionSaved(0)).toBe('Your decision is saved.');
-    expect(decisionSaved(1080)).toContain('The 1,080 blocked orders');
+    expect(decisionSaved({ overdue: 2, today: 1, total: 3 }, canes)).toBe(
+      'Your decision is saved. The 3 orders due now stay short at least until packs are recorded.',
+    );
+    // None due now: the orders due later, with no count of due-now orders that would read as zero.
+    expect(decisionSaved({ overdue: 0, today: 0, total: 193 }, canes)).toBe(
+      'Your decision is saved. The 193 orders due later stay short at least until packs are recorded.',
+    );
+    expect(decisionSaved({ overdue: 0, today: 0, total: 1 }, canes)).toBe(
+      'Your decision is saved. The order due later stays short at least until packs are recorded.',
+    );
+    expect(decisionSaved({ overdue: 0, today: 0, total: 0 }, canes)).toBe('Your decision is saved.');
+    expect(decisionSaved({ overdue: 0, today: 1200, total: 1500 }, canes)).toContain(
+      'The 1,200 orders due now stay',
+    );
+    expect(decisionSaved({ overdue: 0, today: 1200, total: 1500 }, canes)).toContain(
+      '(1,500 orders wait for candy canes on all dates)',
+    );
   });
 
   it('says a shortage left for later orders only, with no decision asked for in its line', () => {
@@ -98,9 +118,25 @@ describe('the expiry a figure of an undelivered shipment assumes, said beside it
 
 describe('after a decision, the one line and the solid button', () => {
   it('names the act each option leaves to the reader, then what the decision did not do', () => {
-    expect(nextAct('ask_dock')).toBe('Next: ask the dock yourself.');
-    expect(nextAct('chase_supplier')).toBe('Next: ask the supplier yourself.');
-    expect(nextAct('hold_review')).toBe('Next: review again tomorrow.');
+    // The act the decision leaves to the reader, with the act of the solid button under it, so the two agree.
+    expect(nextAct('ask_dock', 'record-receipt')).toBe(
+      'Next: ask the dock yourself, then record the receipt when the shipment is in.',
+    );
+    expect(nextAct('chase_supplier', 'record-receipt')).toBe(
+      'Next: ask the supplier yourself, then record the receipt when the shipment is in.',
+    );
+    expect(nextAct('ask_dock', 'review-release')).toBe(
+      "Next: ask the dock yourself, and review today's release.",
+    );
+    expect(nextAct('chase_supplier', 'review-release')).toBe(
+      "Next: ask the supplier yourself, and review today's release.",
+    );
+    expect(nextAct('hold_review', 'review-release')).toBe(
+      "Next: review today's release, and look at this shortage again tomorrow.",
+    );
+    expect(nextAct('hold_review', 'record-receipt')).toBe(
+      'Next: record the receipt when the shipment is in, and look at this shortage again tomorrow.',
+    );
     expect(NOTHING_SENT_OR_RELEASED).toBe('The decision sent no message and released no order.');
   });
 
@@ -132,5 +168,55 @@ describe('two options about one shipment', () => {
     expect(sameShipmentDock('2 days late')).toBe('2 days late: may already be at the dock');
     expect(sameShipmentSupplier(67)).toBe('If not at the dock: ask for a date · 67% on time');
     expect(sameShipmentSupplier(null)).toBe('If not at the dock: ask for a date');
+  });
+});
+
+describe('"Not here yet": the messages after the dock is asked', () => {
+  it("words the supplier's quantities from the packs answer", () => {
+    expect(supplierPacksLine({ dueQuantity: 8, freed: 3, dueNow: 3, lastSafe: 119, full: 440 })).toBe(
+      'If part of it can come sooner: 8 packs would clear our 3 orders due now, and up to 119 packs no order that is ready now becomes short.',
+    );
+    // Where no quantity makes a ready order short, the whole shipment is the most.
+    expect(supplierPacksLine({ dueQuantity: 8, freed: 3, dueNow: 3, lastSafe: 117, full: 117 })).toBe(
+      'If part of it can come sooner: 8 packs would clear our 3 orders due now, and all 117 leave every order that is ready now ready.',
+    );
+    expect(supplierPacksLine({ dueQuantity: 1, freed: 1, dueNow: 2, lastSafe: 1, full: 40 })).toBe(
+      'If part of it can come sooner: 1 pack would free 1 of our 2 orders due now, and up to 1 pack no order that is ready now becomes short.',
+    );
+    expect(supplierPacksLine({ dueQuantity: 5, freed: 1, dueNow: 1, lastSafe: 9, full: 40 })).toContain(
+      'would clear our order due now',
+    );
+    // Where the first pack already makes a ready order short, no safe quantity is named.
+    expect(supplierPacksLine({ dueQuantity: 3, freed: 2, dueNow: 2, lastSafe: 0, full: 40 })).toBe(
+      'If part of it can come sooner: 3 packs would clear our 2 orders due now.',
+    );
+    // Nothing due now freed: no sentence.
+    expect(supplierPacksLine({ dueQuantity: null, freed: 0, dueNow: 3, lastSafe: 119, full: 440 })).toBe('');
+  });
+
+  it('names the supplier once in its line, whichever shipment the chase option names', () => {
+    expect(askedShipment('the late 440', 'Cocoa Ridge Chocolatiers')).toBe('the late 440');
+    expect(askedShipment("today's 117", 'Northpole Candy')).toBe("today's 117");
+    expect(askedShipment("Cocoa Ridge Chocolatiers' 280", 'Cocoa Ridge Chocolatiers')).toBe('the 280');
+    expect(askedShipment("Northpole Candy's 117", 'Northpole Candy')).toBe('the 117');
+  });
+
+  it('names the orders due now that stay short for customer service, by store and queue place', () => {
+    const three = [
+      { customerName: 'Lakeview Supermarket', position: 93 },
+      { customerName: 'Main Street Market', position: 92 },
+      { customerName: 'Riverbend Pharmacy', position: 95 },
+    ];
+    expect(serviceNote('Candy Canes (12 ct)', 3, three)).toBe(
+      '3 orders due now are short of candy canes and cannot be packed until more arrive: Main Street Market (queue 92), Lakeview Supermarket (queue 93) and Riverbend Pharmacy (queue 95). The packs we expected have not arrived yet.',
+    );
+    expect(serviceNote('Candy Canes (12 ct)', 1, three.slice(0, 1))).toBe(
+      '1 order due now is short of candy canes and cannot be packed until more arrive: Lakeview Supermarket (queue 93). The packs we expected have not arrived yet.',
+    );
+    // Where the answer lists some of them, how many more there are.
+    expect(serviceNote('Candy Canes (12 ct)', 25, three)).toContain(
+      'Main Street Market (queue 92), Lakeview Supermarket (queue 93), Riverbend Pharmacy (queue 95) and 22 more.',
+    );
+    expect(serviceNote('Candy Canes (12 ct)', 0, [])).toBe('');
   });
 });

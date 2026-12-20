@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { candyCanesEpisode } from './shortages';
 
 // The shortage view's whole choice on one screen, on a real start, opened from the board's "See the shortage" as a
@@ -10,6 +10,8 @@ import { candyCanesEpisode } from './shortages';
 // with the focus on its first control; on a phone it is one row. Every word it checks is read from the page or the
 // answer, never written here as a figure, so it holds under either reading of the shelf life's last day.
 // It only opens the view, its headings and its jumps: nothing is decided, recorded or reserved.
+// The Workflow page of the same shortage's decision task keeps its choices and the Decide button above the fold at
+// 1280 by 800, light and dark, opened and left as it opens: no choice is pressed.
 
 const pagePath = process.env.CONTRAST_PAGE_PATH || '/contrast/';
 // The candy canes' shortage, read from the shortages route before each test (./shortages.ts says why).
@@ -144,3 +146,61 @@ test('keeps the line at its top to one row on a phone', async ({ page }) => {
   expect(Math.max(...line.tops) - Math.min(...line.tops), 'the three links on one row').toBeLessThanOrEqual(2);
   expect(line.width, 'the page never scrolls sideways').toBeLessThanOrEqual(390);
 });
+
+/** The open decision task on the candy canes' shortage, as the tasks route lists it once the product has opened it. */
+async function decisionTask(request: APIRequestContext): Promise<string> {
+  let id = '';
+  await expect
+    .poll(
+      async () => {
+        const answer = await request.get('api/v1/tasks').catch(() => null);
+        if (!answer || answer.status() !== 200) return `the tasks route answers ${answer?.status() ?? 'nothing'}`;
+        const items: { taskId: string; kind: string; readOnly: boolean; belongsTo: { episodeId?: string } }[] = (
+          await answer.json()
+        ).items;
+        id =
+          items.find((t) => t.kind === 'shortage_decision' && !t.readOnly && t.belongsTo.episodeId === episodeId)
+            ?.taskId ?? '';
+        return id ? 'found' : 'no open decision task on the shortage yet';
+      },
+      { message: "the shortage's decision task in the tasks route", timeout: analysisWait, intervals: [2_000] },
+    )
+    .toBe('found');
+  return id;
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`keeps the decision task's Decide above the fold at 1280 by 800, ${colorScheme}`, async ({ browser, baseURL, request }, testInfo) => {
+    test.skip(testInfo.project.name === 'phone', 'The task page is measured at a laptop size.');
+    test.setTimeout(240_000);
+    const taskId = await decisionTask(request);
+    const context = await browser.newContext({ baseURL, viewport: { width: 1280, height: 800 }, colorScheme });
+    try {
+      const page = await context.newPage();
+      await page.goto(pagePath);
+      await expect(page.getByTestId('workflow-entry')).toBeVisible({ timeout: 60_000 });
+      await page.goto(`${pagePath}#/tasks/${encodeURIComponent(taskId)}`);
+      await expect(page.getByTestId('task-choices')).toBeVisible({ timeout: 60_000 });
+      const decide = page.getByTestId('task-decide');
+      await expect(decide).toBeVisible();
+      const at = await page.evaluate(() => {
+        const box = (s: string) => document.querySelector(s)?.getBoundingClientRect() ?? null;
+        const d = box('[data-testid="task-decide"]')!;
+        return {
+          decide: { top: d.top, bottom: d.bottom },
+          choicesTop: box('[data-testid="task-choices"]')!.top,
+          header: box('.app-header')?.bottom ?? 0,
+          height: window.innerHeight,
+          scrollY: window.scrollY,
+        };
+      });
+      testInfo.annotations.push({ type: `the task page, ${colorScheme}`, description: JSON.stringify(at) });
+      await page.screenshot({ path: testInfo.outputPath(`task-1280-${colorScheme}.png`) });
+      expect(at.scrollY, 'the task page opens at its top').toBe(0);
+      expect(at.choicesTop, 'the choices start under the header').toBeGreaterThanOrEqual(at.header - 1);
+      expect(at.decide.bottom, `Decide ends above the fold, ${colorScheme}`).toBeLessThanOrEqual(at.height);
+    } finally {
+      await context.close();
+    }
+  });
+}

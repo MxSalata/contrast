@@ -452,7 +452,9 @@ Method TestPublishWritesThePlanAndItsFigures()
 	Set sot = strip.%Get("supplier_on_time"), supplier = $Get(figure("supplier_on_time"))
 	Do $$$AssertEquals($ListToString($List(supplier, 1, 5)_$List(supplier, 7, 8), " ", 1), "supplier_on_time_v1 "_sot.numerator_" "_sot.secondNumerator_" "_sot.denominator_"   ", "supplier_on_time")
 	Do ..AssertSupplierList($ListGet(supplier, 6))
-	Do $$$AssertEquals($ListToString($Get(figure("stock_inside_window")), " ", 1), "stock_inside_window_v1    "_strip.%Get("stock_inside_window").value_"   ", "stock_inside_window")
+	// The stock figure's units, and the same units over every unit on hand, so the tile can say what they are part of.
+	Set window = strip.%Get("stock_inside_window").value
+	Do $$$AssertEquals($ListToString($Get(figure("stock_inside_window")), " ", 1), "stock_inside_window_v1 "_window_"  "_plan.summary.stock.onHand_" "_window_"   ", "stock_inside_window")
 	Do $$$AssertEquals($ListToString($Get(figure("orders_past_committed")), " ", 1), "orders_past_committed_v1    "_strip.%Get("orders_past_committed").value_"   ", "orders_past_committed")
 	// Humidity is the weather's own figure, written in the same publication: the hours of the newest damp spell of
 	// the source in use (11 once the fixture's replay has run), the source and how fresh its readings are.
@@ -476,6 +478,7 @@ Method TestPublishWritesThePlanAndItsFigures()
 	}
 	Do $$$AssertEquals(units("expired")_" "_units("inside_window")_" "_units("eligible"), stock.expired_" "_stock.insideWindow_" "_stock.eligible, "the units per band are the plan's stock")
 	Do $$$AssertEquals(units("inside_window"), strip.%Get("stock_inside_window").value, "the units inside the window are the reference's")
+	Do $$$AssertEquals(units("expired") + units("inside_window") + units("eligible"), stock.onHand, "the units on hand are every band's units, the stock figure's whole")
 	Do $$$AssertEquals(..Count("SELECT COUNT(*) FROM Contrast_Data.LotEligibility WHERE workspaceId = 'base' AND %ODBCOUT(windowDate) = ?", stock.boundaryDate), stock.lots, "the window date is the boundary date")
 	// Each row is its lot of the figures; on Friday's base no unit of a lot is held, so all of it is free.
 	Set iter = figures.lots.%GetIterator()

@@ -1,7 +1,8 @@
 // The release review: what one preview would reserve, under which rules, and what releasing does. It is a dialog drawn
 // inside the Release region, so everything it shows belongs to that region. Opening or closing it reserves nothing:
 // only its Release button sends a change.
-import { Alert, Badge, Button, Group, Modal, Table, Text, UnstyledButton } from '@mantine/core';
+import { Alert, Anchor, Badge, Button, Group, Modal, Table, Text, UnstyledButton } from '@mantine/core';
+import { WindowClose } from '@/kit/components/WindowClose';
 import { useMediaQuery } from '@mantine/hooks';
 import {
   IconAlertTriangle,
@@ -36,6 +37,8 @@ const scrollArea = (name: string) =>
 
 /** How many orders the review lists before "Show all". */
 export const FIRST_ORDERS = 9;
+/** The clock turns amber for the preview's last two minutes. */
+const SOON_SECONDS = 120;
 
 const everySecond = (changed: () => void) => {
   const id = setInterval(changed, 1000);
@@ -97,6 +100,11 @@ export interface ReleaseReviewProps {
   onApprove(): void;
   onDiscard(): void;
   onReviewAgain(): void;
+  /**
+   * A left-out order pressed: the review closes, dropping its preview as Discard does, and that order's "Why not?"
+   * opens. Without it the left-out orders are plain words.
+   */
+  onWhyNot?(orderId: string): void;
 }
 
 /**
@@ -126,6 +134,7 @@ export function ReleaseReview({
   onApprove,
   onDiscard,
   onReviewAgain,
+  onWhyNot,
 }: ReleaseReviewProps) {
   // A phone, or a screen too short for a head and a foot that both stay in view: the whole review then scrolls as one
   // page, and only one line and the two buttons stay at the bottom of the screen.
@@ -142,7 +151,7 @@ export function ReleaseReview({
   // "Show all" holds for the preview it was pressed on: a new preview starts folded again.
   const [allFor, setAllFor] = useState<string | null>(null);
   const all = answer !== null && allFor === answer.previewToken;
-  const ids = { parts: useId(), orders: useId(), note: useId() };
+  const ids = { parts: useId(), orders: useId(), note: useId(), whyNot: useId() };
   const parts = useMemo(() => new Map(answer?.perPart.map((p) => [p.partId, p.partName]) ?? []), [answer]);
 
   const refusal = answer ? refusalOf(error, answer) : null;
@@ -183,20 +192,26 @@ export function ReleaseReview({
             })}
           </div>
         </div>
-        <Badge
-          variant="light"
-          color={expired ? 'red' : 'yellow'}
-          radius="xl"
-          tt="none"
-          size="lg"
-          role="timer"
-          aria-live="off"
-          leftSection={<IconClock size={15} aria-hidden />}
-          className="release-review-expires"
-          data-testid="release-review-expires"
-        >
-          {expired ? W.EXPIRED : W.expiresChip(left)}
-        </Badge>
+        {/* The clock and the window's Close, at the head's right end. */}
+        <div className="release-review-corner">
+          {/* The clock is quiet grey while there is time, amber in its last two minutes and red once it has run out. */}
+          <Badge
+            variant="light"
+            color={expired ? 'red' : left <= SOON_SECONDS ? 'yellow' : 'gray'}
+            data-soon={!expired && left <= SOON_SECONDS ? true : undefined}
+            radius="xl"
+            tt="none"
+            size="lg"
+            role="timer"
+            aria-live="off"
+            leftSection={<IconClock size={15} aria-hidden />}
+            className="release-review-expires"
+            data-testid="release-review-expires"
+          >
+            {expired ? W.EXPIRED : W.expiresChip(left)}
+          </Badge>
+          <WindowClose onClick={onDiscard} disabled={approving} testId="release-close" />
+        </div>
       </div>
       {answer.excluded.length ? (
         <div className="release-excluded" data-testid="release-review-excluded">
@@ -204,12 +219,40 @@ export function ReleaseReview({
             {W.LEFT_OUT}
           </Text>
           <ul aria-labelledby={ids.note}>
-            {answer.excluded.map((x) => (
-              <li key={x.orderId}>
-                {x.position} {x.customerName} ({W.STATE_IN_SENTENCE[x.state]})
-              </li>
-            ))}
+            {answer.excluded.map((x) => {
+              const part = x.primaryBlocker ? shortPartName(x.primaryBlocker.partName, false) : null;
+              const why = R.leftOutWhy(x.state, W.STATE_IN_SENTENCE[x.state], part);
+              const words = `${x.position} ${x.customerName} (${why})`;
+              return (
+                <li key={x.orderId}>
+                  {/* Each left-out order opens its own "Why not?", which says what stops it and leads to its
+                      shortage; the review closes first, so no window opens over a dialog. */}
+                  {onWhyNot ? (
+                    <Anchor
+                      component="button"
+                      type="button"
+                      inherit
+                      c="inherit"
+                      className="release-excluded-order"
+                      onClick={() => onWhyNot(x.orderId)}
+                      disabled={approving}
+                      aria-describedby={ids.whyNot}
+                      data-testid={`release-excluded-${x.position}`}
+                    >
+                      {words}
+                    </Anchor>
+                  ) : (
+                    words
+                  )}
+                </li>
+              );
+            })}
           </ul>
+          {onWhyNot ? (
+            <span id={ids.whyNot} className="app-sr">
+              {R.EXCLUDED_WHY_NOT}
+            </span>
+          ) : null}
         </div>
       ) : null}
       {/* The rules the review was calculated under, as one quiet line under what is left out. */}

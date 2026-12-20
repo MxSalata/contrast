@@ -298,6 +298,10 @@ export const windowSize = (width: number, height: number) =>
   `The window is ${count(width)} by ${count(height)} pixels.`;
 /** The minimised window's tab: what pressing it does, then the order it holds. */
 export const WINDOW_RESTORE = `Restore ${W.WHY_NOT}`;
+/** The same for a ready or released order, whose window answers no "Why not?". */
+export const WINDOW_RESTORE_ORDER = "Restore the order's window";
+export const restoreWhat = (state: OrderState | undefined) =>
+  state === 'ready' || state === 'released' ? WINDOW_RESTORE_ORDER : WINDOW_RESTORE;
 export const restoreOrder = (row: { customerName: string; position: number }) =>
   `${row.customerName} · queue ${count(row.position)}`;
 /** In the title bar for a few seconds once another order takes the window's place: the order it showed before. */

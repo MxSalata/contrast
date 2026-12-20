@@ -37,7 +37,8 @@ import { gainedDueNowOf, inboundStatusInSentence } from './inbound';
 import { actionSentence, actionShipment, leadOf } from './proposal';
 import * as V from './viewWords';
 import * as P from './words';
-import { ResultTiles } from './Compare';
+import { ResultTiles, tableNames, tableShips } from './Compare';
+import { ScoRunPanel } from './ScoRun';
 import { useShowOnBoard } from './ShowOne';
 import { Situation } from './Situation';
 
@@ -530,12 +531,37 @@ export function recommendedAimOf(detail: ShortageDetail): string | null {
 }
 
 /**
+ * The rule the advice follows, in words, under it: said only where the advice asks the dock about the shipment the rules'
+ * first rule names, and the answer shows it: every undelivered shipment's effect is worked out, the asked one makes
+ * orders due now ready and no ready order short, and no shipment that makes no ready order short makes more orders due
+ * now ready. Null where the rules fall back on the overdue shipment, chase the supplier or hold, where an effect is not
+ * worked out, and once a decision is in force.
+ */
+export function adviceRuleOf(detail: ShortageDetail): string | null {
+  if (!actionSentence(detail)) return null;
+  const lead = leadOf(detail);
+  const ship = lead?.ship;
+  if (!lead || lead.option.optionId !== 'ask_dock' || !ship) return null;
+  const inbound = detail.evidence.inbound;
+  if (!inbound.some((s) => s.shipmentId === ship.shipmentId)) return null;
+  if (!inbound.every((s) => s.whatItFrees.computed && s.whatItFrees.ordersLost !== null)) return null;
+  const freed = gainedDueNowOf(ship);
+  if (ship.whatItFrees.ordersLost !== 0 || freed === null || freed <= 0) return null;
+  const noneLost = inbound.filter((s) => s.whatItFrees.ordersLost === 0).map(gainedDueNowOf);
+  if (noneLost.some((n) => n === null || n > freed)) return null;
+  return V.ADVICE_RULE;
+}
+
+/**
  * The advice at the top of the view, while the shortage waits for a decision: a question in weight 600, built from the
  * rules' option and its shipment, then one short sentence of what it frees. The sentence is the aim where another
  * shipment frees more in all; else, where the advised shipment frees orders due now and loses no ready order, what it
- * frees ("They free all 3 orders due now and 53 later ones, with none lost."); else there is none.
+ * frees ("They free all 3 orders due now and 53 later ones, with none lost."); else there is none. Under it, where the
+ * advice follows the rules' first rule, that rule in words (`adviceRuleOf`).
  */
-export function adviceOf(detail: ShortageDetail): { question: string; aim: string | null } | null {
+export function adviceOf(
+  detail: ShortageDetail,
+): { question: string; aim: string | null; rule: string | null } | null {
   if (!actionSentence(detail)) return null;
   const lead = leadOf(detail);
   if (!lead) return null;
@@ -545,8 +571,9 @@ export function adviceOf(detail: ShortageDetail): { question: string; aim: strin
     sentence: lead.option.sentence,
     shipment,
   });
+  const rule = adviceRuleOf(detail);
   const aim = recommendedAimOf(detail);
-  if (aim) return { question, aim };
+  if (aim) return { question, aim, rule };
   const e = lead.ship?.whatItFrees;
   const freed = lead.ship ? gainedDueNowOf(lead.ship) : null;
   const b = detail.shortage.figures.blockedOrders;
@@ -561,7 +588,7 @@ export function adviceOf(detail: ShortageDetail): { question: string; aim: strin
     freed <= 0 ||
     dueNow <= 0
   )
-    return { question, aim: null };
+    return { question, aim: null, rule };
   return {
     question,
     aim: V.adviceAlone({
@@ -570,12 +597,13 @@ export function adviceOf(detail: ShortageDetail): { question: string; aim: strin
       dueNow,
       later: Math.max(0, e.ordersGained - freed),
     }),
+    rule,
   };
 }
 
 /**
  * The advice, at the top of the view while the shortage waits for a decision: the question in weight 600, then, where
- * it has one, the sentence of what it frees.
+ * it has one, the sentence of what it frees, and under it, where the advice follows the rules' first rule, that rule.
  */
 function Action({ detail }: { detail: ShortageDetail }) {
   const advice = adviceOf(detail);
@@ -590,6 +618,11 @@ function Action({ detail }: { detail: ShortageDetail }) {
         {advice.aim ? (
           <Text size="sm" className="sh-action-aim" data-testid="shortage-aim">
             {advice.aim}
+          </Text>
+        ) : null}
+        {advice.rule ? (
+          <Text size="sm" className="sh-action-rule" data-testid="shortage-rule">
+            {advice.rule}
           </Text>
         ) : null}
       </div>
@@ -645,6 +678,17 @@ export function FixBlock({
       {/* How many packs of the picked shipment are enough: drawn again from its start for another shipment or plan. */}
       {ship ? (
         <PacksControl key={`${detail.context.planId} ${ship.shipmentId}`} detail={detail} ship={ship} />
+      ) : null}
+      {/* Would Supply Chain Orchestrator agree? The table's deliveries tried in Supply Chain Orchestrator, under the
+          choice itself, so the options and the Decide button stay on the first screen. */}
+      {ship ? (
+        <ScoRunPanel
+          detail={detail}
+          ships={tableShips(detail, ship)}
+          names={tableNames(detail, ship)}
+          partName={detail.shortage.partName}
+          timeZone={timeZone}
+        />
       ) : null}
       <div className="sh-folds" data-testid="shortage-folds">
         <Fold title={V.FOLD_STOCK} testId="fold-stock">

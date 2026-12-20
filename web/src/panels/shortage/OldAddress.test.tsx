@@ -31,3 +31,19 @@ describe('the shortage view at an address from before a reset', () => {
     expect(calls.some((r) => new URL(r.url).pathname.includes('/shortages/se-1-'))).toBe(false);
   });
 });
+
+describe('the shortage view at an address that names no shortage of this workspace', () => {
+  it("gives the server's words with no Try again, and one Back to the board", async () => {
+    mockApi();
+    renderUi(
+      <QueryClientProvider client={createQueryClient()}>
+        <ShortagePanel episodeId="se-1-PART999-1" />
+      </QueryClientProvider>,
+    );
+    const alert = await screen.findByTestId('shortage-not-found', {}, { timeout: 10_000 });
+    expect(alert).toHaveTextContent('No shortage has this id in this workspace.');
+    expect(screen.queryByRole('button', { name: W.TRY_AGAIN })).toBeNull();
+    expect(screen.getAllByText(W.BACK_TO_BOARD)).toHaveLength(1);
+    expect(screen.queryByTestId('back-to-board-end')).toBeNull();
+  });
+});

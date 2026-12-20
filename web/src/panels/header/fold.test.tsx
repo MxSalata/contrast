@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '@/App';
 import { createQueryClient } from '@/api/hooks';
 import * as W from '@/api/words';
 import { mockApi } from '@/devmock/testing';
-import { FOLDED_HEADER } from '@/panels/header/Header';
+import { FOLD_SCROLL_SLACK, FOLDED_HEADER } from '@/panels/header/Header';
 import { MORE } from '@/panels/header/words';
 
 /**
@@ -85,6 +85,73 @@ describe('the header on a phone', () => {
     expect(header).toHaveAttribute('data-folded', 'closed');
   });
 
+  it('closes as a menu does: on Escape wherever the focus is, on a press outside, and when the page is scrolled', async () => {
+    onAPhone(FOLDED_HEADER);
+    renderPage();
+    const user = userEvent.setup();
+    const more = await screen.findByRole('button', { name: MORE }, { timeout: 20_000 });
+    const header = screen.getByRole('banner');
+    // Escape from a control inside it: it closes, and the focus goes back to "More" rather than to a hidden control.
+    await user.click(more);
+    within(header).getByRole('button', { name: W.HOW_CALCULATED }).focus();
+    await user.keyboard('{Escape}');
+    expect(header).toHaveAttribute('data-folded', 'closed');
+    expect(more).toHaveFocus();
+    // Escape with the focus on the page under it.
+    await user.click(more);
+    (document.activeElement as HTMLElement).blur();
+    await user.keyboard('{Escape}');
+    expect(header).toHaveAttribute('data-folded', 'closed');
+    // A press inside it leaves it open; a press on the page outside it closes it.
+    await user.click(more);
+    fireEvent.click(within(header).getByTestId('header-practice'));
+    expect(header).toHaveAttribute('data-folded', 'open');
+    // Not as the finger goes down, which would move the page under it, but once the press is done.
+    fireEvent.pointerDown(screen.getByRole('main'));
+    expect(header).toHaveAttribute('data-folded', 'open');
+    fireEvent.click(screen.getByRole('main'));
+    expect(header).toHaveAttribute('data-folded', 'closed');
+    // Scrolled inside itself and closed, it opens again at its top, with "More" in sight.
+    // jsdom scrolls nothing, so the header's own scroll is a value the test holds.
+    let inside = 120;
+    Object.defineProperty(header, 'scrollTop', {
+      get: () => inside,
+      set: (value: number) => {
+        inside = value;
+      },
+      configurable: true,
+    });
+    await user.click(more);
+    expect(header).toHaveAttribute('data-folded', 'open');
+    expect(inside).toBe(0);
+    await user.click(more);
+    expect(header).toHaveAttribute('data-folded', 'closed');
+    // A scroll of the page closes it, once the page has settled under it; a finger's slip does not.
+    await user.click(more);
+    const scrollTo = (y: number) => {
+      Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
+      act(() => {
+        window.dispatchEvent(new Event('scroll'));
+      });
+    };
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      scrollTo(FOLD_SCROLL_SLACK - 4);
+      expect(header).toHaveAttribute('data-folded', 'open');
+      scrollTo(FOLD_SCROLL_SLACK * 4);
+      await waitFor(() => expect(header).toHaveAttribute('data-folded', 'closed'));
+    } finally {
+      Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
+    }
+  });
+
+  it('holds at most 60% of the screen while open, scrolling inside itself beyond that', () => {
+    const sheet = css('panels/header/header.css');
+    expect(sheet).toContain(
+      ".app-header[data-folded='open'] { max-height: 60vh; max-height: 60dvh; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }",
+    );
+  });
+
   it('hides the rules, the humidity and the second line while folded, and keeps the marked tour button', () => {
     const sheet = css('panels/header/header.css');
     expect(sheet).toContain(
@@ -103,11 +170,11 @@ describe('the header on a phone', () => {
 
 describe('the header at 1280 wide', () => {
   it('stands its items closer under 1366 wide, so the rules keep two rows of two in every engine', () => {
-    // At 1280 the two widest rules side by side fit with under 2 px to spare at the items' 16 px apart, and Firefox's
-    // wider name, humidity and tour put them on three rows; 10 px apart leaves room in each engine (the first screen's
+    // At 1280 the two widest rules side by side, each with its mark, do not fit at the items' 16 px apart, and Firefox's
+    // wider name, humidity and tour put them on three rows; 6 px apart leaves room in each engine (the first screen's
     // route spec measures it in Chromium, Firefox and WebKit).
     const sheet = css('panels/header/header.css');
-    expect(sheet).toContain('@media (max-width: 85.3125em) { .header-row { column-gap: 10px; } }');
+    expect(sheet).toContain('@media (max-width: 85.3125em) { .header-row { column-gap: 6px; } }');
     expect(sheet).toContain(
       '.header-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }',
     );

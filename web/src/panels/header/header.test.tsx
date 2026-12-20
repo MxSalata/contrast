@@ -52,7 +52,7 @@ describe('the header on the Friday snapshot (AC-16)', () => {
       'Snapshot: Fri 11 Dec 2026 (supplied data)',
       'Priority: committed ship date, then date placed',
       'Shelf life: 21 days, last day does not count',
-      'Rules mode',
+      'Ranked by rules, no language model',
     ]);
     expect(info.context.planningDate).toBe(api.reference.planningDate);
     expect(items[2]).toContain(`${api.reference.shelfLifeDays} days, last day does not count`);
@@ -415,7 +415,7 @@ describe('the header of each kind of workspace', () => {
       'Snapshot: Fri 11 Dec 2026 (supplied data)',
       'Priority: committed ship date, then date placed',
       'Shelf life: 21 days, last day does not count',
-      'Rules mode',
+      'Ranked by rules, no language model',
     ]);
     expect(header.textContent).not.toMatch(/Engine/);
     expect(header.textContent).not.toMatch(/humidity/i);

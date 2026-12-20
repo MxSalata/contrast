@@ -179,7 +179,7 @@ The package manager loads the suite from the module's folder and runs it with th
 
 ```text
 Methods: 5 total, 5 passed, 0 failed
-Assertions: 37 total, 37 passed, 0 failed
+Assertions: 44 total, 44 passed, 0 failed
 [SC|contrast]	Test SUCCESS
 ```
 

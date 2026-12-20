@@ -24,6 +24,8 @@ cd contrast
 docker compose up -d --wait
 ```
 
+While the third line runs the first time, it prints several hundred lines of the images' build, most of them starting `#`; then lines that read `Waiting` while the instance goes through its six stages, often a minute or more with nothing new; then lines that read `Healthy`, and it returns. Once the `Waiting` lines show, run `docker compose logs --follow --no-log-prefix contrast | grep "^contrast "` from a second terminal in the same folder to watch the stages as they end; Ctrl+C ends it ([the six stages](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#the-six-stages-of-the-first-start)).
+
 What the three lines do:
 
 1. `git clone` copies the repository: the code, the built page and the package manager's installer. The contest's 17 data files (4.6 MB) are not in it: the first build downloads them from the organisers' repository at a fixed commit and checks each against `data/dataset/SHA256SUMS`. Nothing is mounted from your disk at run time; the files stay in the built image, so later starts download nothing.
@@ -31,6 +33,16 @@ What the three lines do:
 3. `docker compose up -d --wait` builds three images the first time (Contrast on top of the contest's product image, the web gateway, and weather, the recorded humidity on nginx), starts them, and returns when Contrast answers that it is ready, or with an error within seconds if the start stopped. After its last `Waiting` line it may print nothing for a minute or more; that is normal. A short-lived container, `contrast-init`, prepares the two volumes first and then exits; that is expected. The first start prepares the instance in six stages, below. On later starts each finished stage is checked and skipped, and its line reads `contrast stage <name> skipped <n>s already done, checked`; when the build has changed, the start loads the code again.
 
 Then open <http://localhost:8080/contrast/>, with your port if you changed it. If the command ends with an error instead, see [If it does not start](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#if-it-does-not-start).
+
+**Docker on a server or a virtual machine?** From another computer the page does not answer: the port is published on `127.0.0.1`. From your own computer, open a tunnel to it, keep it open, and open the same address in your own browser:
+
+```shell
+ssh -L 8080:localhost:8080 <user>@<server>
+```
+
+Or, on a network you trust, put `CONTRAST_BIND_ADDRESS=0.0.0.0` in `.env` before the start (after it, start again with `docker compose up -d --force-recreate --wait`), then open `http://<server>:8080/contrast/`. The page and its API need no sign-in, so they then answer anyone who can reach that machine, and the Management Portal, behind its sign-in, is reachable there too.
+
+If the tunnel prints `administratively prohibited` and the page does not open, the server's SSH does not allow tunnels (`AllowTcpForwarding no` in its settings): use `CONTRAST_BIND_ADDRESS` as above, or ask whoever runs the server.
 
 ### On Windows, on Docker Desktop, or with many CPUs
 
@@ -171,7 +183,7 @@ git pull
 docker compose up -d --wait
 ```
 
-**A copy without Git,** such as a downloaded archive, does not know its commit: "How this was calculated" then says "The commit and tag it was built from were not recorded." To name it, add `CONTRAST_BUILD_COMMIT=<the commit's id>` and, for a release, `CONTRAST_BUILD_TAG=<the tag>` to `.env`, then start again with `docker compose up -d --wait`.
+**A copy without Git,** such as a downloaded archive, does not know its commit: "How this was calculated" then says "Built from a copy that names no commit or tag." To name it, add `CONTRAST_BUILD_COMMIT=<the commit's id>` and, for a release, `CONTRAST_BUILD_TAG=<the tag>` to `.env`, then start again with `docker compose up -d --wait`.
 
 **Begin again from clean.** This deletes Contrast's data, its plans and decisions, and the generated passwords. Remove the containers and Contrast's volumes, then start: it is a first start again, with all six stages and a new password:
 
@@ -186,15 +198,24 @@ docker compose up -d --wait
 docker compose down -v --rmi all
 ```
 
-Then, if nothing else uses them, remove the two product images it was built on (about 6.2 GB):
+The first build also kept the layers it downloaded and built, the two product images it was built on among them, in Docker's build cache (about 6.5 GB), not as images of their own. This frees them, and the unused build cache of every other project on this machine too:
 
 ```shell
-docker image rm containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3 containers.intersystems.com/intersystems/webgateway:2026.1
+docker builder prune -f
+```
+
+`docker system df` then shows what Docker still keeps. If you started a container of the product's image yourself, as the package manager's short way below does, remove that container and its image as well:
+
+```shell
+docker rm -f sco
+docker image rm containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3
 ```
 
 A start that stops: [If it does not start](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#if-it-does-not-start).
 
 ## With IPM, into an existing instance
+
+**By name, from the community package registry.** Where IPM lists the community package registry, `pm.community.intersystems.com`, Contrast installs by its name in namespace `SC`, with no copy of the repository: `zpm "install contrast -Dload=1"`, then the check that **Install Contrast** gives after it. What the instance needs is listed below; **Add IPM** says how to add IPM and how to tell whether it lists that registry, and **Install Contrast** says what `-Dload=1` loads and where an install by name keeps the package.
 
 The same package that the Docker route loads can go into a Supply Chain Orchestrator instance you already have. You need:
 
@@ -205,7 +226,15 @@ The same package that the Docker route loads can go into a Supply Chain Orchestr
 
 You need not check the instance, the namespace or your role yourself: the install checks them before it changes anything, and refuses with one line that says what is wrong (the table under step 2).
 
-**A fresh container of the product's image, the short way.** Every line below is explained in the steps after it. On your machine, with the container's name in place of `<container>`, put a copy of the repository into the container:
+**A fresh container of the product's image, the short way.** Every line below is explained in the steps after it. No container yet? This line starts a container named `sco`, with the instance's web server on port 52773; then use `sco` in place of `<container>`:
+
+```shell
+docker run -d --name sco -p 127.0.0.1:52773:52773 containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3
+```
+
+It is ready for the next line when `docker ps` shows `(healthy)` in its status.
+
+On your machine, with the container's name in place of `<container>`, put a copy of the repository into the container:
 
 ```shell
 docker exec <container> bash -c "curl -sSL https://github.com/MxSalata/contrast/archive/refs/heads/main.tar.gz | tar -xz -C /home/irisowner"
@@ -235,7 +264,7 @@ zpm "load /home/irisowner/contrast-main/ -Dload=1"
 do ##class(Contrast.Setup).Verify()
 ```
 
-When the check's last line starts with `Contrast is installed and ready`, open `/contrast/index.html` on the port your Management Portal uses. Keep the copy in place while Contrast is installed: the allocation engine's Python code is read from it.
+The installer line prints several hundred lines as it compiles IPM; those that begin `WARNING: Target directory` are IPM's own and need nothing. When the check's last line starts with `Contrast is installed and ready`, open `/contrast/index.html` on the port your Management Portal uses: for the container `sco` above, <http://localhost:52773/contrast/index.html>. Keep the copy in place while Contrast is installed: the allocation engine's Python code is read from it.
 
 Contrast calls the product's REST API at `http://127.0.0.1:52773/api/SC`, the instance's own web server inside the product's image, unless the IRIS process's environment sets `CONTRAST_PRODUCT_API_BASE`. If the instance's web server is elsewhere, set that variable, before the install, to its address followed by `/api/SC` (for a container, with `-e` or under `environment:` in the Compose file):
 
@@ -243,7 +272,7 @@ Contrast calls the product's REST API at `http://127.0.0.1:52773/api/SC`, the in
 CONTRAST_PRODUCT_API_BASE=http://<host>:<port>/api/SC
 ```
 
-**What it changes in the product**, so you know before you install. No class of the product is changed. The install adds the two custom fields below, Contrast's KPI definitions and Contrast's items in the production `SC.Core.BP.SCDefaultProduction`, and sets the interval of the product's issue analysis queue (`Queue Issue Analysis`, set to 2 seconds so an analysis starts within seconds). When a release reserves stock, Contrast writes the reserved quantity (`quantityReserved`) on the lots it reserves; `CONTRAST_RESERVATION_MIRROR=0` switches that off, and it stays off when the product's lots already held reserved quantities before Contrast's first start. When a receipt is recorded in the warehouse's own workspace, Contrast adds its packs to the product's inventory as a lot whose uid starts `contrast-`, with the expiry date entered; a reset of that workspace and the uninstall remove those lots. The same switch off keeps receipts in Contrast's tables too. It also makes `SuperUser` a workflow user in the inspection tasks' role, so those tasks reach the product's own Workflow inbox; the uninstall keeps that user and names it. Nothing else of the product's configuration changes.
+**What it changes in the product**, so you know before you install. No class of the product is changed. The install adds the two custom fields below, Contrast's KPI definitions and Contrast's items in the production `SC.Core.BP.SCDefaultProduction`, and sets the interval of the product's issue analysis queue (`Queue Issue Analysis`, set to 2 seconds so an analysis starts within seconds). For the runs of Scenario Analysis it adds the template `ContrastDeliveries` with its transformation, validation, impact and rules, the production item `Contrast.SAM.NoAction` (the runs' call action, which does nothing) and the task `Contrast delete old snapshots` (the product's own `SC.Core.Tasks.DeleteOldSnapshots`, once a day), and sets the pool of `Run Scenario Analysis` and the interval of `Queue Scenario Analysis` to the settings `CONTRAST_SCO_POOL` and `CONTRAST_SCO_POLL_SECONDS`; the uninstall puts both values back, removes that task and resolves every finished run Contrast started; the product keeps each run's snapshots, the resolved ones marked inactive, with their tables in the namespace's `SAM` package. When a release reserves stock, Contrast writes the reserved quantity (`quantityReserved`) on the lots it reserves; `CONTRAST_RESERVATION_MIRROR=0` switches that off, and it stays off when the product's lots already held reserved quantities before Contrast's first start. When a receipt is recorded in the warehouse's own workspace, Contrast adds its packs to the product's inventory as a lot whose uid starts `contrast-`, with the expiry date entered; a reset of that workspace and the uninstall remove those lots. The same switch off keeps receipts in Contrast's tables too. It also makes `SuperUser` a workflow user in the inspection tasks' role, so those tasks reach the product's own Workflow inbox; the uninstall keeps that user and names it. Nothing else of the product's configuration changes.
 
 The page and its API need no sign-in: anyone who can reach the instance's web server can decide and release. Only the IRIS BI dashboard asks for a password.
 
@@ -469,7 +498,7 @@ docker exec <container> grep contrast_viewer /usr/irissys/mgr/contrast/users.txt
 
 The administrator accounts, `SuperUser` among them, keep the passwords your instance already has: where the page says to sign in as `SuperUser`, use your own. On a fresh container of the product's image, `SuperUser` still has the image's public default password, `SYS`, and the Management Portal makes you choose a new password at the first sign-in.
 
-**To remove it**, in `SC`, run `zpm "uninstall contrast"`. It prints a line for each of its steps and ends with `contrast uninstalled; left: the custom attributes contrastDecisionRequired and contrastHumidityAlert (false now), the closed issues Contrast raised and the product's business data, the loaded snapshot included`. When the install made `SuperUser` a workflow user for the inspection tasks, the line goes on `; the workflow user SuperUser, kept without its place in Contrast's roles`. Its second step counts the decision tasks that ended with the issues it closed, whether the product ended them or the step did. A step may pause while the product finishes analysing an issue Contrast raised; its line says so and how long it waits at most. A step it cannot do stops it with a line that names what to put right; then run `zpm "uninstall contrast"` again. IPM itself stays in the instance, and so does your copy of the repository, with the data files the install downloaded into it: remove them yourself if you added them only for this. After an install by name, the package's own folder stays as well, with the data files in it: `ipm/contrast/<version>/` in the instance's data directory. The check counts the package's own classes and the ones generated from them; the uninstall's line counts the package's own, less the class that runs the uninstall, which IPM removes after it, and with the core suite's class when the unit tests were run.
+**To remove it**, in `SC`, run `zpm "uninstall contrast"`. It prints a line for each of its steps and ends with `contrast uninstalled; left: the custom attributes contrastDecisionRequired and contrastHumidityAlert (false now), the closed issues Contrast raised and the product's business data, the loaded snapshot included, the runs' snapshots`. When the install made `SuperUser` a workflow user for the inspection tasks, the line goes on `; the workflow user SuperUser, kept without its place in Contrast's roles`. Its second step counts the decision tasks that ended with the issues it closed, whether the product ended them or the step did. A step may pause while the product finishes analysing an issue Contrast raised; its line says so and how long it waits at most. A step it cannot do stops it with a line that names what to put right; then run `zpm "uninstall contrast"` again. IPM itself stays in the instance, and so does your copy of the repository, with the data files the install downloaded into it: remove them yourself if you added them only for this. After an install by name, the package's own folder stays as well, with the data files in it: `ipm/contrast/<version>/` in the instance's data directory. The check counts the package's own classes and the ones generated from them; the uninstall's line counts the package's own, less the class that runs the uninstall, which IPM removes after it, and with the core suite's class when the unit tests were run.
 
 **Humidity with IPM.** No `weather` container runs, so by default Contrast reads the package's own copy of the recording inside the instance. To read it from outside IRIS as the Docker start does, serve `data/weather/fixture.json` from any web server the instance can reach and put its address in `CONTRAST_WEATHER_REPLAY_URL`; or set `CONTRAST_WEATHER_SOURCE=live`.
 
@@ -621,6 +650,7 @@ On a host where Docker has more than 20 CPUs, the most the Community Edition's l
 | Where | Tested | Result |
 |---|---|---|
 | Docker 29.1.3 with Compose 2.40.3, a fresh volume, default settings | The first start | The stage lines in this guide came from it |
+| Docker 29.1.3 with Compose 5.0.0 and no image or build cache, in Docker on a Linux virtual machine, with the virtual machine as the other computer | The start of the README from a copy of the repository; the page from the other computer by the tunnel and with `CONTRAST_BIND_ADDRESS=0.0.0.0`; **Remove everything** with the build cache; the package manager's short way from its `docker run` line, then its removal | Ready, and the page answered both ways (on the default address it did not answer from the other computer); after the removal `docker system df` showed nothing kept |
 | Windows PowerShell 5.1 | Not tested yet | |
 | The lowest Docker Compose with which `--wait` passes | A first start in a fresh Docker on each version | Ready on 2.24.0; on 2.23.3 Docker refused the start as too old for its API |
 | arm64 builds of the product and gateway images, under emulation on x86-64 Linux | A whole start of the instance and the gateway | Ready |

@@ -12,6 +12,7 @@ import { createPortal } from 'react-dom';
 import { WHY_NOT_STEP } from '@/tour';
 import { useTour, TourDock } from '@/kit/tour';
 import { Hint } from '@/kit/components/Hint';
+import { WindowClose } from '@/kit/components/WindowClose';
 import { ActionIcon } from '@mantine/core';
 import {
   IconAppWindow,
@@ -152,6 +153,12 @@ export function FloatingWindow({
   const origin = useRef<HTMLElement | null>(null);
   // Set as the window closes, so the focus it gives back to the page is not taken back into it.
   const leaving = useRef(false);
+  // Where the focus goes back to: the row's control that opened the window, or the board's heading once that row has
+  // gone (another tab, the calendar or a release took it off), never the page's body.
+  const backTo = () =>
+    origin.current?.isConnected
+      ? origin.current
+      : document.querySelector<HTMLElement>('[data-testid="board-heading"]');
   const drag = useRef<Point | null>(null);
   const resizing = useRef<{ x: number; y: number; box: Box } | null>(null);
   // The element holding the pointer while the window is moved or resized, and that pointer.
@@ -287,6 +294,7 @@ export function FloatingWindow({
   // that view puts the focus on its heading (it does so as it is drawn), and the focus is not lost to the page's body.
   useLayoutEffect(() => {
     if (!modal) return;
+    const frame = root.current;
     const made: Element[] = [];
     for (const el of Array.from(document.body.children)) {
       if (el.hasAttribute('data-evidence-layer') || el.hasAttribute('inert') || el.tagName === 'SCRIPT')
@@ -308,6 +316,13 @@ export function FloatingWindow({
     return () => {
       document.removeEventListener('focusin', pullBack);
       made.forEach((el) => el.removeAttribute('inert'));
+      // Closing goes to the board's address, and the window leaves once the page has followed it, which can be
+      // a frame or more after the close: until then the page is inert and refuses the focus. So the focus goes back
+      // here too, the moment the page can take it, unless the reader has already put it somewhere on the page.
+      if (!leaving.current) return;
+      const at = document.activeElement;
+      if (!at || at === document.body || at === document.documentElement || frame?.contains(at))
+        backTo()?.focus({ preventScroll: true });
     };
   }, [modal]);
   // When what the window shows changes (Lots passed over, Back to the order, another ingredient's lots), the control
@@ -397,12 +412,6 @@ export function FloatingWindow({
     document.addEventListener('keydown', switchFocus);
     return () => document.removeEventListener('keydown', switchFocus);
   }, [small, modal]);
-  // Where the focus goes back to: the row's control that opened the window, or the board's heading once that row has
-  // gone (another tab, the calendar or a release took it off), never the page's body.
-  const backTo = () =>
-    origin.current?.isConnected
-      ? origin.current
-      : document.querySelector<HTMLElement>('[data-testid="board-heading"]');
   const close = () => {
     const back = backTo();
     leaving.current = true;
@@ -568,7 +577,7 @@ export function FloatingWindow({
             <button ref={restore} type="button" className="evidence-restore" onClick={bringBack}>
               <IconAppWindow size={20} aria-hidden className="evidence-restore-icon" />
               <span className="evidence-restore-words">
-                <span className="evidence-restore-what">{W.WINDOW_RESTORE}</span>{' '}
+                <span className="evidence-restore-what">{W.restoreWhat(facts?.state)}</span>{' '}
                 <span className="evidence-restore-order">{tab}</span>
               </span>
             </button>
@@ -695,9 +704,7 @@ export function FloatingWindow({
               </Hint>
             )}
             <Hint label={W.WINDOW_CLOSE} describes={false}>
-              <ActionIcon variant="default" onClick={close} aria-label={W.WINDOW_CLOSE}>
-                <IconX size={18} aria-hidden />
-              </ActionIcon>
+              <WindowClose onClick={close} label={W.WINDOW_CLOSE} className="evidence-close" />
             </Hint>
           </div>
           <div ref={content} className="evidence-window-content" hidden={small}>

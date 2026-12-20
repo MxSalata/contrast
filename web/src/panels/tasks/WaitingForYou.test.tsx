@@ -70,11 +70,22 @@ describe('the tasks waiting for the reader', () => {
     expect(T.answerable(task('inspection'))).toBe(true);
     expect(T.answerable(task('inspection', true))).toBe(false);
     expect(T.answerable(task('packing', true))).toBe(false);
-    expect(T.toAnswer(2)).toBe('2 to answer on this page');
-    expect(T.waitingLine(4, 1)).toBe(
-      '4 to answer on this page, as the header counts; 1 more is answered in Supply Chain Orchestrator and only shown here.',
+    const decision = {
+      kind: 'shortage_decision',
+      readOnly: false,
+      roleLabel: 'Warehouse manager',
+      title: 'Candy canes short: 3 due now blocked',
+    } as const;
+    const packing = {
+      kind: 'packing',
+      readOnly: false,
+      roleLabel: 'Packer',
+      title: 'Pack release 4',
+    } as const;
+    expect(T.waitingLine([decision, packing, packing], 1)).toBe(
+      '1 task waits for a decision: candy canes. 2 packing tasks wait for the packer. 1 more is answered in Supply Chain Orchestrator; this page shows it.',
     );
-    expect(T.waitingLine(2, 0)).toBe('2 to answer on this page, as the header counts.');
+    expect(T.waitingLine([decision], 0)).toBe('1 task waits for a decision: candy canes.');
     expect(T.workflowHint([])).toMatch(/^Nothing to answer on this page\. /);
   });
 
@@ -83,8 +94,10 @@ describe('the tasks waiting for the reader', () => {
     const line = await screen.findByTestId('tasks-waiting-for-you', {}, { timeout: 20_000 });
     const all = await listTasks();
     const mine = all.items.filter(T.answerable).length;
-    // Said to be the header's count, and with the open tasks this page only shows, so the two figures add up.
-    expect(line).toHaveTextContent(T.waitingLine(mine, all.items.length - mine));
+    // In the header's own words, and with the open tasks this page shows without answering them, so the two
+    // figures add up.
+    expect(line).toHaveTextContent(T.waitingLine(all.items, all.items.length - mine));
+    expect(line).toHaveTextContent(/^\d+ tasks? waits? for a decision: candy canes/);
     await waitFor(() => expect(screen.getByTestId('workflow-count')).toHaveTextContent(String(mine)));
     expect(screen.getByTestId('workflow-count')).toHaveTextContent(`${mine} to answer`);
   }, 60_000);
@@ -101,9 +114,10 @@ describe('the tasks waiting for the reader', () => {
       expect(screen.getByTestId('workflow-count')).toHaveTextContent(new RegExp(`^${mine}\\D`)),
     );
     const others = all.items.length - mine;
+    expect(screen.getByTestId('tasks-waiting-for-you')).toHaveTextContent(T.waitingLine(all.items, others));
     expect(screen.getByTestId('tasks-waiting-for-you')).toHaveTextContent(
       new RegExp(
-        `^${mine} to answer on this page, as the header counts; ${others} more are answered in Supply Chain Orchestrator and only shown here\\.$`,
+        `^\\d+ tasks? waits? for a decision: .+\\. ${others} more are answered in Supply Chain Orchestrator; this page shows them\\.$`,
       ),
     );
   }, 60_000);

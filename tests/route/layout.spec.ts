@@ -1127,8 +1127,8 @@ test('keeps each due box as high as its caption without "open" would make it', a
   }
 });
 
-// Show me one: the button under the late shipment's figures and the order it opens under the tiles.
-test('keeps Show me one and the order it opens inside the column', async ({ page }, testInfo) => {
+// Why this order?: the button under the late shipment's figures and the order it opens under the tiles.
+test('keeps Why this order? and the order it opens inside the column', async ({ page }, testInfo) => {
   test.setTimeout(240_000);
   const sizes: [number, number][] = testInfo.project.name === 'phone' ? [[390, 844]] : [[1280, 800], [1920, 1080]];
   for (const [width, height] of sizes) {
@@ -1136,17 +1136,20 @@ test('keeps Show me one and the order it opens inside the column', async ({ page
       await page.emulateMedia({ colorScheme: scheme });
       await page.setViewportSize({ width, height });
       await openShortage(page);
-      const button = page.getByRole('button', { name: /^Show me one/ }).first();
+      const button = page.getByRole('button', { name: /^Why this order\?/ }).first();
       await expect(button).toBeVisible({ timeout: 60_000 });
       await button.click();
       const panel = page.getByTestId('show-one');
       await expect(panel.getByTestId('show-one-after')).toBeVisible({ timeout: 120_000 });
-      const m = await page.evaluate(() => {
+      // On a phone the row's buttons stand under its other figures, reaching left out of their cell, so there they are
+      // held inside the row.
+      const phone = testInfo.project.name === 'phone';
+      const m = await page.evaluate((phone) => {
         const r = (s: string) => document.querySelector(s)!.getBoundingClientRect();
         const result = r('[data-testid="shortage-result"]');
         const one = r('[data-testid="show-one"]');
         const opener = document.querySelector('[aria-controls][aria-expanded="true"]')!;
-        const tile = opener.closest('td')!.getBoundingClientRect();
+        const tile = opener.closest(phone ? 'tr' : 'td')!.getBoundingClientRect();
         const b = opener.getBoundingClientRect();
         return {
           inside: one.left >= result.left - 0.5 && one.right <= result.right + 0.5,
@@ -1154,11 +1157,11 @@ test('keeps Show me one and the order it opens inside the column', async ({ page
           buttonInTile: b.left >= tile.left && b.right <= tile.right && b.bottom <= tile.bottom,
           overflow: document.documentElement.scrollWidth - window.innerWidth,
         };
-      });
+      }, phone);
       const at = `at ${width} px, ${scheme}`;
       expect(m.inside, `the order inside the column ${at}`).toBe(true);
       expect(m.below, `the order under the tiles ${at}`).toBe(true);
-      expect(m.buttonInTile, `Show me one inside its cell ${at}`).toBe(true);
+      expect(m.buttonInTile, `Why this order? inside its ${phone ? 'row' : 'cell'} ${at}`).toBe(true);
       expect(m.overflow, `no sideways scroll ${at}`).toBeLessThanOrEqual(0);
     }
   }
@@ -1199,8 +1202,8 @@ test('keeps the boundary on one line and lands its link with the first loss and 
   }
 });
 
-// The header's second line with larger text, from 900 px: one row in one of its three forms, or the line on a row of its
-// own and the controls under it, never past the bar's edge or over itself.
+// The header's second line with larger text, from 900 px to the page's own 1,280: one row in one of its three forms, or
+// the line on a row of its own and the controls under it, never past the bar's edge or over itself.
 test("keeps the header's second line inside the bar with larger text, as one row or wrapped under its line", async ({
   page,
 }, testInfo) => {
@@ -1216,7 +1219,9 @@ test("keeps the header's second line inside the bar with larger text, as one row
       document.head.append(style);
     });
   });
-  for (const width of [920, 960, 1000]) {
+  // 1,280 px too: the page's own width, where with larger text the Release box's review button is the widest thing on
+  // the page and must wrap inside its box.
+  for (const width of [920, 960, 1000, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto(pagePath);
     await expect(page.getByTestId('header-reset')).toBeVisible({ timeout: 30_000 });
@@ -1281,4 +1286,35 @@ test("keeps the header's second line inside the bar with larger text, as one row
       expect(row.shared, `the practice line and the controls on one row ${at}`).toBeGreaterThan(8);
     }
   }
+});
+
+test("fades the release review's lists where they pass under its foot, and ends them with room for the fade", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name === 'phone', 'On a phone the whole review scrolls as one page.');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(pagePath);
+  await page.getByTestId('review-today').click();
+  const review = page.getByTestId('release-preview');
+  await expect(review.getByTestId('release-approve')).toBeVisible({ timeout: 30_000 });
+  const lists = review.locator('.release-review-body');
+  const look = await lists.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return {
+      mask: style.maskImage || style.getPropertyValue('-webkit-mask-image'),
+      room: parseFloat(style.paddingBottom),
+      scrolls: el.scrollHeight > el.clientHeight,
+    };
+  });
+  expect(look.scrolls, 'the lists scroll under the foot at 1280 by 800').toBe(true);
+  expect(look.mask, 'the lists fade at the foot').toContain('linear-gradient');
+  expect(look.room, 'the room under the last row covers the fade').toBeGreaterThanOrEqual(32);
+  // Scrolled to the end, the ingredients' total row stands above the faded strip.
+  await lists.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  const gap = await review.getByTestId('release-review-parts-total').evaluate((row) => {
+    const body = row.closest('.release-review-body')!.getBoundingClientRect();
+    return body.bottom - row.getBoundingClientRect().bottom;
+  });
+  expect(gap, 'the total row clear of the fade').toBeGreaterThanOrEqual(32);
+  await review.screenshot({ path: testInfo.outputPath('release-review-fade.png') });
 });

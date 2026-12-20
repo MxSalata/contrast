@@ -1,5 +1,5 @@
 import { Alert, Box, Button, Group, Loader, MantineProvider, Paper, Stack, Text, Title } from '@mantine/core';
-import { IconAlertTriangle, IconChevronRight, IconCircleCheck } from '@tabler/icons-react';
+import { IconAlertTriangle, IconChevronRight, IconCircleCheck, IconClock } from '@tabler/icons-react';
 import { notifyManager, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import {
   useCallback,
@@ -32,6 +32,7 @@ import {
   useWorkspaceExpired,
   useWorkspaceInfo,
   useWorkspaceStart,
+  startRefusal,
 } from '@/api/hooks';
 import type { BoardRow, Shortage, ShortageDetail } from '@/api/types';
 import { useReachLine } from '@/api/reach';
@@ -43,13 +44,11 @@ import { categoryVariables, themeFor, useApplyAppearance } from '@/kit/theme';
 import { TourProvider, useTour, useTourContext } from '@/kit/tour';
 import {
   BoardPanel,
-  keepWindowOpenInEntry,
   orderInPath,
   pathOfView,
   questionWords,
   useReadPlanAgain,
   viewInPath,
-  windowOpenInEntry,
   type BoardView,
   type EvidenceView,
   setHeadlineSlot,
@@ -63,6 +62,7 @@ import {
   lineWithAction,
   withOrdersNamed,
 } from '@/panels/board/firstLine';
+import { useAskAhead, workingOutLine } from '@/panels/board/askAhead';
 import { useOneLineOf } from '@/panels/board/oneLine';
 import { READING_ACTION_TITLE } from '@/panels/board/words';
 import { EvidencePanel } from '@/panels/evidence';
@@ -70,8 +70,12 @@ import { FloatingWindow } from '@/panels/evidence/FloatingWindow';
 import { DASHBOARD_PATH, Strip, SUPPLIERS_PATH } from '@/panels/strip';
 import { ContestTasks } from '@/ContestTasks';
 import { ExpiredPage } from '@/ExpiredPage';
+import { StartRefused } from '@/StartRefused';
+import { FreshWorkspaceLine } from '@/FreshWorkspaceLine';
+import { GuideNote } from '@/GuideNote';
 import { CalculationDrawer } from '@/panels/drawer';
 import { ProductHeldLine } from '@/panels/product';
+import { DayAheadLine } from '@/panels/ahead';
 import { Header } from '@/panels/header';
 import {
   connectHumidity,
@@ -84,13 +88,17 @@ import {
 import { NEXT_LOT_PATH, NextLotView } from '@/panels/nextlot';
 import { PackingList } from '@/panels/packing';
 import { ReleasePanel } from '@/panels/release';
+import { MenuButton, MenuDrawer } from '@/panels/menu';
 import { TasksView, TaskView, WorkflowEntry } from '@/panels/tasks';
 import { Starting } from '@/panels/Starting';
+import { FirstShortage, SHORTAGES_PATH } from '@/panels/FirstShortage';
 import { isBoardAddress, PageFrame } from '@/panels/PageFrame';
 import {
   boardScrollY,
   endReturn,
   isPackingPath,
+  keepMarkInEntry,
+  markInEntry,
   PACKING_ROUTE,
   rememberBoardScroll,
   rememberHome,
@@ -151,12 +159,6 @@ let backPlaced: HTMLElement | null = null;
 /** The bottom of the sticky header, where the free part of the screen starts. */
 const headerBottom = () => document.querySelector('.app-header')?.getBoundingClientRect().bottom ?? 0;
 
-/** Whether the whole of an element is on the screen, below the sticky header. */
-function inView(el: Element): boolean {
-  const box = el.getBoundingClientRect();
-  return box.height > 0 && box.top >= headerBottom() && box.bottom <= window.innerHeight;
-}
-
 /** The room kept between the sticky header, or the screen's foot, and an element brought into view. */
 const VIEW_GAP = 8;
 
@@ -177,9 +179,6 @@ function revealNearest(el: Element): void {
   if (by) window.scrollTo({ top: Math.max(0, window.scrollY + by), behavior: 'instant' });
 }
 
-/** How long the board's headline stays marked once it is shown after a release or a way back to the board. */
-const HEADLINE_MARK_MS = 2_400;
-
 /** How long after a release the headline waits for the new release's Packing list to take the focus. */
 const HEADLINE_AFTER_RELEASE_MS = 2_000;
 
@@ -187,34 +186,11 @@ const HEADLINE_AFTER_RELEASE_MS = 2_000;
 const headlineOf = () => document.querySelector<HTMLElement>('[data-testid="headline"]');
 
 /**
- * Marks the board's headline for a moment with the tour's orange ring, fading out (at rest, then gone, under reduced
- * motion): drawn by the browser's animations, so it needs no class and takes no focus. The marked element says so to
- * a test (`data-headline-marked`) while the mark shows.
- */
-function markHeadline(el: HTMLElement): void {
-  if (typeof el.animate !== 'function') return;
-  const ring = 'var(--kit-tour-accent)';
-  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  el.dataset.headlineMarked = 'true';
-  const mark = el.animate(
-    [
-      { outline: `3px solid ${ring}`, outlineOffset: '4px', borderRadius: 'var(--mantine-radius-md)' },
-      {
-        outline: `3px solid ${still ? ring : 'transparent'}`,
-        outlineOffset: '4px',
-        borderRadius: 'var(--mantine-radius-md)',
-      },
-    ],
-    { duration: HEADLINE_MARK_MS, easing: 'ease-in' },
-  );
-  mark.onfinish = mark.oncancel = () => delete el.dataset.headlineMarked;
-}
-
-/**
  * After a release, and on the way back to the board, the headline says what changed: it is brought whole into view
  * under the sticky header when the page stands near the top (the header's edge cuts it, or it stands within its own
- * height above that edge), and marked. A board scrolled further down is left where the reader had it. `always` brings
- * it into view however far down the page stands (after a release, whose news it is).
+ * height above that edge). It is not a control, so it draws no ring and takes no focus: the focus stays on the control
+ * the page put it on. A board scrolled further down is left where the reader had it. `always` brings it into view
+ * however far down the page stands (after a release, whose news it is).
  */
 function showHeadline(always: boolean): void {
   const el = headlineOf();
@@ -224,7 +200,6 @@ function showHeadline(always: boolean): void {
   const top = headerBottom() + VIEW_GAP;
   if (box.top < top && (always || box.bottom > headerBottom() - box.height))
     window.scrollTo({ top: Math.max(0, window.scrollY + box.top - top), behavior: 'instant' });
-  if (inView(el)) markHeadline(el);
 }
 
 /**
@@ -241,22 +216,31 @@ function backFocusTarget(): HTMLElement | null {
   return document.querySelector<HTMLElement>('[data-testid="board-heading"]');
 }
 
+/** Whether an element is a control a person presses or types in, rather than one made focusable by tabindex -1. */
+const isControl = (el: HTMLElement) =>
+  el.matches(
+    'button, a[href], input, select, textarea, summary, [role="button"], [role="tab"], [role="link"]',
+  );
+
 /**
- * Puts the focus on an element and shows the page's focus mark on it while it holds it, however the press before came
- * (a click leaves a focus moved by script without the browser's own ring). An element out of sight is brought into view
- * below the sticky header.
+ * Puts the focus on an element, brought into view below the sticky header when out of sight. A control shows the
+ * page's focus mark while it holds the focus, however the press before came (a click leaves a focus moved by script
+ * without the browser's own ring). An element that is not a control, such as the board's heading, takes the focus
+ * so that a screen reader starts reading there, and shows no ring.
  */
 function focusWithMark(el: HTMLElement): void {
-  el.dataset.focusMark = 'true';
-  el.addEventListener('blur', () => delete el.dataset.focusMark, { once: true });
+  if (isControl(el)) {
+    el.dataset.focusMark = 'true';
+    el.addEventListener('blur', () => delete el.dataset.focusMark, { once: true });
+  }
   el.focus({ preventScroll: true });
   revealNearest(el);
 }
 
 /**
  * Puts the focus where the page puts it back: on the tour card's title as the tour itself does on every card, with no
- * mark of the page's (the title shows its ring to a keyboard user, on every card alike); on anything else with the
- * page's focus mark.
+ * mark of the page's (the title shows its ring to a keyboard user, on every card alike); on a control with the page's
+ * focus mark; on the board's heading with none.
  */
 function focusPlaced(el: HTMLElement): void {
   if (!el.closest('[data-kit-tour-card]')) return focusWithMark(el);
@@ -425,6 +409,7 @@ function ShortageList({ openOrders }: { openOrders: number | null }) {
               timeZone={timeZone}
               openOrders={openOrders}
               tourTarget={i === 0 && !received}
+              first={i === 0}
             />
           ))}
         </Stack>
@@ -467,21 +452,33 @@ function ShortageLine({
   timeZone,
   openOrders,
   tourTarget,
+  first,
 }: {
   listed: Shortage;
   timeZone: string;
   openOrders: number | null;
   tourTarget: boolean;
+  /** The board's first card, which asks for its shortage's analysis by itself where none was started for it. */
+  first: boolean;
 }) {
   const newest = useHeldShortage(listed.episodeId);
   const s = newest.shortage ?? listed;
   const planning = newest.held;
   const lineId = `shortage-line-${s.episodeId}`;
   const open = s.state === 'decision_required';
+  // A shortage that blocks no order due now waits for a later day: its line is calm, with no warning and no filled
+  // button, so the board's end (every order due now released) reads as finished.
+  const dueNow = s.figures.blockedOrders.overdue + s.figures.blockedOrders.today;
+  const urgent = open && dueNow > 0;
   // Where the line would end "Decision needed.", it names the action the rules put first, from the shortage's own
   // answer (the one the view and the line under this one read), as the view's "What to do first" does.
   const answer = useShortageInBackground(s.episodeId, !planning && s.state !== 'resolved');
-  const own = planning ? W.PLANNING_AGAIN : boardLineOf(s, timeZone);
+  const askedAhead = useAskAhead(s, first && !planning);
+  const own = planning
+    ? W.PLANNING_AGAIN
+    : askedAhead
+      ? workingOutLine(boardLineOf(s, timeZone))
+      : boardLineOf(s, timeZone);
   const readAgain = useAnswerCaughtUp(s, answer);
   const action = actionFor(s, { data: answer.data, failed: answer.isError || readAgain === 'done' });
   const lineBox = useRef<HTMLParagraphElement>(null);
@@ -527,6 +524,12 @@ function ShortageLine({
   const shownLine = lineForms[chosen];
   const line = shownLine.text;
   const waiting = line !== own && action === undefined;
+  // While the advice is worked out (the issue raised or analysed, the board's own request for it, the act on its way),
+  // the line under this one waits in its kept room: the late delivery's cost never shows before the act it weighs.
+  const adviceComing =
+    open &&
+    !planning &&
+    (waiting || askedAhead || s.decisionIssue?.state === 'raising' || s.decisionIssue?.state === 'analysing');
   return (
     <Box
       data-testid={`shortage-${s.episodeId}`}
@@ -536,7 +539,16 @@ function ShortageLine({
     >
       <Group justify="space-between" align="center" gap="sm" wrap="wrap">
         <Group gap="sm" wrap="nowrap" align="flex-start" style={{ flex: '1 1 260px' }}>
-          <IconAlertTriangle size={22} aria-hidden className={open ? 'app-warn' : 'app-dim'} />
+          {dueNow === 0 && s.state !== 'resolved' ? (
+            <IconClock
+              size={22}
+              aria-hidden
+              className="app-dim"
+              data-testid={`shortage-later-${s.episodeId}`}
+            />
+          ) : (
+            <IconAlertTriangle size={22} aria-hidden className={urgent ? 'app-warn' : 'app-dim'} />
+          )}
           <Box className="app-shortage-lines">
             <Text fw={400} className="app-shortage-line" ref={lineBox}>
               <Hint
@@ -588,6 +600,7 @@ function ShortageLine({
                 episodeId={s.episodeId}
                 openOrders={openOrders}
                 actionNamed={line !== own && !!action}
+                waitForAct={adviceComing}
               />
             )}
           </Box>
@@ -597,7 +610,7 @@ function ShortageLine({
           href={`#/shortages/${encodeURIComponent(s.episodeId)}`}
           aria-describedby={lineId}
           data-testid="shortage-list-link"
-          variant={open ? 'filled' : 'default'}
+          variant={urgent ? 'filled' : 'default'}
           rightSection={<IconChevronRight size={16} aria-hidden />}
         >
           {W.SEE_THE_SHORTAGE}
@@ -607,7 +620,7 @@ function ShortageLine({
   );
 }
 
-function Home({ windowOpen, onWindowOpen }: { windowOpen: boolean; onWindowOpen(open: boolean): void }) {
+function Home({ mark, onMark }: { mark: string | null; onMark(orderId: string | null): void }) {
   const [selected, setSelected] = useState<Map<string, BoardRow>>(() => new Map());
   // Each approval made here opens the board's Released tab.
   const [approvals, setApprovals] = useState(0);
@@ -615,14 +628,29 @@ function Home({ windowOpen, onWindowOpen }: { windowOpen: boolean; onWindowOpen(
   useGenerationChange(() => setSelected(new Map()));
   const location = useLocation();
   const navigate = useNavigate();
-  // The address names the selected order: #/orders/<orderId>, also with the lots view after it.
-  const selectedOrderId = orderInPath(location.pathname);
-  // "Back to the board" from the shortage view comes back here, with the same order and view; a view of its own over
-  // the board is not a place to come back to.
+  // The address names an order while that order's window is open, and at no other time: #/orders/<orderId>, also
+  // with the lots view after it. With no window open the address is the board's, and the order marked on the board
+  // (the start order a first visit marks, or the order whose window was closed) is the page's own, kept in the
+  // address's entry.
+  const windowOrderId = orderInPath(location.pathname);
+  const selectedOrderId = windowOrderId ?? mark;
+  const windowShown = windowOrderId !== null;
   useEffect(() => {
-    if (!OWN_VIEWS.has(location.pathname)) rememberHome(location.pathname);
-  }, [location.pathname]);
-  const selectOrder = useCallback(
+    if (windowOrderId !== null) onMark(windowOrderId);
+  }, [windowOrderId, onMark]);
+  useEffect(() => {
+    keepMarkInEntry(mark);
+  }, [mark, location.key]);
+  // "Back to the board" from the shortage view comes back to the board's address, with the same order marked and no
+  // window (going to another view closes it); a view of its own over the board is not a place to come back to. An
+  // address the page does not know shows the board, so it is replaced by the board's own.
+  const knownHere = location.pathname === '/' || windowShown || OWN_VIEWS.has(location.pathname);
+  useEffect(() => {
+    if (!knownHere) navigate('/', { replace: true });
+    else if (!OWN_VIEWS.has(location.pathname)) rememberHome('/');
+  }, [location.pathname, knownHere, navigate]);
+  // An order's window opens at its own address, a new step for Back; closing the window goes to the board's address.
+  const openOrder = useCallback(
     (orderId: string) => navigate(`/orders/${encodeURIComponent(orderId)}`),
     [navigate],
   );
@@ -734,44 +762,22 @@ function Home({ windowOpen, onWindowOpen }: { windowOpen: boolean; onWindowOpen(
       document.removeEventListener('click', keep, true);
     };
   }, []);
-  // The window opens by itself only when the page was opened at an order's address, or when it was open as the
-  // reader left the board for another view and came back.
-  const [windowClosed, setWindowClosed] = useState(() => selectedOrderId === null || !windowOpen);
-  const windowShown = selectedOrderId !== null && !windowClosed;
-  useEffect(() => {
-    onWindowOpen(windowShown);
-  }, [windowShown, onWindowOpen]);
-  // Kept in the address's entry after every move of the address too, so that a reload opens the window only if it was
-  // open (the router writes each entry afresh).
-  useEffect(() => {
-    keepWindowOpenInEntry(windowShown);
-  }, [windowShown, location.key]);
-  // Going to another view closes the explanation, open or minimised: back on the board, no window is drawn for it.
-  useEffect(() => () => onWindowOpen(false), [onWindowOpen]);
-  const [windowOrder, setWindowOrder] = useState(selectedOrderId);
-  if (windowOrder !== selectedOrderId) {
-    setWindowOrder(selectedOrderId);
-    if (selectedOrderId === null) setWindowClosed(true);
-  }
+  // The window is open exactly while the address names its order: an order's link, Back or Forward to an order's
+  // address, or a reload of one opens it; closing it goes to the board's address. The tour's "Why not?" step on the
+  // board goes to the start order's address (WhyNotStepFollower).
+  const closeWindow = useCallback(() => navigate('/'), [navigate]);
   const [windowRequest, setWindowRequest] = useState(0);
-  const evidenceTour = useTour((s) => s.phase === 'step' && s.progress.at === WHY_NOT_STEP);
-  const [previousTour, setPreviousTour] = useState(evidenceTour);
-  if (previousTour !== evidenceTour) {
-    setPreviousTour(evidenceTour);
-    if (evidenceTour) setWindowClosed(false);
-  }
   const [windowRow, setWindowRow] = useState<BoardRow | null>(null);
   const whyNot = useCallback(
     (orderId: string) => {
-      setWindowClosed(false);
       setWindowRequest((n) => n + 1);
-      if (location.pathname !== `/orders/${encodeURIComponent(orderId)}`) return selectOrder(orderId);
+      if (location.pathname !== `/orders/${encodeURIComponent(orderId)}`) return openOrder(orderId);
       setAnswered((a) => ({ orderId, presses: a.orderId === orderId ? a.presses + 1 : 1 }));
     },
-    [location.pathname, selectOrder],
+    [location.pathname, openOrder],
   );
   useLayoutEffect(() => {
-    if (windowClosed || answered.orderId !== selectedOrderId || !answered.presses) return;
+    if (!windowShown || answered.orderId !== selectedOrderId || !answered.presses) return;
     const cell = evidenceCell.current;
     if (!cell) return;
     cell.classList.remove('app-evidence-answer');
@@ -780,16 +786,15 @@ function Home({ windowOpen, onWindowOpen }: { windowOpen: boolean; onWindowOpen(
     clearTimeout(markTimer.current ?? undefined);
     markTimer.current = setTimeout(() => cell.classList.remove('app-evidence-answer'), ANSWER_MARK_MS);
     cell.querySelector<HTMLElement>('[data-testid="evidence-heading"]')?.focus({ preventScroll: true });
-  }, [answered, selectedOrderId, windowClosed]);
+  }, [answered, selectedOrderId, windowShown]);
   const showOrder = useCallback(
     (orderId: string) => {
       setAnswered({ orderId: '', presses: 0 });
       evidenceCell.current?.classList.remove('app-evidence-answer');
-      setWindowClosed(false);
       setWindowRequest((n) => n + 1);
-      selectOrder(orderId);
+      openOrder(orderId);
     },
-    [selectOrder],
+    [openOrder],
   );
   const lastRowShown = useRef('');
   const revealRow = useCallback(
@@ -818,7 +823,7 @@ function Home({ windowOpen, onWindowOpen }: { windowOpen: boolean; onWindowOpen(
   );
   // After each release the headline says what it did: once the new release's Packing list has taken the focus (the
   // last move of the approval, which may scroll the page), or after a moment when it does not, the headline is
-  // brought into view under the header and marked.
+  // brought into view under the header, with no ring: the focus stays on the Packing list.
   useEffect(() => {
     if (!approvals) return;
     let done = false;
@@ -851,14 +856,21 @@ function Home({ windowOpen, onWindowOpen }: { windowOpen: boolean; onWindowOpen(
   // behind the panel's answer makes the page read both again.
   const [boardView, setBoardView] = useState<BoardView | null>(null);
   const readPlanAgain = useReadPlanAgain();
-  const view = viewInPath(location.pathname) ?? { kind: 'evidence' };
+  // A view of its own opened over the board (humidity, the suppliers, the next lot, the dashboard) takes the address
+  // while it is open and leaves the window beneath it as it was, minimised or not, so closing that view (Back) finds the
+  // order's address and its window as the reader left them.
+  const [windowPath, setWindowPath] = useState(windowShown ? location.pathname : null);
+  const shownPath = windowShown ? location.pathname : OWN_VIEWS.has(location.pathname) ? windowPath : null;
+  if (shownPath !== windowPath) setWindowPath(shownPath);
+  const shownOrderId = shownPath === null ? null : orderInPath(shownPath);
+  const view = (shownPath === null ? null : viewInPath(shownPath)) ?? { kind: 'evidence' };
   const showView = useCallback(
     (next: EvidenceView) => {
-      if (selectedOrderId !== null) navigate(pathOfView(selectedOrderId, next));
+      if (windowOrderId !== null) navigate(pathOfView(windowOrderId, next));
     },
-    [navigate, selectedOrderId],
+    [navigate, windowOrderId],
   );
-  // The right column keeps the instruction for choosing an order.
+  // The right column keeps the instruction for choosing an order, drawn as guidance rather than as a card of figures.
   return (
     <div className="app-home">
       <ShortageList openOrders={boardView?.openOrders ?? null} />
@@ -870,15 +882,17 @@ function Home({ windowOpen, onWindowOpen }: { windowOpen: boolean; onWindowOpen(
             setApprovals((n) => n + 1);
           }}
           onClear={() => setSelected(new Map())}
+          onWhyNot={whyNot}
         />
       </Region>
       <div className="app-tasks-cell">
         <ContestTasks />
         <ProductHeldLine />
+        <DayAheadLine />
       </div>
       <BoardPanel
         selectedOrderId={selectedOrderId}
-        onSelectOrder={selectOrder}
+        onSelectOrder={onMark}
         releaseSelection={selected}
         onToggleRelease={toggle}
         onBoardView={setBoardView}
@@ -889,31 +903,26 @@ function Home({ windowOpen, onWindowOpen }: { windowOpen: boolean; onWindowOpen(
         onShowOrder={showOrder}
       />
       <div className="app-evidence">
-        <Paper
-          withBorder
-          radius="md"
-          className="app-region"
-          data-testid={selectedOrderId === null ? 'evidence-none' : undefined}
-        >
+        <GuideNote className="app-region" testId={selectedOrderId === null ? 'evidence-none' : undefined}>
           <Text size="sm">{questionWords(W.EVIDENCE_NONE_SELECTED, W.WHY_NOT)}</Text>
-        </Paper>
+        </GuideNote>
       </div>
-      {selectedOrderId !== null && !windowClosed && (
+      {shownOrderId !== null && (
         <FloatingWindow
-          orderId={selectedOrderId}
-          row={windowRow?.orderId === selectedOrderId ? windowRow : null}
+          orderId={shownOrderId}
+          row={windowRow?.orderId === shownOrderId ? windowRow : null}
           request={windowRequest}
           revealRow={revealRow}
-          onClose={() => setWindowClosed(true)}
+          onClose={closeWindow}
         >
           <div ref={evidenceCell} data-testid="evidence-cell">
             <EvidencePanel
-              orderId={selectedOrderId}
+              orderId={shownOrderId}
               board={boardView}
               view={view}
               onView={showView}
               onPlanMismatch={readPlanAgain}
-              answered={answered.orderId === selectedOrderId ? answered.presses : 0}
+              answered={answered.orderId === shownOrderId ? answered.presses : 0}
             />
           </div>
         </FloatingWindow>
@@ -993,8 +1002,16 @@ function Gate({ children }: { children: ReactNode }) {
   const start = useWorkspaceStart();
   const ctx = useContextReady();
   const { pathname } = useLocation();
-  if (ctx) return <>{children}</>;
+  if (ctx)
+    return (
+      <>
+        {children}
+        <FreshWorkspaceLine />
+      </>
+    );
   const reason = start.error ?? start.failureReason;
+  // A start refused with 429 has a card of its own, with no frame of grey placeholders around it.
+  if (startRefusal(reason)) return <StartRefused reason={reason as ApiError} />;
   // Not ready yet: the start keeps asking by itself, and the page says it is starting.
   const state =
     reason instanceof ApiError && reason.status === 503 && reason.code === 'not_ready' && !start.error ? (
@@ -1028,15 +1045,27 @@ const AFTER_RELEASE_MS = 2_000;
 /**
  * The tour's second step stands by the answer's window, which shows the selected order. With no order selected
  * (the board's address alone), the step selects the order the tour follows itself, so its card has the panel at once.
+ * It does so once as the step is reached: a window the reader then closes (or leaves by Back) stays closed.
  */
 function WhyNotStepFollower() {
   const at = useTour((s) => (s.phase === 'step' ? s.progress.at : null));
   const orderId = useWorkspaceInfo().data?.startOrderId ?? null;
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  // The order this visit of the step has already shown (opened here, or found open); cleared when the tour leaves the
+  // step. Reached on another page, the step waits for the board before it opens the window.
+  const followed = useRef<string | null>(null);
   useEffect(() => {
-    if (at === WHY_NOT_STEP && orderId && pathname === '/')
+    if (at !== WHY_NOT_STEP) {
+      followed.current = null;
+      return;
+    }
+    if (!orderId || followed.current === orderId) return;
+    if (orderInPath(pathname) !== null) followed.current = orderId;
+    else if (pathname === '/') {
+      followed.current = orderId;
       navigate(`/orders/${encodeURIComponent(orderId)}`);
+    }
   }, [at, orderId, pathname, navigate]);
   return null;
 }
@@ -1114,11 +1143,9 @@ const API_PAGE_LINK = 'For developers: API';
 function Page() {
   const navigate = useNavigate();
   const location = useLocation();
-  // Whether the answer's window is open, kept here while a view of its own replaces the home page.
-  // On a load, an order's address opens the window unless this tab's entry for it says the window was not open.
-  const [windowOpen, setWindowOpen] = useState(
-    () => orderInPath(location.pathname) !== null && windowOpenInEntry() !== false,
-  );
+  // The order marked on the board with no window open, kept here while a view of its own replaces the home page; on a
+  // load, the one this tab's entry for the address holds.
+  const [mark, setMark] = useState<string | null>(markInEntry);
   const client = useQueryClient();
   const expired = useWorkspaceExpired();
   // The foot waits for the page: while the workspace is loading or starting, no lone link stands under an empty page.
@@ -1134,8 +1161,10 @@ function Page() {
   const todays = useHeldTodaysRelease();
   const boxPlanning = useReleaseBoxPlanning(client);
   const onShortageView = location.pathname.startsWith('/shortages/');
-  // The order the answer's window shows is the one the address names.
-  const orderShort = useHeldOrderShort(orderInPath(location.pathname));
+  // The order the answer's window shows is the one the address names; on the board with no window, the marked one.
+  const orderShort = useHeldOrderShort(
+    orderInPath(location.pathname) ?? (location.pathname === '/' ? mark : null),
+  );
   // The releases as the page shows them: the one the reader's own approval answered counts from that answer.
   const released = !!held.releases?.items.some((r) => r.state === 'released');
   // The shortage the tour's fourth card stands over: the one the view shows, or else the first of the list, as the page
@@ -1168,7 +1197,10 @@ function Page() {
     shortageUnread: tourShortage.unread,
   });
   // Whatever address the page was on (a packing list among them) belonged to the old generation: back to the board.
-  useGenerationChange(() => navigate('/'));
+  useGenerationChange(() => {
+    setMark(null);
+    navigate('/');
+  });
   // The selected order's address is the home page with an order selected, so the tour's home steps stand there too.
   // Every release's Packing list is one page to the tour.
   const tourLocation = location.pathname.startsWith('/shortages/')
@@ -1219,19 +1251,22 @@ function Page() {
         }
       />
       <Header
+        menu={<MenuButton />}
         workflow={<WorkflowEntry />}
         humidity={humidity}
         drawer={(slot) => <CalculationDrawer {...slot} />}
       />
+      <MenuDrawer />
       <ReachLine />
       <main id={MAIN_ID} tabIndex={-1} className="app-main">
         <Gate>
           <Routes>
             <Route path="/shortages/:episodeId" element={<ShortageRoute />} />
+            <Route path={SHORTAGES_PATH} element={<FirstShortage />} />
             <Route path={PACKING_ROUTE} element={<PackingRoute />} />
             <Route path={TASKS_PATH} element={<TasksView />} />
             <Route path={TASK_ROUTE} element={<TaskRoute />} />
-            <Route path="*" element={<Home windowOpen={windowOpen} onWindowOpen={setWindowOpen} />} />
+            <Route path="*" element={<Home mark={mark} onMark={setMark} />} />
           </Routes>
         </Gate>
       </main>

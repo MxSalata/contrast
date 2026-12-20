@@ -1,0 +1,64 @@
+/* "See Monday": the quiet line in the right column, drawn as the line under the contest's tasks is. */
+.da-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 4px;
+  padding: 6px 12px;
+  border-radius: var(--mantine-radius-md);
+  color: var(--mantine-color-text);
+}
+.da-line:hover {
+  background: var(--mantine-color-default-hover);
+}
+.da-line:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+.da-line-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.da-line-name {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  color: var(--mantine-color-anchor);
+  text-underline-offset: 2px;
+}
+.da-line:hover .da-line-name,
+.da-line:focus-visible .da-line-name {
+  text-decoration: underline;
+}
+.da-line-sub {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+}
+.da-line-icon {
+  flex: none;
+  color: var(--mantine-color-dimmed);
+}
+.da-title {
+  font-weight: 700;
+  font-size: var(--mantine-font-size-lg);
+}
+.da-caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.da-table .da-day {
+  font-weight: 600;
+}
+.da-table .da-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.da-cost {
+  font-weight: 600;
+}

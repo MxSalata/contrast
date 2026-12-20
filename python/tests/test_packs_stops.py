@@ -125,6 +125,17 @@ def test_the_120th_pack_makes_the_first_ready_order_short(reading):
     assert {order["orderId"] for order in answer["lost"]["orders"]} == reference_at(reading, 120)[2]
 
 
+def test_122_and_123_packs_make_none_short_again_and_from_124_every_quantity_does():
+    # "At 120 packs the first ready order becomes short; at 122 and 123 packs none is short again, and from 124 packs
+    # on at least one is short at every quantity", under the start's default reading: 120 and 121 cost a ready order,
+    # 122 and 123 cost none, and every quantity from 124 to the whole 440 costs at least one.
+    assert engine_sweep(TOO_SOON)["lossAtEveryQuantityFrom"] == 124
+    lost = {quantity: figures_at(TOO_SOON, quantity)["ordersLost"] for quantity in range(120, 125)}
+    assert lost[120] > 0 and lost[121] > 0 and lost[122] == 0 and lost[123] == 0 and lost[124] > 0, lost
+    figures = engine_figures(TOO_SOON)
+    assert [quantity for quantity in range(124, 441) if figures[quantity]["ordersLost"] == 0] == []
+
+
 @pytest.mark.parametrize("reading, gained, lost, net", [(TOO_SOON, 104, 9, 95), (COUNTS, 113, 10, 103)])
 def test_all_440_packs(reading, gained, lost, net):
     # "All 440 packs free 104 orders and leave 9 short, net +95" when the last day is too soon; 113, 10 and +103 when

@@ -5,18 +5,24 @@
 // with their analysis and decision task, the tasks in its worklist, the lots the releases reserved, and the lots
 // Contrast added for the receipts recorded at the dock (again every 10 seconds while one is being added or removed). Each group
 // names the product's own call or table it was read from, and a group whose read fails says so in one line while the
-// others still show. Nothing is written by looking.
+// others still show. Beside each KPI, issue and task the page also shows, a line says whether the two agree as read
+// (agreement.ts). Nothing is written by looking.
 import { Button, Code, Drawer, Group, Loader, Stack, Text, Title } from '@mantine/core';
+import { IconCircleCheck } from '@tabler/icons-react';
+import { WindowClose } from '@/kit/components/WindowClose';
 import { useMediaQuery, useReducedMotion } from '@mantine/hooks';
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { ApiError, getProductHeld } from '@/api/client';
 import { cellDate, clockSeconds } from '@/api/format';
-import { useTasks, useWorkspaceInfo } from '@/api/hooks';
-import type { ProductHeld, ProductHeldGroup } from '@/api/types';
+import { useShortages, useTasks, useWorkspaceInfo } from '@/api/hooks';
+import type { ProductHeld, ProductHeldGroup, ShortageList, TaskList } from '@/api/types';
+import { type Agreement, issueAgreement, kpiAgreement, taskAgreement } from './agreement';
 import * as P from './words';
 import './product.css';
 
+/** The KPI whose count of ingredients that need a decision follows the warehouse's own workspace. */
+const DECISION_KPI = 'ContrastDecisionRequired';
 /** How often the issues and tasks are read again while an issue has no record or no decision task yet. */
 export const STILL_ANALYSING_AGAIN_MS = 10_000;
 /** How often the received lots are read again while one of them is being added or removed. */
@@ -82,6 +88,48 @@ export function stillWaiting(answer: ProductHeld | undefined, tasks?: ProductHel
 }
 
 type Query = UseQueryResult<ProductHeld>;
+
+/** When the page's own read of a list was answered, as an instant; null before it was. */
+const pageReadAt = (query: { data?: unknown; dataUpdatedAt: number }) =>
+  query.data && query.dataUpdatedAt ? new Date(query.dataUpdatedAt).toISOString() : null;
+
+/** The page's own list of the shortages, as it shows it, and when it was read. */
+function usePageShortages(): { shortages: ShortageList | undefined; shortagesAt: string | null } {
+  const read = useShortages();
+  return { shortages: read.data, shortagesAt: pageReadAt(read) };
+}
+
+/**
+ * Beside a KPI, an issue or a task the page also shows: the mark where the two agree, both values with the time each was
+ * read where they do not, or why they are not compared. Nothing where there is no answer worked out from both.
+ */
+export function AgreementLine({ agreement, timeZone }: { agreement: Agreement | null; timeZone: string }) {
+  if (!agreement) return null;
+  if (agreement.kind === 'agrees')
+    return (
+      <span className="ph-agree ph-block" data-testid="product-held-agreement" data-agreement="agrees">
+        <IconCircleCheck size={14} aria-hidden className="ph-agree-icon" />
+        {P.AGREES}
+      </span>
+    );
+  if (agreement.kind === 'notCompared')
+    return (
+      <span className="ph-dim ph-block" data-testid="product-held-agreement" data-agreement="not-compared">
+        {P.KPI_NOT_COMPARED}
+      </span>
+    );
+  const { page, product } = agreement;
+  return (
+    <span className="ph-differs ph-block" data-testid="product-held-agreement" data-agreement="differs">
+      {P.differs(
+        page.value,
+        clockSeconds(page.at, timeZone),
+        product.value,
+        clockSeconds(product.at, timeZone),
+      )}
+    </span>
+  );
+}
 
 /** A group: its heading, what it was read from and when, and its rows, its failure line or that it is being read. */
 function Section({
@@ -171,20 +219,44 @@ function Section({
   );
 }
 
-function Kpis({ answer }: { answer: ProductHeld }) {
+/**
+ * The KPIs, under one line that says whose figures they are: the installation's, read the same in every workspace,
+ * while the issues and tasks below are this workspace's. Outside the warehouse's own workspace the line adds that a
+ * decision here does not change them, and the decision KPI says where its count comes from, so that "1 ingredient needs
+ * a decision" beside a decision this workspace made reads as what it is. A KPI the page also counts says whether the
+ * page's count agrees, or, outside the warehouse's own workspace, why the two are not compared.
+ */
+function Kpis({ answer, practice, timeZone }: { answer: ProductHeld; practice: boolean; timeZone: string }) {
+  // The page's own list of the shortages, as it shows it, and when it was read: what the KPIs are compared with. It is
+  // read here, so that it is asked for only once the window is open.
+  const { shortages, shortagesAt } = usePageShortages();
   const items = answer.kpis?.items;
   if (!items) return null;
   if (!items.length) return <Text size="sm">{P.NO_KPIS}</Text>;
   return (
-    <ul className="ph-list" data-testid="product-held-kpis-rows">
-      {items.map((k) => (
-        <li key={k.name}>
-          <Code>{k.name}</Code>
-          <span className="ph-value">{P.kpiFigure(k)}</span>
-          {k.issueKpi ? <span className="ph-dim"> · {P.ISSUE_KPI}</span> : null}
-        </li>
-      ))}
-    </ul>
+    <>
+      <Text size="sm" data-testid="product-held-kpis-whose">
+        {practice ? P.KPIS_WHOSE_PRACTICE : P.KPIS_WHOSE}
+      </Text>
+      <ul className="ph-list" data-testid="product-held-kpis-rows">
+        {items.map((k) => (
+          <li key={k.name}>
+            <Code>{k.name}</Code>
+            <span className="ph-value">{P.kpiFigure(k)}</span>
+            {k.issueKpi ? <span className="ph-dim"> · {P.ISSUE_KPI}</span> : null}
+            {practice && k.name === DECISION_KPI ? (
+              <span className="ph-dim ph-block" data-testid="product-held-decision-kpi-whose">
+                {P.DECISION_KPI_PRACTICE}
+              </span>
+            ) : null}
+            <AgreementLine
+              agreement={kpiAgreement(k, answer.readAt, shortages, shortagesAt, practice)}
+              timeZone={timeZone}
+            />
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -197,11 +269,16 @@ function Issues({
   answer,
   tasks,
   timeZone,
+  nudge,
 }: {
   answer: ProductHeld;
   tasks: readonly Task[] | undefined;
   timeZone: string;
+  /** Whether an empty list says how an issue comes to be here: where a decision raises one in the product. */
+  nudge: boolean;
 }) {
+  // The page's own list of the shortages, and when it was read: each issue's decision as the page shows it.
+  const { shortages, shortagesAt } = usePageShortages();
   const issues = answer.issues;
   if (!issues) return null;
   const refused = answer.failure?.reason === 'refused';
@@ -253,12 +330,15 @@ function Issues({
                 {!i.answered && i.status !== null && i.readAt ? (
                   <span className="ph-dim ph-block">{P.olderRead(clockSeconds(i.readAt, timeZone))}</span>
                 ) : null}
+                <AgreementLine agreement={issueAgreement(i, shortages, shortagesAt)} timeZone={timeZone} />
               </li>
             );
           })}
         </ul>
       ) : notHeld.length || inAnalysis.length || unreturned.length ? null : (
-        <Text size="sm">{P.NO_ISSUES}</Text>
+        <Text size="sm" data-testid="product-held-no-issues">
+          {nudge && !issues.simulated ? P.NO_ISSUES_YET : P.NO_ISSUES}
+        </Text>
       )}
       {issues.more ? <Text size="sm">{P.moreIssues(issues.more)}</Text> : null}
       {issues.simulated ? <Text size="sm">{P.simulatedLine(issues.simulated)}</Text> : null}
@@ -271,11 +351,29 @@ function Issues({
  * the workflow tasks the page already reads (GET /tasks, the same tasks with their choices); a task not found there
  * shows the letter alone.
  */
-function Tasks({ answer, waiting }: { answer: ProductHeld; waiting: boolean }) {
-  const list = useTasks().data;
+function Tasks({
+  answer,
+  waiting,
+  nudge,
+  timeZone,
+}: {
+  answer: ProductHeld;
+  waiting: boolean;
+  nudge: boolean;
+  timeZone: string;
+}) {
+  // The page's own workflow tasks: each task's choices, and what each task is compared with.
+  const page = useTasks();
+  const list: TaskList | undefined = page.data;
+  const listAt = pageReadAt(page);
   const tasks = answer.tasks;
   if (!tasks) return null;
-  if (!tasks.items.length) return <Text size="sm">{waiting ? P.NO_TASK_YET : P.NO_TASKS}</Text>;
+  if (!tasks.items.length)
+    return (
+      <Text size="sm" data-testid="product-held-no-tasks">
+        {waiting ? P.NO_TASK_YET : nudge ? P.NO_TASKS_YET : P.NO_TASKS}
+      </Text>
+    );
   const choicesOf = (taskId: string) =>
     [...(list?.items ?? []), ...(list?.recent ?? [])].find((t) => t.taskId === taskId)?.choices;
   return (
@@ -284,6 +382,7 @@ function Tasks({ answer, waiting }: { answer: ProductHeld; waiting: boolean }) {
         <li key={t.taskId} data-testid={`product-held-task-${t.taskId}`}>
           <Code>{t.taskId}</Code> <span>{t.title}</span>
           <span className="ph-dim ph-block">{P.taskLine(t, choicesOf(t.taskId))}</span>
+          <AgreementLine agreement={taskAgreement(t, answer.readAt, list, listAt)} timeZone={timeZone} />
         </li>
       ))}
     </ul>
@@ -381,7 +480,14 @@ export function ProductHeldWindow({
   const receiptsSummary = useId();
   const phone = useMediaQuery('(max-width: 36em)', false);
   const reduced = useReducedMotion();
-  const timeZone = useWorkspaceInfo().data?.rules.timeZone ?? 'UTC';
+  const info = useWorkspaceInfo().data;
+  const timeZone = info?.rules.timeZone ?? 'UTC';
+  // Outside the warehouse's own workspace the KPIs are another workspace's figures, and where this workspace's
+  // analyses raise their issues in the product (not simulated by a changed switch), an empty list says how to fill it.
+  const practice = !!info && info.context.kind !== 'base';
+  const nudge =
+    practice &&
+    !(info.switches ?? []).some((s) => s.name === 'CONTRAST_VISITOR_ISSUES' && s.value === 'simulated');
   const kpis = useProductHeld('kpis', opened);
   // While an issue has no record yet, the issues and tasks are read again by themselves until each has one.
   // While an issue has no record or no decision task yet, the issues and tasks are read again by themselves until
@@ -425,20 +531,22 @@ export function ProductHeldWindow({
                 >
                   {P.READ_AGAIN}
                 </Button>
-                <Drawer.CloseButton aria-label={P.CLOSE} />
+                <WindowClose onClick={onClose} label={P.CLOSE} />
               </Group>
             </Group>
             <Text size="sm" data-testid="product-held-intro">
               {P.INTRO}
             </Text>
             <Section group="kpis" title={P.KPIS} query={kpis} timeZone={timeZone}>
-              {(a) => <Kpis answer={a} />}
+              {(a) => <Kpis answer={a} practice={practice} timeZone={timeZone} />}
             </Section>
             <Section group="issues" title={P.ISSUES} query={issues} timeZone={timeZone} at={at} drawn={drawn}>
-              {(a) => <Issues answer={a} tasks={tasks.data?.tasks?.items} timeZone={timeZone} />}
+              {(a) => (
+                <Issues answer={a} tasks={tasks.data?.tasks?.items} timeZone={timeZone} nudge={nudge} />
+              )}
             </Section>
             <Section group="tasks" title={P.TASKS} query={tasks} timeZone={timeZone}>
-              {(a) => <Tasks answer={a} waiting={nowWaiting} />}
+              {(a) => <Tasks answer={a} waiting={nowWaiting} nudge={nudge} timeZone={timeZone} />}
             </Section>
             <Section
               group="lots"

@@ -281,3 +281,19 @@ def test_the_package_rows_proof_in_full_names_the_install_by_name_and_what_the_c
              "`Contrast is installed and ready`", '`zpm "test contrast -only"`']
     places = [check.index(said) for said in order]
     assert places == sorted(places), check
+
+
+CRITERIA = ("Complexity", "Clarity of Instructions", "Developer Experience", "Applicability", "Usability")
+
+
+def test_the_guide_opens_on_where_to_look_for_each_of_the_contests_criteria():
+    """The contest judges on five criteria; the guide's first table gives each one a row, in the contest's order, with
+    where to look. Its rows are not numbered, so the route's table, whose rows are, stays the guide's numbered table."""
+    head = GUIDE[:GUIDE.index("\n## ")]
+    table = [line for line in head.splitlines() if line.startswith("| ")]
+    assert table[0] == "| Criterion | Where to look |", table[:1]
+    rows = [[cell.strip() for cell in line.strip().strip("|").split(" | ")] for line in table[1:]]
+    assert [row[0] for row in rows] == list(CRITERIA), rows
+    for row in rows:
+        assert len(row) == 2 and row[1] and not re.match(r"\d", row[0]), row
+    assert head.index("| Criterion | Where to look |") < head.index("**Without an install**")

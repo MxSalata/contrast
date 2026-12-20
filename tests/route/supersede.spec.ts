@@ -2,7 +2,6 @@ import { test, expect, type APIRequestContext, type Page } from '@playwright/tes
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
-import { SHORT_FIRST_PATTERN } from './page-words';
 
 // AC-37 (a) on the page: the candy-cane shortage waits for a decision; then the planning date moves, the evidence the
 // proposal rests on changes, and the page keeps the proposal it showed, read only, with "Evidence changed since this
@@ -93,7 +92,10 @@ test('awaiting decision', async ({ page }, testInfo) => {
   const episodeId = await shortageEpisode(page.request);
   const area = await openAwaitingDecision(page, episodeId);
   const { issue } = await decisionIssue(page.request, episodeId);
-  await expect(page.getByTestId('shortage-state-line')).toHaveText(new RegExp(` ${SHORT_FIRST_PATTERN} Decision needed\\.$`));
+  // While the decision is awaited and orders due now are blocked, the state line is joined to the title.
+  await expect(page.getByTestId('shortage-title').getByTestId('shortage-state-line')).toHaveText(
+    /^[\d,]+ orders? due now blocked\.$/,
+  );
   await expect(page.getByTestId('evidence-changed')).toHaveCount(0);
   await expect(area).toBeVisible();
   // The product's first step: the issue raised; how it was raised is named in the product's record.

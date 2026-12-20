@@ -40,11 +40,13 @@ describe('Marks', () => {
     expect(drawn().map((m) => m.dataset.kitTourMark)).toEqual(['1', '2']);
   });
 
-  it("draws no mark where it would meet the tour's bar at the foot of a phone's screen", () => {
-    // A phone's screen, 412 by 915: the figures near the top, the options' top under the bar that holds the card.
+  it("draws no mark where it would meet the tour's bar at the foot of a phone's screen, or below it", () => {
+    // A phone's screen, 412 by 915: the figures near the top, the options' top under the bar that holds the card, the
+    // deliveries further down the page, below the screen's foot.
     const boxes: Record<string, [number, number, number, number]> = {
       figures: [16, 120, 380, 200],
       options: [16, 760, 380, 300],
+      deliveries: [16, 1100, 380, 200],
       bar: [8, 620, 396, 287],
     };
     const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect');
@@ -56,9 +58,9 @@ describe('Marks', () => {
     try {
       render(
         <>
-          <Page names={['figures', 'options']} />
+          <Page names={['figures', 'options', 'deliveries']} />
           <div className="kit-tour-phone-bar" />
-          <Marks names={['figures', 'options']} />
+          <Marks names={['figures', 'options', 'deliveries']} />
         </>,
       );
       expect(drawn().map((m) => m.dataset.kitTourMark)).toEqual(['1']);

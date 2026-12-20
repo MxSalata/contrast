@@ -1,0 +1,88 @@
+/*
+ * "All 9": the button beside "Show me one" in the table's cell, on the same line where the cell is wide enough and
+ * under it where it is not; and the list it opens under the table, framed as the order "Show me one" opens. The list's
+ * table keeps each value on one line and scrolls sideways in its own box on a narrow phone, as the table above it does.
+ * Only the page's own tokens: ink, dimmed, the default border and the short state.
+ */
+/* Drawn as a button with "Why this order?" (compare.css). */
+.all-lost-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+/* The gap before "All 9" is a widened space, not a margin: where "All 9" wraps under "Show me one" the space goes with
+   the line's end, so it neither moves "All 9" nor widens the cell on a narrow phone. */
+.all-lost-gap {
+  word-spacing: 8px;
+}
+.all-lost {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-left: 3px solid var(--kit-state-short-bd);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-body);
+}
+.all-lost-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.all-lost-wrap[tabindex]:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+.all-lost-table {
+  border-collapse: collapse;
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+/* The caption is for a reader of words: the sentence above the table says the same to the eye. */
+.all-lost-caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.all-lost-table :is(th, td) {
+  padding: 3px 10px;
+  text-align: left;
+  white-space: nowrap;
+  vertical-align: baseline;
+}
+.all-lost-table :is(th, td):first-child {
+  padding-left: 0;
+}
+.all-lost-table thead th {
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--mantine-color-dimmed);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+.all-lost-table tbody tr + tr :is(th, td) {
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+.all-lost-table .all-lost-store {
+  font-weight: 600;
+}
+.all-lost-table .all-lost-num {
+  text-align: right;
+}
+.all-lost-id {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 0.8125rem;
+}
+.all-lost-text textarea {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 0.75rem;
+}

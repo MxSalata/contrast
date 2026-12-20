@@ -67,14 +67,14 @@ ClassMethod Status(code As %String) As %String
 		"method_not_allowed": 405,
 		"idempotency_conflict": 409, "stale_preview": 409, "preview_expired": 409, "already_released": 409,
 		"stale_evidence": 409, "already_decided": 409, "option_not_legal": 409, "cancel_refused": 409,
-		"invalid_state": 409, "generation_ended": 409, "plan_changed": 409,
+		"invalid_state": 409, "generation_ended": 409, "plan_changed": 409, "run_active": 409,
 		"workspace_expired": 410,
 		"too_large": 413,
 		"data_error": 422,
 		"rate_limited": 429, "quota_exceeded": 429,
 		"server_error": 500,
 		"product_call_failed": 502,
-		"workspace_busy": 503, "not_ready": 503, "production_stopped": 503,
+		"workspace_busy": 503, "not_ready": 503, "production_stopped": 503, "product_busy": 503,
 		: "")
 }
 
@@ -110,6 +110,7 @@ ClassMethod Sentence(code As %String) As %String
 		"invalid_state": "That action is not allowed in the current state.",
 		"generation_ended": "This workspace was reset.",
 		"plan_changed": "The board changed; reload it.",
+		"run_active": "A run for this workspace is still going; its result will show here.",
 		"workspace_expired": "This demo workspace has expired; reload to start a new one.",
 		"too_large": "The request is too large.",
 		"data_error": "The data breaks a rule the plan needs.",
@@ -120,6 +121,7 @@ ClassMethod Sentence(code As %String) As %String
 		"workspace_busy": "The workspace is busy; try again.",
 		"not_ready": "The application is not ready.",
 		"production_stopped": "The production is stopped; try again once it runs.",
+		"product_busy": "Supply Chain Orchestrator is busy; try again in a moment.",
 		: "Something went wrong on the server.")
 }
 
@@ -151,17 +153,19 @@ ClassMethod QuotaSentence(details As %DynamicObject = "") As %String
 		"releases": "This workspace has made all the releases it may; reset the workspace to start again.",
 		"daily_tasks": "The demo has created all the packing tasks it may today; come back after 00:00 UTC.",
 		"resets": "This workspace has been reset as often as it may in an hour; wait an hour and try again.",
+		"runs": "This workspace has started all the runs it may; reset the workspace to start again.",
 		: ..Sentence("quota_exceeded"))
 }
 
 /// Whether an error of this code carries <code>details</code>.
 ClassMethod CarriesDetails(code As %String) As %Boolean
 {
-	Quit ",bad_request,stale_preview,already_released,stale_evidence,option_not_legal,invalid_state,generation_ended,data_error,rate_limited,quota_exceeded,not_ready,plan_changed,"[(","_code_",")
+	Quit ",bad_request,stale_preview,already_released,stale_evidence,option_not_legal,invalid_state,generation_ended,data_error,rate_limited,quota_exceeded,not_ready,plan_changed,run_active,product_busy,"[(","_code_",")
 }
 
 /// The <code>Retry-After</code> value of an answer, in whole seconds, or "" when the answer carries none.
-/// A busy workspace: 1. Readiness and a stopped production: 5, the readiness answer's own interval. The rate limit:
+/// A busy workspace: 1. Readiness and a stopped production: 5, the readiness answer's own interval. Supply Chain
+/// Orchestrator holding all the runs the instance allows: 15. The rate limit:
 /// the seconds to the end of the current UTC minute. A quota: the seconds to the next UTC midnight for the daily limits,
 /// an hour for the hourly ones, and 300 for the others.
 ClassMethod RetryAfter(code As %String, details As %DynamicObject = "") As %String
@@ -169,6 +173,7 @@ ClassMethod RetryAfter(code As %String, details As %DynamicObject = "") As %Stri
 	Set seconds = $Piece($ZTimeStamp, ",", 2) \ 1
 	If code = "workspace_busy" Quit 1
 	If (code = "not_ready") || (code = "production_stopped") Quit 5
+	If code = "product_busy" Quit 15
 	If code = "rate_limited" Quit 60 - (seconds # 60)
 	If code '= "quota_exceeded" Quit ""
 	Set limit = $Select($IsObject(details): details.%Get("limit"), 1: "")

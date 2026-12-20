@@ -1,8 +1,9 @@
 /*
  * The deliveries compared, first under the heading: one table, a row per delivery, the figures right-aligned in
- * tabular digits. The orders due now before and after, and the orders made ready, are set large; the ready orders made
- * short are the heaviest figure, in the short state's colour with its icon; the net stays at body size. Only the page's
- * own tokens: ink, dimmed, the default border, the ready and short states, and the brand bar of the row led with.
+ * tabular digits, as wide as the option cards under it. The orders due now before and after, and the orders made ready,
+ * are set large; the ready orders made short are the heaviest figure, in the short state's colour with its icon; the
+ * net is in the figures' own weight, a size under them, so the cost stays the largest figure. Only the page's own
+ * tokens: ink, dimmed, the default border, the ready and short states, and the brand bar of the row led with.
  */
 .cmp {
   margin: 6px 0 6px;
@@ -17,6 +18,7 @@
   outline-offset: 2px;
 }
 .cmp-table {
+  width: 100%;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }
@@ -116,8 +118,8 @@
   font-weight: 600;
 }
 .cmp-net {
-  font-size: 1rem;
-  font-weight: 400;
+  font-size: 1.2rem;
+  font-weight: 600;
 }
 .cmp-arrow {
   color: var(--mantine-color-dimmed);
@@ -128,16 +130,62 @@
 .cmp-warn {
   flex: none;
 }
-/* "Show me one" under the count of ready orders it opens; its last word and the chevron are kept together. */
-.cmp-show-one {
-  display: inline-block;
-  margin-top: 2px;
+/* One of the ready orders made short, named under their count before any press: its store, ship day and what it is
+   short of. Its line keeps one line's room in the cell and reaches left under the row's other figures, so that it widens
+   no column; where the table is too narrow for that, the cell's line is hidden and the same order is named under the
+   table, wrapping as a sentence. */
+.cmp-one {
+  position: relative;
+  height: 1.25rem;
+}
+.cmp-one-line {
+  position: absolute;
+  top: 0;
+  right: 0;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
   white-space: nowrap;
 }
-.cmp-show-one-end {
+.cmp-one-below {
+  display: none;
+  margin-top: 4px;
+}
+@media (max-width: 61.99em) {
+  .cmp-one {
+    display: none;
+  }
+  .cmp-one-below {
+    display: block;
+  }
+}
+/* "Why this order?" under the order it opens, and "All 9" beside it: each drawn as the button it is, a thin edge in the
+   link's colour round its words and the chevron that turns when it is open, one line at every width, a target at least
+   24 by 24 px, in the height the line had before. */
+.sh-inline-button:is(.cmp-show-one, .all-lost-open),
+.sh-inline-button:is(.cmp-show-one, .all-lost-open):hover {
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   gap: 2px;
+  height: 24px;
+  min-width: 24px;
+  margin-top: 2px;
+  padding: 0 5px;
+  border: 1px solid color-mix(in srgb, currentColor 55%, transparent);
+  border-radius: var(--mantine-radius-sm);
+  white-space: nowrap;
+  text-decoration: none;
+}
+.sh-inline-button:is(.cmp-show-one, .all-lost-open):hover {
+  background: var(--mantine-color-default-hover);
+}
+.sh-inline-button:is(.cmp-show-one, .all-lost-open)[aria-expanded='true'] {
+  border-color: currentColor;
+}
+/* The order it opens, brought into view, stops clear of the page's sticky header. */
+.cmp .sh-show-one {
+  scroll-margin-top: calc(var(--app-header-height, 0px) + 16px);
+  scroll-margin-bottom: 16px;
 }
 .cmp-chevron {
   transition: transform 120ms ease;
@@ -151,12 +199,23 @@
   margin-top: 4px;
   color: var(--mantine-color-dimmed);
 }
-/* On a phone: smaller figures and tighter columns; the supplier's line is still read, only not shown; "Show me one"
-   may take two lines in its cell. */
+/* The link down to "Would Supply Chain Orchestrator agree?" at the end of that line: in the line's own run of text,
+   never parted from its arrow. */
+.cmp-sco-jump.mantine-Anchor-root {
+  white-space: nowrap;
+  line-height: inherit;
+  vertical-align: baseline;
+}
+.cmp-sco-jump-icon {
+  margin-left: 4px;
+  vertical-align: -2px;
+}
+/* On a phone: smaller figures and tighter columns, so that "Why this order?" keeps its one line in a table that fits a
+   360 px screen; the count made short stays the largest figure; the supplier's line is still read, though not shown. */
 @media (max-width: 36em) {
   .cmp-table :is(th, td) {
-    padding-left: 5px;
-    padding-right: 5px;
+    padding-left: 3px;
+    padding-right: 3px;
   }
   .cmp-table thead th:not(.cmp-head-name) {
     min-width: 0;
@@ -174,24 +233,45 @@
     clip: rect(0 0 0 0);
     white-space: nowrap;
   }
-  .cmp-big,
+  .cmp-big {
+    font-size: 1.15rem;
+  }
   .cmp-lost {
     font-size: 1.35rem;
   }
-  .cmp-net,
   .cmp-none {
     font-size: 0.875rem;
   }
-  .cmp-show-one {
-    display: inline;
-    white-space: normal;
+  .cmp-net {
+    font-size: 0.95rem;
   }
-  .cmp-show-one .cmp-chevron {
-    vertical-align: -2px;
+  .cmp-arrow {
+    width: 14px;
+    height: 14px;
   }
-  /* The words may wrap; the last word and the chevron stay on one line. */
-  .cmp-show-one-end {
-    display: inline;
-    white-space: nowrap;
+  /* Net stands clear of the count made short beside it. */
+  .cmp-table :is(th, td):last-child {
+    padding-left: 10px;
+  }
+  /* The two controls, one under the other, share one text size. */
+  .sh-inline-button:is(.cmp-show-one, .all-lost-open) {
+    font-size: 0.75rem;
+  }
+  /* "Why this order?" and "All 9", one under the other at the cell's right edge: the box that holds them takes no width
+     of the column, and the two reach left under the row's other figures, which take one line, so that Become short is
+     as wide as its count and its heading and the table fits a 360 px screen. */
+  .cmp-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    width: 0;
+    margin-left: auto;
+  }
+  .cmp-controls .all-lost-gap {
+    display: none;
+  }
+  /* The first stands a few pixels under the row's figures, so its edge never meets the figures beside the cell. */
+  .cmp-controls > .sh-inline-button:first-child {
+    margin-top: 3px;
   }
 }

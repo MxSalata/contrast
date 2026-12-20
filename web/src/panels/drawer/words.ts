@@ -60,7 +60,7 @@ export const checksLine = (passed: number, failed: number) =>
 
 /**
  * What each fallback switch changes, when it is away from its default: the README's sentence for it, word for word.
- * The AI mode switch has none (the header already says Rules mode), and the weather source's sentence needs the
+ * The AI mode switch has none (the header already says the options are ranked by rules), and the weather source's sentence needs the
  * service's name, which no answer gives yet, so neither is listed.
  */
 export const SWITCH_SENTENCES: Record<string, string> = {
@@ -153,8 +153,8 @@ export function auditRunLine(r: AuditRun, time: string): string {
 export const COMMIT_DIGITS = 12;
 /**
  * What this installation was built from, in one line: "Built from tag v1.0.0, commit 442ce0cb25a9.", "Built from commit
- * 442ce0cb25a9.", "Built from tag v1.0.0, commit not recorded." or "The commit and tag it was built from were not
- * recorded." The last is true of any installation that recorded neither, an install with IPM included. The health
+ * 442ce0cb25a9.", "Built from tag v1.0.0, commit not recorded." or "Built from a copy that names no commit or tag."
+ * The last is true of any installation that recorded neither, an install with IPM included. The health
  * answer's own sentence is the same.
  */
 export function builtFromLine(commit: string | null, tag: string | null): string {
@@ -162,7 +162,7 @@ export function builtFromLine(commit: string | null, tag: string | null): string
   if (short && tag) return `Built from tag ${tag}, commit ${short}.`;
   if (short) return `Built from commit ${short}.`;
   if (tag) return `Built from tag ${tag}, commit not recorded.`;
-  return 'The commit and tag it was built from were not recorded.';
+  return 'Built from a copy that names no commit or tag.';
 }
 
 /** A term and its one line, as the two help sections list them: "Ready: at its turn, every ingredient ...". */

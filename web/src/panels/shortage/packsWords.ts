@@ -221,6 +221,8 @@ export const lossCaption = (lost: number) =>
   lost === 1 ? 'First to make a ready order short' : `First to make ${count(lost)} ready orders short`;
 /** The caption under the whole shipment. */
 export const WHOLE_CAPTION = 'The whole delivery';
+/** The name over the few quantities around the first loss drawn larger beside the track: a magnified view of them. */
+export const INSET_NAME = 'Magnified';
 /** A line of the legend, where the captions do not fit under the track: "8: all 3 due now ready". */
 export const legendLine = (quantity: number, caption: string) =>
   `${count(quantity)}: ${caption.charAt(0).toLowerCase()}${caption.slice(1)}`;
@@ -296,3 +298,85 @@ export const goTo = (quantity: number, partName: string) => {
  */
 export const valueTextAt = (figures: string, phrase: string | null) =>
   phrase ? `${figures.replace(/\.$/, '')}; ${phrase}` : figures;
+
+/** "119 packs", "1 pack", "2 units": a quantity with the ingredient's unit. */
+const withUnit = (quantity: number, partName: string) => {
+  const unit = unitsName(partName) || 'units';
+  const one = unit === 'packs' ? 'pack' : unit === 'units' ? 'unit' : unit;
+  return `${count(quantity)} ${quantity === 1 ? one : unit}`;
+};
+/** "120", "120 and 121", "125 to 130": the quantities of one run. */
+const runQuantities = (from: number, to: number) =>
+  from === to
+    ? count(from)
+    : to === from + 1
+      ? `${count(from)} and ${count(to)}`
+      : `${count(from)} to ${count(to)}`;
+/** How many ready orders a run makes short: "none", "one", "3", "1 to 3". */
+const runCount = (least: number, most: number) =>
+  most === 0
+    ? 'none'
+    : least === most
+      ? most === 1
+        ? 'one'
+        : count(most)
+      : `${count(least)} to ${count(most)}`;
+
+/** The key to the strip over the slider, under the track: what its bars count. */
+export const STRIP_KEY = 'Bars: ready orders made short at each quantity';
+
+/**
+ * What the strip over the slider shows, for a reader of words: "No ready order becomes short up to 119 packs; one at
+ * 120 and 121; none at 122 and 123; at least one from 124 on, and 9 at all 440 packs." Where the runs between the first
+ * loss and the quantity from which losses never stop are more than four, the switches between none short and some are said
+ * as a number. Every figure comes from the answer's runs.
+ */
+export function stripWords(p: {
+  firstLoss: number;
+  every: number | null;
+  runs: { from: number; to: number; least: number; most: number }[];
+  full: number;
+  lostAtFull: number;
+  partName: string;
+}): string {
+  const head =
+    p.firstLoss > 1
+      ? `No ready order becomes short up to ${withUnit(p.firstLoss - 1, p.partName)}`
+      : `Ready orders become short from the first ${withUnit(1, p.partName).replace(/^1 /, '')}`;
+  const parts = [head];
+  if (p.runs.length <= 4) {
+    for (const r of p.runs) parts.push(`${runCount(r.least, r.most)} at ${runQuantities(r.from, r.to)}`);
+  } else {
+    const end = p.runs[p.runs.length - 1]!.to;
+    parts.push(
+      `between ${count(p.firstLoss)} and ${count(end)} it switches ${count(p.runs.length - 1)} times between none short and some`,
+    );
+  }
+  if (p.every !== null)
+    parts.push(
+      p.every < p.full
+        ? `at least one from ${count(p.every)} on, and ${count(p.lostAtFull)} at all ${withUnit(p.full, p.partName)}`
+        : `${count(p.lostAtFull)} at all ${withUnit(p.full, p.partName)}`,
+    );
+  return `${parts.join('; ')}.`;
+}
+
+/**
+ * The point of the pair, said where the control rests on the last quantity before the first loss or on the first loss,
+ * and only where both make the same net and different orders ready: "At 119 packs 58 orders become ready and none short;
+ * at 120, 59 become ready and one short. The total has not changed. Which orders you can pack has." Null otherwise.
+ */
+export function pairPoint(p: {
+  safe: number;
+  first: number;
+  before: { ordersGained: number; ordersLost: number; netOrders: number };
+  after: { ordersGained: number; ordersLost: number; netOrders: number };
+  partName: string;
+}): string | null {
+  const { before: b, after: a } = p;
+  if (b.netOrders !== a.netOrders || b.ordersGained === a.ordersGained) return null;
+  const short = (n: number) => (n === 0 ? 'none' : n === 1 ? 'one' : count(n));
+  const lead = `${count(b.ordersGained)} ${b.ordersGained === 1 ? 'order becomes' : 'orders become'}`;
+  const then = `${count(a.ordersGained)} ${a.ordersGained === 1 ? 'becomes' : 'become'}`;
+  return `At ${withUnit(p.safe, p.partName)} ${lead} ready and ${short(b.ordersLost)} short; at ${count(p.first)}, ${then} ready and ${short(a.ordersLost)} short. The total has not changed. Which orders you can pack has.`;
+}

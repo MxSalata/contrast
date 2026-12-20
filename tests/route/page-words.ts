@@ -11,6 +11,8 @@ export const BOARD_TAIL = {
   failed: 'The analysis did not finish.',
   choiceKept: 'Not confirmed yet: your decision is kept.',
   stillShort: 'Still short.',
+  /** In place of "Decision needed." where the shortage blocks no order due now. */
+  decideLater: 'Decide when you are ready.',
 } as const;
 
 /** After "Decision needed." while no decision issue has been raised yet. */
@@ -42,7 +44,7 @@ export const TASK_SECOND_LINE = {
   noReadingsYet: 'no readings yet',
   dashboardBi: 'IRIS BI, opens a sign-in page',
   dashboardPicture: 'IRIS BI, picture',
-  dashboardOnAnInstall: 'Not in this demo: on an installation it opens the IRIS BI dashboard',
+  dashboardOnAnInstall: 'On your own start it opens the IRIS BI dashboard',
   dashboardBeingBuilt: 'ready in a minute',
 } as const;
 
@@ -930,15 +932,30 @@ PAGE_SENTENCES.push(' after the date it promised, ', ' after the date we asked f
 PAGE_SENTENCES.push(' after its promise ', ' after our date');
 
 // The shortage view after an act settles, and the identifiers behind "Details".
-/** Under a decision's own sentence: that it is kept, and that it frees no order by itself. */
-export function decisionSaved(blocked: number): string {
-  if (blocked <= 0) return 'Your decision is saved.';
-  const these = blocked === 1 ? 'The blocked order stays' : `The ${count(blocked)} blocked orders stay`;
-  return `Your decision is saved. ${these} short at least until packs are recorded.`;
+/**
+ * Under a decision's own sentence: that it is kept, and that it frees no order by itself; the orders due now first,
+ * then how many orders wait for the part on all dates, or the orders due later where none is due now.
+ */
+export function decisionSaved(
+  blocked: { overdue: number; today: number; total: number },
+  partName: string,
+): string {
+  const saved = 'Your decision is saved.';
+  if (blocked.total <= 0) return saved;
+  const due = blocked.overdue + blocked.today;
+  const until = 'short at least until packs are recorded';
+  if (due <= 0)
+    return `${saved} ${blocked.total === 1 ? 'The order due later stays' : `The ${count(blocked.total)} orders due later stay`} ${until}.`;
+  const all =
+    blocked.total > due ? ` (${count(blocked.total)} orders wait for ${shortPart(partName)} on all dates)` : '';
+  return `${saved} ${due === 1 ? 'The order due now stays' : `The ${count(due)} orders due now stay`} ${until}${all}.`;
 }
 /** The state line after a receipt recorded here leaves the shortage for later orders only. */
 export const stillShortLater = (partName: string, later: number) =>
   `${shortPart(partName).replace(/^./, (c) => c.toUpperCase())}: still short for ${count(later)} later ${later === 1 ? 'order' : 'orders'}.`;
+/** The shortage view's heading after a receipt recorded here leaves no order due now short. */
+export const noneShortDueNowHeading = (partName: string) =>
+  `${shortPart(partName).replace(/^./, (c) => c.toUpperCase())}: none short due now`;
 /** What "Details" holds under a sentence, one line per identifier. */
 export const AFTER_DETAILS = {
   word: 'Details',
@@ -951,9 +968,14 @@ export const AFTER_DETAILS = {
 export const EXPIRY_ASSUMED = 'assuming they keep long enough for every order; recording the receipt asks their expiry date.';
 PAGE_SENTENCES.push(
   'Your decision is saved.',
-  ' blocked orders stay',
-  ' short at least until packs are recorded.',
+  ' orders due now stay',
+  ' order due now stays',
+  ' orders due later stay',
+  ' order due later stays',
+  'short at least until packs are recorded',
+  ' on all dates)',
   ': still short for ',
+  ': none short due now',
   ', closed in Supply Chain Orchestrator',
   EXPIRY_ASSUMED,
 );
@@ -1066,11 +1088,17 @@ PAGE_SENTENCES.push(
   ' released orders',
 );
 // After a decision; after a receipt.
-/** The one line after a decision: the act it leaves to the reader, in bold, then what the decision did not do. */
+/**
+ * The one line after a decision: the act it leaves to the reader with the act of the solid button under it, in bold,
+ * then what the decision did not do.
+ */
 export const AFTER_DECISION = {
-  askDock: 'Next: ask the dock yourself.',
-  askSupplier: 'Next: ask the supplier yourself.',
-  reviewTomorrow: 'Next: review again tomorrow.',
+  askDock: 'Next: ask the dock yourself, then record the receipt when the shipment is in.',
+  askSupplier: 'Next: ask the supplier yourself, then record the receipt when the shipment is in.',
+  askDockRelease: "Next: ask the dock yourself, and review today's release.",
+  askSupplierRelease: "Next: ask the supplier yourself, and review today's release.",
+  holdReceipt: 'Next: record the receipt when the shipment is in, and look at this shortage again tomorrow.',
+  reviewTomorrow: "Next: review today's release, and look at this shortage again tomorrow.",
   nothingSent: 'The decision sent no message and released no order.',
   recordReceiptOf: 'Record receipt of ',
   mayBeAtDock: ': may already be at the dock',
@@ -1152,7 +1180,9 @@ PAGE_SENTENCES.push(
 // readings come in.
 PAGE_SENTENCES.push(
   'no language model is asked here',
-  'reserves these lots in one committed transaction and asks Supply Chain Orchestrator for one packing task.',
+  'reserves this stock for these orders in one step and asks Supply Chain Orchestrator to open one packing task.',
+  'As you release, every order is checked against the stock again; if anything changed, nothing is reserved and this review opens again.',
+  'Preview valid for ',
   'Releases, reservations, receipts and decisions made here are removed: the workspace goes back to the snapshot, and its plan is calculated again.',
   "The readings come in through an Interoperability business service that Contrast adds to Supply Chain Orchestrator's production: it reads the weather feed over HTTP and stores each hour's reading.",
   'A read that fails stores nothing, and the next one tries again.',

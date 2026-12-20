@@ -23,6 +23,7 @@ import {
 } from '@tabler/icons-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
+import { useMediaQuery } from '@mantine/hooks';
 import { ApiError, isStaleAnswer } from '@/api/client';
 import { actionTime, count, percent, quantityWithUnit, shortDate } from '@/api/format';
 import { keys, useAnalysisAsked, useBoardAnswerHeld, useShortage, useWorkspaceInfo } from '@/api/hooks';
@@ -35,7 +36,7 @@ import * as W from '@/api/words';
 import { Hint } from '@/kit/components/Hint';
 import { backToBoardPressed, homeAddress, markReturn } from '@/routes';
 import { useTourTarget } from '@/kit/tour';
-import { RECEIPT_TARGET } from '@/tour';
+import { RECEIPT_ROW, RECEIPT_TARGET } from '@/tour';
 import { ScrollTable } from '@/ScrollTable';
 import { Details } from '@/panels/Details';
 import { ProductHeldLink } from '@/panels/product';
@@ -43,6 +44,7 @@ import { SEE_IT } from '@/panels/product/words';
 import { planDetail, receiptDetail, stillShortLater, zonedDecided } from './afterWords';
 import { DecisionArea } from './DecisionArea';
 import { FixBlock, firstLateShipment } from './FixBlock';
+import { focusBackTarget } from './focusBack';
 import {
   dueOrExpectedToday,
   gainedDueNowOf,
@@ -52,7 +54,6 @@ import {
   suggestedShipment,
 } from './inbound';
 export { inboundStatus, inboundStatusInSentence, suggestedShipment } from './inbound';
-import { openFoldsOf } from './Fold';
 import { listDate } from './OrderListView';
 import { PacksLink } from './PacksLink';
 import { ReceiptDialog } from './ReceiptDialog';
@@ -250,6 +251,9 @@ function ReceivedAlone({ text }: { text: string }) {
   );
 }
 
+/** The room left between the header and the marked row the tour's seventh card asks for, so its ring shows whole. */
+const MARKED_ROW_ROOM_PX = 16;
+
 export function Inbound({
   detail,
   onRecord,
@@ -268,6 +272,32 @@ export function Inbound({
   const othersId = useId();
   const suggested = suggestedShipment(evidence.inbound);
   const dueNow = shortage.figures.blockedOrders.overdue + shortage.figures.blockedOrders.today;
+  // While the tour's seventh card asks for the marked row's Record receipt on a wide screen, the card stands beside that
+  // row (its tour name, below) and the row is brought just under the header, so the card, taller than half the screen,
+  // has the room below the row and stands there, clear of it. Looked at again as the view settles, unless the reader
+  // has scrolled since. A phone's card is its own bar, by the whole section as before.
+  const phone = useMediaQuery('(max-width: 47.99em)', false, { getInitialValueInEffect: false });
+  const tourAtRow = useTourTarget() === RECEIPT_TARGET && carrier && !phone;
+  const markedRow = useRef<HTMLTableRowElement | null>(null);
+  const suggestedId = suggested?.shipmentId;
+  useEffect(() => {
+    if (!tourAtRow || !suggestedId) return;
+    let left: number | null = null;
+    const bring = () => {
+      const row = markedRow.current;
+      if (!row || (left !== null && Math.abs(window.scrollY - left) > 2)) return;
+      const under = document.querySelector('.app-header')?.getBoundingClientRect().bottom ?? 0;
+      const top = Math.max(
+        0,
+        Math.round(window.scrollY + row.getBoundingClientRect().top - under - MARKED_ROW_ROOM_PX),
+      );
+      if (Math.abs(top - window.scrollY) > 2) window.scrollTo({ top });
+      left = window.scrollY;
+    };
+    bring();
+    const timers = [400, 1200].map((ms) => window.setTimeout(bring, ms));
+    return () => timers.forEach((t) => window.clearTimeout(t));
+  }, [tourAtRow, suggestedId]);
   const others = dueOrExpectedToday(evidence.inbound, firstLateShipment(detail), context.planningDate);
   // Gained, lost and net together: each shipment's net is its own gain less its own loss, and the line gives the lowest
   // and highest of those nets beside the ranges of gains and losses.
@@ -359,6 +389,8 @@ export function Inbound({
                     key={s.shipmentId}
                     data-testid={`inbound-${s.shipmentId}`}
                     data-suggested={s === suggested || undefined}
+                    data-kit-tour={carrier && !phone && s === suggested ? RECEIPT_ROW : undefined}
+                    ref={s === suggested ? markedRow : undefined}
                     data-pointed={s.shipmentId === pointed || undefined}
                   >
                     <Table.Td className="sh-supplier">
@@ -599,7 +631,8 @@ function Recorded({ answer, timeZone }: { answer: ReceiptEnvelope | null; timeZo
             markReturn();
           }}
           size="xs"
-          variant="default"
+          // Where the receipt made orders due now ready, releasing them is the next step: the one filled button.
+          variant={answer.change.after.dueNow.ready > 0 ? 'filled' : 'default'}
           data-testid="receipt-back-to-board"
         >
           {P.backToRelease(answer.change.after.dueNow.ready)}
@@ -723,6 +756,17 @@ function PanelError({ error, onRetry }: { error: unknown; onRetry: () => void })
     );
   }
   const message = error instanceof ApiError ? error.message : W.NO_SUCH_SHORTAGE;
+  // No shortage by that id in this workspace: asking again gets the same answer, so the way on is Back to the board.
+  if (error instanceof ApiError && error.status === 404)
+    return (
+      <Alert
+        role="alert"
+        color="red"
+        icon={<IconAlertTriangle size={18} aria-hidden />}
+        title={message}
+        data-testid="shortage-not-found"
+      />
+    );
   return (
     <Alert role="alert" color="red" icon={<IconAlertTriangle size={18} aria-hidden />} title={message}>
       <Button size="xs" variant="light" color="red" onClick={onRetry}>
@@ -771,28 +815,31 @@ export function ShortagePanel({ episodeId }: { episodeId: string }) {
     const s = query.data?.evidence.inbound.find((x) => x.shipmentId === shipmentId);
     setReceiptOf({ shipmentId, supplierName: s?.supplierName ?? '' });
   };
-  // The dialog closes: the focus goes back to its button where the row is still there; after a receipt the view's
-  // confirmation takes it.
+  // The dialog closes: the focus goes back to its button where the row is still there, or to the same control drawn
+  // again while the dialog was open; after a receipt the view's confirmation takes it.
+  const giveFocusBack = () => {
+    const el = focusBackTarget(opener.current);
+    if (el && !document.querySelector('[data-testid="receipt-recorded"]')) el.focus();
+  };
   const closeReceipt = () => {
     setReceiptOf(null);
-    setTimeout(() => {
-      const el = opener.current;
-      if (el && el.isConnected && !document.querySelector('[data-testid="receipt-recorded"]')) el.focus();
-    }, 0);
+    setTimeout(giveFocusBack, 0);
   };
-  // After a decision about a shipment, its next step opens every undelivered shipment, brings the shipment's row into
-  // view below the sticky header, and gives the focus to its "Record receipt".
+  // Once the dialog has finished fading, the focus is given back again if nothing holds it: what the view draws while
+  // the dialog leaves can take away the control it went back to, and the page's body would keep it.
+  const receiptGone = () => {
+    const at = document.activeElement;
+    if (!at || at === document.body || at === document.documentElement || !at.isConnected) giveFocusBack();
+  };
+  // After a decision about a shipment, its next step opens that shipment's receipt at once, the same dialog its row's
+  // "Record receipt" opens, and marks its row in the table, whose fold it opens so the mark is in sight once the dialog
+  // closes. Closed without a receipt, the dialog gives the focus back to the step that opened it.
   const [pointed, setPointed] = useState<string | null>(null);
   const [shipmentsOpen, setShipmentsOpen] = useState(false);
-  const showShipment = (shipmentId: string) => {
+  const recordShipment = (shipmentId: string) => {
     setPointed(shipmentId);
     setShipmentsOpen(true);
-    const row = document.querySelector<HTMLElement>(`[data-testid="inbound-${CSS.escape(shipmentId)}"]`);
-    if (!row) return;
-    openFoldsOf(row);
-    const under = document.querySelector('.app-header')?.getBoundingClientRect().bottom ?? 0;
-    window.scrollTo({ top: Math.max(0, window.scrollY + row.getBoundingClientRect().top - under - 56) });
-    row.querySelector<HTMLElement>('button:not([disabled])')?.focus({ preventScroll: true });
+    openReceipt(shipmentId);
   };
   const [held, setHeld] = useState<ShortageDetail | null>(null);
   // The reader's own change (a receipt, a decision, a release) is shown, never offered: the detail kept for him is let
@@ -898,17 +945,32 @@ export function ShortagePanel({ episodeId }: { episodeId: string }) {
   const dueNowBlocked = detail
     ? detail.shortage.figures.blockedOrders.overdue + detail.shortage.figures.blockedOrders.today
     : 0;
+  // Once decided, the line under the options says the decision, with the next step under it; the title goes on saying
+  // what is still short, as while the decision was awaited, so the decision is said once on the page.
+  const decidedBelow =
+    !!detail &&
+    !view?.held &&
+    !detail.evidence.evidenceChanged &&
+    detail.shortage.state === 'action_outstanding' &&
+    !!detail.shortage.actionOutstanding &&
+    detail.shortage.decisionIssue?.state === 'decided';
   const titleJoined =
     !!detail &&
     !closed &&
     !planning &&
     !laterOnly &&
     !view?.held &&
-    detail.shortage.state === 'decision_required' &&
-    detail.shortage.decisionIssue?.state === 'awaiting_decision' &&
+    ((detail.shortage.state === 'decision_required' &&
+      detail.shortage.decisionIssue?.state === 'awaiting_decision') ||
+      decidedBelow) &&
     dueNowBlocked > 0;
-  // After a receipt that leaves no order due now short, or closes the shortage, the title is in the page's ink.
-  const titleClass = closed ? 'sh-title sh-title-closed' : laterOnly ? 'sh-title sh-title-ink' : 'sh-title';
+  // After a receipt that leaves no order due now short, or closes the shortage, the title says so in the page's ink; so
+  // does a decided shortage with none due now, whose line says the same words.
+  const titleClass = closed
+    ? 'sh-title sh-title-closed'
+    : laterOnly || (decidedBelow && dueNowBlocked === 0)
+      ? 'sh-title sh-title-ink'
+      : 'sh-title';
   const backToBoard = () => {
     backToBoardPressed();
     markReturn();
@@ -941,6 +1003,8 @@ export function ShortagePanel({ episodeId }: { episodeId: string }) {
               {closed ? <IconCircleCheck size={22} aria-hidden className="sh-closed-icon" /> : null}
               {closed ? (
                 R.noLongerShortHeading(detail.shortage.partName)
+              ) : laterOnly ? (
+                R.noneShortDueNowHeading(detail.shortage.partName)
               ) : titleJoined ? (
                 // The state line joined to the title: its own test id stays on the words it holds.
                 <>
@@ -996,6 +1060,7 @@ export function ShortagePanel({ episodeId }: { episodeId: string }) {
               ) : titleJoined ? null : (
                 <Hint
                   label={
+                    !decidedBelow &&
                     detail.shortage.state === 'action_outstanding' &&
                     detail.shortage.decisionIssue?.state !== 'deciding'
                       ? W.ACTION_TIME_TITLE
@@ -1003,7 +1068,7 @@ export function ShortagePanel({ episodeId }: { episodeId: string }) {
                   }
                 >
                   <Text data-testid="shortage-state-line" className="sh-state-line">
-                    {laterOnly
+                    {laterOnly || decidedBelow
                       ? stillShortLater(detail.shortage.partName, detail.shortage.figures.blockedOrders.total)
                       : lineOf(
                           detail.shortage,
@@ -1033,7 +1098,7 @@ export function ShortagePanel({ episodeId }: { episodeId: string }) {
                         timeZone={timeZone}
                         onRefresh={refresh}
                         held={!!view?.held}
-                        onShowShipment={showShipment}
+                        onRecordShipment={recordShipment}
                       />
                     </div>
                   }
@@ -1052,6 +1117,7 @@ export function ShortagePanel({ episodeId }: { episodeId: string }) {
               episodeId={episodeId}
               timeZone={timeZone}
               onClose={closeReceipt}
+              onClosed={receiptGone}
             />
             <Box className="sh-foot" data-testid="shortage-foot">
               <Text size="xs" c="dimmed" data-testid="receipts-sentence">
@@ -1061,20 +1127,23 @@ export function ShortagePanel({ episodeId }: { episodeId: string }) {
           </Stack>
         )}
       </Paper>
-      {/* The way back again at the view's end, for a reader who has read it through. */}
-      <Button
-        variant="subtle"
-        size="sm"
-        className="sh-back-end"
-        leftSection={<IconArrowLeft size={15} aria-hidden />}
-        onClick={() => {
-          backToBoard();
-          window.location.hash = `#${homeAddress()}`;
-        }}
-        data-testid="back-to-board-end"
-      >
-        {W.BACK_TO_BOARD}
-      </Button>
+      {/* The way back again at the view's end, for a reader who has read it through: none under a view that drew no
+          shortage, where the one at its top is close by. */}
+      {detail ? (
+        <Button
+          variant="subtle"
+          size="sm"
+          className="sh-back-end"
+          leftSection={<IconArrowLeft size={15} aria-hidden />}
+          onClick={() => {
+            backToBoard();
+            window.location.hash = `#${homeAddress()}`;
+          }}
+          data-testid="back-to-board-end"
+        >
+          {W.BACK_TO_BOARD}
+        </Button>
+      ) : null}
     </section>
   );
 }

@@ -265,6 +265,10 @@ test('read only on the demo', async ({ browser, baseURL }, testInfo) => {
     await expect(panel.getByTestId('humidity-read-only')).toHaveText(
       'Read only on the demo: this decision belongs to the installation, not to your demo session.',
     );
+    // The sentence stands above the cards, where it is read before anyone tries to press one.
+    const readOnlyTop = (await panel.getByTestId('humidity-read-only').boundingBox())!.y;
+    const cardsTop = (await panel.getByTestId('humidity-options').boundingBox())!.y;
+    expect(readOnlyTop, 'the read-only sentence above the cards').toBeLessThan(cardsTop);
     await expect(panel.getByTestId('humidity-decide')).toHaveCount(0);
     await expect(panel.getByRole('button', { name: 'Inspect', exact: true })).toHaveCount(0);
     await expect(panel.getByRole('button', { name: 'Dismiss', exact: true })).toHaveCount(0);
@@ -383,3 +387,69 @@ test('inspect', async ({ page }, testInfo) => {
 function escapeRe(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
+
+test('window: the body scrolls under the title bar and fades at the bottom edge, ending with room for the fade', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name === 'phone', 'The window is checked at desktop width.');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(pagePath + '#/humidity');
+  const panel = page.getByTestId('humidity-panel');
+  await expect(panel.getByTestId('humidity-heading')).toBeVisible({ timeout: 30_000 });
+  const body = panel.locator('.hum-dialog-body');
+  // The chart and readings arrive after the title bar; measure once they make the body taller than the window.
+  await expect
+    .poll(() => body.evaluate((el) => el.scrollHeight > el.clientHeight), { timeout: 30_000 })
+    .toBe(true);
+  const look = await body.evaluate((el) => {
+    const style = getComputedStyle(el);
+    const box = el.getBoundingClientRect();
+    const win = el.closest('[data-testid="humidity-panel"]')!.getBoundingClientRect();
+    return {
+      scrolls: el.scrollHeight > el.clientHeight,
+      overflow: style.overflowY,
+      mask: style.maskImage || style.getPropertyValue('-webkit-mask-image'),
+      room: parseFloat(style.paddingBottom),
+      inside: box.bottom <= win.bottom + 0.5,
+    };
+  });
+  expect(look.inside, 'the body ends inside the window').toBe(true);
+  expect(look.scrolls, 'at 1280 by 800 the chart and readings are taller than the window').toBe(true);
+  expect(look.overflow, 'the body scrolls').toBe('auto');
+  expect(look.mask, 'the body fades at the bottom edge').toContain('linear-gradient');
+  expect(look.room, 'the room under the last line covers the fade').toBeGreaterThanOrEqual(32);
+  // The title bar with its Close stays whole while the body scrolls to its end.
+  await body.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await expect(panel.getByTestId('humidity-close')).toBeInViewport({ ratio: 1 });
+  await expect(panel.getByTestId('humidity-heading')).toBeInViewport({ ratio: 1 });
+  await panel.screenshot({ path: testInfo.outputPath('humidity-window-end.png') });
+});
+
+test('window: keeps its width on a wide screen and on a phone, with its height up to the screen', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name === 'phone', 'Both sizes are set here in turn.');
+  for (const [width, height] of [
+    [1920, 1080],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.goto(pagePath + '#/humidity');
+    const panel = page.getByTestId('humidity-panel');
+    await expect(panel.getByTestId('humidity-heading')).toBeVisible({ timeout: 30_000 });
+    await page.waitForTimeout(500);
+    const box = (await panel.boundingBox())!;
+    // The window's size, held inside the centring layer's side margins of 5% of the screen each.
+    const wide = Math.min(1180, width - 32, width * 0.9);
+    expect(Math.abs(box.width - wide), `at ${width} the window is ${Math.round(wide)} px wide`).toBeLessThanOrEqual(1);
+    // On a phone the chart and readings are taller than the window is wide, so the window's height follows them.
+    if (width < height)
+      await expect
+        .poll(async () => (await panel.boundingBox())!.height, {
+          message: 'on a phone the window is taller than it is wide',
+          timeout: 30_000,
+        })
+        .toBeGreaterThan(wide + 1);
+    await panel.screenshot({ path: testInfo.outputPath(`humidity-window-${width}.png`) });
+  }
+});

@@ -391,10 +391,10 @@ expect "(b) --help starts on the head's first line of text" "$("$R" --help 2>/de
 "$R" --list --profile no-such-profile AC-5 >/dev/null 2>&1; rc=$?
 [ "$rc" -ne 0 ] && ok "(b) unknown profile exits $rc" || bad "(b) unknown profile exits 0"
 TB="$CHECKS/ids.tsv"
-expect "(b) ids in the table" "$(awk -F'\t' '$1 == "id"' "$TB" | wc -l | tr -d ' ')" 138
-expect "(b) ids AC-1 to AC-89, G-1 to G-38, J-1 to J-7, S-1 to S-4" \
+expect "(b) ids in the table" "$(awk -F'\t' '$1 == "id"' "$TB" | wc -l | tr -d ' ')" 139
+expect "(b) ids AC-1 to AC-90, G-1 to G-38, J-1 to J-7, S-1 to S-4" \
   "$(awk -F'\t' '$1 == "id" { print $2 }' "$TB" | sort -V | tr '\n' ' ' | sed 's/ $//')" \
-  "$( { seq 1 89 | sed 's/^/AC-/'; seq 1 38 | sed 's/^/G-/'; seq 1 7 | sed 's/^/J-/'; seq 1 4 | sed 's/^/S-/'; } | sort -V | tr '\n' ' ' | sed 's/ $//')"
+  "$( { seq 1 90 | sed 's/^/AC-/'; seq 1 38 | sed 's/^/G-/'; seq 1 7 | sed 's/^/J-/'; seq 1 4 | sed 's/^/S-/'; } | sort -V | tr '\n' ' ' | sed 's/ $//')"
 expect "(b) parts" "$(awk -F'\t' '$1 == "part" { print $2 }' "$TB" | tr '\n' ' ' | sed 's/ $//')" \
   "S-4.1 S-4.2 AC-1.1 AC-1.2 AC-3.1 AC-3.2 AC-16.1 AC-16.2 AC-25.1 AC-25.2 AC-32.1 AC-32.2 AC-72.1 AC-72.2 AC-44.1 AC-44.2 AC-44.3 AC-53.1 AC-53.2 AC-54.1 AC-54.2 AC-54.3 AC-55.1 AC-55.2 AC-56.1 AC-56.2 AC-60.1 AC-60.2 AC-65.1 AC-65.2"
 expect "(b) timing ids" "$(awk -F'\t' '$1 == "time" { print $2 }' "$TB" | sorted)" "$(echo T-AC15 T-AC4 T-AC52 T-AC24 T-AC35 T-AC63 T-AC58 T-AC80 | sorted)"

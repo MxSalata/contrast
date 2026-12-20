@@ -74,7 +74,28 @@ export function kpiFigure(k: ProductHeldKpi): string {
   }
 }
 export const ISSUE_KPI = 'raises an issue for each';
+/**
+ * Under the KPIs' heading: whose figures they are. The product works the KPIs out for the whole installation, so they
+ * read the same in every workspace, while the issues and tasks below are this workspace's own; outside the warehouse's
+ * own workspace a decision does not change them.
+ */
+export const KPIS_WHOSE =
+  "The installation's own figures, the same in every workspace; the issues and tasks below are this workspace's.";
+export const KPIS_WHOSE_PRACTICE =
+  "The installation's own figures, the same in every workspace, so a decision here does not change them; the issues and tasks below are this workspace's.";
+/** Beside the decision KPI outside the warehouse's own workspace: where its count comes from. */
+export const DECISION_KPI_PRACTICE = "counted in the warehouse's own workspace, not this one";
 export const NO_KPIS = 'Supply Chain Orchestrator holds no KPI whose name starts Contrast.';
+
+// Beside a KPI, an issue or a task the page also shows: whether the two agree as read.
+/** Where the product's value and the page's are equal as read. */
+export const AGREES = 'Agrees with this page';
+/** Where they are not: both values side by side, each with the time it was read. */
+export const differs = (page: string, pageAt: string, product: string, productAt: string) =>
+  `Not the same as this page: this page ${page}, read ${pageAt}; Supply Chain Orchestrator ${product}, read ${productAt}.`;
+/** Outside the warehouse's own workspace, beside a KPI the page also counts: why the two are not compared. */
+export const KPI_NOT_COMPARED =
+  "Not compared with this page: this figure is the installation's, and the page counts this workspace's shortages.";
 
 // The issues.
 /**
@@ -106,6 +127,12 @@ export function issueSecond(i: ProductHeldIssue): string | null {
 /** An issue whose last good read is shown because the product did not answer this time, or refused it. */
 export const olderRead = (time: string) => `Not read now; as read at ${time}.`;
 export const NO_ISSUES = 'This workspace has no issue in Supply Chain Orchestrator.';
+/**
+ * Outside the warehouse's own workspace, where analysing a shortage raises its issue in the product and opening the
+ * shortage asks for that analysis: how one comes to be here.
+ */
+export const NO_ISSUES_YET =
+  'This workspace has no issue in Supply Chain Orchestrator yet. Open a shortage, and its issue shows here.';
 /**
  * Said once for the issues the product holds no record of yet, in the minutes after a start or a reset: those it does
  * not hold yet, and those it holds while it still analyses them.
@@ -152,6 +179,12 @@ export function taskLine(
     .join(' · ');
 }
 export const NO_TASKS = 'No task of this workspace is open or was completed in the last 24 hours.';
+/**
+ * Outside the warehouse's own workspace, where the product's analysis of an opened shortage creates its decision task
+ * and a decision answers it: how one comes to be here.
+ */
+export const NO_TASKS_YET =
+  'No task of this workspace is open or was completed in the last 24 hours. Open a shortage, and its decision task shows here once the product has analysed it.';
 /** Where an issue is still raised or analysed, or has its record but no decision task yet. */
 export const NO_TASK_YET = 'No decision task yet.';
 

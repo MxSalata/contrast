@@ -31,7 +31,7 @@ Parameter ANSWERKEEPMINUTES = 60;
 /// The tables whose rows belong to one workspace, by its <code>workspaceId</code>: every table of ours but
 /// <code>Workspace</code>, <code>Visitor</code>, <code>WeatherObservation</code>, <code>ExposureEpisode</code> and
 /// <code>InstallStage</code>.
-Parameter WORKSPACETABLES = "AiRecord,AuditEvent,BoardFigure,DecisionIssue,Handoff,LotEligibility,Operation,PackingTask,PlanLine,PlanRun,Preview,Receipt,ReceiptLine,Release,RequestKey,Reservation,ShortageEpisode,ShortageState,Pick";
+Parameter WORKSPACETABLES = "AiRecord,AuditEvent,BoardFigure,DecisionIssue,Handoff,LotEligibility,Operation,PackingTask,PlanLine,PlanRun,Preview,Receipt,ReceiptLine,Release,RequestKey,Reservation,ShortageEpisode,ShortageState,Pick,ScenarioRun";
 
 /// The tables whose rows of an ended generation the base and Monday workspaces remove; they keep the rest as history.
 Parameter HISTORYTABLES = "PlanLine,Preview,RequestKey,Operation";
@@ -85,6 +85,8 @@ ClassMethod TestRun(nowUtc As %String = "", Output done As %DynamicObject) As %S
 /// <li>Last, what belongs to no workspace: live weather readings older than <code>CONTRAST_WEATHER_KEEP_DAYS</code>,
 /// visitors' rows seven days after they expired, day counters more than eight days old, and the rate limit's minutes
 /// before the one before now.</li></ol>
+/// <p>After the three stages, outside any transaction, the runs of Supply Chain Orchestrator's Scenario Analysis are read
+/// again, timed out and cleaned (<method>Contrast.SAM.Runs.Sweep</method>), which never fails the pass.</p>
 /// <p>Nothing about the database's size is stored. A workspace whose steps fail is rolled back and left for the next
 /// pass, and the pass goes on with the others. Each failure, of a stage or of one workspace, is logged once as
 /// <code>housekeeping_failed</code> (with the workspace's id when it is one workspace's), and the first is answered at
@@ -130,6 +132,7 @@ ClassMethod Pass(nowUtc As %String = "", Output done As %DynamicObject) As %Stat
 		Set sc = ex.AsStatus()
 	}
 	If $$$ISERR(sc) Set first = ..Failed(sc, first, cid)
+	Do ##class(Contrast.SAM.Runs).Sweep()
 	Quit first
 }
 
@@ -292,6 +295,7 @@ ClassMethod Purge(ws As %String, generation As %Integer, visitorId As %String, t
 {
 	Set now = ..Stamp(t)
 	Set undelivered = ..Value("SELECT COUNT(*) FROM Contrast_Data.Handoff WHERE workspaceId = ? AND state IN ('queued', 'running')", ws)
+	Do ##class(Contrast.SAM.Runs).Retire(ws, generation, "expired")
 	For i = 1:1:$Length(..#WORKSPACETABLES, ",") {
 		Set rs = ##class(%SQL.Statement).%ExecDirect(, "DELETE FROM Contrast_Data."_$Piece(..#WORKSPACETABLES, ",", i)_" WHERE workspaceId = ?", ws)
 		If rs.%SQLCODE < 0 Throw ##class(%Exception.SQL).CreateFromSQLCODE(rs.%SQLCODE, rs.%Message)

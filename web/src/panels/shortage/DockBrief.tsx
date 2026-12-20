@@ -109,7 +109,6 @@ export function DockBrief({
             value={text}
             autosize
             minRows={2}
-            maxRows={6}
             aria-labelledby={labelId}
             className="sh-brief-text"
             data-testid="dock-brief-text"

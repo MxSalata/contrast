@@ -33,6 +33,9 @@ export const SHORTAGE_PAGE = '/shortages';
  */
 export const resumeLabel = (n: number) => `Resume at step ${n}`;
 
+/** The header button's words once the tour has been taken to its end: no step is left to take up again. */
+export const TOUR_AGAIN = 'Take the tour again';
+
 /** The tour's one chapter. */
 export const TOUR_CHAPTER = 'route';
 
@@ -43,6 +46,18 @@ export const TOUR_TITLES: readonly string[] = (() => {
     throw new Error('tour-titles.json must hold exactly seven titles');
   return list as string[];
 })();
+
+/**
+ * A title as its card shows it: a short figure at its end ("the last 3") is kept on one line with the word before it,
+ * so it never stands alone on a line of its own.
+ */
+export const shownTitle = (title: string) => title.replace(/ (\d{1,3})$/, '\u00a0$1');
+
+/**
+ * The seventh card's title while no release is made here (the reader skipped the release, or reset): the list's title
+ * speaks of the last 3 orders, left once today's first release is made, which have not been reached in that state.
+ */
+export const RECEIPT_TITLE_UNRELEASED = "Record the 117 packs and release today's orders";
 
 const path = (id: string) => `${TOUR_CHAPTER}/${id}`;
 export const BOARD_STEP = path('board');
@@ -70,6 +85,13 @@ export const APPROVE_TARGET = 'release-next';
  * between them or the element changes, so the card follows.
  */
 export const RECEIPT_TARGET = 'receipt-next';
+
+/**
+ * The marked row of the shortage view's undelivered shipments, the shipment expected today, while its section carries
+ * the seventh step: the card stands beside that row, above or below it, so the row and its "Record receipt" stay in
+ * view and clear of the card. Where it is not on the page (the board) the card stands beside the step's section.
+ */
+export const RECEIPT_ROW = 'receipt-row';
 
 /** The tour's name for a release's Packing list page: the sixth step stays with the person who opens it there. */
 export const PACKING_PAGE = '/packing';
@@ -434,7 +456,7 @@ const SAY: Record<string, (w: Work) => string> = {
     if (w.shortageUnread) return SHORTAGE_UNREAD_CARD;
     if (w.shortageHeld) return HELD_CARD;
     if (!w.noOptions)
-      return '(1) What each delivery frees and leaves short, (2) the options the rules produce, (3) their pick.';
+      return "(1) What each delivery frees and leaves short, (2) the options the rules produce, kept in Supply Chain Orchestrator's issue analysis, (3) their pick.";
     if (w.decision === 'failed')
       return 'The analysis did not finish in Supply Chain Orchestrator, so no option or pick is shown here: "Try again" below asks once more.';
     if (w.decision === 'kept' || w.decision === 'worklist')
@@ -566,9 +588,10 @@ const PRESS_REVIEW: StepNextPress = {
   opensDock: true,
 };
 /**
- * Going on from the sixth card with the review still open and nothing released: Next presses the review's own Discard
- * this preview (it writes nothing), so the seventh card stands on the page and not behind the dialog. The reader's own
- * press of it leaves the tour on the sixth card.
+ * Going on from the sixth card with the review still open and nothing released: its forward button, Skip this step,
+ * presses the review's own Discard this preview (it writes nothing), so the seventh card stands on the page and not
+ * behind the dialog, and says "Skipped: the tour pressed Discard this preview." The reader's own press of it leaves the
+ * tour on the sixth card.
  */
 const PRESS_DISCARD: StepNextPress = {
   control: ['[data-testid="release-discard"]'],
@@ -593,7 +616,8 @@ export const NEXT = {
   waitAnalysis: 'Next waits until Supply Chain Orchestrator has analysed it.',
   waitOptions: 'Next waits until the options are here.',
   waitSaved: 'Next waits until the decision is saved.',
-  approve: 'Your turn: press the Release button.',
+  // The review's own button by its name, as the sixth title gives it: "Release these 94 orders".
+  approve: `Your turn: press ${TOUR_TITLES[5]} in Review today's release.`,
   seeShortage: 'Your turn: press See the shortage.',
   record: 'Your turn: press Record receipt on the marked row.',
   back: 'Your turn: press Back to the board.',
@@ -612,7 +636,16 @@ const NO_ASK = {
 };
 
 /** A card: its words and what it asks, and where they differ on another page, the same there. */
-type Card = StepAsk & { say: string; at?: Record<string, StepAsk & { say: string }> };
+type Card = StepAsk & { say: string; title?: string; at?: Record<string, StepAsk & { say: string }> };
+
+/** A state's title for a step where it is not the list's: the seventh's while no release is made. */
+const titleIn = (id: string, w: Work): string | undefined =>
+  id === 'receipt' && !w.released ? RECEIPT_TITLE_UNRELEASED : undefined;
+
+/** The title the card of a step (0 to 6) shows in a state. */
+export function cardTitle(n: number, w: Work): string {
+  return shownTitle(titleIn(STEPS[n].id, w) ?? TOUR_TITLES[n]);
+}
 
 /**
  * What each step asks of the reader in a state: whether the act is still theirs to do ("Your turn", and the forward
@@ -690,9 +723,20 @@ function receiptAskOnView(w: Work): StepAsk {
   return { turn: true, press: BACK_TO_THE_BOARD, next: NEXT.back };
 }
 
+/** Whether the route's end is reached: the last orders are released after the receipt. */
+export function routeEnded(w: Work): boolean {
+  return w.received && w.released && !w.toRelease && !w.planning && !w.releasesHeld;
+}
+
+/** The tour's names for the states in which the route's end is reached. */
+const ENDED_ROLES = new Set(EVERY_STATE.filter(routeEnded).map(roleOf));
+
+/** Whether the reader's state, by the tour's name for it, is one in which the route's end is reached. */
+export const routeEndedFor = (role: string | undefined) => !!role && ENDED_ROLES.has(role);
+
 /** What the finish card says: the route's end is reached once the last orders are released after the receipt. */
 export function finishOf(w: Work): string {
-  return w.received && w.released && !w.toRelease && !w.planning && !w.releasesHeld
+  return routeEnded(w)
     ? 'You followed the route from the board to the last release.'
     : 'The tour showed the route from the board to the last release.';
 }
@@ -748,9 +792,10 @@ function withWords(step: Step): Omit<TourStep, 'title' | 'routes'> {
   const known: Card[] = [];
   for (const w of EVERY_STATE) {
     const card = cardOf(step.id, w);
-    if (sameCard(card, first)) continue;
-    let shared = known.find((k) => sameCard(k, card));
-    if (!shared) known.push((shared = card));
+    const title = titleIn(step.id, w);
+    if (!title && sameCard(card, first)) continue;
+    let shared = known.find((k) => k.title === title && sameCard(k, card));
+    if (!shared) known.push((shared = title ? { ...card, title } : card));
     forRole[roleOf(w)] = shared;
   }
   return { ...step, ...first, forRole };
@@ -822,6 +867,7 @@ const STEPS: Step[] = [
     // The person goes to the shortage view to record: the step stays with them there.
     alsoOn: [SHORTAGE_PAGE],
     place: 'beside',
+    point: { name: RECEIPT_ROW },
     hood: HOOD.receipt,
   },
 ];
@@ -844,7 +890,11 @@ export const TOUR = defineTour({
     {
       id: TOUR_CHAPTER,
       title: 'From the board to the last release',
-      steps: STEPS.map((step, i) => ({ ...withWords(step), title: TOUR_TITLES[i], routes: [TOUR_ROUTE] })),
+      steps: STEPS.map((step, i) => ({
+        ...withWords(step),
+        title: shownTitle(TOUR_TITLES[i]),
+        routes: [TOUR_ROUTE],
+      })),
     },
   ],
 });

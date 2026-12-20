@@ -83,6 +83,34 @@
 .hum-dialog-body {
   padding-top: 12px;
 }
+/* The window scrolls its body under the title bar when the chart and readings are taller than the screen. The body's
+   last 32 px fade out, so what the bottom edge cuts reads as more below, and the body ends with room for the fade, so
+   scrolled to the end nothing fades; a control that keyboard focus brings into view stops above the fade. The scroll
+   bar keeps its strip unfaded. Mantine gives the window's class to its centring layer as well, so the rule names the
+   content itself and the layer keeps centring the window by its width. */
+.mantine-Modal-content.hum-dialog {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.hum-dialog > .hum-dialog-header {
+  flex: none;
+}
+.hum-dialog > .hum-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 40px;
+  scroll-padding-bottom: 32px;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent), linear-gradient(#000, #000);
+  mask-size:
+    calc(100% - 16px) 100%,
+    16px 100%;
+  mask-position:
+    left top,
+    right top;
+  mask-repeat: no-repeat;
+}
 .hum-body {
   display: flex;
   flex-direction: column;
@@ -377,8 +405,17 @@ label.hum-option {
 }
 .hum-option.hum-option-chosen {
   border-color: var(--mantine-primary-color-filled);
-  box-shadow: 0 0 0 2px var(--mantine-primary-color-filled);
-  background: var(--mantine-primary-color-light);
+  box-shadow: 0 0 0 1px var(--mantine-primary-color-filled);
+  background: color-mix(in srgb, var(--mantine-primary-color-filled) 8%, var(--mantine-color-body));
+}
+/* Where this workspace may not decide (the public demo), the two options are a list to read, not cards to press: no box
+   and no pointer, only a quiet rule at each one's leading edge. */
+ul.hum-options > .hum-option {
+  border: 0;
+  border-inline-start: 2px solid var(--mantine-color-default-border);
+  border-radius: 0;
+  padding-block: 2px;
+  cursor: default;
 }
 .hum-option-chosen .hum-option-mark {
   border-color: var(--mantine-primary-color-filled);

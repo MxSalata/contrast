@@ -87,7 +87,9 @@ describe('the option cards, which are the choice', () => {
 
   it('are a labelled group with nothing chosen beforehand, and one disabled Decide button under them with its hint', async () => {
     const { area } = await awaiting();
-    const group = within(area).getByRole('radiogroup', { name: 'Options the rules produce' });
+    const group = within(area).getByRole('radiogroup', {
+      name: "Options the rules produce, kept in Supply Chain Orchestrator's issue analysis",
+    });
     const cards = within(group).getAllByRole('radio');
     expect(cards).toHaveLength(3);
     for (const c of cards) expect(c).not.toBeChecked();

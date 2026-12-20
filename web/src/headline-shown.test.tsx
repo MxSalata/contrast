@@ -40,7 +40,7 @@ function laidOutPage() {
   return { page, scrollTo, scrollBy };
 }
 
-/** The browser's animations, which draw the headline's mark: each call kept. */
+/** The browser's animations: each call kept, so a test can say that none draws a ring round the headline. */
 const animate = vi.fn(() => ({ onfinish: null, oncancel: null }) as unknown as Animation);
 
 beforeEach(() => {
@@ -55,7 +55,7 @@ afterEach(() => {
 });
 
 describe("the board's headline after a release and on the way back", () => {
-  it('is brought whole under the header after a release, from wherever the page stood, and marked', async () => {
+  it('is brought whole under the header after a release, from wherever the page stood, with no ring', async () => {
     renderPage('#/');
     const { page, scrollBy } = laidOutPage();
     const release = await screen.findByRole('region', { name: 'Release' }, { timeout: WAIT });
@@ -70,9 +70,11 @@ describe("the board's headline after a release and on the way back", () => {
     await user.click(await screen.findByTestId('release-approve', {}, { timeout: WAIT }));
     const headline = screen.getByTestId('headline');
     await waitFor(() => expect(page.y).toBe(HEADLINE_AT - HEADER - 8), { timeout: WAIT });
-    expect(animate).toHaveBeenCalled();
-    expect(animate.mock.contexts.at(-1)).toBe(headline);
-    expect(headline).toHaveAttribute('data-headline-marked', 'true');
+    // The headline is not a control: nothing rings it and it takes no focus, which stays on the new Packing list.
+    expect(animate.mock.contexts).not.toContain(headline);
+    expect(headline).not.toHaveAttribute('data-headline-marked');
+    expect(headline).not.toHaveAttribute('tabindex');
+    expect(headline.contains(document.activeElement)).toBe(false);
   }, 60_000);
 
   it('is brought whole under the header on the way back when the header cut it, and left alone far down the board', async () => {
@@ -88,10 +90,9 @@ describe("the board's headline after a release and on the way back", () => {
     await user.click(screen.getByRole('link', { name: 'Back to the board' }));
     await screen.findByRole('region', { name: 'Orders' }, { timeout: WAIT });
     await waitFor(() => expect(page.y).toBe(HEADLINE_AT - HEADER - 8), { timeout: WAIT });
-    await waitFor(() => expect(animate).toHaveBeenCalled());
-    animate.mockClear();
+    expect(animate.mock.contexts).not.toContain(screen.getByTestId('headline'));
 
-    // Far down the board: the way back returns the reader there, the headline unmarked.
+    // Far down the board: the way back returns the reader there.
     scrollBy(900);
     await user.click(screen.getAllByRole('link', { name: 'See the shortage' })[0]!);
     await screen.findByTestId('shortage-heading', {}, { timeout: WAIT });
@@ -100,6 +101,6 @@ describe("the board's headline after a release and on the way back", () => {
     await waitFor(() => expect(page.y).toBe(900));
     await new Promise((r) => setTimeout(r, 1_000));
     expect(page.y).toBe(900);
-    expect(animate).not.toHaveBeenCalled();
+    expect(animate.mock.contexts).not.toContain(screen.getByTestId('headline'));
   }, 60_000);
 });

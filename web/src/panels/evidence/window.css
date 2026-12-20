@@ -44,13 +44,18 @@
 }
 .evidence-window-head {
   display: flex;
+  align-items: center;
   gap: 8px;
-  padding: 8px;
+  padding: 0 8px;
 }
 .evidence-modal .evidence-window-head {
-  padding: 10px 12px;
-  background: var(--mantine-primary-color-light);
-  border-bottom: 1px solid color-mix(in srgb, var(--mantine-color-text) 25%, transparent);
+  /* Close is the page's one close control, 44 px high: the bar keeps its height (10 + 28 + 10 px before) by standing
+     closer to it, and its other controls stay centred beside it. The bar takes the slate surface and the grey rule of
+     the page's other windows; the order's state keeps its colour on the window's first line, not on the bar. */
+  align-items: center;
+  padding: 2px 3px 2px 12px;
+  background: var(--mantine-color-body);
+  border-bottom: 1px solid var(--mantine-color-default-border);
 }
 .evidence-restore,
 .evidence-tab-close {
@@ -261,10 +266,19 @@ html.evidence-dragging * {
     border-bottom: 1px solid var(--mantine-color-default-border);
     border-radius: 8px;
     padding-bottom: 0;
-    height: max(
-      200px,
-      min(60dvh, calc(100dvh - var(--kit-tour-bar-h, 0px) - var(--kit-header-h, 0px) - 32px))
-    );
+    /* All the room between the header and the bar, so nothing of the page shows between them. */
+    height: max(200px, calc(100dvh - var(--kit-tour-bar-h, 0px) - var(--kit-header-h, 0px) - 32px));
+  }
+  /*
+   * While the sheet is open above the tour's bar, the bar is compact: the line about the last press (the sheet's own
+   * heading says it) and Under the hood are left out, so the sheet keeps the room above the bar for what the card names
+   * and the card's buttons stay under the thumb.
+   */
+  body:has(.evidence-sheet:not(.evidence-minimised)) .kit-tour-phone-bar :is(.kit-tour-came, .kit-tour-hood) {
+    display: none;
+  }
+  body:has(.evidence-sheet:not(.evidence-minimised)) .kit-tour-phone-bar .kit-tour-bar-parts {
+    gap: 4px;
   }
   :root[data-kit-tour-bar] .evidence-window.evidence-minimised {
     inset: auto 8px calc(var(--kit-tour-bar-h, 0px) + 16px) 8px;

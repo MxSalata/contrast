@@ -170,7 +170,7 @@ describe('the bar of the ticked orders on the page', () => {
     const theirs = await screen.findByTestId('release-preview', {}, { timeout: WAIT });
     const theirTotals = within(theirs).getByTestId('release-approve').textContent;
     expect(theirTotals).toBe(W.releaseThese(2));
-    const theirBody = theirs.textContent?.replace(/\d+:\d+ left/, '');
+    const theirBody = theirs.textContent?.replace(/Preview valid for \d+:\d+/, '');
     await user.click(within(theirs).getByTestId('release-discard'));
     await waitFor(() => expect(screen.queryByTestId('release-preview')).toBeNull());
 
@@ -179,7 +179,7 @@ describe('the bar of the ticked orders on the page', () => {
     await user.click(within(bar).getByTestId('selection-bar-review'));
     const ours = await screen.findByTestId('release-preview', {}, { timeout: WAIT });
     expect(within(ours).getByTestId('release-approve')).toHaveTextContent(W.releaseThese(2));
-    expect(ours.textContent?.replace(/\d+:\d+ left/, '')).toBe(theirBody);
+    expect(ours.textContent?.replace(/Preview valid for \d+:\d+/, '')).toBe(theirBody);
     await user.click(within(ours).getByTestId('release-discard'));
     await waitFor(() => expect(screen.queryByTestId('release-preview')).toBeNull());
     await waitFor(() => expect(within(bar).getByTestId('selection-bar-review')).toHaveFocus(), {

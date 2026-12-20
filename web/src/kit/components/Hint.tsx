@@ -8,6 +8,11 @@ export const HINT_OPEN_DELAY = 300;
 export const HINT_CLOSE_DELAY = 100;
 /** The widest an explanation is drawn; a short one takes only the width it needs. */
 export const HINT_MAX_WIDTH = 320;
+/**
+ * The class that keeps an explanation inside a narrow screen, on the explanation itself: a tooltip's own `className`
+ * lands on the element it explains, which the cap would squeeze.
+ */
+export const HINT_CLASS_NAMES = { tooltip: 'kit-hint' };
 
 interface HintProps {
   /**
@@ -81,7 +86,7 @@ export function Hint({
         multiline
         maw={HINT_MAX_WIDTH}
         withArrow
-        className="kit-hint"
+        classNames={HINT_CLASS_NAMES}
         data-testid={testId}
       >
         {target}

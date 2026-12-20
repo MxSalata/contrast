@@ -54,10 +54,12 @@ describe("the board after the reader's own change", () => {
     await user.selectOptions(within(dialog).getByLabelText('Expiry date: year'), '2028');
     await user.click(within(dialog).getByTestId('receipt-see'));
     await within(dialog).findByTestId('receipt-preview', {}, { timeout: WAIT });
+    // The board's reads are slow from the receipt on (the shortage view asks for the board's first tab again as soon as
+    // the receipt is recorded, so they are held from there).
+    slow.arm();
     await user.click(within(dialog).getByTestId('receipt-record'));
     await screen.findByTestId('receipt-recorded', {}, { timeout: WAIT });
     // Back on the board while its reads are slow: the lines of the plan before are not shown as current.
-    slow.arm();
     await user.click(screen.getByTestId('back-to-board'));
     await waitFor(() => expect(dueNow()).toHaveTextContent(/^Planning again\.$/), { timeout: WAIT });
     // The shortage's line is held too, or else it is the shortage's own answer the view read after the receipt: never
@@ -90,6 +92,12 @@ describe("the board after the reader's own change", () => {
         ),
       { timeout: WAIT },
     );
+    // Nothing due now is blocked: the line waits for a later day, with a clock in place of the warning and no filled
+    // button.
+    const box = screen.getByTestId('shortage-se-1-PART001-1');
+    expect(within(box).getByTestId('shortage-list-link')).toHaveAttribute('data-variant', 'default');
+    expect(within(box).getByTestId('shortage-later-se-1-PART001-1')).toBeInTheDocument();
+    expect(box.querySelector('.app-warn')).toBeNull();
   }, 60_000);
 
   it('says "Planning again." on the due-now line after his release until the board is read again', async () => {

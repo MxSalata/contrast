@@ -380,7 +380,9 @@ async function holdJumps(page: Page, browserName: string): Promise<void> {
 /** The release review's time left reads in full: the whole sentence, cut in neither direction. */
 async function holdTimer(page: Page): Promise<void> {
   const chip = page.getByTestId('release-review-expires');
-  await expect.soft(chip).toHaveText(/^\d+:\d\d left, then review again; nothing is lost$/);
+  await expect.soft(chip).toHaveText(/^Preview valid for \d+:\d\d$/);
+  // With time in hand the clock is quiet, not amber.
+  await expect.soft(chip).not.toHaveAttribute('data-soon');
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: PHONE_HEIGHT });
     await settle(page);

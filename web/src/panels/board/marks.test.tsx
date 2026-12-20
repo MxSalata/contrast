@@ -58,14 +58,18 @@ describe("the states' marks on the board", () => {
     await waitFor(() => expect(screen.queryByTestId('state-note-93')).toBeNull());
   }, 60_000);
 
-  it("gives the same note on the row's Why not? by keyboard, as its description after the store, and adds no tab stop", async () => {
+  it("gives the same note on the row's Why not? by keyboard, as its description, names the store in it, and adds no tab stop", async () => {
     const user = userEvent.setup();
     const { api } = renderPage();
     const row = await screen.findByTestId('order-row-93', {}, { timeout: WAIT });
     const answer = api.rows().find((r) => r.position === 93)!;
     const text = rowMarkText(answer, 'too_soon');
     const whyNot = within(row).getByTestId('why-not-93');
-    await waitFor(() => expect(whyNot).toHaveAccessibleDescription(`${answer.customerName} ${text}`));
+    await waitFor(() => expect(whyNot).toHaveAccessibleDescription(text));
+    // The store is in its name, after the visible words, so it is not said a second time in the description.
+    expect(whyNot).toHaveAccessibleName(
+      new RegExp(`^Why not\\? ${answer.customerName}, queue ${answer.position}`),
+    );
     // The row's stops are today's: the store, its Start here, Why not? and See the shortage; the pill is none.
     expect(stops(row).map((el) => el.textContent?.trim())).toEqual([
       answer.customerName,

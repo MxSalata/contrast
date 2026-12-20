@@ -45,12 +45,23 @@ describe('the focus outline', () => {
     expect(document.getElementById('h')!.hasAttribute('tabindex')).toBe(false);
   });
 
-  it("shows the page's focus mark on the board's heading where the page puts the focus back on the board", () => {
-    draw('<section><h2 tabindex="-1" id="h" data-focus-mark="true">Orders</h2></section>');
-    const heading = document.getElementById('h')!;
-    heading.focus();
-    expect(document.activeElement).toBe(heading);
-    expect(getComputedStyle(heading).getPropertyValue('outline')).toMatch(/^2px solid/);
-    expect(getComputedStyle(heading).getPropertyValue('outline')).not.toBe('none');
+  it("shows the page's focus mark on a control where the page puts the focus back on the board", () => {
+    draw('<section><button id="b" data-focus-mark="true">Review today\'s release</button></section>');
+    const control = document.getElementById('b')!;
+    control.focus();
+    expect(document.activeElement).toBe(control);
+    expect(getComputedStyle(control).getPropertyValue('outline')).toMatch(/^2px solid/);
+    expect(getComputedStyle(control).getPropertyValue('outline')).not.toBe('none');
+  });
+
+  it("draws no ring round the board's heading where the page puts the focus back on it, marked or not", () => {
+    for (const mark of ['', ' data-focus-mark="true"']) {
+      draw(`<section><h2 tabindex="-1" id="h"${mark}>Orders</h2></section>`);
+      const heading = document.getElementById('h')!;
+      heading.focus();
+      expect(document.activeElement).toBe(heading);
+      expect(getComputedStyle(heading).getPropertyValue('outline')).toBe('none');
+      document.head.innerHTML = '';
+    }
   });
 });

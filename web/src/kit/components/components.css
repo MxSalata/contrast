@@ -24,3 +24,24 @@
   box-shadow: var(--mantine-shadow-md);
   outline: 2px solid var(--kit-focus-ring, var(--mantine-primary-color-filled));
 }
+
+/*
+ * The page's one close control for its windows and drawers (WindowClose.tsx): an outlined button with a cross and the
+ * word "Close", a finger's target of at least 44 px, never squeezed by the title beside it.
+ */
+.kit-close {
+  flex-shrink: 0;
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/*
+ * An explanation is never wider than the screen: on a narrow phone it takes the screen's width less 8 px at each side
+ * (the hint's own widest, 320 px, is written on the element itself, so this rule must outweigh it).
+ */
+.kit-hint {
+  max-width: min(320px, calc(100vw - 16px)) !important;
+}
+.mantine-Tooltip-tooltip {
+  max-width: calc(100vw - 16px);
+}

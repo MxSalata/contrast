@@ -32,7 +32,7 @@ export const UPDATING = 'Updating.';
 export const TAKE_THE_TOUR = 'Take the tour';
 /** The page in place of everything once the demo workspace has expired, and its one way on. */
 export const EXPIRED_NOTICE =
-  'This demo workspace has expired after 24 hours without use. Nothing you did is kept.';
+  'This demo workspace is no longer here: each one lasts 24 hours at most, and a clean restart of the demo ends them all. Nothing you did is kept.';
 /** In place of the notice when the browser did not keep the cookie of the visit it had just been given. */
 export const COOKIE_NOT_KEPT =
   "This browser did not keep the demo's cookie, so your demo workspace cannot be found. Allow cookies for this site, then reload the page.";
@@ -350,11 +350,11 @@ export const previewTotals = (t: { orders: number; baskets: number; units: numbe
   `${count(t.orders)} ${t.orders === 1 ? 'order' : 'orders'}, ${count(t.baskets)} ${t.baskets === 1 ? 'basket' : 'baskets'}; ` +
   `${count(t.units)} units will be reserved from ${count(t.lots)} ${t.lots === 1 ? 'lot' : 'lots'}`;
 export const LEFT_OUT = 'Left out:';
-export const expiresChip = (secondsLeft: number) =>
-  `${minutesSeconds(secondsLeft)} left, then review again; nothing is lost`;
+/** The release review's clock: how long the preview stays valid. */
+export const expiresChip = (secondsLeft: number) => `Preview valid for ${minutesSeconds(secondsLeft)}`;
 export const previewHolds = (minutes: number) =>
   `The preview holds for ${minutes} minutes; after that, review again.`;
-export const NO_POSTING = 'The release does not post production or shipment.';
+export const NO_POSTING = 'Nothing is shipped and no production is posted.';
 export const WHOLE_ORDERS = 'Contrast releases whole orders only.';
 export const NO_PACKING_RECORD = 'Packing completion and stock use are not recorded.';
 /** The review's one button that changes anything, with the count of the orders it releases. */
@@ -439,7 +439,8 @@ export const priorityLabel = (rule: keyof typeof PRIORITY_WORDS) => `Priority: $
 export type LastDay = 'counts' | 'too_soon';
 export const shelfLifeLabel = (days: number, lastDay: LastDay = 'counts') =>
   `Shelf life: ${count(days)} days, last day ${lastDay === 'too_soon' ? 'does not count' : 'counts'}`;
-export const RULES_MODE = 'Rules mode';
+/** The header's and the drawer's fact when no language model is asked: what Rules mode means, in its own words. */
+export const RULES_MODE = 'Ranked by rules, no language model';
 export const engineLabel = (version: string) => `Engine ${version}`;
 
 // The shortage view
@@ -799,12 +800,15 @@ export function shortageLine(s: {
     analysing: ' Analysing in Supply Chain Orchestrator.',
     failed: ` ${ANALYSIS_DID_NOT_FINISH}`,
   };
-  if (s.issueState === null) return `${first} ${DECISION_NEEDED} Open to analyse.`;
+  // A shortage that blocks no order due now asks for a decision later, as the board says it: after a receipt the view
+  // shows the decision in force before it, and "Decision needed." beside "Decided" read as two answers.
+  const ask = due === 0 ? BOARD_DECIDE_LATER : DECISION_NEEDED;
+  if (s.issueState === null) return `${first} ${ask} Open to analyse.`;
   // His decision is being saved: no decision is asked for any more.
   if (s.issueState === 'deciding') return `${first} ${SAVING_DECISION}`;
   if (s.issueState === 'failed' && (s.choiceKept || s.failureCause === 'worklist'))
     return `${first} ${failedSentence(s.failureCause, !!s.choiceKept)}`;
-  return `${first} ${DECISION_NEEDED}${tail[s.issueState] ?? ''}`;
+  return `${first} ${ask}${tail[s.issueState] ?? ''}`;
 }
 
 /** The short name of a decided option, as the board's shortage line ends with it: "Decided 20:25: ask the dock." */
@@ -820,6 +824,8 @@ export const BOARD_SAVING_DECISION = 'Saving the decision.';
 /** The view's state line while a decision made here is saved in the product. */
 export const SAVING_DECISION = 'Saving the decision in Supply Chain Orchestrator.';
 export const BOARD_ANALYSING = 'Analysing.';
+/** The board's tail, in place of "Decision needed.", for a shortage that blocks no order due now: a decision for later. */
+export const BOARD_DECIDE_LATER = 'Decide when you are ready.';
 export const BOARD_FAILED = 'The analysis did not finish.';
 export const BOARD_CHOICE_KEPT = 'Not confirmed yet: your decision is kept.';
 export const boardDecided = (time: string, optionId: OptionId) =>
@@ -856,7 +862,8 @@ export function boardShortageLine(s: {
     return s.decided
       ? `${first} ${boardDecided(s.decided.time, s.decided.optionId)}`
       : `${first} ${STILL_SHORT}`;
-  if (s.issueState === null) return `${first} ${DECISION_NEEDED} Open to analyse.`;
+  if (s.issueState === null)
+    return `${first} ${due === 0 ? BOARD_DECIDE_LATER : DECISION_NEEDED} Open to analyse.`;
   if (s.issueState === 'failed')
     return `${first} ${
       s.failureCause === 'worklist'
@@ -870,7 +877,7 @@ export function boardShortageLine(s: {
     analysing: BOARD_ANALYSING,
     deciding: BOARD_SAVING_DECISION,
   };
-  return `${first} ${tail[s.issueState] ?? DECISION_NEEDED}`;
+  return `${first} ${tail[s.issueState] ?? (due === 0 ? BOARD_DECIDE_LATER : DECISION_NEEDED)}`;
 }
 
 // The block of the four tasks the contest names, in the right-hand column under Release: each row the contest's own
@@ -888,8 +895,8 @@ export const NEXT_LOT_ANSWERS = 'first to expire that may still ship';
 /** The dashboard's row on an installation: what it opens, and that a sign-in page comes first. */
 export const DASHBOARD_BI = 'IRIS BI, opens a sign-in page';
 export const DASHBOARD_PICTURE = 'IRIS BI, picture';
-/** The dashboard's row on the hosted demo when the build holds no picture of it: what it opens on an installation. */
-export const DASHBOARD_ON_AN_INSTALL = 'Not in this demo: on an installation it opens the IRIS BI dashboard';
+/** The dashboard's row on the hosted demo with no picture in the build: a start of your own opens the dashboard. */
+export const DASHBOARD_ON_AN_INSTALL = 'On your own start it opens the IRIS BI dashboard';
 /** The dashboard's row on an installation whose dashboard is not ready yet. */
 export const DASHBOARD_BEING_BUILT = 'ready in a minute';
 /** The humidity row while the weather service has given no reading. */

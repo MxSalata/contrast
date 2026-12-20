@@ -148,6 +148,14 @@ describe("the board's line names the action the rules put first", () => {
     expect(lineWithAction(line, undefined)).not.toContain(W.BOARD_RAISING);
     expect(lineWithAction(line, undefined)).not.toBe(FIRST);
     expect(lineWithAction(line, null)).toBe(line);
+    // For a shortage that blocks no order due now, its calm tail is replaced the same way.
+    const later = `Candy canes short: none due now; 193 orders due later blocked. ${W.BOARD_DECIDE_LATER}`;
+    const first = 'Candy canes short: none due now; 193 orders due later blocked.';
+    expect(lineWithAction(later, 'Ask the dock about the late 440 packs.')).toBe(
+      `${first} Ask the dock about the late 440 packs.`,
+    );
+    expect(lineWithAction(later, undefined)).toBe(`${first} Reading the recommended action...`);
+    expect(lineWithAction(later, null)).toBe(later);
     // The wait's words are shorter than any action that replaces them, so they wrap nowhere the action does not.
     expect(B.READING_ACTION.length).toBeLessThan("Ask the dock about today's 1 pack.".length);
   });

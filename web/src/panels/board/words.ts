@@ -2,6 +2,7 @@
 // count of a tab not read whole and of the orders a search finds, and the line for an address that names an order the
 // plan does not hold. Words other panels also show are in the shared words. No figure is typed here.
 import { count } from '@/api/format';
+import { WHY_NOT } from '@/api/words';
 
 /** Before the count of every open order, so it never reads as a second count of the orders due now. */
 export const ALL_DATES = 'All dates:';
@@ -19,7 +20,9 @@ export const DUE_GROUPS = 'Orders by due date';
 
 /** The search by store's name above the table, and its visible hint. */
 export const SEARCH_LABEL = "Search by store's name";
-export const SEARCH_PLACEHOLDER = 'Store';
+export const SEARCH_PLACEHOLDER = "Store's name";
+/** The same hint on a phone, where the field shares its row with the filter by state and the clear button. */
+export const SEARCH_PLACEHOLDER_SHORT = 'Store';
 /** The filter by state above the table, and its first choice, which filters nothing. */
 export const STATE_FILTER_LABEL = 'Show orders in state';
 export const ALL_STATES = 'All states';
@@ -49,6 +52,22 @@ export const matchingDay = (found: number, total: number, day: string) =>
 export const READING_REST = 'Reading the rest of this tab.';
 /** Takes the search and the filter away. */
 export const CLEAR_SEARCH = 'Clear the search';
+
+/**
+ * The name a screen reader and a voice give each row's "Why not?": the visible words first, then the store and its place
+ * in the queue, so the buttons in a list of controls are told apart; the start order's says it is the one to start at.
+ */
+export const whyNotName = (customerName: string, position: number, start: boolean) =>
+  `${WHY_NOT} ${customerName}, queue ${count(position)}${start ? ', start here' : ''}`;
+
+/**
+ * Under the Released tab's release lines, once one stands: what releasing did, in the warehouse's words, said once for
+ * all the released rows below it.
+ */
+export const releaseDid = (releases: number) =>
+  releases === 1
+    ? 'Releasing held the stock for these orders on their lots and gave them one packing list. Nothing is shipped and no production is posted.'
+    : 'Each release held the stock for its orders on their lots and gave them one packing list. Nothing is shipped and no production is posted.';
 
 /** On the board when its address names an order this plan does not hold. */
 export const NOT_IN_PLAN = 'That order is not in this plan.';
@@ -119,6 +138,29 @@ export const LOSE = 'lose ';
 export const readyOrdersLost = (n: number) => `${count(n)} ready ${n === 1 ? 'order' : 'orders'}`;
 export const readyLostShort = (n: number) => `${count(n)} ready`;
 
+// Once packs of the short ingredient are received, the grey line opens with that receipt, so the delivery's new figures
+// read as on top of it: "With today's 117 packs received, the late 440 packs free 48 more orders, but leave 9 ready
+// orders short."; where that would wrap, "With today's 117 received, the late 440 free 48 more, leave 9 ready short.".
+// The receipt's quantity and day, and every figure, come from the shortage's answer.
+export const withTodaysReceived = (what: string) => `With today's ${what} received, `;
+export const withReceivedOn = (what: string, day: string) => `With the ${what} received ${day}, `;
+/** What a delivery frees on top of the receipt: "free 48 more orders", or "free 48 more" where room is short. */
+export const freesMore = (quantity: number, gained: number, withNoun: boolean) => {
+  const verb = quantity === 1 ? 'frees' : 'free';
+  if (gained === 0) return `${verb} no more orders`;
+  return withNoun
+    ? `${verb} ${count(gained)} more ${gained === 1 ? 'order' : 'orders'}`
+    : `${verb} ${count(gained)} more`;
+};
+/**
+ * Before the count of ready orders the delivery leaves short: "but leave 9 ready orders short", or "leave 9 ready
+ * short" where room is short. The cost is drawn from its verb on, so "but" stays with the sentence before it.
+ */
+export const BUT_LEAVE = 'but leave ';
+export const LEAVE = 'leave ';
+export const readyOrdersLeftShort = (n: number) => `${count(n)} ready ${n === 1 ? 'order' : 'orders'} short`;
+export const readyLeftShortShort = (n: number) => `${count(n)} ready short`;
+
 // The board's line above the grey line: its first sentence names the orders due now that the shortage blocks, "Candy
 // canes short: 3 orders due now blocked.", then the action or the decision.
 export const dueNowBlocked = (name: string, due: number) =>
@@ -131,6 +173,14 @@ export const READING_ACTION_TITLE = 'The recommended action is being read. It ap
 export const foldRange = (first: number, last: number, n: number) =>
   `Positions ${count(first)} to ${count(last)}: ${count(n)} ready ${n === 1 ? 'order' : 'orders'}`;
 
-/** On the Orders card: when the plan it shows was calculated, and in its title the plan's id and the moment in full. */
-export const calculatedAt = (time: string, zone: string) => `Calculated ${time} ${zone}`;
-export const planTitle = (planId: string, full: string) => `Plan ${planId}, calculated ${full}`;
+/**
+ * On the Orders card: when the plan it shows was calculated, the first time the page shows, so it says whose clock it
+ * is ("Calculated 16:09 warehouse time (EST)"). Its parts: the words whose clock it is go round the zone's short name,
+ * so that where the heading's line has no room for them (a phone) the line can leave them out and still read
+ * "Calculated 16:09 EST". In its title the plan's id and the moment in full, whose clock it is said there too.
+ */
+export const calculatedParts = (time: string, zone: string) =>
+  [`Calculated ${time} `, 'warehouse time (', zone, ')'] as const;
+export const calculatedAt = (time: string, zone: string) => calculatedParts(time, zone).join('');
+export const planTitle = (planId: string, day: string, time: string, zone: string) =>
+  `Plan ${planId}, calculated ${day}, ${time} warehouse time (${zone})`;

@@ -65,6 +65,11 @@ describe('In Supply Chain Orchestrator now', () => {
       /ContrastDecisionRequired\d+ ingredients? needs? a decision · raises an issue for each/,
     );
     expect(kpis.textContent).not.toMatch(/%/);
+    // Whose figures they are: the installation's, while the issues and tasks below are the workspace's.
+    expect(within(window).getByTestId('product-held-kpis-whose')).toHaveTextContent(
+      "The installation's own figures, the same in every workspace; the issues and tasks below are this workspace's.",
+    );
+    expect(within(window).queryByTestId('product-held-decision-kpi-whose')).toBeNull();
     expect(within(window).getByTestId('product-held-kpis-source')).toHaveTextContent(
       /^Read from GET scbi\/v1\/kpi\/definitions, GET scbi\/v1\/kpi\/values\/\{name\}\. Read \d\d:\d\d:\d\d$/,
     );
@@ -102,6 +107,70 @@ describe('In Supply Chain Orchestrator now', () => {
     expect(await within(window).findByTestId('product-held-tasks-rows')).toHaveTextContent(
       /role ContrastPacking/,
     );
+  });
+
+  it("says in a practice workspace that the KPIs are the installation's, and how an issue and a task come to be here", async () => {
+    // A visitor's workspace as the demo makes it: no issue until its shortage is analysed.
+    const { window } = await openWindow({ workspace: 'visitor', issueOnAnalyse: true });
+    await within(window).findByTestId('product-held-kpis-rows');
+    expect(within(window).getByTestId('product-held-kpis-whose')).toHaveTextContent(
+      "The installation's own figures, the same in every workspace, so a decision here does not change them; the issues and tasks below are this workspace's.",
+    );
+    // The decision KPI says where its count comes from, where it stands.
+    const decision = within(window).getByTestId('product-held-decision-kpi-whose');
+    expect(decision.closest('li')).toHaveTextContent(
+      /^ContrastDecisionRequired\d+ ingredients? needs? a decision/,
+    );
+    expect(decision).toHaveTextContent("counted in the warehouse's own workspace, not this one");
+    expect(within(window).getAllByTestId('product-held-decision-kpi-whose')).toHaveLength(1);
+    // Before any shortage is opened, the empty issues and tasks say how to fill them.
+    expect(await within(window).findByTestId('product-held-no-issues')).toHaveTextContent(
+      'This workspace has no issue in Supply Chain Orchestrator yet. Open a shortage, and its issue shows here.',
+    );
+    expect(await within(window).findByTestId('product-held-no-tasks')).toHaveTextContent(
+      'No task of this workspace is open or was completed in the last 24 hours. Open a shortage, and its decision task shows here once the product has analysed it.',
+    );
+  });
+
+  it('marks each KPI, issue and task the page also shows that agrees with it, and only those', async () => {
+    const { window } = await openWindow();
+    const kpis = await within(window).findByTestId('product-held-kpis-rows');
+    const row = (name: string) =>
+      [...kpis.querySelectorAll('li')].find((li) => li.querySelector('code')?.textContent === name)!;
+    // The page's own counts of the shortages it shows, as GET /shortages gives them.
+    for (const name of ['ContrastPartsShort', 'ContrastDecisionRequired'])
+      await waitFor(() =>
+        expect(within(row(name)).getByTestId('product-held-agreement')).toHaveTextContent(
+          /^Agrees with this page$/,
+        ),
+      );
+    for (const name of ['ContrastSupplierOnTimeCommitted', 'ContrastDampHours'])
+      expect(within(row(name)).queryByTestId('product-held-agreement')).toBeNull();
+    const issues = await within(window).findByTestId('product-held-issues-rows');
+    await waitFor(() =>
+      expect(within(issues).getAllByTestId('product-held-agreement')[0]).toHaveTextContent(
+        /^Agrees with this page$/,
+      ),
+    );
+    const tasks = await within(window).findByTestId('product-held-tasks-rows');
+    await waitFor(() =>
+      expect(within(tasks).getAllByTestId('product-held-agreement')[0]).toHaveTextContent(
+        /^Agrees with this page$/,
+      ),
+    );
+    expect(within(window).queryAllByText(/Not the same as this page/)).toEqual([]);
+  });
+
+  it("does not compare the installation's KPIs with a practice workspace's page, and says so", async () => {
+    const { window } = await openWindow({ workspace: 'visitor' });
+    const kpis = await within(window).findByTestId('product-held-kpis-rows');
+    const lines = within(kpis).getAllByTestId('product-held-agreement');
+    expect(lines).toHaveLength(2);
+    for (const line of lines) {
+      expect(line).toHaveTextContent(P.KPI_NOT_COMPARED);
+      expect(line).toHaveAttribute('data-agreement', 'not-compared');
+    }
+    expect(within(kpis).queryByText(P.AGREES)).toBeNull();
   });
 
   it('says in a practice workspace that its releases reserve nothing in the product', async () => {

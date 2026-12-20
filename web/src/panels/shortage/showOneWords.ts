@@ -3,13 +3,28 @@
 // it first. Every figure comes from an answer; nothing here holds one.
 import { count, dateOf, quantityWithUnit, shortDate, shortPartName, unitsName } from '@/api/format';
 
-/** The button under the count of ready orders made short, in the table. */
-export const SHOW_ME_ONE = 'Show me one';
-/** The button's name for a reader of words: "Show me one of the 9 ready orders made short". */
-export const showMeOneName = (lost: number) =>
+/** The button under the order named in the table, which opens it as before and after. */
+export const WHY_THIS_ORDER = 'Why this order?';
+/**
+ * The button's name for a reader of words, its visible words first: "Why this order? Hilltop General Store is one of
+ * the 9 ready orders made short".
+ */
+export const whyThisOrderName = (lost: number, store: string) =>
   lost === 1
-    ? 'Show me the ready order made short'
-    : `Show me one of the ${count(lost)} ready orders made short`;
+    ? `Why this order? ${store} is the ready order made short`
+    : `Why this order? ${store} is one of the ${count(lost)} ready orders made short`;
+
+/**
+ * The order named under the count, before any press, from the shortage's own answer: "Hilltop General Store · ships Thu
+ * 24 Dec · short of gingerbread cookies". Where the answer names no ingredient for it, the store and the day alone.
+ */
+export function oneInView(store: string, committedShipDate: string, parts: readonly string[]): string {
+  const head = `${store} · ships ${shortDate(dateOf(committedShipDate))}`;
+  return parts.length ? `${head} · short of ${parts.map((p) => shortPartName(p, false)).join(', ')}` : head;
+}
+/** The same under the table, where the table is too narrow to hold it under the count: "One of the 9: Hilltop ...". */
+export const oneInViewBelow = (lost: number, line: string) =>
+  lost === 1 ? `The one made short: ${line}` : `One of the ${count(lost)}: ${line}`;
 /** What the panel is, for a reader of words: "One ready order the late 440 would make short". */
 export const showOneName = (shipment: string) => `One ready order ${shipment} would make short`;
 

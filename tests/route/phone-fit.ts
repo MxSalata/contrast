@@ -282,6 +282,11 @@ export async function settle(page: Page): Promise<void> {
       { timeout: 5_000 },
     )
     .catch(() => undefined);
+  // A button waiting for its answer hides its words under its loader on purpose: the page is measured once it has its
+  // answer (a release's review, say, opened by the tour's Next).
+  await page
+    .waitForFunction(() => !document.querySelector('button[data-loading]'), undefined, { timeout: 15_000 })
+    .catch(() => undefined);
   await page.evaluate(
     () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
   );

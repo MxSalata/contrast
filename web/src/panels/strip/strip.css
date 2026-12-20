@@ -26,16 +26,13 @@
   flex-direction: column;
   gap: 1px;
 }
-.strip-tile-supplier_on_time {
-  flex-grow: 1.55;
-}
-.strip-tile-humidity {
-  flex-grow: 1.25;
-}
+/* The four tiles are as wide as each other, and each head keeps the room of two title lines, so every first figure
+   stands on the same line across the row however its title wraps. */
 .strip-tile-head {
   display: flex;
   align-items: flex-start;
   gap: 4px;
+  min-height: calc(2 * 1.35 * var(--mantine-font-size-xs));
 }
 .strip-tile-title {
   flex: 1;
@@ -52,6 +49,13 @@
   flex: none;
   margin: -3px -4px 0 0;
 }
+/* Under a finger the icon's box is 44 px high (app.css): its room reaches above and below the title's first line, so the
+   icon stays beside the title and the head grows no taller. */
+@media (pointer: coarse) {
+  .strip-info {
+    margin-block: -14px;
+  }
+}
 .strip-faint {
   color: var(--mantine-color-dimmed);
 }
@@ -64,6 +68,10 @@
 .strip-pair {
   font-size: var(--mantine-font-size-xs);
   line-height: 1.45;
+}
+/* In a narrow tile the count moves under its figure whole; the figure and its words never part. */
+.strip-pair-main,
+.strip-pair .strip-faint {
   white-space: nowrap;
 }
 .strip-pair b {
@@ -79,9 +87,13 @@
   color: var(--mantine-color-dimmed);
   text-wrap: balance;
 }
-.strip-label,
 .strip-line {
   color: var(--mantine-color-text);
+}
+/* Where the readings come from (a replay of recorded weather on the demonstration): said as a caption, apart from the
+   readings themselves. */
+.strip-label {
+  font-style: italic;
 }
 .strip-line {
   margin-top: 2px;
@@ -89,10 +101,67 @@
 .strip-nowrap {
   white-space: nowrap;
 }
-.strip-link {
+/* The yardsticks under a figure: the whole it is part of after it, a bar of the share in the neutral ink (the
+   state colours stay with the board's states), the percentage and which way is better, and a line of plain meaning. */
+.strip-whole {
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 400;
+  color: var(--mantine-color-dimmed);
+  /* "of 122,783 in stock" moves to the next line whole rather than splitting after "of". */
+  white-space: nowrap;
+}
+.strip-share {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 3px 0 2px;
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.4;
+  color: var(--mantine-color-dimmed);
+}
+.strip-bar {
+  position: relative;
+  display: block;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--mantine-color-default-border);
+}
+.strip-bar-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 3px;
+  background: var(--mantine-color-dimmed);
+}
+.strip-bar-tick {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--mantine-color-text);
+}
+.strip-better {
+  white-space: nowrap;
+}
+.strip-meaning {
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.strip-title-icon {
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+/* Each tile ends the same way: its link on the last line, or, where it has none, its reference line in that place. */
+.strip-link,
+.strip-foot {
   margin-top: auto;
   padding-top: 3px;
+}
+.strip-link {
   font-size: var(--mantine-font-size-xs);
+  line-height: 1.4;
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -159,12 +228,15 @@
     max-width: 160px;
   }
 }
-/* A phone: one tile to a line, so no figure is cut off. */
+/* A phone: one tile to a line, so no figure is cut off, and each head only as tall as its title. */
 @media (max-width: 30em) {
   .strip-tile {
     flex-basis: 100%;
   }
-  .strip-pair {
+  .strip-tile-head {
+    min-height: 0;
+  }
+  .strip-pair-main {
     white-space: normal;
   }
 }
@@ -215,12 +287,24 @@
   white-space: nowrap;
   font-weight: 600;
 }
+/* Each figure column's heading sits over its figures: a single figure (rank, delivered, overdue) centred under its
+   heading, and a late count with its bar starting where its heading starts. */
 .sl-table .sl-num {
-  text-align: right;
+  text-align: center;
   font-variant-numeric: tabular-nums;
+}
+.sl-table .sl-fig {
+  text-align: start;
 }
 .sl-name {
   white-space: nowrap;
+}
+/* A supplier's name opens its record: a button that reads as the name, with the page's focus ring. */
+.sl-name .sl-open {
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .sl-table .sl-all td {
   background: var(--mantine-color-default-hover);
@@ -233,7 +317,7 @@
 }
 .sl-late-figure {
   min-width: 7.5em;
-  text-align: right;
+  text-align: start;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -297,6 +381,72 @@
   padding-top: 12px;
   border-top: 1px solid var(--mantine-color-default-border);
 }
+/* One supplier's record, in the window's place of the ranking: its name, the row's figures, then its shipments. */
+.sr-record .sr-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+}
+.sr-record .sr-name {
+  font-size: 1.2rem;
+  line-height: 1.3;
+}
+.sr-figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, max-content));
+  gap: 4px 32px;
+  margin: 0;
+}
+.sr-figure {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sr-figure dt {
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+.sr-figure dd {
+  margin: 0;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.sr-record .sr-section {
+  margin-top: 8px;
+  font-size: 1rem;
+}
+.sr-table th {
+  white-space: nowrap;
+  font-weight: 600;
+}
+.sr-table .sr-date,
+.sr-table .sr-num,
+.sr-table .sr-against {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.sr-table .sr-num {
+  text-align: center;
+}
+.sr-id {
+  font-family: var(--mantine-font-family-monospace);
+  white-space: nowrap;
+}
+.sr-carried .sr-line {
+  display: block;
+}
+/* Wider than a phone the dates' and the two Against columns' heads wrap to two lines, so each line of what a shipment
+   carried keeps its own line instead of breaking under them. */
+@media not all and (max-width: 36em) {
+  .sr-table th.sr-date,
+  .sr-table th.sr-against {
+    white-space: normal;
+  }
+  .sr-carried .sr-line {
+    white-space: nowrap;
+  }
+}
 /* The Close at the top of the title bar, which stays in view while the list scrolls: a target of at least 44 px whose
    label is always whole. */
 .sl-header .sl-close {
@@ -305,6 +455,9 @@
   min-width: 44px;
 }
 @media (max-width: 48em) {
+  .sr-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .sl-meanings {
     grid-template-columns: 1fr;
   }
@@ -393,5 +546,41 @@
   .sl-in-ten {
     margin-left: 0;
     white-space: normal;
+  }
+  /* A shipment of a supplier's record is a block too, each value under its column's name. */
+  .sr-table,
+  .sr-table tbody {
+    display: block;
+    width: 100%;
+  }
+  .sr-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .sr-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 12px;
+    padding: 10px 4px;
+  }
+  .sr-table tbody td {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+  }
+  .sr-table tbody td.sr-num {
+    text-align: start;
+  }
+  .sr-table tbody td[data-label]::before {
+    content: attr(data-label);
+    color: var(--mantine-color-dimmed);
+    font-size: 0.8rem;
+    line-height: 1.3;
   }
 }

@@ -1,10 +1,10 @@
 import { Alert, Box, Button, Group, Loader, Text } from '@mantine/core';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { ApiError } from '@/api/client';
 import { clockSeconds, zoneName } from '@/api/format';
-import { keys, useProductRecord } from '@/api/hooks';
+import { keys, useProductRecord, useScoRun } from '@/api/hooks';
 import { useHolder } from '@/api/ownChange';
-import type { DecisionIssue, ProductRecord, ShortageDetail } from '@/api/types';
+import type { DecisionIssue, ProductRecord, ScoRun, ShortageDetail } from '@/api/types';
 import { shownProposal } from './proposal';
 import { useSavingLine } from './savingLine';
 import * as C from './recordWords';
@@ -36,15 +36,20 @@ export function notesOf(record: ProductRecord, shortageResolved: boolean, timeZo
   return notes;
 }
 
-/** The record's rows, as the product holds them; a row the record has nothing for is left out. */
+/**
+ * The record's rows, as the product holds them; a row the record has nothing for is left out. After the action, the
+ * reader's own run of the shortage's deliveries in Scenario Analysis, with its id and status in the product.
+ */
 function Rows({
   record,
   pagePick,
   timeZone,
+  run = null,
 }: {
   record: ProductRecord;
   pagePick: string | null;
   timeZone: string;
+  run?: ScoRun | null;
 }) {
   const { issue, analysis, task } = record;
   const readAt = record.readAt ? readTime(record.readAt, timeZone) : null;
@@ -56,6 +61,7 @@ function Rows({
   if (analysis && analysis.options.length) rows.push([C.ROW_OPTIONS, C.optionsRow(analysis, pagePick), null]);
   if (task) rows.push([C.ROW_TASK, C.taskRow(task, taskReadAt !== readAt ? taskReadAt : null), null]);
   if (action) rows.push([C.ROW_ACTION, C.actionRow(action, analysis), null]);
+  if (run) rows.push([C.ROW_RUN, C.runRow(run.productRunUid, run.productStatus ?? run.state), null]);
   if (!rows.length) return null;
   return (
     <dl className="sh-prodrec-rows" data-testid="product-record-rows">
@@ -148,10 +154,21 @@ export function ProductRecordPanel({
         ? notesOf(record, detail.shortage.state === 'resolved', timeZone)
         : [];
   const readAt = record?.readAt ? readTime(record.readAt, timeZone) : null;
+  // The reader's own run of the deliveries in Scenario Analysis, while it is of the plan shown.
+  const sco = useScoRun(detail.shortage.episodeId).data;
+  const run = sco?.run && sco.run.kind === 'own' && !sco.stale ? sco.run : null;
   const headingId = `${id}-heading`;
+  // It opens under the steps, often below the fold: once opened it is brought into view, as "Not here yet" brings its
+  // panel, so the press is seen to do something.
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    ref.current?.scrollIntoView?.({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+  }, []);
   return (
     <Box
       id={id}
+      ref={ref}
       className="sh-prodrec"
       data-testid="product-record"
       role="region"
@@ -197,7 +214,7 @@ export function ProductRecordPanel({
       ))}
       {record && !noRead ? (
         <>
-          <Rows record={record} pagePick={pagePick} timeZone={timeZone} />
+          <Rows record={record} pagePick={pagePick} timeZone={timeZone} run={run} />
           <StoredText record={record} />
         </>
       ) : null}

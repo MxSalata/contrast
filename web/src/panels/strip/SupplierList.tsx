@@ -1,14 +1,17 @@
 // Late deliveries by supplier: the list the board's answer sends with the suppliers' figure, as sent. The page ranks
-// nothing and works out no percentage: rows, order and figures are the answer's own.
-import { Box, Button, Group, Loader, Modal, Stack, Table, Text } from '@mantine/core';
+// nothing and works out no percentage: rows, order and figures are the answer's own. Each supplier's name opens its
+// record, the shipments behind its row, in the same window (SupplierRecord).
+import { Anchor, Box, Button, Group, Loader, Modal, Stack, Table, Text } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
-import { IconX } from '@tabler/icons-react';
+import { useEffect, useRef, useState } from 'react';
 import { count, percent } from '@/api/format';
 import * as W from '@/api/words';
 import { ScrollTable } from '@/ScrollTable';
 import type { BoardFigures } from './boardFigures';
 import { barWidth, figureById, productReads, type SupplierLate, type SuppliersList } from './figures';
+import { SupplierRecord } from './SupplierRecord';
 import * as S from './words';
+import { WindowClose } from '@/kit/components/WindowClose';
 
 export interface SupplierListProps {
   opened: boolean;
@@ -20,6 +23,27 @@ export interface SupplierListProps {
 }
 
 export function SupplierList({ opened, onClose, board, timeZone, onRetry }: SupplierListProps) {
+  // The supplier whose record is shown in place of the ranking; none when the window opens again.
+  const [chosen, setChosen] = useState<string | null>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const back = useRef<string | null>(null);
+  // Closed, however it was closed, the window forgets the supplier, so it opens again on the ranking.
+  const [shownOpen, setShownOpen] = useState(opened);
+  if (opened !== shownOpen) {
+    setShownOpen(opened);
+    if (!opened) setChosen(null);
+  }
+  // Back on the ranking, the focus returns to the name that opened the record.
+  useEffect(() => {
+    if (chosen !== null || back.current === null) return;
+    const id = back.current;
+    const names = body.current?.querySelectorAll<HTMLElement>('[data-supplier-open]') ?? [];
+    [...names].find((el) => el.dataset.supplierOpen === id)?.focus();
+    back.current = null;
+  }, [chosen]);
+  const list = listOf(board);
+  const row = chosen === null ? undefined : list?.rows.find((r) => r.supplierId === chosen);
+  const record = row && board.state === 'ready' ? { ...row, supplierId: chosen! } : null;
   return (
     <Modal.Root
       opened={opened}
@@ -46,28 +70,35 @@ export function SupplierList({ opened, onClose, board, timeZone, onRetry }: Supp
               {S.LATE_DELIVERIES_BY_SUPPLIER}
             </Modal.Title>
           </Stack>
-          <Button
-            variant="default"
-            onClick={onClose}
-            leftSection={<IconX size={18} aria-hidden />}
-            className="sl-close"
-            data-testid="supplier-list-close"
-          >
-            {S.CLOSE}
-          </Button>
+          <WindowClose onClick={onClose} label={S.CLOSE} className="sl-close" testId="supplier-list-close" />
         </Modal.Header>
-        <Modal.Body className="sl-body">
-          <ListBody board={board} timeZone={timeZone} onRetry={onRetry} />
-          <Stack className="sl-foot" gap={6}>
-            <Text size="sm" c="dimmed" data-testid="supplier-list-foot">
-              {S.suppliersFoot(listOf(board)?.inTransit)}
-            </Text>
-            {listOf(board) ? (
-              <Text size="sm" c="dimmed" data-testid="supplier-list-sources">
-                {S.SOURCES_LINE}
+        <Modal.Body className="sl-body" ref={body}>
+          {record && board.state === 'ready' ? (
+            <SupplierRecord
+              key={record.supplierId}
+              row={record}
+              planId={board.boardPlanId}
+              onBack={() => {
+                back.current = record.supplierId;
+                setChosen(null);
+              }}
+            />
+          ) : (
+            <ListBody board={board} timeZone={timeZone} onRetry={onRetry} onOpen={setChosen} />
+          )}
+          {/* The ranking's foot belongs to the ranking: the record ends on its own foot. */}
+          {record === null ? (
+            <Stack className="sl-foot" gap={6}>
+              <Text size="sm" c="dimmed" data-testid="supplier-list-foot">
+                {S.suppliersFoot(listOf(board)?.inTransit)}
               </Text>
-            ) : null}
-          </Stack>
+              {listOf(board) ? (
+                <Text size="sm" c="dimmed" data-testid="supplier-list-sources">
+                  {S.SOURCES_LINE}
+                </Text>
+              ) : null}
+            </Stack>
+          ) : null}
         </Modal.Body>
       </Modal.Content>
     </Modal.Root>
@@ -78,7 +109,12 @@ function listOf(board: BoardFigures): SuppliersList | null {
   return board.state === 'ready' ? (figureById(board.figures, 'supplier_on_time')?.bySupplier ?? null) : null;
 }
 
-function ListBody({ board, timeZone, onRetry }: Omit<SupplierListProps, 'opened' | 'onClose'>) {
+function ListBody({
+  board,
+  timeZone,
+  onRetry,
+  onOpen,
+}: Omit<SupplierListProps, 'opened' | 'onClose'> & { onOpen(supplierId: string): void }) {
   // On a phone the share late against the promised date, the list's answer, comes straight after the supplier, and each
   // supplier is drawn as a block of named lines (strip.css), so the table is never wider than the screen.
   const phone = useMediaQuery('(max-width: 36em)', false, { getInitialValueInEffect: false });
@@ -148,7 +184,10 @@ function ListBody({ board, timeZone, onRetry }: Omit<SupplierListProps, 'opened'
             <Table.Thead>
               <Table.Tr>
                 {order.map((i) => (
-                  <Table.Th key={i} className={i === 0 || i === 2 || i === 5 ? 'sl-num' : undefined}>
+                  <Table.Th
+                    key={i}
+                    className={i === 0 || i === 2 || i === 5 ? 'sl-num' : i === 1 ? undefined : 'sl-fig'}
+                  >
                     {S.SUPPLIER_COLUMNS[i]}
                   </Table.Th>
                 ))}
@@ -156,7 +195,12 @@ function ListBody({ board, timeZone, onRetry }: Omit<SupplierListProps, 'opened'
             </Table.Thead>
             <Table.Tbody>
               {list.rows.map((row) => (
-                <SupplierRow key={row.supplierId ?? row.supplierName} row={row} order={order} />
+                <SupplierRow
+                  key={row.supplierId ?? row.supplierName}
+                  row={row}
+                  order={order}
+                  onOpen={onOpen}
+                />
               ))}
               <SupplierRow row={list.all} lateInTen={list.allLateInTen} order={order} />
             </Table.Tbody>
@@ -184,10 +228,12 @@ function SupplierRow({
   row,
   lateInTen,
   order,
+  onOpen,
 }: {
   row: SupplierLate;
   lateInTen?: number;
   order: readonly number[];
+  onOpen?(supplierId: string): void;
 }) {
   const all = row.supplierId === null;
   // The row's cells in the order of the columns' names, by their place in the list's six columns. Each figure carries
@@ -198,12 +244,31 @@ function SupplierRow({
       {row.rank ?? ''}
     </Table.Td>,
     <Table.Td key={1} className="sl-name">
-      {all ? S.ALL_SUPPLIERS : row.supplierName}
+      {all || !onOpen ? (
+        all ? (
+          S.ALL_SUPPLIERS
+        ) : (
+          row.supplierName
+        )
+      ) : (
+        // The name opens the supplier's record: its shipments, the evidence behind the row's figures.
+        <Anchor
+          component="button"
+          type="button"
+          className="sl-open"
+          aria-label={S.openRecord(row.supplierName)}
+          data-supplier-open={row.supplierId}
+          data-testid={`supplier-open-${row.supplierId}`}
+          onClick={() => onOpen(row.supplierId!)}
+        >
+          {row.supplierName}
+        </Anchor>
+      )}
     </Table.Td>,
     <Table.Td key={2} className="sl-num" data-label={label(2)}>
       {count(row.delivered)}
     </Table.Td>,
-    <Table.Td key={3} data-label={label(3)}>
+    <Table.Td key={3} className="sl-fig" data-label={label(3)}>
       <LateCell p={row.lateCommitted} tone="promised" />
       {lateInTen !== undefined ? (
         <Text span className="sl-in-ten" data-testid="supplier-row-all-late-in-ten">
@@ -211,7 +276,7 @@ function SupplierRow({
         </Text>
       ) : null}
     </Table.Td>,
-    <Table.Td key={4} data-label={label(4)}>
+    <Table.Td key={4} className="sl-fig" data-label={label(4)}>
       <LateCell p={row.lateRequested} tone="asked" />
     </Table.Td>,
     <Table.Td

@@ -105,32 +105,75 @@ describe("the header's workflow entry", () => {
   });
 });
 
-describe('whose tasks the count holds', () => {
-  const task = (kind: Task['kind'], roleLabel: string, readOnly = false) =>
-    ({ kind, roleLabel, readOnly }) as Pick<Task, 'kind' | 'readOnly' | 'roleLabel'>;
+describe('what the count holds', () => {
+  const task = (kind: Task['kind'], roleLabel: string, readOnly = false, title = '') =>
+    ({ kind, roleLabel, readOnly, title }) as Pick<Task, 'kind' | 'readOnly' | 'roleLabel' | 'title'>;
 
-  it('names each kind it counts with the role it is routed to, an inspection with the rest', () => {
+  it('names each decision by what it is about, and the rest by kind with the role each is routed to', () => {
     expect(
-      T.whoseTasks([
-        task('shortage_decision', 'Warehouse manager'),
-        task('humidity_decision', 'Warehouse manager'),
+      T.whatWaits([
+        task('shortage_decision', 'Warehouse manager', false, 'Candy canes short: 3 due now blocked'),
+        task(
+          'humidity_decision',
+          'Warehouse manager',
+          false,
+          'Damp spell of 3 hours, peak 71%: inspect or dismiss',
+        ),
         task('packing', 'Packer'),
         task('packing', 'Packer'),
         task('inspection', 'Warehouse manager'),
         task('inspection', 'Warehouse manager', true),
       ]),
     ).toBe(
-      'Decisions for the warehouse manager: 2. Packing for the packer: 2. Inspections for the warehouse manager: 1.',
+      '2 tasks wait for a decision: candy canes and the damp spell. 2 packing tasks wait for the packer. 1 inspection waits for the warehouse manager.',
     );
     expect(
-      T.whoseTasks([
+      T.whatWaits([
+        task('shortage_decision', 'Warehouse manager', false, 'Candy canes short: 193 orders blocked'),
+      ]),
+    ).toBe('1 task waits for a decision: candy canes.');
+    expect(T.decisionSubject({ kind: 'shortage_decision', title: 'Shortage of PART001' })).toBe('PART001');
+    // A capitalised first word is lowered inside the sentence; a part id keeps its letters.
+    expect(T.decisionSubject({ kind: 'shortage_decision', title: 'PART001 short: 2 due now blocked' })).toBe(
+      'PART001',
+    );
+    expect(
+      T.whatWaits([
         task('inspection', 'Warehouse manager', true),
         task('inspection', 'Warehouse manager', true),
       ]),
     ).toBe('Nothing to answer on this page.');
     // A read-only copy of a task is neither counted nor named.
-    expect(T.whoseTasks([task('packing', 'Packer', true)])).toBe('Nothing to answer on this page.');
-    expect(T.whoseTasks([])).toBe('Nothing to answer on this page.');
+    expect(T.whatWaits([task('packing', 'Packer', true)])).toBe('Nothing to answer on this page.');
+    expect(T.whatWaits([])).toBe('Nothing to answer on this page.');
+  });
+
+  it("says the entry's count once, holding the entry's visible words", () => {
+    const decisions = [
+      task('shortage_decision', 'Warehouse manager', false, 'Candy canes short: 3 due now blocked'),
+      task(
+        'humidity_decision',
+        'Warehouse manager',
+        false,
+        'Damp spell of 3 hours, peak 71%: inspect or dismiss',
+      ),
+    ];
+    expect(T.entryName(decisions)).toBe(
+      'Workflow: 2 tasks wait for a decision: candy canes and the damp spell.',
+    );
+    expect(T.entryName([task('packing', 'Packer'), task('packing', 'Packer')])).toBe(
+      'Workflow: 2 packing tasks wait for the packer.',
+    );
+    // Tasks of several kinds: the whole count first, as the entry shows it, then each kind's own count.
+    expect(
+      T.entryName([...decisions, task('packing', 'Packer'), task('inspection', 'Warehouse manager', true)]),
+    ).toBe(
+      'Workflow: 3 tasks wait in all. 2 tasks wait for a decision: candy canes and the damp spell. 1 packing task waits for the packer.',
+    );
+    // With punctuation set aside, as the header's accessibility check reads it, the name holds "Workflow 3".
+    const plain = (s: string) => s.replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ');
+    for (const open of [decisions, [...decisions, task('packing', 'Packer')]])
+      expect(` ${plain(T.entryName(open))} `).toContain(` Workflow ${open.length} `);
   });
 
   it('is said with the entry, from the same read as its count', async () => {
@@ -139,8 +182,11 @@ describe('whose tasks the count holds', () => {
       timeout: 20_000,
     });
     const items = (await listTasks()).items;
-    const entry = screen.getByRole('link', { name: 'Workflow 2 to answer' });
+    const entry = screen.getByRole('link', { name: T.entryName(items) });
     expect(entry).toHaveAccessibleDescription(T.workflowHint(items));
-    expect(T.workflowHint(items)).toMatch(/^Decisions for the warehouse manager: 2\. Contrast's page of /);
+    expect(T.entryName(items)).toMatch(/^Workflow: 2 tasks wait for a decision: candy canes/);
+    expect(T.workflowHint(items)).toMatch(
+      /^2 tasks wait for a decision: candy canes.*\. Contrast's page of /,
+    );
   }, 60_000);
 });

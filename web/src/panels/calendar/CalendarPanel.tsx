@@ -1,4 +1,4 @@
-import { Button, Group, NativeSelect, Paper, Stack, Text, Title, VisuallyHidden } from '@mantine/core';
+import { Button, Group, NativeSelect, Paper, Text, Title, VisuallyHidden } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
@@ -164,6 +164,14 @@ export function CalendarView({
       : []),
   ];
   const selected = columns.find((d) => d.date === picked);
+  // The board's tab's days: the calendar draws the whole window, and marks the days the tab counts.
+  const inTab = (d: (typeof columns)[number]) =>
+    tab === 'released'
+      ? d.counts.released.orders > 0
+      : tab === 'due_now'
+        ? d.overdue || d.today
+        : d.dueGroup === tab;
+  const tabColumns = columns.filter(inTab);
   // The bars are scaled to the busiest day in the window; the orders beyond it are given as figures, not a bar.
   const peak = Math.max(1, ...data.days.map((d) => d.orders));
   // A tab's first day comes to the strip's start (Due now: its first overdue day). When the calendar opens, the
@@ -216,14 +224,16 @@ export function CalendarView({
     ));
   return (
     <section aria-labelledby={headingId} className="calendar">
-      <Group justify="space-between" my="sm">
-        <Stack gap={0}>
+      {/* The heading, its count and the ingredient's list on one row, so the days come higher on the screen. */}
+      <Group justify="space-between" my={6} className="calendar-head">
+        <Group gap="xs" align="baseline">
           <Title order={3} id={headingId} ref={heading} tabIndex={-1} className="calendar-heading">
             {C.CALENDAR_LABEL}
           </Title>
           <Text>{C.openOrders(data.totals.orders, data.totals.baskets)}</Text>
-        </Stack>
+        </Group>
         <NativeSelect
+          className="calendar-part"
           label={C.INGREDIENT}
           value={part}
           onChange={(e) => onPart(e.currentTarget.value)}
@@ -249,7 +259,7 @@ export function CalendarView({
         ))}
       </Group>
       {data.totals.orders === 0 && <Text>{C.NO_OPEN_ORDERS}</Text>}
-      <Text size="sm" mt="sm">
+      <Text size="sm" mt={4}>
         {C.SHIPMENTS_BY_DATE}.
       </Text>
       {/* Each mark of the lane above the days, drawn as it is there, beside its words. */}
@@ -271,6 +281,12 @@ export function CalendarView({
           <span className="calendar-shipment calendar-key-sample" data-late="true" aria-hidden="true" />
           {C.MARK_LATE}
         </span>
+        {tabColumns.length > 0 && (
+          <span className="calendar-key" data-testid="calendar-key-tab">
+            <span className="calendar-key-sample calendar-key-tab" aria-hidden="true" />
+            {C.MARK_TAB}
+          </span>
+        )}
       </div>
       {shipments.some((s) => s.beforeWindow || !s.day) && (
         <div>
@@ -292,6 +308,7 @@ export function CalendarView({
                 data-overdue={d.overdue}
                 data-today={d.today}
                 data-beyond={d.beyond}
+                data-in-tab={inTab(d)}
               >
                 <div className="calendar-mark" aria-hidden="true">
                   {d.today ? C.TODAY : d.overdue && !columns[i - 1]?.overdue ? W.OVERDUE : ''}
@@ -389,6 +406,14 @@ export function CalendarView({
             (s) => C.lines(s.lines),
           )}
         </div>
+      )}
+      {tabColumns.length > 0 && (
+        <Text size="sm" data-testid="calendar-tab-days">
+          {C.tabDays(
+            W.TAB_WORDS[tab],
+            C.dayRange(shortDate(tabColumns[0].from), shortDate(tabColumns[tabColumns.length - 1].to)),
+          )}
+        </Text>
       )}
       <Text size="sm">{C.COLUMN_KEY}</Text>
       <Text size="sm">{touch ? C.TAP_A_DAY : C.KEYS}</Text>

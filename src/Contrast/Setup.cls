@@ -1047,7 +1047,9 @@ ClassMethod Step(method As %String, root As %String) As %Status [ Private ]
 /// settings in force, and then marks the newest damp spell for the weather source in use, which reads the stored
 /// settings, and sets the dashboard's damp spells to that source, so a later compile of the dashboard's class does not
 /// leave them on the fixture (a failure of that is not the start's), and last makes, updates or removes the report's
-/// read-only account by its password setting (<method>Contrast.Report.Account.AtStart</method>); the settings are stored whatever the first two lines found. The outcome is kept as the last
+/// read-only account by its password setting (<method>Contrast.Report.Account.AtStart</method>), and then starts the
+/// job that makes the base runs in Supply Chain Orchestrator when <code>CONTRAST_SCO_BASE_RUN</code> is 1
+/// (<method>Contrast.SAM.Runs.BaseRunAtStart</method>, which never fails the start); the settings are stored whatever the first two lines found. The outcome is kept as the last
 /// start's status in <code>^Contrast.Config("atStart")</code>: <code>ok</code>, or <code>failed</code> with the
 /// sentence the returned error carries in <code>^Contrast.Config("atStart", "detail")</code>, and the time in
 /// <code>^Contrast.Config("atStart", "at")</code>. On an install on an existing instance it is called by the process
@@ -1061,6 +1063,7 @@ ClassMethod AtStart(ByRef given) As %Status
 	Set newest = ##class(Contrast.Weather.Episodes).AtStart()
 	Do ##class(Contrast.BI.Dashboard).FollowSource(##class(Contrast.Weather.Status).SourceInUse())
 	Set report = ##class(Contrast.Report.Account).AtStart()
+	Do ##class(Contrast.SAM.Runs).BaseRunAtStart()
 	If $$$ISERR(credential) {
 		Set sc = $$$ERROR($$$GeneralError, "the product's own API sign-in could not be set at this start")
 	} ElseIf $$$ISERR(interval) {
@@ -1812,6 +1815,14 @@ ClassMethod Table(Output table) [ Private ]
 		$ListBuild("CONTRAST_RESERVATION_MIRROR", "1"),
 		$ListBuild("CONTRAST_PACKING_ROUTE", "workflow"),
 		$ListBuild("CONTRAST_MAX_PACKS_AHEAD", "3"),
+		$ListBuild("CONTRAST_SCO_RUNS", "auto"),
+		$ListBuild("CONTRAST_MAX_SCO_RUNS_PER_GENERATION", "5"),
+		$ListBuild("CONTRAST_MAX_ACTIVE_SCO_RUNS", "4"),
+		$ListBuild("CONTRAST_SCO_RUN_TIMEOUT_SECONDS", "60"),
+		$ListBuild("CONTRAST_SCO_POOL", "4"),
+		$ListBuild("CONTRAST_SCO_POLL_SECONDS", "2"),
+		$ListBuild("CONTRAST_SCO_BASE_RUN", "0"),
+		$ListBuild("CONTRAST_SCO_SINGLE_PART", "0"),
 		$ListBuild("CONTRAST_REPORT_PASSWORD", "", "secret"))
 	Set p = 0
 	While $ListNext(list, p, row) {

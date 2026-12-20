@@ -602,7 +602,7 @@ Method TestTaskLines()
 Parameter UNINSTALLFILE = "/durable/fixture/uninstall.txt";
 
 /// The smoke test of the uninstall, on fixture F8-after-AC-55 (an install by the package manager on the product's data,
-/// then <code>zpm "uninstall contrast"</code>): the command ended without an error, each of its nine steps wrote its
+/// then <code>zpm "uninstall contrast"</code>): the command ended without an error, each of its ten steps wrote its
 /// line and the last line says what is left; the package manager no longer lists the module and
 /// <code>/contrast/</code> no longer answers; the product's production runs, and every SC_Data table has the rows, and
 /// in its columns the checksum, it had before the install.
@@ -611,8 +611,8 @@ Method TestUninstallSmoke()
 	Set out = ..Uninstalled()
 	If '$$$AssertTrue(out '= "", "the fixture kept what the uninstall printed") Quit
 	Do $$$AssertNotTrue((out [ "ERROR") || (out [ "stopped at step"), "the uninstall ended without an error")
-	For n = 1:1:9 {
-		Do $$$AssertTrue((out [ ("contrast uninstall step " _ n _ " of 9 done: ")) || (out [ ("contrast uninstall step " _ n _ " of 9 skipped: ")), "step " _ n _ " wrote its line")
+	For n = 1:1:10 {
+		Do $$$AssertTrue((out [ ("contrast uninstall step " _ n _ " of 10 done: ")) || (out [ ("contrast uninstall step " _ n _ " of 10 skipped: ")), "step " _ n _ " wrote its line")
 	}
 	Do $$$AssertTrue(out [ "contrast uninstalled; left: ", "the last line says what is left")
 	Do $$$AssertNotTrue(##class(%IPM.Storage.Module).NameExists("contrast"), "the package manager no longer lists the module")
@@ -898,15 +898,15 @@ Method AssertPlanCheck(check As %DynamicObject) [ Private ]
 }
 
 /// Check production once stage product_loop is done: it passes with its sentence, and its figures say the production
-/// runs, with our fourteen items, at the configured analysis interval.
+/// runs, with our fifteen items, at the configured analysis interval.
 Method AssertProductionCheck(check As %DynamicObject) [ Private ]
 {
 	Set want = ##class(Contrast.Setup).Setting("CONTRAST_ANALYSIS_INTERVAL_SECONDS")
 	Do $$$AssertEquals(check.state, "pass", "check production passes once stage product_loop is done (it reads: " _ check.detail _ ")")
-	Do $$$AssertEquals(check.detail, "Production and our fourteen items running.", "check production's sentence")
+	Do $$$AssertEquals(check.detail, "Production and our fifteen items running.", "check production's sentence")
 	Set figures = check.figures, shown = $Select($IsObject(figures): figures.%ToJSON(), 1: "none")
 	Do $$$AssertTrue($IsObject(figures) && (figures.%GetTypeOf("running") = "boolean") && (figures.running = 1), "check production's figure running is JSON true (they read " _ shown _ ")")
-	Do $$$AssertTrue($IsObject(figures) && (figures.itemsRunning = 14) && (figures.analysisIntervalSeconds = want), "check production's figures give fourteen items running at " _ want _ " seconds (they read " _ shown _ ")")
+	Do $$$AssertTrue($IsObject(figures) && (figures.itemsRunning = 15) && (figures.analysisIntervalSeconds = want), "check production's figures give fifteen items running at " _ want _ " seconds (they read " _ shown _ ")")
 }
 
 /// A stage's detail is fitted to that stage's own prefix: the refusal of a load on tables that already hold data,
@@ -1306,7 +1306,7 @@ Method TestProductLoopSteps()
 }
 
 /// Stage product_loop on an instance whose first start stopped after stage data: run directly, it registers the
-/// fourteen items as the stage's table gives them, enabled and marked as ours, sets the analysis queue and the triggers,
+/// fifteen items as the stage's table gives them, enabled and marked as ours, sets the analysis queue and the triggers,
 /// and reports what it did in one short line; run a second time it changes nothing, and its own check passes.
 Method TestProductLoopRun()
 {
@@ -1320,7 +1320,7 @@ Method TestProductLoopRun()
 	Do $$$AssertEquals(detail, "Contrast's items running in Supply Chain Orchestrator's production", "the stage's line says what now exists (it reads: " _ detail _ ")")
 	Do $$$AssertTrue($Length(detail) <= 80, "the stage's line is at most 80 characters (" _ $Length(detail) _ ")")
 	Do ##class(Contrast.Stage.ProductLoop).ItemTable(.items)
-	Do $$$AssertEquals($Get(items), 14, "the stage's table names fourteen items (it names " _ ..Shown($Get(items)) _ ")")
+	Do $$$AssertEquals($Get(items), 15, "the stage's table names fifteen items (it names " _ ..Shown($Get(items)) _ ")")
 	For n = 1:1:$Get(items) {
 		Set name = $List(items(n), 1), item = ..LoopItem(name)
 		If '$$$AssertTrue($IsObject(item), "production item " _ name _ " is registered") {
@@ -1348,7 +1348,7 @@ Method TestProductLoopRun()
 	Do $$$AssertEquals(kept, 30, "the product's interval, 30, is still kept after the second run (it reads " _ ..Shown(kept) _ ")")
 	Set detail = "", sc = ##class(Contrast.Stage.ProductLoop).Verify(.detail)
 	Do $$$AssertStatusOK(sc, "stage product_loop's own check passes (it read: " _ detail _ ")")
-	Do $$$AssertEquals(detail, "our fourteen production items present; analysis queue, triggers, cubes and KPIs set", "the own check's detail (it read: " _ detail _ ")")
+	Do $$$AssertEquals(detail, "our fifteen production items present; analysis queue, triggers, cubes and KPIs set", "the own check's detail (it read: " _ detail _ ")")
 }
 
 /// Stage product_loop's own check passes after a restart of the instance, with its detail. Run after
@@ -1358,7 +1358,7 @@ Method TestProductLoopVerify()
 	Quit:'..Built("Verify")
 	Set detail = "", sc = ##class(Contrast.Stage.ProductLoop).Verify(.detail)
 	Do $$$AssertStatusOK(sc, "stage product_loop's own check passes (it read: " _ detail _ ")")
-	Do $$$AssertEquals(detail, "our fourteen production items present; analysis queue, triggers, cubes and KPIs set", "the own check's detail (it read: " _ detail _ ")")
+	Do $$$AssertEquals(detail, "our fifteen production items present; analysis queue, triggers, cubes and KPIs set", "the own check's detail (it read: " _ detail _ ")")
 }
 
 /// Check production, called in the instance: it passes with its sentence and figures within 5 seconds, and fails
@@ -1372,12 +1372,12 @@ Method TestProductLoopReady()
 	// A call that spans midnight reads a negative difference.
 	If seconds < 0 Set seconds = seconds + 86400
 	Do $$$AssertTrue(passed, "check production passes (it read: " _ $Get(detail) _ ")")
-	Do $$$AssertEquals($Get(detail), "Production and our fourteen items running.", "check production's sentence (it read: " _ $Get(detail) _ ")")
+	Do $$$AssertEquals($Get(detail), "Production and our fifteen items running.", "check production's sentence (it read: " _ $Get(detail) _ ")")
 	Do $$$AssertTrue((seconds >= 0) && (seconds <= 5), "check production answers within 5 seconds (" _ seconds _ " s)")
 	Set figures = $Get(figures)
 	Set shown = $Select($IsObject(figures): figures.%ToJSON(), 1: "none")
 	Do $$$AssertTrue($IsObject(figures) && (figures.%GetTypeOf("running") = "boolean") && (figures.running = 1), "check production's figure running is JSON true (they read " _ shown _ ")")
-	Do $$$AssertTrue($IsObject(figures) && (figures.itemsRunning = 14) && (figures.analysisIntervalSeconds = want), "check production's figures say fourteen items run at the configured interval (they read " _ shown _ ")")
+	Do $$$AssertTrue($IsObject(figures) && (figures.itemsRunning = 15) && (figures.analysisIntervalSeconds = want), "check production's figures say fifteen items run at the configured interval (they read " _ shown _ ")")
 
 	Do $$$AssertStatusOK(..SetItemSetting(queue, "Adapter", "CallInterval", want + 1), "the analysis queue's interval is changed by hand")
 	Set passed = ##class(Contrast.Stage.ProductLoop).Ready(.detail)
@@ -2276,12 +2276,12 @@ Method TestPreflightMarker()
 	Do $$$AssertStatusOK(##class(Contrast.Preflight).Check(), "Contrast.Preflight.Check passes again")
 }
 
-/// The checks before install know each of the fourteen items the stage registers: each in turn loses its marker, the check
+/// The checks before install know each of the fifteen items the stage registers: each in turn loses its marker, the check
 /// refuses it by name, and its line is put back.
 Method TestPreflightItems()
 {
 	Do ##class(Contrast.Stage.ProductLoop).ItemTable(.items)
-	Do $$$AssertEquals($Get(items), 14, "the stage's table names fourteen items (it names " _ ..Shown($Get(items)) _ ")")
+	Do $$$AssertEquals($Get(items), 15, "the stage's table names fifteen items (it names " _ ..Shown($Get(items)) _ ")")
 	For n = 1:1:$Get(items) {
 		Set name = $List(items(n), 1), item = ..LoopItem(name)
 		If '$$$AssertTrue($IsObject(item), "production item " _ name _ " is registered") {

@@ -7,6 +7,7 @@ import * as W from '@/api/words';
 import { firstLateShipment } from '@/panels/shortage/FixBlock';
 import { gainedDueNowOf, lostDueNowOf } from '@/panels/shortage/inbound';
 import { actionSentence, leadOf } from '@/panels/shortage/proposal';
+import { receivedForms } from './receivedLine';
 import * as B from './words';
 
 /** A shipment's quantity of the short ingredient with its unit, without the ingredient's name: "117 packs". */
@@ -97,14 +98,14 @@ export function actionFor(
 }
 
 /**
- * The board's line with the action in place of "Decision needed.": only where the line ends with it. While the action is
- * on its way the line ends "Reading the recommended action...", so "Decision needed." never shows to be written over
- * and the line keeps about the length it will have (on a phone, the lines it takes) until the action comes; with no
- * action the line is as it was.
+ * The board's line with the action in place of "Decision needed." (or, for a shortage that blocks no order due now, of
+ * "Decide when you are ready."): only where the line ends with it. While the action is on its way the line ends
+ * "Reading the recommended action...", so the tail never shows to be written over and the line keeps about the length
+ * it will have (on a phone, the lines it takes) until the action comes; with no action the line is as it was.
  */
 export function lineWithAction(line: string, action: string | null | undefined): string {
-  const tail = ` ${W.DECISION_NEEDED}`;
-  if (action === null || !line.endsWith(tail)) return line;
+  const tail = [` ${W.DECISION_NEEDED}`, ` ${W.BOARD_DECIDE_LATER}`].find((t) => line.endsWith(t));
+  if (action === null || !tail) return line;
   const first = line.slice(0, -tail.length);
   return `${first} ${action === undefined ? B.READING_ACTION : action}`;
 }
@@ -290,6 +291,14 @@ export function plainForms(detail: ShortageDetail): { both: boolean; forms: Line
     return { both: true, forms: [two(false), two(true)] };
   }
   if (!late || !b) return { both: false, forms: [] };
+  // After a receipt of the ingredient the line names it first, so the late shipment's figures read as on top of it.
+  const received = receivedForms(
+    detail,
+    (units) => plainName(detail, late, units),
+    quantityNumber(detail, late),
+    b,
+  );
+  if (received) return { both: false, forms: received };
   return {
     both: false,
     forms: [

@@ -238,10 +238,22 @@ export function ScanBar({ release }: { release: Release }) {
               {S.TRY}
             </Text>
             {tries.next ? (
-              <TryButton code={tries.next} words={S.tryNext} onTry={send} testId="scan-try-next" />
+              <TryButton
+                code={tries.next}
+                words={S.tryNext}
+                onTry={send}
+                testId="scan-try-next"
+                phone={phone}
+              />
             ) : null}
             {tries.later ? (
-              <TryButton code={tries.later} words={S.tryLater} onTry={send} testId="scan-try-later" />
+              <TryButton
+                code={tries.later}
+                words={S.tryLater}
+                onTry={send}
+                testId="scan-try-later"
+                phone={phone}
+              />
             ) : null}
           </Group>
         ) : null}
@@ -322,20 +334,26 @@ const ScanField = memo(function ScanField({ inputRef }: { inputRef: RefObject<HT
   );
 });
 
-/** A small button that sends one code as a scanner would. */
+/**
+ * A small button that sends one code as a scanner would. On a phone a tap sends the code without opening the
+ * explanation, and the explanation, when it opens, stands under the button: above it, it would cover the field and Pick
+ * on the row over the buttons.
+ */
 function TryButton({
   code,
   words,
   onTry,
   testId,
+  phone,
 }: {
   code: TryCode;
   words: (lot: string) => string;
   onTry: (code: string) => void;
   testId: string;
+  phone: boolean;
 }) {
   return (
-    <Hint label={code.hint}>
+    <Hint label={code.hint} touch={!phone} position={phone ? 'bottom' : undefined}>
       <Button
         variant="default"
         size="compact-xs"
@@ -381,7 +399,7 @@ function keepHeight(bar: HTMLElement) {
 
 /**
  * Brings the Picked cell of a pick into view, below the header and the bar, and sideways too where the orders' table
- * scrolls in its own box (a phone); the focus stays in the field.
+ * scrolls in its own box (a narrow window); the focus stays in the field.
  */
 function bringIntoView(pick: PickRecord, bar: HTMLElement | null) {
   const cell = document.querySelector(`[data-pick-line="${pick.orderId} ${pick.lotId}"]`);

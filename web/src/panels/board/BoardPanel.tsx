@@ -22,7 +22,7 @@ import {
 import { IconAlertTriangle, IconSearch } from '@tabler/icons-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMediaQuery } from '@mantine/hooks';
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ApiError, getBoard, getOrderEvidence } from '@/api/client';
 import { addDays, count, shortDate } from '@/api/format';
@@ -48,6 +48,7 @@ import {
 import type { BoardRow, BoardTab, OrderState, RunOut } from '@/api/types';
 import * as W from '@/api/words';
 import { askToSeeCalendar, CalendarPanel, type DayFilter } from '@/panels/calendar/CalendarPanel';
+import { onBoardAsked, peekBoardAsked, setBoardView, takeBoardAsked } from '@/panels/menu/store';
 import * as C from '@/panels/calendar/words';
 import { ReadAgain } from '@/panels/ReadAgain';
 import { Starting } from '@/panels/Starting';
@@ -92,7 +93,8 @@ export interface BoardPanelProps {
   holdFirstSelection?: boolean;
   /**
    * Grows by one with each approval made on this page: the board then opens its Released tab, with the banner and its
-   * "Packing list" in view. The selected order stays selected.
+   * "Packing list" in view, except after the release that leaves no order due now unreleased, when it stays on the
+   * tab the reader had. The selected order stays selected.
    */
   approvals?: number;
   /** "Why not?" pressed on a row; without it the press selects the row as its store's name does. */
@@ -243,7 +245,19 @@ export function BoardPanel({
   onWhyNot,
   onShowOrder,
 }: BoardPanelProps) {
-  const [view, setView] = useState<'table' | 'calendar'>('table');
+  // The menu marks the view the board draws, and may ask for the other one: the board turns to it as its own switch
+  // would, as it is drawn after the menu opened it and at once while it is on the page.
+  const [view, setView] = useState<'table' | 'calendar'>(() => peekBoardAsked() ?? 'table');
+  useEffect(() => {
+    if (takeBoardAsked() === 'calendar') askToSeeCalendar();
+    return onBoardAsked((want) => {
+      takeBoardAsked();
+      if (want === 'calendar') askToSeeCalendar();
+      setView(want);
+    });
+  }, []);
+  useEffect(() => setBoardView(view), [view]);
+  useEffect(() => () => setBoardView(null), []);
   // The search by store's name and the filter by state, above the table: kept as the reader moves between tabs.
   const [search, setSearch] = useState('');
   const [stateFilter, setStateFilter] = useState<OrderState | ''>('');
@@ -277,17 +291,6 @@ export function BoardPanel({
     setSearch('');
     setStateFilter('');
   });
-  // An approval opens the Released tab, where the new release's banner says what was released.
-  const seenApprovals = useRef(approvals);
-  useEffect(() => {
-    if (approvals === seenApprovals.current) return;
-    seenApprovals.current = approvals;
-    bannerIntoView.current = true;
-    setTab('released');
-    setView('table');
-    setDates(null);
-  }, [approvals]);
-
   // A tab or a due box pressed: the table shows that group, with no day filter from the calendar.
   const chooseTab = (next: BoardTab) => {
     setTab(next);
@@ -360,6 +363,39 @@ export function BoardPanel({
   const starting = useStarting();
   const failed = (q.isError && !(unread && q.data) && !keptUnread) || !!planError;
   const first = failed ? undefined : keptUnread ? held : q.data?.pages[0];
+  // An approval opens the Released tab, where the new release's banner says what was released. The release that leaves
+  // no order due now unreleased is the route's end: the board then stays on the tab the reader had, under the headline
+  // that says every order due now is released. Where the board before the approval says it could be that release (every
+  // open order due now is in today's release), the tab waits for the board's first answer after it, and moves to the
+  // Released tab if an order due now is still open there.
+  const seenApprovals = useRef(approvals);
+  const awaitingEnd = useRef(false);
+  const openReleased = () => {
+    bannerIntoView.current = true;
+    setTab('released');
+    setView('table');
+    setDates(null);
+  };
+  const approved = useEffectEvent(() => {
+    const d = first?.summary.dueNow;
+    const open = d ? d.orders - d.released.orders : 0;
+    awaitingEnd.current = !!first && open > 0 && first.summary.todaysRelease.orders >= open;
+    if (!awaitingEnd.current) openReleased();
+  });
+  useEffect(() => {
+    if (approvals === seenApprovals.current) return;
+    seenApprovals.current = approvals;
+    approved();
+  }, [approvals]);
+  const answered = useEffectEvent(() => {
+    if (!awaitingEnd.current || planning || !first) return;
+    awaitingEnd.current = false;
+    const d = first.summary.dueNow;
+    if (!(d.orders > 0 && d.released.orders >= d.orders)) openReleased();
+  });
+  useEffect(() => {
+    if (awaitingEnd.current) answered();
+  }, [first, planning]);
   // The plan the calendar draws: the answer's, and, while the first read of a tab chosen with the calendar open is
   // under way, the plan last drawn for the tab before it. So choosing a tab moves the calendar's strip to that tab's
   // first day instead of drawing the calendar again from scratch; a new plan of the same tab is never held.
@@ -803,7 +839,7 @@ export function BoardPanel({
                   size="xs"
                   className="board-search"
                   aria-label={B.SEARCH_LABEL}
-                  placeholder={B.SEARCH_PLACEHOLDER}
+                  placeholder={phone ? B.SEARCH_PLACEHOLDER_SHORT : B.SEARCH_PLACEHOLDER}
                   leftSection={<IconSearch size={14} aria-hidden />}
                   value={search}
                   onChange={(e) => setSearch(e.currentTarget.value)}

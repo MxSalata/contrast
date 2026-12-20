@@ -58,6 +58,11 @@ import './packing.css';
 /** The widths below which each table scrolls sideways in its own box on a narrow screen, with a line saying so. */
 const PARTS_MIN_WIDTH = 560;
 const ORDERS_MIN_WIDTH = 480;
+/**
+ * A phone's width, as the scan bar and the supplier list take it: there no table scrolls sideways. Each pick is a
+ * card with its quantity and its box beside the ingredient, and the totals are one list down the page.
+ */
+const PHONE = '(max-width: 36em)';
 
 export interface PackingListProps {
   /** The release id of the address, decoded. */
@@ -278,6 +283,14 @@ function Sheet({
   // about as many lines in each; narrower, and printed, they are one table.
   const wide = useMediaQuery(WIDE_SCREEN, false);
   const columns = wide ? orderColumns(orders, ORDER_COLUMNS_WIDE) : [orders];
+  // Read at the first render, so a phone never draws the wide orders box for a frame before it knows its width.
+  const phone = useMediaQuery(PHONE, false, { getInitialValueInEffect: false });
+  // The totals in two halves side by side, as printed; read down the left half, then the right, they are one list in
+  // the same order, with the total last.
+  const parts = partRows(release);
+  const partList = [...parts.map(([left]) => left), ...parts.map(([, right]) => right)].filter(
+    (cell): cell is PartCell => cell !== null,
+  );
   const day = cellDate(release.planningDate);
   // What is picked, from the scans: the release's own read of its picks, set again by each scan's answer.
   const picks = usePicks(release.releaseId);
@@ -340,36 +353,61 @@ function Sheet({
         <h3 id="packing-parts-heading" className="packing-h3">
           {P.PARTS_HEADING}
         </h3>
-        <ScrollTable minWidth={PARTS_MIN_WIDTH}>
-          <table
-            className="packing-table packing-parts"
-            aria-labelledby="packing-parts-heading"
-            data-testid="packing-parts"
-          >
-            <thead>
-              <tr>
-                {[0, 1].map((side) => (
-                  <PartHeads key={side} side={side} />
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {partRows(release).map(([left, right], i) => (
-                <tr key={i}>
-                  <PartCells cell={left} side={0} />
-                  <PartCells cell={right} side={1} />
+        {/* Two ingredients a row, as printed; on a phone's screen one ingredient a row instead, the print unchanged. */}
+        <div className="packing-parts-two">
+          <ScrollTable minWidth={PARTS_MIN_WIDTH}>
+            <table
+              className="packing-table packing-parts"
+              aria-labelledby="packing-parts-heading"
+              data-testid="packing-parts"
+            >
+              <thead>
+                <tr>
+                  {[0, 1].map((side) => (
+                    <PartHeads key={side} side={side} />
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </ScrollTable>
+              </thead>
+              <tbody>
+                {parts.map(([left, right], i) => (
+                  <tr key={i}>
+                    <PartCells cell={left} side={0} />
+                    <PartCells cell={right} side={1} />
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </ScrollTable>
+        </div>
+        {phone ? (
+          <div className="packing-parts-one">
+            <table
+              className="packing-table packing-parts"
+              aria-labelledby="packing-parts-heading"
+              data-testid="packing-parts-one"
+            >
+              <thead>
+                <tr>
+                  <PartHeads side={0} />
+                </tr>
+              </thead>
+              <tbody>
+                {partList.map((cell, i) => (
+                  <tr key={i}>
+                    <PartCells cell={cell} side={0} />
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
 
         <h3 id="packing-orders-heading" className="packing-h3">
           {P.ORDERS_HEADING}
         </h3>
         <div className="packing-order-columns" data-columns={columns.length}>
           {columns.map((part, n) => (
-            <ScrollTable minWidth={ORDERS_MIN_WIDTH} key={n}>
+            <ScrollTable minWidth={phone ? 0 : ORDERS_MIN_WIDTH} key={n}>
               <table
                 className="packing-table packing-orders"
                 aria-labelledby="packing-orders-heading"
@@ -432,14 +470,18 @@ function Sheet({
                             key={`${k.partId}-${k.lotId}-${i}`}
                             data-testid={`packing-pick-${o.position}-${i}`}
                           >
-                            <td />
-                            <td>{part}</td>
-                            <td>
+                            <td className="packing-queue-cell" />
+                            {/* Each cell carries its column's name, which a phone's card shows beside it. */}
+                            <td className="packing-part-cell">{part}</td>
+                            <td className="packing-lot-cell" data-label={P.ORDER_COLUMNS.lot}>
                               <code className="packing-lot">{lot}</code>
                             </td>
-                            <td className="packing-num">{count(k.quantity)}</td>
+                            <td className="packing-num packing-qty-cell" data-label={P.ORDER_COLUMNS.qty}>
+                              {count(k.quantity)}
+                            </td>
                             <td
                               className="packing-num packing-picked-cell"
+                              data-label={P.ORDER_COLUMNS.picked}
                               data-pick-line={`${o.orderId} ${k.lotId}`}
                             >
                               {/* A scanned line shows its tick and time on screen; on paper every line keeps the box. */}
@@ -645,7 +687,8 @@ function Controls({
           >
             {P.PRINT}
           </Button>
-          {/* The step back, quieter and apart from the step forward; its dialog asks before anything is sent. */}
+          {/* The step back, drawn as it is on the board's released line (a quiet red text button, apart from the step
+              forward); its dialog asks before anything is sent. */}
           {canCancel ? (
             <Button
               variant="subtle"

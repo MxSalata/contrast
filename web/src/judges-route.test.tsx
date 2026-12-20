@@ -6,8 +6,12 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getShortage } from '@/api/client';
 import { renderPage } from '@/test/app';
+import { DEMO_FULL, demoFull, refuseStarts } from '@/test/refuseStarts';
 import { standsBy } from '@/test/tourTable';
-import { TOUR, TOUR_TITLES } from '@/tour';
+import { shownTitle, TOUR, TOUR_TITLES } from '@/tour';
+
+// A row's "Why not?": its name is the visible words, then the store and its place in the queue.
+const WHY_NOT_NAMED = /^Why not\? /;
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -61,7 +65,7 @@ describe('the six steps from the board to the packing list', () => {
     );
 
     // 2. "Why not?" on that row opens its answer beside the board.
-    await user.click(within(row).getByRole('button', { name: 'Why not?' }));
+    await user.click(within(row).getByRole('button', { name: WHY_NOT_NAMED }));
     await waitFor(() => expect(screen.getByTestId('evidence-heading')).toHaveTextContent('Why not?'), {
       timeout: WAIT,
     });
@@ -130,10 +134,15 @@ describe('the six steps from the board to the packing list', () => {
       ),
     ).toBeInTheDocument();
 
-    // 5. Back on the board, with Lakeview Supermarket's order still selected and its answer closed (going to the shortage
-    // closed it), "Review today's release" opens the review inside the Release region.
+    // 5. Back on the board, at the board's own address, with Lakeview Supermarket's order still marked and its answer
+    // closed (going to the shortage closed it), "Review today's release" opens the review inside the Release region.
     await user.click(screen.getByRole('link', { name: /Back to the board/ }));
-    await waitFor(() => expect(window.location.hash).toBe(`#/orders/${lakeview.id}`), { timeout: WAIT });
+    await waitFor(() => expect(window.location.hash).toBe('#/'), { timeout: WAIT });
+    await waitFor(
+      () =>
+        expect(screen.getByTestId(`order-row-${lakeview.position}`)).toHaveAttribute('aria-selected', 'true'),
+      { timeout: WAIT },
+    );
     expect(screen.queryByTestId('evidence-heading')).toBeNull();
     const releaseRegion = await screen.findByRole('region', { name: 'Release' }, { timeout: WAIT });
     const todays = await within(releaseRegion).findByRole(
@@ -180,7 +189,7 @@ describe('the six steps from the board to the packing list', () => {
     expect(within(screen.getByTestId('headline')).getByTestId('board-due-now')).toHaveTextContent(
       'Due now: 94 of 97 orders released, 3 short.',
     );
-    expect(window.location.hash).toBe(`#/orders/${lakeview.id}`);
+    expect(window.location.hash).toBe('#/');
     await user.click(within(release).getByRole('link', { name: 'Packing list' }));
     expect(window.location.hash).toBe('#/releases/rel-1-1/packing');
     const totals = await screen.findByTestId('packing-totals', {}, { timeout: WAIT });
@@ -216,7 +225,7 @@ describe('the tour over the same steps', () => {
         async () => {
           const c = await card();
           expect(c.isConnected).toBe(true);
-          expect(within(c).getByRole('heading', { name: TOUR_TITLES[n] })).toBeInTheDocument();
+          expect(within(c).getByRole('heading', { name: shownTitle(TOUR_TITLES[n]) })).toBeInTheDocument();
           expect(within(c).getByText(`The tour: step ${n + 1} of 7`)).toBeInTheDocument();
           target = document.querySelector(`[data-kit-tour="${targets[n]}"]`);
           expect(target).not.toBeNull();
@@ -304,16 +313,39 @@ describe('the tour over the same steps', () => {
 });
 
 describe('an expired workspace, a reset and a failed packing start', () => {
-  it('shows only the notice once the workspace has expired, and the board again after "Start again"', async () => {
+  it('starts a fresh workspace by itself once the workspace has expired, and shows the board with one quiet line', async () => {
     const user = userEvent.setup();
     const { api } = renderPage();
     await screen.findByTestId('board-summary');
     api.expire();
     await user.click(within(region('Orders')).getByRole('tab', { name: /^Released\b/ }));
-    const notice = await screen.findByTestId('workspace-expired');
-    expect(notice).toHaveTextContent(
-      'This demo workspace has expired after 24 hours without use. Nothing you did is kept.',
+    const line = await screen.findByTestId('fresh-workspace', {}, { timeout: 20_000 });
+    expect(line).toHaveTextContent(
+      'Your earlier demo workspace was no longer here, so this is a fresh one. Nothing from before is kept.',
     );
+    expect(screen.getByTestId('fresh-workspace-status')).toHaveAttribute('role', 'status');
+    expect(await screen.findByTestId('board-summary', {}, { timeout: 20_000 })).toBeInTheDocument();
+    expect(window.location.hash).toBe('#/');
+    // No notice and no Start again were ever needed.
+    expect(screen.queryByTestId('workspace-expired')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Start again' })).toBeNull();
+    await user.click(within(line).getByRole('button', { name: 'Dismiss' }));
+    expect(screen.queryByTestId('fresh-workspace')).toBeNull();
+    expect(screen.getByTestId('board-summary')).toBeInTheDocument();
+  }, 60_000);
+
+  it('shows the notice and the refusal only when the fresh workspace cannot be made, and the board again after "Start again"', async () => {
+    const user = userEvent.setup();
+    const { api } = renderPage();
+    await screen.findByTestId('board-summary');
+    refuseStarts(1, demoFull);
+    api.expire();
+    await user.click(within(region('Orders')).getByRole('tab', { name: /^Released\b/ }));
+    const notice = await screen.findByTestId('workspace-expired', {}, { timeout: 20_000 });
+    expect(notice).toHaveTextContent(
+      'This demo workspace is no longer here: each one lasts 24 hours at most, and a clean restart of the demo ends them all. Nothing you did is kept.',
+    );
+    expect(screen.getByTestId('start-again-error')).toHaveTextContent(DEMO_FULL);
     expect(screen.queryByRole('region', { name: 'Orders' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Take the tour' })).toBeNull();
     await user.click(within(notice).getByRole('button', { name: 'Start again' }));

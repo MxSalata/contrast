@@ -348,7 +348,7 @@ test('"Why not?" on the starting order opens with the act the rules recommend', 
     expect(lead?.ship, "the base's recommended shipment").toBeTruthy();
     const workspace = await (await v.page.request.get('api/v1/workspace')).json();
     const row = v.page.locator(`tr[data-order-id="${workspace.startOrderId}"]`);
-    const start = row.getByRole('button', { name: 'Start here' });
+    const start = row.getByRole('button', { name: 'Start here', exact: true });
     await expect(start).toBeVisible({ timeout: 60_000 });
     await start.click();
     await expect(v.page.locator('.evidence-window')).toBeVisible({ timeout: 30_000 });

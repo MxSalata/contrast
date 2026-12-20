@@ -3,7 +3,7 @@
 /// never touches the instance's own web applications, roles, users, items, tasks, globals or KPIs (every object a
 /// method removes is one it made under a test name), and it never runs the whole uninstall.</p>
 /// Instance tests of <class>Contrast.Uninstall</class> that leave the installed instance as they found it: the names
-/// the uninstall removes are the names the install makes; the nine steps run in their order, each line is written,
+/// the uninstall removes are the names the install makes; the ten steps run in their order, each line is written,
 /// a failing step stops the run with one line of at most 200 characters and nothing after it runs; each removal takes
 /// only what carries the marker, or what is ours by name, and a second removal finds nothing; packing and inspection
 /// tasks are withdrawn and a decision task is left; a reserved quantity is put back only on a lot Contrast wrote, and
@@ -23,16 +23,16 @@ Parameter CID = "c-uninstall-test-0000000000000001";
 Parameter TESTNAME = "ContrastTestUninstall";
 
 /// The steps of the uninstall, in the order the install's own documentation gives them.
-Parameter ORDER = "StopItems,CloseIssues,WithdrawTasks,ClearMarks,RemoveKpis,RemoveItems,RemoveDashboard,RemoveSecurity,RemovePackage";
+Parameter ORDER = "StopItems,CloseIssues,WithdrawTasks,ClearMarks,RemoveKpis,RemoveScenario,RemoveItems,RemoveDashboard,RemoveSecurity,RemovePackage";
 
-/// The nine steps are the class's, in their order, each a class method taking the four arguments of a step; the run
+/// The ten steps are the class's, in their order, each a class method taking the four arguments of a step; the run
 /// writes one line per step and then the line of what is left, with what a step left on it; a failing step writes
 /// the stop line, ending with the one thing to do, and no later step runs; a step that throws stops the run the same
 /// way.
 Method TestSteps()
 {
 	Set u = "Contrast.Uninstall"
-	Do $$$AssertEquals($Parameter(u, "STEPS"), ..#ORDER, "the nine steps in their order")
+	Do $$$AssertEquals($Parameter(u, "STEPS"), ..#ORDER, "the ten steps in their order")
 	Set steps = $ListFromString(..#ORDER)
 	For i = 1:1:$ListLength(steps) {
 		Set method = ##class(%Dictionary.CompiledMethod).%OpenId(u _ "||" _ $List(steps, i))
@@ -70,7 +70,7 @@ Method TestSteps()
 	Do $$$AssertTrue($Length($Get(lines(1))) <= 200, "within 200 characters (" _ $Length($Get(lines(1))) _ ")")
 
 	// Two decided shortages: step 2 closes their two issues and counts the two decision tasks that ended with them,
-	// and step 8 leaves SuperUser's workflow user, which the last line names.
+	// and step 9 leaves SuperUser's workflow user, which the last line names.
 	Kill ^||ContrastTestUninstall
 	Set sc = ##class(Contrast.Uninstall).RunSteps($ClassName(), $ListBuild("StepClosesTwo", "StepKeepsSuperUser"), .lines)
 	Do $$$AssertStatusOK(sc, "the two steps run to the end")
@@ -147,7 +147,7 @@ ClassMethod StepClosesTwo(cid As %String, Output result As %String, Output detai
 	Quit $$$OK
 }
 
-/// A step of the run's test that keeps SuperUser's workflow user, as step 8 does.
+/// A step of the run's test that keeps SuperUser's workflow user, as step 9 does.
 ClassMethod StepKeepsSuperUser(cid As %String, Output result As %String, Output detail As %String, ByRef left) As %Status
 {
 	Set left($Increment(left)) = ##class(Contrast.Uninstall).KeptUser("SuperUser")
@@ -187,7 +187,7 @@ Method TestStopLines()
 	Do $$$AssertEquals($Extract(line, * - $Length(##class(Contrast.Uninstall).#AGAIN) + 1, *), ##class(Contrast.Uninstall).#AGAIN, "and still ends with what to do")
 }
 
-/// Step 8's stop line, when the file of generated passwords could not be deleted, names that file whole, on this
+/// Step 9's stop line, when the file of generated passwords could not be deleted, names that file whole, on this
 /// instance's own path and on a longer one, ends with the step's remedy and stays within 200 characters. A path in the
 /// manager's folder too long for the line whole is named from that folder, and the line is not cut.
 Method TestPasswordsLine()
@@ -195,20 +195,20 @@ Method TestPasswordsLine()
 	Set u = "Contrast.Uninstall", again = ##class(Contrast.Uninstall).#AGAIN
 	Set here = ##class(%File).NormalizeDirectory("contrast", $SYSTEM.Util.ManagerDirectory()) _ "users.txt"
 	For file = here, "/usr/irissys/mgr/contrast/users.txt", "/usr/irissys/instances/iris01/mgr/contrast/users.txt" {
-		Set line = $ClassMethod(u, "StopLine", 8, 9, $ClassMethod(u, "PasswordsKept", file))
-		Do $$$AssertEquals(line, "contrast uninstall stopped at step 8 of 9: Contrast's passwords file " _ file _ " could not be deleted; " _ again, "the file named whole: " _ file)
+		Set line = $ClassMethod(u, "StopLine", 9, 10, $ClassMethod(u, "PasswordsKept", file))
+		Do $$$AssertEquals(line, "contrast uninstall stopped at step 9 of 10: Contrast's passwords file " _ file _ " could not be deleted; " _ again, "the file named whole: " _ file)
 		Do $$$AssertTrue($Length(line) <= 200, "within 200 characters (" _ $Length(line) _ ")")
 	}
 	Set manager = "/usr/irissys/instances/production-instance-01/mgr/", file = manager _ "contrast/users.txt"
 	Do $$$AssertEquals($Length(file), 68, "a longer path: " _ file)
 	Set detail = $ClassMethod(u, "PasswordsKept", file, manager)
 	Do $$$AssertEquals(detail, "Contrast's passwords file contrast/users.txt in this instance's manager folder could not be deleted", "named from the manager's folder")
-	Set line = $ClassMethod(u, "StopLine", 8, 9, detail)
-	Do $$$AssertEquals(line, "contrast uninstall stopped at step 8 of 9: " _ detail _ "; " _ again, "the line holds it uncut")
+	Set line = $ClassMethod(u, "StopLine", 9, 10, detail)
+	Do $$$AssertEquals(line, "contrast uninstall stopped at step 9 of 10: " _ detail _ "; " _ again, "the line holds it uncut")
 	Do $$$AssertTrue($Length(line) <= 200, "within 200 characters (" _ $Length(line) _ ")")
 }
 
-/// Step 8's removals, driven with names no object carries and a folder of the test's own: while the file of generated
+/// Step 9's removals, driven with names no object carries and a folder of the test's own: while the file of generated
 /// passwords in that folder cannot be deleted (the folder read-only), they stop, the step's detail names the file whole
 /// and the stop line carries it with the step's remedy; once it can be, the same removals take the file and its folder
 /// and say so. The instance's own objects and its own passwords file are never touched.
@@ -230,8 +230,8 @@ Method TestPasswordsStop()
 		Do $$$AssertTrue(##class(%File).Exists(file), "the file is still there")
 		Do $$$AssertEquals(detail, "Contrast's passwords file " _ file _ " could not be deleted", "the step's detail names the file whole: " _ detail)
 		Do $$$AssertEquals(##class(Contrast.Uninstall).Text(sc), detail, "and so does its error")
-		Set line = $ClassMethod(u, "StopLine", 8, 9, detail)
-		Do $$$AssertEquals(line, "contrast uninstall stopped at step 8 of 9: Contrast's passwords file " _ file _ " could not be deleted; " _ ##class(Contrast.Uninstall).#AGAIN, "the stop line: " _ line)
+		Set line = $ClassMethod(u, "StopLine", 9, 10, detail)
+		Do $$$AssertEquals(line, "contrast uninstall stopped at step 9 of 10: Contrast's passwords file " _ file _ " could not be deleted; " _ ##class(Contrast.Uninstall).#AGAIN, "the stop line: " _ line)
 		Do $$$AssertEquals($ZF(-100, "", "chmod", "755", folder), 0, "the folder made writable")
 		Set sc = $ClassMethod(u, "RemoveSecurityOf", none, none, none, none, none, name, name, folder, .result, .detail)
 		Do $$$AssertStatusOK(sc, "the same removals pass")
@@ -247,7 +247,7 @@ Method TestPasswordsStop()
 	}
 }
 
-/// Step 8's done line counts each kind in the singular or the plural, names the credential and the SSL configuration
+/// Step 9's done line counts each kind in the singular or the plural, names the credential and the SSL configuration
 /// apart, and stays within 80 characters on a full install.
 Method TestSecurityDetail()
 {
@@ -875,7 +875,7 @@ Method TestServices()
 	Do $$$AssertEquals(wrong, "", "no process of ours is one, " _ $ListLength(processes) _ " checked")
 }
 
-/// Once an uninstall has reached step 8, which removes Contrast's sign-in to the product, a run again goes past the
+/// Once an uninstall has reached step 9, which removes Contrast's sign-in to the product, a run again goes past the
 /// three steps that call the product, each saying it was done by the earlier run, and makes no call; without that
 /// record none of them is passed. The record is put back as it was.
 Method TestPastProduct()

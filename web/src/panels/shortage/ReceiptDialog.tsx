@@ -21,6 +21,7 @@ import {
   VisuallyHidden,
 } from '@mantine/core';
 import { IconCheck, IconFileText, IconInfoCircle } from '@tabler/icons-react';
+import { WindowClose } from '@/kit/components/WindowClose';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMediaQuery } from '@mantine/hooks';
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
@@ -879,7 +880,6 @@ function Form({
               ) : null}
               {seeShown ? (
                 <Button
-                  variant="light"
                   onClick={ask}
                   disabled={!request || busy}
                   aria-describedby={needed ? neededId : undefined}
@@ -960,12 +960,15 @@ export function ReceiptDialog({
   episodeId,
   timeZone,
   onClose,
+  onClosed,
 }: {
   shipmentId: string | null;
   supplierName: string;
   episodeId: string;
   timeZone: string;
   onClose(): void;
+  /** Called once the dialog has finished leaving the page, its fade included. */
+  onClosed?(): void;
 }) {
   const leave = useAnswerClose();
   const sheet = !!useMediaQuery(RECEIPT_SHEET, false, { getInitialValueInEffect: false });
@@ -999,7 +1002,10 @@ export function ReceiptDialog({
       key={leave.key}
       opened={shipmentId !== null}
       onClose={onClose}
-      onExitTransitionEnd={() => setLastId(null)}
+      onExitTransitionEnd={() => {
+        setLastId(null);
+        onClosed?.();
+      }}
       size={760}
       fullScreen={sheet}
       scrollAreaComponent={sheet ? Sheet : ScrollArea.Autosize}
@@ -1012,7 +1018,7 @@ export function ReceiptDialog({
       <Modal.Content>
         <Modal.Header component="div">
           <Modal.Title>{title}</Modal.Title>
-          <Modal.CloseButton aria-label={R.CLOSE} />
+          <WindowClose onClick={onClose} label={R.CLOSE} />
         </Modal.Header>
         <Modal.Body>
           {id ? (

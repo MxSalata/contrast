@@ -12,7 +12,7 @@ import { HiddenText, Hint } from '@/kit/components/Hint';
 import { STATE_MEANING } from './markWords';
 import { notReady, STATE_ICONS } from './rows';
 import { figureSpans, headlineWords, stateWords } from './stateWords';
-import { ALL_DATES, calculatedAt, DUE_GROUPS, openBaskets, planTitle } from './words';
+import { ALL_DATES, calculatedParts, DUE_GROUPS, openBaskets, planTitle } from './words';
 import './dueNow.css';
 import './firstScreen.css';
 
@@ -29,18 +29,20 @@ export function planText(answer: BoardResponse, timeZone: string | undefined): s
   return planTime(answer, timeZone)?.text ?? null;
 }
 
-/** The plan's line, its time and zone, and, for its title, the same moment in full. */
+/** The plan's line, its time and zone, and, for its title, the day of the same moment. */
 function planTime(
   answer: BoardResponse,
   timeZone: string | undefined,
-): { text: string; full: string; time: string; zone: string } | null {
+): { text: string; day: string; time: string; zone: string } | null {
   const planId = answer.context.planId;
   const figure = answer.figures.find((f) => f.planId === planId);
   if (!figure || !timeZone) return null;
   const at = figure.calculatedAt;
   const time = clockTime(at, timeZone);
   const zone = zoneName(at, timeZone);
-  return { text: W.planLine(planId, time, zone), full: fullDateTime(at, timeZone), time, zone };
+  // The moment in full is "Fri 11 Dec 2026, 16:09 EST": its day is what stands before the comma.
+  const day = fullDateTime(at, timeZone).split(', ')[0];
+  return { text: W.planLine(planId, time, zone), day, time, zone };
 }
 
 /**
@@ -308,18 +310,29 @@ export function SummaryLine({ answer }: { answer: BoardResponse }) {
 }
 
 /**
- * When the plan the board shows was calculated, "Calculated 18:51 EST", so a figure on screen can be held to the plan it
- * came from: the plan's id and the moment in full are in its title.
+ * When the plan the board shows was calculated, "Calculated 18:51 warehouse time (EST)", so a figure on screen can be
+ * held to the plan it came from: the plan's id and the moment in full are in its title. Where the heading's line has no
+ * room for whose clock it is (board.css), the line reads "Calculated 18:51 EST" and its title still says it.
  */
 export function PlanLine({ answer, timeZone }: { answer: BoardResponse; timeZone: string | undefined }) {
   const plan = planTime(answer, timeZone);
   const planId = answer.context.planId;
+  const parts = plan ? calculatedParts(plan.time, plan.zone) : null;
   const line = (
     <Text span inherit data-testid="board-plan" data-plan={planId}>
-      {plan ? calculatedAt(plan.time, plan.zone) : `Plan ${planId}`}
+      {parts ? (
+        <>
+          {parts[0]}
+          <span className="board-plan-whose">{parts[1]}</span>
+          {parts[2]}
+          <span className="board-plan-whose">{parts[3]}</span>
+        </>
+      ) : (
+        `Plan ${planId}`
+      )}
     </Text>
   );
-  return plan ? <Hint label={planTitle(planId, plan.full)}>{line}</Hint> : line;
+  return plan ? <Hint label={planTitle(planId, plan.day, plan.time, plan.zone)}>{line}</Hint> : line;
 }
 
 /**

@@ -1,8 +1,9 @@
 // The dashboard's cell at the end of the strip, and the picture's own view. On an installation the link opens the IRIS
 // BI dashboard in a new tab. On the demo, which has no BI to open, the cell shows a picture of the dashboard and says it
 // is one; a build without the picture, or a picture that fails to load, draws no cell at all, never a broken image.
-import { Anchor, Button, Group, Image, Modal, Stack, Text } from '@mantine/core';
+import { Anchor, Group, Image, Modal, Stack, Text } from '@mantine/core';
 import { IconExternalLink } from '@tabler/icons-react';
+import { WindowClose } from '@/kit/components/WindowClose';
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
 import type { DashboardTarget } from './boardFigures';
@@ -100,9 +101,7 @@ export function DashboardPicture({ opened, onClose }: { opened: boolean; onClose
           <Text size="sm" c="dimmed">
             {S.PICTURE_CAPTION}
           </Text>
-          <Button variant="default" onClick={onClose}>
-            {S.CLOSE}
-          </Button>
+          <WindowClose onClick={onClose} label={S.CLOSE} />
         </Group>
       </Stack>
     </Modal>

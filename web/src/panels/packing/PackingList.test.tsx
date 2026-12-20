@@ -159,7 +159,7 @@ describe('the packing list of the release of every ready order due now', () => {
     expect(within(orders).queryAllByRole('checkbox')).toHaveLength(0);
 
     expect(within(list).getByTestId('packing-footer')).toHaveTextContent(
-      'The release does not post production or shipment.Packing completion and stock use are not recorded.',
+      'Nothing is shipped and no production is posted.Packing completion and stock use are not recorded.',
     );
     expect(within(list).getByTestId('packing-state')).toHaveTextContent('Released; packing task pending');
     // Pending: no start yet, the cancel and Print are there.
@@ -195,6 +195,41 @@ describe('the packing list of the release of every ready order due now', () => {
     expect(head(two)).toHaveTextContent('1 × Winter Wonderland Grand Basket');
     expect(head(two)).toHaveTextContent('1 × Peppermint Lovers Basket');
     expect(head(two).textContent).not.toContain(': Winter');
+  }, 60_000);
+
+  it("on a phone's width lists the totals one ingredient a row and names each pick's lot, quantity and box", async () => {
+    const real = window.matchMedia;
+    const media = vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+      ...real(query),
+      matches: query === '(max-width: 36em)',
+      media: query,
+    }));
+    try {
+      const { release } = await released();
+      show(release.releaseId);
+      const one = await screen.findByTestId('packing-parts-one', undefined, { timeout: 20_000 });
+      // Every ingredient once, in the release's own order, then the total: the two printed halves read as one list.
+      const rows = [...one.querySelectorAll('tbody tr')];
+      expect(rows).toHaveLength(release.perPart.length + 1);
+      expect(rows.map((r) => r.querySelector('th')?.getAttribute('data-testid'))).toEqual([
+        ...release.perPart.map((p) => `packing-part-${p.partId}`),
+        'packing-parts-total',
+      ]);
+      expect(rows.every((r) => r.querySelectorAll('th, td').length === 3)).toBe(true);
+      expect(one.querySelectorAll('thead th')).toHaveLength(3);
+      // The printed table with two ingredients a row is still there for paper.
+      expect(screen.getByTestId('packing-parts').querySelectorAll('thead th')).toHaveLength(6);
+      // Each pick's lot, quantity and box carry their column's name, which the phone's card shows beside them.
+      const first = release.orders!.slice().sort((a, b) => a.position - b.position)[0];
+      const pick = screen.getByTestId(`packing-pick-${first.position}-0`);
+      expect(pick.querySelector('.packing-lot-cell')).toHaveAttribute('data-label', 'Lot');
+      expect(pick.querySelector('.packing-qty-cell')).toHaveAttribute('data-label', 'Qty');
+      expect(pick.querySelector('.packing-qty-cell')).toHaveTextContent(String(first.picks[0].quantity));
+      expect(pick.querySelector('.packing-picked-cell')).toHaveAttribute('data-label', 'Picked');
+      expect(pick.querySelector('.packing-picked-cell .packing-tick')).not.toBeNull();
+    } finally {
+      media.mockRestore();
+    }
   }, 60_000);
 
   it('prints with Print, which calls the browser', async () => {

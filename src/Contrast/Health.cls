@@ -818,7 +818,7 @@ ClassMethod BuildSentence(commit As %String, tag As %String) As %String
 	If (commit '= "") && (tag '= "") Quit "Built from tag "_tag_", commit "_short_"."
 	If commit '= "" Quit "Built from commit "_short_"."
 	If tag '= "" Quit "Built from tag "_tag_", commit not recorded."
-	Quit "The commit and tag it was built from were not recorded."
+	Quit "Built from a copy that names no commit or tag."
 }
 
 }

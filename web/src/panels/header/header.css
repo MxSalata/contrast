@@ -6,13 +6,12 @@
   align-items: center;
   gap: 6px 16px;
 }
-/* Under 1366 wide the items stand closer, so the rules keep two rows of two in every engine: at 1280 the two widest
-   chips side by side had under 2 px to spare in Chromium, and Firefox, whose name, humidity and tour come out a few
-   pixels wider, put them on three rows and pushed the first screen down. Closer, they have about 25 px to spare in
-   Chromium and WebKit and 10 px in Firefox. */
+/* Under 1366 wide the items stand closer, so the rules keep two rows of two, each fact with its mark, in every engine:
+   Firefox, whose name, humidity and tour come out a few pixels wider, would otherwise put them on three rows and push
+   the first screen down. */
 @media (max-width: 85.3125em) {
   .header-row {
-    column-gap: 10px;
+    column-gap: 6px;
   }
 }
 .header-brand {
@@ -56,7 +55,7 @@
    first after a wrap) is never seen and the words stand where they would. The cut keeps 5 px of the dot's room for a
    fact's focus ring. */
 ul.header-rules {
-  --header-dot: 1.25em;
+  --header-dot: 1em;
   font-size: 0.75rem;
   margin-inline-start: calc(-1 * var(--header-dot));
   clip-path: inset(-12px -12px -12px calc(var(--header-dot) - 5px));
@@ -66,7 +65,7 @@ ul.header-rules {
     font-size: max(0.75rem, 13px);
   }
 }
-/* The demo workspace's label, a pill with an edge on the workspace's line. */
+/* The demo workspace's label, a pill on the workspace's line. */
 .header-rule {
   display: inline-flex;
   align-items: center;
@@ -109,15 +108,14 @@ ul.header-rules {
 :root[data-mantine-color-scheme='light']:not([data-kit-contrast='high']) .app-header {
   --kit-hue-cyan: #0c8599;
 }
-/* Each fact is a button: underlined with dots at rest and with a line under the pointer and the focus, so it reads as
-   something to press without a box around it. */
+/* Each fact is a button: quiet grey words at rest, so the line never competes with the headline under it; under the
+   pointer and the focus, and while its explanation is open, it takes the text's colour and a dotted line under it. */
 .header-fact {
   font: inherit;
   line-height: inherit;
   color: var(--mantine-color-dimmed);
   background: none;
-  text-decoration-line: underline;
-  text-decoration-style: dotted;
+  text-decoration: none;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   cursor: pointer;
@@ -126,7 +124,16 @@ ul.header-rules {
 .header-fact:focus-visible,
 .header-fact[aria-expanded='true'] {
   color: var(--mantine-color-text);
-  text-decoration-style: solid;
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+}
+/* Each fact's mark: monochrome in the line's own grey, under the pointer too, set on the words' middle and no taller
+   than the line, so the header is as tall as without it, and small, so the facts still take two rows at 1280. */
+.header-fact-icon {
+  flex: none;
+  margin-inline-end: 2px;
+  vertical-align: -1px;
+  color: var(--mantine-color-dimmed);
 }
 .header-fact:focus-visible {
   outline-offset: 2px;
@@ -188,13 +195,31 @@ ul.header-rules {
 
 /* The practice line and "Limits", then the workspace's own line at its right end: the demo label, the last reset, the
    reset and "How this was calculated". On a narrow screen the workspace's line takes a line of its own. */
-/* The two class names together, so this row's own padding wins over the shell's limits line. */
+/* The two class names together, so this row's own padding wins over the shell's limits line. The row is recessed under
+   the header's own row, a step darker than it in either scheme, its words a size smaller and grey, so the board's
+   headline under it is what the eye meets first. Its controls are all one height (22 px), which is the row's height. */
 .app-limits.header-limits {
   align-items: center;
   flex-wrap: wrap;
   column-gap: 10px;
   row-gap: 4px;
   padding-block: 3px;
+  background: var(--mantine-color-gray-1);
+  font-size: 0.8125rem;
+}
+:root[data-mantine-color-scheme='dark'] .app-limits.header-limits {
+  background: var(--mantine-color-dark-8);
+}
+.header-limits .app-limits-text,
+.header-limits .header-reset-time {
+  font-size: inherit;
+  color: var(--mantine-color-dimmed);
+}
+.header-limits :is(.header-limits-control, .header-scheme, .header-reset-button, .header-how, .header-api) {
+  font-size: 0.8125rem;
+}
+.header-limits :is(.header-limits-control, .header-scheme, .header-reset-button) {
+  min-height: 22px;
 }
 .header-limits .app-limits-icon {
   margin-top: 0;
@@ -256,9 +281,13 @@ ul.header-rules {
   flex: none;
   margin-inline-start: auto;
 }
+/* The demo label is a fact about the workspace, not an alert or a button: a tag filled in the kit's neutral slate, with
+   no edge of its own, which reads as the same tag on the light header and the dark one. */
 .header-demo {
   font-weight: 600;
-  border-color: var(--mantine-primary-color-filled);
+  border-color: transparent;
+  background: var(--kit-category-slate-bg);
+  color: var(--kit-category-slate-fg);
 }
 .header-reset-time {
   white-space: nowrap;
@@ -329,6 +358,15 @@ ul.header-rules {
   min-width: 0;
   margin: 0;
 }
+/* On a phone, open: the header holds at most 60% of the screen and scrolls inside itself beyond that, and a scroll
+   that reaches its end does not run on into the page (which would close it). */
+.app-header[data-folded='open'] {
+  max-height: 60vh;
+  max-height: 60dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 .app-header[data-folded='closed'] :is(.header-rules, .header-humidity, .header-limits),
 .app-header[data-folded='closed'] .header-tour:not(:has([data-marked])) {
   display: none;
@@ -372,8 +410,8 @@ ul.header-rules {
 
 /* The controls right of the header's rules take the quiet outline "Limits" has, so that the board's "See the shortage"
    is the first screen's one solid orange: the Workflow entry (its count keeps its colour), the humidity chip (its icon
-   keeps the damp spell's amber) and the tour's button (it keeps its dot). Under high contrast they keep their own
-   edges. */
+   keeps the damp spell's amber, and the whole chip takes it while the spell's decision waits) and the tour's button.
+   Under high contrast they keep their own edges. */
 :root:not([data-kit-contrast='high']) :is(.header-workflow .tasks-entry, .header-humidity .hum-chip) {
   border: 1px solid var(--mantine-color-default-border);
   background: transparent;
@@ -387,6 +425,15 @@ ul.header-rules {
 :root:not([data-kit-contrast='high']) .header-humidity .hum-chip .hum-chip-icon {
   color: var(--hum-line);
 }
+/* While the damp spell's decision waits, the humidity chip stands in the damp spell's amber, as the humidity panel
+   draws it: its fill, its edge and its words. Colours alone change, so the chip is as wide as before. Once the decision
+   is made, it takes the quiet outline again. */
+:root:not([data-kit-contrast='high']) .header-humidity .hum-chip[data-attention='true'],
+:root:not([data-kit-contrast='high']) .header-humidity .hum-chip[data-attention='true']:hover {
+  border-color: var(--hum-warn-edge);
+  background: var(--hum-warn-fill);
+  color: var(--hum-warn-text);
+}
 :root:not([data-kit-contrast='high']) .header-tour .mantine-Button-root {
   border: 1px solid var(--mantine-color-default-border);
   background: transparent;
@@ -394,6 +441,14 @@ ul.header-rules {
 }
 :root:not([data-kit-contrast='high']) .header-tour .mantine-Button-root:hover {
   background: var(--mantine-color-default-hover);
+}
+/* Where the header is not folded and the screen is wider than a phone, the header's row holds its controls at one
+   height, the tour's button's 36 px: the workflow entry and the humidity chip stand as tall as it and its Hide. (Folded,
+   each keeps a finger's 44 px.) The row's height stays the mark and name's. */
+@media (min-width: 48.0625em) and (min-height: 30.0625em) {
+  .header-row :is(.header-workflow .tasks-entry, .header-humidity .hum-chip) {
+    min-height: 36px;
+  }
 }
 
 /* The colour scheme's switch, right after "Limits": one outlined group as tall as it, with its edge and its corners,

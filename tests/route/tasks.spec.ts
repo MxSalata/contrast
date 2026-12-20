@@ -7,7 +7,8 @@ import { test, expect, type APIRequestContext, type Browser, type Page } from '@
 // left the list. "packing": on a fixture with a release, "Mark packing started" pressed on its packing task, after
 // which the product's task reads Completed with Started, recorded on the packer's workflow user. "visitors": on the
 // public demo, two visitors each see only their own workspace's tasks, and neither is offered the administrator's list.
-// Each test reads what it expects from the instance's own routes, never from typed figures.
+// Each test reads what it expects from the instance's own routes, never from typed figures. In "view", a role with no
+// open task says how its tasks come to exist.
 
 const baseURL = process.env.CONTRAST_BASE_URL || `http://localhost:${process.env.CONTRAST_WEB_PORT || '8080'}/contrast/`;
 
@@ -87,23 +88,54 @@ async function expectWorkflowCount(page: Page) {
       { message: "the header's count is the tasks route's", timeout: 60_000 },
     )
     .toBe(true);
-  // What a person reads under the pointer and a screen reader is given with the entry: whose tasks the count holds,
-  // kind by kind with the role each is routed to; a read-only copy is neither counted nor named.
+  // What a person reads under the pointer and a screen reader is given with the entry: what the count holds, each
+  // decision by what it is about ("1 task waits for a decision: candy canes."), the rest by kind with the role each is
+  // routed to; a read-only copy is neither counted nor named. The entry's name holds the same words while it counts.
   const whose = (items: TaskList['items']) => {
     const mine = items.filter((t) => !t.readOnly);
+    const waits = (n: number, one: string, many: string) => `${n} ${n === 1 ? `${one} waits` : `${many} wait`}`;
     const lines: string[] = [];
-    for (const [name, kinds] of [
-      ['Decisions', ['shortage_decision', 'humidity_decision']],
-      ['Packing', ['packing']],
-      ['Inspections', ['inspection']],
+    const decisions = mine.filter((t) => t.kind === 'shortage_decision' || t.kind === 'humidity_decision');
+    const about = [
+      ...new Set(
+        decisions.map((t) => {
+          if (t.kind === 'humidity_decision') return 'the damp spell';
+          const short = /^(.+?) short:/.exec(t.title)?.[1];
+          if (short) return /^[A-Z][^A-Z]/.test(short) ? short[0]!.toLowerCase() + short.slice(1) : short;
+          return /^Shortage of (.+)$/.exec(t.title)?.[1] ?? t.title;
+        }),
+      ),
+    ];
+    const listed = about.length <= 1 ? (about[0] ?? '') : `${about.slice(0, -1).join(', ')} and ${about[about.length - 1]}`;
+    if (decisions.length) lines.push(`${waits(decisions.length, 'task', 'tasks')} for a decision: ${listed}.`);
+    for (const [kind, one, many] of [
+      ['packing', 'packing task', 'packing tasks'],
+      ['inspection', 'inspection', 'inspections'],
     ] as const) {
-      const of = mine.filter((t) => (kinds as readonly string[]).includes(t.kind));
+      const of = mine.filter((t) => t.kind === kind);
       for (const role of [...new Set(of.map((t) => t.roleLabel))])
-        lines.push(`${name} for the ${role.toLowerCase()}: ${of.filter((t) => t.roleLabel === role).length}.`);
+        lines.push(`${waits(of.filter((t) => t.roleLabel === role).length, one, many)} for the ${role.toLowerCase()}.`);
     }
     if (!lines.length) lines.push('Nothing to answer on this page.');
     return lines.join(' ');
   };
+  // The entry's name says its count once: the word, then what the count holds, with the whole count first where tasks
+  // of several kinds wait, so the name holds the entry's visible "Workflow 2".
+  const named = (mine: TaskList['items']) => {
+    const what = whose(mine);
+    return what.startsWith(`${mine.length} `)
+      ? `Workflow: ${what}`
+      : `Workflow: ${mine.length} ${mine.length === 1 ? 'task waits' : 'tasks wait'} in all. ${what}`;
+  };
+  await expect
+    .poll(
+      async () => {
+        const mine = (await tasks(page.request)).items.filter((t) => !t.readOnly);
+        return (await entry.getAttribute('aria-label')) === (mine.length ? named(mine) : null);
+      },
+      { message: "the header entry's name says what its count holds", timeout: 60_000 },
+    )
+    .toBe(true);
   await expect
     .poll(
       async () => {
@@ -115,7 +147,7 @@ async function expectWorkflowCount(page: Page) {
         );
         return said.startsWith(`${whose((await tasks(page.request)).items)} Contrast's page of the workflow tasks`);
       },
-      { message: "the header entry's words say whose tasks it counts", timeout: 60_000 },
+      { message: "the header entry's words say what its count holds", timeout: 60_000 },
     )
     .toBe(true);
 }
@@ -144,6 +176,14 @@ test('view', async ({ page }, testInfo) => {
   // Every fixture this test runs on has a shortage awaiting its decision: the view is checked with its decision task.
   await expectOpenDecision(page.request);
   await expectWorkflowCount(page);
+  // The count names the decision it holds, and the page's first line says the same, so the badge never reads as the
+  // result of the reader's last press.
+  await expect(page.getByTestId('workflow-entry')).toHaveAttribute(
+    'aria-label',
+    /^Workflow: \d+ tasks? waits?( in all\. \d+ tasks? waits?)? for a decision: candy canes/,
+  );
+  await expect(page.getByTestId('tasks-waiting-for-you')).toHaveText(/^\d+ tasks? waits? for a decision: candy canes/);
+  await page.screenshot({ path: testInfo.outputPath('tasks-view.png') });
   await expect(page.getByTestId('tasks-heading')).toHaveText('Workflow tasks', { timeout: 30_000 });
   // One row per open task, in the route's order, read together with the route until the page's poll has caught up,
   // each with the role it is routed to beside the product's role name.
@@ -165,6 +205,16 @@ test('view', async ({ page }, testInfo) => {
     );
   }
 
+  // A role with no open task says how its tasks come to exist: on a start with no release, the packer's.
+  if (!list.items.some((t) => t.roleLabel === 'Packer')) {
+    const filter = page.getByRole('radiogroup', { name: 'Show the open tasks routed to' });
+    await filter.getByText('Packer · 0', { exact: true }).click();
+    await expect(page.getByTestId('tasks-empty')).toHaveText('No open task is routed to the packer.');
+    await expect(page.getByTestId('tasks-empty-how')).toHaveText('Packing tasks appear here after you release orders.');
+    await expect(page.getByTestId('tasks-empty-shortage')).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath('tasks-packer-empty.png') });
+    await filter.getByText(/^All · \d+ open$/).click();
+  }
   // An open decision task on a shortage, opened: one card per choice of its issue, by letter, chosen before the one
   // Decide button under them, and never Approve.
   const decision = list.items.find((t) => t.kind === 'shortage_decision' && !t.readOnly);

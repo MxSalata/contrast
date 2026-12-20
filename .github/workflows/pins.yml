@@ -5,7 +5,10 @@ name: pins
 # same names, order and defaults. On a release tag, both images in docker-compose.yml are pinned by digest, no file
 # holds a digest placeholder, and the module's version is the tag. The checks are in the job's script, which runs the
 # same way on any machine: bash scripts/checks/lib/jobs/pins.sh
-on: push
+# A push that changes only the README or the documents under docs/ starts nothing here.
+on:
+  push:
+    paths-ignore: ['README.md', 'docs/**']
 
 permissions:
   contents: read
