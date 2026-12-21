@@ -10,12 +10,14 @@ Those 9 ship from Thu 24 to Sun 27 December, and more gingerbread cookies are ex
 
 ### What can Sam pack today, and which delivery should he check first?
 
+**Sam's morning in three steps:** release the 94 orders that are ready; ask the dock about today's 117 packs; see what the late 440 would change before recording anything.
+
 On the contest's data for Friday 11 December 2026, with nothing on hold, **94 of the 97 orders due now are ready to pack. Sam can release them without waiting for either delivery.** The other 3 need candy canes. Due now means a committed ship date of Friday 11 December or earlier; 140 of the 504 open orders are due by Monday 14 December.
 
 A delivery counts as stock once it is received. Either delivery clears the 3, so the rules ask first about the one that leaves no ready order short. Across all 504 open orders, including those 3:
 
-- **117 packs expected today:** 56 more orders become ready, among them all 48 short orders due in the next 7 days, Monday's included. Every ready order stays ready.
-- **440 packs already late:** 104 more orders become ready, but 9 ready orders become short of gingerbread cookies.
+- **117 packs expected today:** 56 more orders become ready, among them all 48 short orders due in the next 7 days (103 baskets), Monday's included. Every ready order stays ready.
+- **440 packs already late:** 104 more orders become ready, but 9 ready orders (15 baskets) become short of gingerbread cookies.
 
 <p>
   <img src="https://raw.githubusercontent.com/MxSalata/contrast/main/docs/images/two-shipments-light.png#gh-light-mode-only" alt="Each delivery of candy canes received alone: today's 117 packs make 56 orders ready and leave no ready order short. The 440 packs that are 2 days late make 104 orders ready but leave 9 ready orders short of gingerbread cookies.">
