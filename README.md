@@ -12,6 +12,11 @@ Those 9 ship from Thu 24 to Sun 27 December, and more gingerbread cookies are ex
 
 **Sam's morning in three steps:** release the 94 orders that are ready; ask the dock about today's 117 packs; see what the late 440 would change before recording anything.
 
+<p>
+  <img src="https://raw.githubusercontent.com/MxSalata/contrast/main/docs/images/board-top-light.png#gh-light-mode-only" width="872" alt="The top of the board on Friday 11 December 2026: Due now, 94 of 97 orders ready to pack, 3 short, with the advice to ask the dock about today's 117 packs of candy canes. Under it, the orders in three groups by ship date.">
+  <img src="https://raw.githubusercontent.com/MxSalata/contrast/main/docs/images/board-top-dark.png#gh-dark-mode-only" hidden width="872" alt="The top of the board on Friday 11 December 2026: Due now, 94 of 97 orders ready to pack, 3 short, with the advice to ask the dock about today's 117 packs of candy canes. Under it, the orders in three groups by ship date.">
+</p>
+
 On the contest's data for Friday 11 December 2026, with nothing on hold, **94 of the 97 orders due now are ready to pack. Sam can release them without waiting for either delivery.** The other 3 need candy canes. Due now means a committed ship date of Friday 11 December or earlier; 140 of the 504 open orders are due by Monday 14 December.
 
 A delivery counts as stock once it is received. Either delivery clears the 3, so the rules ask first about the one that leaves no ready order short. Across all 504 open orders, including those 3:
