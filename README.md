@@ -1,8 +1,8 @@
 <h1 align="center"><img src="https://raw.githubusercontent.com/MxSalata/contrast/main/docs/images/contrast-mark-light.png#gh-light-mode-only" width="40" height="40" align="top" alt="Contrast's mark: six orange blades forming an iris diaphragm."><img src="https://raw.githubusercontent.com/MxSalata/contrast/main/docs/images/contrast-mark-dark.png#gh-dark-mode-only" hidden width="40" height="40" align="top" alt="Contrast's mark: six orange blades forming an iris diaphragm."> Contrast</h1>
 
-**TL;DR:** Contrast is a one-screen board on InterSystems Supply Chain Orchestrator (SCO) for Sam, the warehouse manager. **94 of the 97 orders due now are ready to pack.** To clear the other 3, Sam asks the dock first: **"Have today's 117 packs of candy canes arrived?"** Either delivery of candy canes would clear them. **The larger one would also leave 9 ready orders short of gingerbread cookies.**
+**TL;DR:** Chasing a late delivery looks like the answer. It can quietly take stock from orders that are fine now. Contrast, a board on InterSystems Supply Chain Orchestrator (SCO) for Sam, the warehouse manager, shows where that starts. **94 of the 97 orders due now are ready to pack.** To clear the other 3, Sam asks the dock first: **"Have today's 117 packs of candy canes arrived?"** Either delivery of candy canes would clear them. **The late 440 packs would also leave 9 orders that are ready on today's shelf short of gingerbread cookies.**
 
-Those 9 are due later in December. SCO's own Scenario Analysis runs Contrast's allocation rule, tries each delivery in a snapshot of its own and stores the same 9 orders as short.
+Those 9 ship from Thu 24 to Sun 27 December, and more gingerbread cookies are expected before then: Contrast counts a delivery as stock once it is received, not before, so Sam sees the cost while there is time to act. SCO's own Scenario Analysis tries each delivery in a snapshot of its own, runs Contrast's allocation rule there and stores the same 9 orders as short. The rule is Contrast's; the snapshots, the run and its stored figures are SCO's.
 
 [**Try it in the browser (no sign-in)**](https://contrast.mxsalata.com/contrast/) · [Watch the film (4:15, narrated by the author; the board at 0:11, Scenario Analysis at 1:22)](https://youtu.be/N21g0hR8QCM) · [For judges: the route](https://github.com/MxSalata/contrast/blob/main/docs/JUDGES.md) · [Run it yourself](https://github.com/MxSalata/contrast#run-it-yourself) · [Bonus Table](https://github.com/MxSalata/contrast#bonus-table)
 
@@ -10,11 +10,11 @@ Those 9 are due later in December. SCO's own Scenario Analysis runs Contrast's a
 
 ### What can Sam pack today, and which delivery should he check first?
 
-On the contest's data for Friday 11 December 2026, with nothing on hold, **94 of the 97 orders due now are ready to pack. Sam can release them without waiting for either delivery.** The other 3 need candy canes.
+On the contest's data for Friday 11 December 2026, with nothing on hold, **94 of the 97 orders due now are ready to pack. Sam can release them without waiting for either delivery.** The other 3 need candy canes. Due now means a committed ship date of Friday 11 December or earlier; 140 of the 504 open orders are due by Monday 14 December.
 
-A delivery counts as stock once it is received. The rules ask first about the delivery that makes the most orders due now ready without making a ready order short. Across all ship dates, including those 3:
+A delivery counts as stock once it is received. Either delivery clears the 3, so the rules ask first about the one that leaves no ready order short. Across all 504 open orders, including those 3:
 
-- **117 packs expected today:** 56 more orders become ready. Every ready order stays ready.
+- **117 packs expected today:** 56 more orders become ready, among them all 48 short orders due in the next 7 days, Monday's included. Every ready order stays ready.
 - **440 packs already late:** 104 more orders become ready, but 9 ready orders become short of gingerbread cookies.
 
 <p>
@@ -22,19 +22,19 @@ A delivery counts as stock once it is received. The rules ask first about the de
   <img src="https://raw.githubusercontent.com/MxSalata/contrast/main/docs/images/two-shipments-dark.png#gh-dark-mode-only" hidden alt="Each delivery of candy canes received alone: today's 117 packs make 56 orders ready and leave no ready order short. The 440 packs that are 2 days late make 104 orders ready but leave 9 ready orders short of gingerbread cookies.">
 </p>
 
-**Why would more candy canes leave orders short of gingerbread?** More orders ahead of them in the queue can now take their ingredients. By the time those 9 orders come up, there aren't enough gingerbread cookies that keep long enough to ship.
+**Why would more candy canes leave orders short of gingerbread?** Orders take stock in queue order: committed ship date, then date placed. Nothing is reserved for an order until it is released. More candy canes make more orders ahead of those 9 ready, and they take the gingerbread cookies first. By the time those 9 orders come up, there aren't enough gingerbread cookies that keep long enough to ship.
 
 **One minute in [the demo](https://contrast.mxsalata.com/contrast/):**
 
 1. Press **See the shortage**, then **Why this order?** and **All 9** to see the stores and ship dates.
-2. Press **Compare 119 and 120 packs** to try the late delivery one pack at a time. At 119 packs, 58 orders become ready and none become short. At 120, 59 become ready and one becomes short. **The count Sam can pack stays the same. Which orders he can pack changes.**
-3. Press **Try both deliveries in Supply Chain Orchestrator**. SCO's own Scenario Analysis runs the same allocation rule and stores the same 9 orders as short, on the demo too. **Inspect the run** shows the run name.
+2. Press **Compare 119 and 120 packs** to see, one pack at a time, where the late delivery starts to cost a ready order. At 119 packs, 58 orders become ready and none become short. At 120, 59 become ready and one becomes short. **The count Sam can pack stays the same. Which orders he can pack changes.**
+3. Press **Try both deliveries in Supply Chain Orchestrator**. SCO's own Scenario Analysis runs the same allocation rule and stores the same 9 orders as short, on the demo too. The rule itself is held to a second, separately written implementation on every open order. **Inspect the run** shows the run name.
 
 Or press **Take the tour**. It makes three presses for you, showing each one first. You make every press that records a change.
 
 <img src="https://raw.githubusercontent.com/MxSalata/contrast/main/docs/images/see-the-shortage-light.gif#gh-light-mode-only" width="896" alt="The board opens on 94 of 97 orders due now ready to pack and 3 short, then compares the two deliveries. Moving from 119 to 120 packs of the late delivery changes Become short from 0 to 1, without recording a decision or receipt."><img src="https://raw.githubusercontent.com/MxSalata/contrast/main/docs/images/see-the-shortage-dark.gif#gh-dark-mode-only" hidden width="896" alt="The board opens on 94 of 97 orders due now ready to pack and 3 short, then compares the two deliveries. Moving from 119 to 120 packs of the late delivery changes Become short from 0 to 1, without recording a decision or receipt.">
 
-**On the demo**, the shortage is analysed in SCO as your practice workspace opens. A release reserves nothing in SCO and receipts stay in Contrast. [What differs on the demo](https://github.com/MxSalata/contrast/blob/main/docs/JUDGES.md).
+**On the demo**, your practice workspace's shortage is an issue in SCO, raised through SCO's issue API and analysed in SCO as the workspace opens. Two steps stop short of SCO there: a release reserves nothing in SCO and receipts stay in Contrast. [What differs on the demo](https://github.com/MxSalata/contrast/blob/main/docs/JUDGES.md).
 
 **On your own installation**, a Business KPI raises the shortage as an issue. SCO's analysis framework runs Contrast's process, **Decide** completes the Workflow task and a release reserves stock on SCO's lots. [Check each step in SCO's own pages](https://github.com/MxSalata/contrast/blob/main/docs/JUDGES.md#check-it-in-the-products-own-pages).
 
@@ -48,7 +48,7 @@ docker compose up -d --wait
 
 When Compose finishes on `Healthy` lines, open <http://localhost:8080/contrast/>. No key or account needed.
 
-Tested on x86-64 Linux (Ubuntu, Fedora with SELinux enforcing, and rootless Docker on Ubuntu) and Windows 11 with Docker Desktop (PowerShell, cmd and Git Bash). On arm64 Linux under emulation, the instance was ready after one recreate. Not tested on Apple hardware. [Supported platforms](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#supported-platforms).
+Tested on x86-64 Linux (Ubuntu, Fedora with SELinux enforcing, and rootless Docker on Ubuntu) and Windows 11 with Docker Desktop (PowerShell, cmd and Git Bash). On arm64 Linux under emulation, the instance was ready after one recreate. Not tested on Apple hardware; on a Mac, [the demo](https://contrast.mxsalata.com/contrast/) runs the judges' route with no install. [Supported platforms](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#supported-platforms).
 
 - **Before you start:** `./scripts/preflight.sh` checks Docker, Compose, memory, disk space, the port and the CPUs. Requires Bash (on Windows, Git Bash); the start works without it.
 - **Check your installation:** `./scripts/verify.sh` compares the running instance with the reference and ends on `PASS`. Requires Python 3, no browser. [Run the same check in a container](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#on-windows-on-docker-desktop-or-with-many-cpus) if you don't have Python 3.
@@ -74,7 +74,7 @@ Start with the default settings and an empty Released tab.
 | 1 | Open [the demo](https://contrast.mxsalata.com/contrast/) or <http://localhost:8080/contrast/> | "Due now: 94 of 97 orders ready to pack, 3 short." Find **Start here** on Lakeview Supermarket's order. |
 | 2 | Press **Why not?** on Lakeview's row | "Needs 4 packs of candy canes, and none are left at position 93: earlier orders took all 70 usable packs by position 89." |
 | 3 | Press **See the shortage** | "Ask the dock first" about the 117 packs expected today. Compare both deliveries. [Test for the 119th and 120th packs](https://github.com/MxSalata/contrast/blob/main/python/tests/test_packs_stops.py). |
-| 4 | Choose **Ask the dock**, then **Decide** | "Decided", the warehouse time (EST), then "ask the dock about Prairie Crunch Snacks' 117 packs of candy canes, promised Sun 13 Dec, expected Fri 11 Dec." The first date is the supplier's promise; the second is the estimate in the data. The decision stands until **Reset this workspace**. Released stays at 0. |
+| 4 | Choose **Ask the dock**, then **Decide** | "Decided", the warehouse time (EST), then "ask the dock about Prairie Crunch Snacks' 117 packs of candy canes, promised Sun 13 Dec, expected Fri 11 Dec." The supplier promised the packs for Sunday; the data expects them today, two days early. The decision stands until **Reset this workspace**. Released stays at 0. |
 | 5 | Press **Review today's release (94 orders)** | "NOTHING IS RESERVED YET". Four tiles show 94 orders, 116 baskets, 813 units to reserve and 23 lots. |
 | 6 | Press **Release these 94 orders** | "Due now: 94 of 97 orders released, 3 short." Open **Packing list** to print it or scan from it. |
 | 7 | Record the 117 packs and release the last 3 orders | **See the shortage** → **Record receipt** on the 117 packs' row → enter an expiry date → **See what this changes**. Check "Every order that is ready now stays ready." Then **Record receipt** → **Back to the board** → **Review today's release (3 orders)** → **Release these 3 orders**. The board reads "Due now: 97 of 97 orders released. Today's release is done; 1 decision for later dates stays open." |
@@ -85,7 +85,7 @@ Start with the default settings and an empty Released tab.
 
 I once had to resend two bed transfers to correct a patient's history. The receiving system applies messages in the order they arrive, whatever date they carry.
 
-The first transfer displaced the patient already recorded in that bed.
+The first transfer displaced the patient already recorded in that bed. A queue of orders works the same way: making one order ready can leave another that was fine short.
 
 I built the board around one question: **which orders can we pack today?** The bed transfers gave me a second: **if we fix this order, what happens to the others?**
 
@@ -93,7 +93,8 @@ I kept the decision separate from the release. Asking the dock about a delivery 
 
 ## What else can Sam check?
 
-- **What if both deliveries arrive?** The same 9 orders become short.
+- **What if today's 117 packs don't arrive?** 8 packs of the late delivery free all 3 orders due now, and up to 119 packs no ready order becomes short.
+- **What if both deliveries arrive?** The same 9 orders become short. Today's 117 free the 3 orders due now without waiting for the late delivery; they do not protect the 9.
 - **Does each extra pack leave more orders short?** No. At 122 and 123 packs, no ready orders become short. At every count from 124, some do. ([why](https://community.intersystems.com/post/120th-pack-where-late-delivery-starts-cost-orders-already-ready))
 - **What if this order went first?** **Why not?** shows what's available at its turn and what moving it to the front would cost.
 - **What would a receipt change?** **See what this changes** previews it. On your own installation, recording it creates the lot in SCO.
