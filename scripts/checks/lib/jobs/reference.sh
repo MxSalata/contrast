@@ -11,7 +11,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../../../.."
 # The pinned MD5 of each file the calculation writes.
 declare -A PINNED=(
   [board.json]=70886dd9fd0f32c6583973cb3397f503
-  [extras.json]=edcf3ee9b54b4427a43b86d5bd58501b
+  [extras.json]=742bcc8e0699e09b958cdc652d54efcf
 )
 
 OUT=$(mktemp -d)

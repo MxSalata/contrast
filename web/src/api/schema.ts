@@ -4785,7 +4785,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "state": "ok",
-                     *       "version": "0.2.0",
+                     *       "version": "1.0.0",
                      *       "build": {
                      *         "commit": "442ce0cb25a9a43fecf58c593fad82a0086a7901",
                      *         "tag": null,
@@ -4826,7 +4826,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "state": "not_ready",
-                     *       "version": "0.2.0",
+                     *       "version": "1.0.0",
                      *       "build": {
                      *         "commit": null,
                      *         "tag": null,
@@ -10964,7 +10964,7 @@ export interface operations {
                      *       "openapi": "3.1.0",
                      *       "info": {
                      *         "title": "Contrast API",
-                     *         "version": "0.2.0",
+                     *         "version": "1.0.0",
                      *         "summary": "The API of Contrast, which tells a warehouse which orders can be packed today and why not the rest."
                      *       },
                      *       "servers": [

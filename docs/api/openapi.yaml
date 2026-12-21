@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Contrast API
-  version: "0.2.0"
+  version: "1.0.0"
   summary: "The API of Contrast, which tells a warehouse which orders can be packed today and why not the rest."
   description: |-
     Contrast's own page reads and changes everything through this API, and so can any program. Every call is under /contrast/api/v1 and answers JSON.
@@ -65,7 +65,7 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/Live"}
-              example: {state: ok, version: 0.2.0, build: {commit: "442ce0cb25a9a43fecf58c593fad82a0086a7901", tag: null, summary: "Built from commit 442ce0cb25a9."}}
+              example: {state: ok, version: 1.0.0, build: {commit: "442ce0cb25a9a43fecf58c593fad82a0086a7901", tag: null, summary: "Built from commit 442ce0cb25a9."}}
   /health/ready:
     get:
       tags: [health]
@@ -89,7 +89,7 @@ paths:
                   summary: Every check passes and the base plan counts the open orders the product holds.
                   value:
                     state: ok
-                    version: 0.2.0
+                    version: 1.0.0
                     build: {commit: "442ce0cb25a9a43fecf58c593fad82a0086a7901", tag: null, summary: "Built from commit 442ce0cb25a9."}
                     checkedAt: "2026-12-11T14:05:02Z"
                     stages:
@@ -115,7 +115,7 @@ paths:
                   summary: An order changed in Supply Chain Orchestrator after the plan was calculated. Still ready; check plan shows both counts.
                   value:
                     state: ok
-                    version: 0.2.0
+                    version: 1.0.0
                     build: {commit: "442ce0cb25a9a43fecf58c593fad82a0086a7901", tag: null, summary: "Built from commit 442ce0cb25a9."}
                     checkedAt: "2026-12-11T14:05:02Z"
                     stages:
@@ -144,7 +144,7 @@ paths:
               schema: {$ref: "#/components/schemas/Ready"}
               example:
                 state: not_ready
-                version: 0.2.0
+                version: 1.0.0
                 build: {commit: null, tag: null, summary: "Built from a copy that names no commit or tag."}
                 checkedAt: "2026-12-11T14:05:02Z"
                 stages:
@@ -2760,7 +2760,7 @@ paths:
                   paths: {type: object, additionalProperties: true}
               example:
                 openapi: 3.1.0
-                info: {title: Contrast API, version: "0.2.0", summary: "The API of Contrast, which tells a warehouse which orders can be packed today and why not the rest."}
+                info: {title: Contrast API, version: "1.0.0", summary: "The API of Contrast, which tells a warehouse which orders can be packed today and why not the rest."}
                 servers: [{url: /contrast/api/v1, description: Same origin as the page. No other server.}]
                 paths: {/health/live: {get: {tags: [health], operationId: getLive, summary: Whether the API answers.}}}
         "304": {$ref: "#/components/responses/NotModified"}

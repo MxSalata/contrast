@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.0.0
+
+### Since 0.2.0
+- Supply Chain Orchestrator's own Scenario Analysis tries both deliveries in snapshots and recommends the same orders as the page.
+- The page looks ahead to the next working day.
+- Each supplier has a record of its own.
+- The page has a menu.
+- The two deliveries are compared in one table.
+- The README opens with its links, a summary in four labelled lines and the film.
+- The install guide, the start and the check carry what real installs on Windows, Fedora, Debian and arm64 showed.
+- Slow machines get longer limits: the instance's health check allows 90 minutes, the first start waits 300 seconds for readiness and the check waits 120 seconds for each answer.
+- The API gives the order value beside each count.
+- A page opened without JavaScript says why it needs it.
+- On a short screen every tour card keeps its buttons in view while its words scroll inside the card.
+
+### Images
+The same images as 0.2.0, below.
+
 ## 0.2.0
 
 ### Images
