@@ -434,6 +434,35 @@
   width: 340px;
   max-width: calc(100vw - 16px);
   box-shadow: var(--mantine-shadow-md);
+  max-height: var(--kit-tour-room, calc(100dvh - var(--kit-header-h) - 16px));
+}
+/*
+ * Never taller than the free area of the screen (StepHost measures it under the header and sets the room): on a short
+ * screen a card's words scroll inside it, while its buttons and its arrow stay whole on the screen. The bubble, the
+ * card in the flow and the card pinned to the foot of the screen alike; a card shorter than its room is drawn as it
+ * always was.
+ */
+.kit-tour-at > .kit-tour-card,
+.kit-tour-host > .kit-tour-card {
+  display: flex;
+  flex-direction: column;
+}
+.kit-tour-host > .kit-tour-card {
+  max-height: var(--kit-tour-room, none);
+}
+:is(.kit-tour-at, .kit-tour-host) > .kit-tour-card > .kit-tour-frame {
+  min-height: 0;
+}
+:is(.kit-tour-at, .kit-tour-host) .kit-tour-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Room inside the scrolling box for a focus ring at its edges, given back outside, so nothing moves. */
+  padding: 4px;
+  margin: -4px;
+}
+:is(.kit-tour-at, .kit-tour-host) .kit-tour-buttons {
+  flex-shrink: 0;
 }
 .kit-tour-arrow {
   position: absolute;

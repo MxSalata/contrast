@@ -321,7 +321,7 @@ def test_the_late_deliverys_cost_follows_the_engines_count(tree_copy, capsys):
     assert code == 0, out
     code, out = run(["--root", str(tree_copy), "--check", "README.md"], capsys)
     assert code == 1, out
-    late = opening(tree_copy, "first_tldr")
+    late = opening(tree_copy, "first_cost")
     assert re.search(r"(?<![\d,.])2(?![\d,.])", late) and not re.search(r"(?<![\d,.])9(?![\d,.])", late), late
     assert "not found word for word: \"" + late + "\"" in out, out
     assert "**Why this order?**, under the 2, opens one of them" in out, out

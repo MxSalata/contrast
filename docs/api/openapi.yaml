@@ -16,7 +16,7 @@ info:
 
     At the edges: GET /contrast/api/v1/ answers where this description and its page are. An address that is no call answers 404 not_found, and a method a call does not take answers 405 method_not_allowed with an Allow header that names the methods it does take, both in the error format. HEAD is answered as GET, with no body. The API serves its own origin only and answers no OPTIONS request: IRIS itself refuses one with 401 and no body.
   license:
-    name: See the repository's LICENSE
+    name: MIT
   x-api-page:
     firstCall: getNextLot
     label: Try this first
@@ -427,7 +427,7 @@ paths:
                     - {group: today, orders: 15, baskets: 24, ready: {orders: 12, baskets: 20}, short: {orders: 3, baskets: 4}, no_lasting_stock: {orders: 0, baskets: 0}, released: {orders: 0, baskets: 0}}
                     - {group: next_7_days, orders: 84, baskets: 154, ready: {orders: 36, baskets: 51}, short: {orders: 48, baskets: 103}, no_lasting_stock: {orders: 0, baskets: 0}, released: {orders: 0, baskets: 0}}
                     - {group: later, orders: 323, baskets: 642, ready: {orders: 43, baskets: 64}, short: {orders: 88, baskets: 198}, no_lasting_stock: {orders: 192, baskets: 380}, released: {orders: 0, baskets: 0}}
-                  dueNow: {orders: 97, baskets: 120, ready: {orders: 94, baskets: 116}, short: {orders: 3, baskets: 4}, no_lasting_stock: {orders: 0, baskets: 0}, released: {orders: 0, baskets: 0}}
+                  dueNow: {orders: 97, baskets: 120, ready: {orders: 94, baskets: 116}, short: {orders: 3, baskets: 4}, no_lasting_stock: {orders: 0, baskets: 0}, released: {orders: 0, baskets: 0}, shortOrderValue: {orders: 3, amount: "399.92", currency: USD, complete: true}}
                   todaysRelease: {orders: 94, baskets: 116}
                   partsShort: [PART001]
                 tabs: {due_now: 97, next_7_days: 84, later: 323, released: 0}
@@ -763,7 +763,7 @@ paths:
       operationId: getOrderFirst
       summary: "What if this order went first: who would be ready and who would pay, recording nothing."
       description: |-
-        Puts one order ahead of every other order in the queue, overdue ones included, works the plan out again and compares it with the current plan order by order. It comes back with the order as it is and as it would be, the orders that would become ready and the ready orders that would become short (who pays), with gained, lost and net together, and the ready orders of both plans.
+        Puts one order ahead of every other order in the queue, overdue ones included, works the plan out again and compares it with the current plan order by order. It comes back with the order as it is and as it would be, the orders that would become ready and the ready orders that would become short (who pays), with the net beside them, and the ready orders of both plans.
 
         Rules: orderId is the orderId of a row of GET /board. The order keeps its ship date, so its shelf-life boundary is the plan's; only the order in which orders take stock changes. An order short only because earlier orders took an ingredient is ready first (helps true); one whose stock does not last long enough for its ship date, or that has too little free stock, is not (helps false), and the page shows no button for it. Nothing is recorded: no plan is published, no audit row is written, and the queue's rule stays as it is. An id that is not an open order of the current plan, or names an order already released, answers 404 not_found. When the plan changes while the look is worked out it answers 409 plan_changed with details.currentPlanId; ask again. On Friday's data a look takes well under a second.
       parameters:
@@ -3448,6 +3448,11 @@ components:
           properties:
             orders: {type: integer, description: "The open orders due now, released ones included."}
             baskets: {type: integer, description: "The baskets those orders still have to ship."}
+            shortOrderValue:
+              description: "The order value of the short orders due now: each order's whole value, since an order is packed whole. Null when none is short."
+              oneOf:
+                - $ref: "#/components/schemas/OrderValueSum"
+                - type: "null"
     BoardSummary:
       description: "The board's counts of the whole plan."
       type: object
@@ -3649,6 +3654,16 @@ components:
           oneOf:
             - {$ref: "#/components/schemas/BoardNextLot"}
             - type: "null"
+    OrderValueSum:
+      description: "The order value of a set of orders: the sum of each order's whole value as the product's sales order holds it (orderValue and orderCurrency, from the data's OrderValue and ValueCurrency), each rounded to two places, worked out with the answer and never stored. An order is packed whole, so this is the value of the orders, not of the stock they lack. Where an order of the set has no value or no currency, or the currencies differ, complete is false and amount and currency are null, so no partial sum is shown; a value of 0 is a value."
+      type: object
+      additionalProperties: false
+      required: [orders, amount, currency, complete]
+      properties:
+        orders: {type: integer, minimum: 1, description: "The orders summed."}
+        amount: {type: [string, "null"], pattern: "^-?[0-9]+\\.[0-9]{2}$", description: "The sum, a decimal with two places, as a string so that no amount is rounded in transit. Null when complete is false."}
+        currency: {type: [string, "null"], description: "The orders' one currency, as the data writes it (USD in the contest's data). Null when complete is false."}
+        complete: {type: boolean, description: "True when every order of the set has a value and all share one currency."}
     ConditionalEffect:
       description: "What a checked receipt of one shipment would change in the plan. It is given for every shipment on its way. When one answer holds more than 12 shipments, 12 are calculated (the overdue ones first, then by promised date, then by id); the others have computed false and their counts null, and the page says \"not calculated: more than 12 shipments\". On a shortage's answer, an effect still being calculated after a receipt has calculating true instead."
       type: object
@@ -3678,6 +3693,16 @@ components:
         freesThisOrder:
           description: "Given on the order's answer only, for every shipment there: true when a verified receipt of the shipment would make this order ready, false when it would not, read from the effect calculated for it (its orders gained). Null when the effect was not calculated."
           type: [boolean, "null"]
+        gainedOrderValue:
+          description: "Given on the shortage's answer, for every shipment there, and on its options' effects: the order value of the orders that would become ready, each order's whole value. Null when the effect was not calculated or makes no order ready."
+          oneOf:
+            - $ref: "#/components/schemas/OrderValueSum"
+            - type: "null"
+        lostOrderValue:
+          description: "Given where gainedOrderValue is: the order value of the ready orders that would become short, each order's whole value, since an order is packed whole; it is the value of those orders, not of the stock they lack. Null when the effect was not calculated or makes no ready order short."
+          oneOf:
+            - $ref: "#/components/schemas/OrderValueSum"
+            - type: "null"
         calculating:
           description: Given on the shortage's answer only, for every shipment there. True while the effect is not calculated yet because a receipt's effects are still being computed (computed false, the counts, lostByPart and lostOrders null); a read a moment later gives it. False when the effect is calculated, or not calculated for good (more than 12 shipments).
           type: boolean
@@ -5266,7 +5291,7 @@ components:
         lossAtEveryQuantityFrom: {type: [integer, "null"], minimum: 1, description: "The smallest quantity from which every larger quantity makes a ready order short; null when the full quantity makes none short. It is later than firstLoss when the losses stop and start again."}
         eachAlone: {$ref: "#/components/schemas/PacksEachAlone"}
     PacksStep:
-      description: "A run of quantities, from from to to, that make the same orders ready and short in number: gained, lost and net, never one without the others."
+      description: "A run of quantities, from `from` to `to`, that make the same orders ready and short in number: the orders made ready, the ready orders made short and the net, never one without the others."
       type: object
       additionalProperties: false
       required: [from, to, ordersGained, gainedDueNow, basketsGained, ordersLost, basketsLost, netOrders, netBaskets]
@@ -5303,7 +5328,7 @@ components:
         fewest: {type: [integer, "null"], minimum: 1, description: "The fewest units of the ingredient that make it ready."}
         readyFrom: {type: [integer, "null"], minimum: 1, description: "The smallest quantity from which every larger quantity keeps it ready; null when the full quantity does not make it ready. It is later than fewest when a few more units make it short again before it stays ready."}
     PacksAt:
-      description: "What one quantity would change, with the orders: gained, lost and net."
+      description: "What one quantity would change, with the orders: the orders made ready, the ready orders made short and the net."
       type: object
       additionalProperties: false
       required: [quantity, ordersGained, gainedDueNow, basketsGained, ordersLost, basketsLost, netOrders, netBaskets, lostByPart, gained, lost]
@@ -6011,7 +6036,7 @@ components:
               partName: {type: string, description: "The ingredient's name, or its id when the data holds none."}
               orders: {type: integer, minimum: 1, description: "The orders it stops."}
     OrderFirst:
-      description: "What putting one order first in the queue would change against the current plan: gained, lost and net, never one without the others. Nothing is recorded."
+      description: "What putting one order first in the queue would change against the current plan: the orders made ready, the ready orders made short and the net, never one without the others. Nothing is recorded."
       type: object
       additionalProperties: false
       required: [context, rulesInForce, order, ordersGained, gainedDueNow, basketsGained, ordersLost, lostDueNow, basketsLost, netOrders, netBaskets, otherChanged, readyBefore, readyAfter, gained, lost, recorded]

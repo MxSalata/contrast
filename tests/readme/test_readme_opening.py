@@ -1,12 +1,12 @@
-"""The README's opening: the question, what Contrast is and the pack where a late delivery starts to cost, a TL;DR, a
-short list, the row of links, the picture, why the 9 orders are short, the one-minute route, the moving picture, what is kept
-where and the other links; then what Contrast does, for a glance.
+"""The README's opening: the question, what Contrast is and for whom, the row of links, a TL;DR of four labelled
+lines with the action second, the picture, what ready and short mean, the one-minute route, the moving picture, what is
+kept where and the other links; then the start, its six short answers, and what Contrast does, for a glance.
 
 A reader with a minute, and the Open Exchange listing, which starts with the same block, meet them in that order. Each
 sentence with a figure is a statement of docs/facts.json, which holds its figures to the reference; this file finds
 each statement by its id and holds where it sits. So a sentence of the opening is reworded in docs/facts.json and in
-the README alone. In the contest's voting week a link to the film may lead the row of links and a row may join the
-table of claims with no change here.
+the README alone. In the contest's voting week a link to the film, with its running time, may lead the row of links
+or follow the demo's link, and a row may join the table of claims, with no change here.
 """
 
 import importlib.util
@@ -31,6 +31,10 @@ ARTICLE_TITLE = "Issues, analysis and workflow tasks in Supply Chain Orchestrato
 SECOND = "https://community.intersystems.com/post/120th-pack-where-late-delivery-starts-cost-orders-already-ready"
 SECOND_TITLE = "The 120th pack: where a late delivery starts to cost the orders already ready"
 RUN = '<a name="run-it-yourself"></a>**Run it yourself.** You need '
+INSTALL = (ROOT / "docs" / "INSTALL.md").read_text(encoding="utf-8")
+TLDR_LINES = (("first_today", "Today:"), ("first_do", "Do now:"), ("first_cost", "The cost:"),
+              ("first_checked", "Checked in the product:"))
+FILM = re.compile(r"(?:\*\*)?Watch the film \(\d+:\d\d\)(?:\*\*)?")
 
 
 def load_figures():
@@ -110,53 +114,73 @@ def block_starting(prefix):
     return found[0]
 
 
-def test_the_first_screen_opens_with_the_question_then_what_contrast_is_and_where_the_cost_begins():
+def test_the_first_screen_opens_with_the_question_then_what_contrast_is_for_sam_and_what_it_shows():
     assert BLOCKS[0].startswith("<h1"), BLOCKS[0][:60]
     assert BLOCKS[1] == '<p align="center"><strong>' + said("first_question") + "</strong></p>", BLOCKS[1][:80]
     lines = BLOCKS[2].splitlines()
     assert len(lines) == 2 and lines[0] == "**" + said("first_what") + "**\\", BLOCKS[2][:120]
+    # The contest's warehouse manager is named once, in the first line a reader meets.
+    assert said("first_what").startswith("Contrast is a one-screen board for Sam, the warehouse manager, "), said("first_what")
     assert plain(lines[1]) == said("first_lead"), lines[1]
     assert len(sentences(said("first_lead"))) == 1, said("first_lead")
-    for figure in (fact("packs_first_loss"), fact("late_qty")):
-        assert str(figure) in said("first_lead"), (figure, said("first_lead"))
+    # The second line answers what Sam meets in December: what to pack, what to ask, what a late delivery costs.
+    for words in ("On a December morning", "which orders to pack", "what to ask the dock", "what a late delivery would cost",
+                  "one pack at a time", "before anyone decides"):
+        assert words in said("first_lead"), (words, said("first_lead"))
     # The board is the snapshot of Fri 11 Dec, so no other weekday is named for the data.
     assert "Monday" not in FIRST_SCREEN, "Monday"
 
 
-def test_the_tldr_is_three_sentences_the_late_delivery_before_todays():
-    assert tldr() == 3, tldr()
+def test_the_tldr_is_four_labelled_lines_with_the_action_second():
+    assert tldr() == 4, tldr()
     text = BLOCKS[tldr()]
     assert plain(text) == plain(LABEL) + " " + said("first_tldr"), text
-    parts = sentences(said("first_tldr"))
-    assert len(parts) == 3, parts
-    assert parts[0].startswith("On the contest's data for Friday 11 December, with nothing on hold, "), parts[0]
+    assert said("first_tldr") == "on the contest's data for Friday 11 December, with nothing on hold:", said("first_tldr")
     assert FIRST_SCREEN.count("with nothing on hold") == 1
-    assert parts[1].startswith("Of the late %d packs of candy canes, the first %d cost no ready order"
-                               % (fact("late_qty"), fact("packs_last_safe"))), parts[1]
-    assert "ready on today's shelf short of gingerbread cookies" in parts[1], parts[1]
-    assert parts[2].startswith("The %d packs of candy canes expected today make %d orders ready, all %d orders due now among them"
-                               % (fact("early_qty"), fact("early_gained"), fact("early_today"))), parts[2]
-    assert '"' not in text and "\u201c" not in text, text
+    items = BLOCKS[tldr() + 1].splitlines()
+    assert [plain(item) for item in items] == ["- " + said(name) for name, _ in TLDR_LINES], items
+    for (name, label) in TLDR_LINES:
+        assert said(name).startswith("**" + label + "** "), (label, said(name))
+    assert said("first_today").startswith("**Today:** %d of the %d orders due now are ready to pack; %d are short of candy canes"
+                                          % (fact("ready_due"), fact("due_now"), fact("short_due"))), said("first_today")
+    assert said("first_do").startswith("**Do now:** ask the dock about the %d packs of candy canes expected today. They make %d "
+                                       "orders ready, all %d orders due now among them"
+                                       % (fact("early_qty"), fact("early_gained"), fact("early_today"))), said("first_do")
+    cost = said("first_cost")
+    assert cost.startswith("**The cost:** the late %d packs make %d orders ready" % (fact("late_qty"), fact("gained"))), cost
+    assert "ready on today's shelf short of gingerbread cookies" in cost, cost
+    assert ("The first %d cost no ready order; the %dth of the late %d packs costs "
+            % (fact("packs_last_safe"), fact("packs_first_loss"), fact("late_qty"))) in cost, cost
+    checked = said("first_checked")
+    assert "Scenario Analysis" in checked and ("the same %d orders short for the late %d packs"
+                                               % (fact("run_late_lost"), fact("late_qty"))) in checked, checked
+    for item in items:
+        assert '"' not in item and "\u201c" not in item, item
 
 
 def test_the_late_deliverys_cost_is_said_of_todays_shelf_and_never_as_a_missed_date():
     """The engine counts only stock on the shelf: the 9 are ready now and would become short with the late delivery
     received alone, and gingerbread is on its way to them, so no sentence says they will miss their dates."""
-    late = said("first_tldr")
+    late = said("first_cost") + " " + said("first_do")
     for figure in (fact("late_qty"), fact("lost"), fact("gained"), fact("early_qty"), fact("early_gained")):
         assert re.search(r"(?<![\d,])%s(?![\d,])" % figure, late), (figure, late)
     assert not re.search(r"\bwill miss\b|\bmiss(?:es)? (?:its|their) dates?\b", README, re.I)
 
 
-def test_a_short_list_follows_the_tldr_then_the_row_of_links_and_the_picture():
-    items = BLOCKS[4].splitlines()
-    assert 1 <= len(items) <= 3 and all(item.startswith("- **") and item.endswith(".") for item in items), items
-    assert link_row() == 5 and picture() == 6, (link_row(), picture())
+def test_the_row_of_links_follows_what_contrast_is_then_the_tldr_and_its_lines_then_the_picture():
+    items = BLOCKS[5].splitlines()
+    assert len(items) == len(TLDR_LINES) and all(item.startswith("- **") and item.endswith(".") for item in items), items
+    assert link_row() == 3 and tldr() == 4 and picture() == 6, (link_row(), tldr(), picture())
     assert "/docs/images/two-shipments-dark.png#gh-dark-mode-only" in BLOCKS[picture()], BLOCKS[picture()][:200]
 
 
-def test_why_the_9_are_short_and_the_one_minute_route_follow_the_picture():
+def test_what_ready_and_short_mean_and_the_one_minute_route_follow_the_picture():
     assert plain(BLOCKS[7]) == said("first_terms"), BLOCKS[7]
+    # Said once, where the picture raises the question: each word in bold here and nowhere else on the first screen.
+    assert said("first_terms").startswith("An order is **ready** when, at its turn in the queue, "), said("first_terms")
+    for word in ("**ready**", "**short**"):
+        assert FIRST_SCREEN.count(word) == 1, word
+    assert ("The %d orders are due later in December" % fact("lost")) in said("first_terms"), said("first_terms")
     minute = block_starting(MINUTE)
     assert minute == 8 and said("first_minute") in plain(BLOCKS[minute]), BLOCKS[minute]
     route = plain(BLOCKS[minute])
@@ -171,18 +195,27 @@ def test_what_is_kept_where_then_the_other_links_come_before_run_it_yourself():
     assert "**Kept in Contrast's own tables:** " in BLOCKS[kept] and "](" + CHECKS + ")" in BLOCKS[kept], BLOCKS[kept]
     assert "On the demo a release reserves nothing in the product and receipts stay in Contrast" in BLOCKS[kept]
     targets = [u for _, u in links(BLOCKS[more])]
-    assert targets[0] == "https://github.com/MxSalata/contrast#" + claims_table_anchor(), targets
+    assert targets[0] == "https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md", targets
+    assert "https://github.com/MxSalata/contrast#" + claims_table_anchor() not in targets, targets
     assert ARTICLE in targets and SECOND in targets, targets
 
 
-def test_the_row_of_links_starts_with_the_demo_then_the_route_and_run_it_yourself():
-    """The demo leads the row; in the voting week a link to the film may lead it instead, with the demo right after it,
-    and nothing else changes."""
+def test_the_row_of_links_holds_the_demo_the_route_run_it_yourself_and_the_table_of_claims():
+    """The demo leads the row, then the judges' route, Run it yourself and the table of claims by its heading's name; in
+    the voting week a link to the film with its running time may lead the row or follow the demo, and nothing else
+    changes."""
     row = links(BLOCKS[link_row()])
-    texts, targets = [t for t, _ in row], [u for _, u in row]
-    first = 1 if texts[0].startswith(("Watch the film", "**Watch the film")) and targets[0].startswith("https://") else 0
-    assert targets[first] == DEMO and texts[first] == TRY, row[:2]
-    assert targets[first + 1:first + 3] == [JUDGES, "https://github.com/MxSalata/contrast#run-it-yourself"], targets
+    films = [n for n, (text, _) in enumerate(row) if "Watch the film" in text]
+    assert len(films) <= 1 and all(n in (0, 1) for n in films), row
+    for n in films:
+        assert FILM.fullmatch(row[n][0]) and row[n][1].startswith("https://"), row[n]
+    rest = [link for n, link in enumerate(row) if n not in films]
+    heading = claims_table_anchor()
+    table = next(line[3:].strip() for line in README.splitlines() if line.startswith("## ")
+                 and re.sub(r"[^a-z0-9 -]", "", line[3:].strip().lower()).replace(" ", "-") == heading)
+    assert rest == [(TRY, DEMO), ("For judges: the route", JUDGES),
+                    ("Run it yourself", "https://github.com/MxSalata/contrast#run-it-yourself"),
+                    (table, "https://github.com/MxSalata/contrast#" + heading)], rest
 
 
 def test_what_contrast_does_comes_right_after_the_first_screen_as_eight_to_twelve_short_lines():
@@ -224,7 +257,7 @@ TESTED = ("Tested on x86-64; not yet run on a Mac ([supported platforms](https:/
 TWO_LINES = 210  # characters as shown: two lines of the page's 830 px column, with room for wider fonts than the render's
 
 
-def test_run_it_yourself_gives_the_cost_then_the_three_lines_what_the_start_prints_the_address_the_check_and_the_stop():
+def test_run_it_yourself_gives_the_cost_then_the_three_lines_the_address_the_platform_and_six_short_answers():
     start = FIRST_SCREEN.index(RUN)
     block = FIRST_SCREEN.index("```shell\n", start)
     cost = FIRST_SCREEN[start:block].strip()
@@ -238,29 +271,54 @@ def test_run_it_yourself_gives_the_cost_then_the_three_lines_what_the_start_prin
     for elsewhere in ("Mac", "x86-64", "Tested", "No key"):
         assert elsewhere not in cost, elsewhere
     after = paragraphs(FIRST_SCREEN[FIRST_SCREEN.index("```\n", block + 1) + 4:])
-    # Right under the block: the build, the quiet minute, and the line that prints the address, since the start does not.
-    assert after[0].startswith("The first run builds "), after[0]
-    for words in ("may print nothing for a minute or more; that is normal.", "The start prints no address by itself: ",
-                  '`docker compose logs --no-log-prefix contrast | grep "^contrast "`',
-                  "docs/INSTALL.md#the-six-stages-of-the-first-start"):
-        assert words in after[0], words
-    assert after[1].startswith("Open <http://localhost:8080/contrast/> in a browser; "), after[1]
-    # What a terminal sees, where its check is, and Docker on another machine, on the address's own line.
-    for words in ("`curl` needs `-L`", "loading screen", "with no desktop", "Docker on another machine? ", "`ssh -L "):
-        assert words in after[1], words
-    assert after[2] == TESTED, after[2]
+    # Right under the block, the address to open, then the platform it was tested on.
+    assert after[0] == "Open <http://localhost:8080/contrast/> in a browser.", after[0]
+    assert after[1] == TESTED, after[1]
     # The block itself says where to look once the command returns: a juror who reads only the block knows.
     assert "\n# once it ends on Healthy lines, open http://localhost:8080/contrast/\n```" in FIRST_SCREEN
-    # Then the terminal's check, and how to stop and what each removal takes away.
-    assert after[3].startswith("**Check it:** `./scripts/verify.sh`, which needs python3, ") and "ends on PASS" in after[3], after[3]
-    assert after[4].startswith("Stop with `docker compose down`; "), after[4]
-    for words in ("`docker compose down -v`", "`docker compose down -v --rmi all`", "build cache",
-                  "docs/INSTALL.md#start-again-stop-update-remove"):
-        assert words in after[4], words
-    # Windows, Docker Desktop and the CPUs are one link to the install guide, so a Linux reader passes one line.
-    conditions = [block for block in after if block.startswith("Windows PowerShell, Docker Desktop, or more than ")]
-    assert len(conditions) == 1 and "docs/INSTALL.md#on-windows-on-docker-desktop-or-with-many-cpus" in conditions[0]
+    # Then one list of short answers, each opened by the reader's question or its subject in bold, in this order.
+    items = after[2].splitlines()
+    assert len(items) == len(ANSWERS), items
+    for item, (lead, said_there) in zip(items, ANSWERS):
+        assert item.startswith("- **" + lead) and item.endswith("."), (lead, item)
+        for words in said_there:
+            assert words in item, (words, item)
+        shown = re.sub(r"\*\*|`|\[|\]", "", re.sub(r"\]\([^)]*\)", "]", item[2:]))
+        assert len(shown) <= TWO_LINES, (len(shown), shown)
+    # The badges and what each checks close the first screen.
+    assert after[3].startswith('<p><a href="https://github.com/MxSalata/contrast/actions/'), after[3][:80]
+    assert after[4].startswith("What each badge checks: ") and len(after) == 5, after[4:]
     assert "$env:" not in FIRST_SCREEN and "cores.yml" not in FIRST_SCREEN
+    # What the first screen leaves out is in the install guide, word for word.
+    for words in GUIDE_HOLDS:
+        assert words in INSTALL, words
+
+
+ANSWERS = (
+    ("Before the start:** ", ("`./scripts/preflight.sh`", "needs bash", "Docker, Compose, memory, disk, the port and the CPUs")),
+    ("Check it:** ", ("`./scripts/verify.sh`, which needs python3", "no browser", "ends on PASS",
+                      "No python3? [Run it in a container](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md"
+                      "#on-windows-on-docker-desktop-or-with-many-cpus)")),
+    ("A long build log, then quiet after the last `Waiting` line?** ", ("A minute or more", "is normal",
+                                                                       "(https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#the-six-stages-of-the-first-start)")),
+    ("Port 8080 taken?** ", ("`CONTRAST_WEB_PORT=8090 docker compose up -d --wait`", "`./scripts/verify.sh http://localhost:8090`",
+                           "keep the port in `.env`")),
+    ("Docker on another machine?** ", ("`ssh -L 8080:localhost:8080 <host>`", "the same address")),
+    ("Stop:** ", ("`docker compose down`", "`-v`", "removes the data",
+                  "(https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#start-again-stop-update-remove)")),
+    ("Windows PowerShell, Docker Desktop, or more than ",
+     ("(https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#on-windows-on-docker-desktop-or-with-many-cpus)",)),
+)
+GUIDE_HOLDS = (
+    "it prints several hundred lines of the images' build",
+    "After its last `Waiting` line it may print nothing for a minute or more; that is normal.",
+    'docker compose logs --follow --no-log-prefix contrast | grep "^contrast "',
+    "the line that says Contrast is ready and the four task lines after it",
+    "docker compose down -v --rmi all",
+    "build cache",
+    "A terminal's `curl` needs `-L` and shows nothing but the loading screen",
+    "with no desktop, check the start with `./scripts/verify.sh`",
+)
 
 
 def test_the_demo_has_its_own_row_in_the_table_of_claims_and_the_route_opens_on_it():

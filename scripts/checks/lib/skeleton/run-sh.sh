@@ -37,8 +37,8 @@
 #      tests/reference/extras.json and board.json copied to /tmp/contrast-reference/ before it runs, and a route test's
 #      container mounts tests/reference/ read only at /reference.
 #  (g) The board's rows, AC-16 to AC-20, with AC-17's two rows on F2, and the fixtures of the classes' own tests under
-#      them; a row naming a fixture the harness does not make reads "not built" in a run and in STATUS.md, never passing
-#      and never a crash, also beside a row that passes.
+#      them, the order value's three tests among AC-19's on F1; a row naming a fixture the harness does not make reads
+#      "not built" in a run and in STATUS.md, never passing and never a crash, also beside a row that passes.
 #  (h) The test-mode switch: a fixture written +test starts with CONTRAST_TEST_MODE=1, a profile that names it does the
 #      same, and the next fixture without it starts with the run's own setting; +fresh gives each row a fixture of its
 #      own; +class gives the consecutive rows of one test class one fixture, never the one of the row before them nor of
@@ -737,7 +737,7 @@ expect "(f) a route test's container mounts tests/reference/ at /reference, read
 rows_of() { awk -F'\t' -v u="$1" '$1 == "test" && $2 == u { $1 = $1; print }' OFS=' ' "$TB" | paste -sd';' - | sed 's/;/; /g'; }
 # The rows the list of acceptance checks names for AC-16 to AC-20; the board's, the evidence's and the workspace routes' own tests under them
 # are read apart, by the fixtures they take.
-OWN_G='instance Contrast\.Test\.(Workspace:|Board:Test(TagFollowsBody|Pages|StaleCursor|ForeignCursor|BadQuery|ScenarioNotListed|FigureMissing|NotReadyBeforeData|OrderEvidenceRoute|PartRoute) |Evidence:Test(ReadyOrder|UnknownOrder|PartWithLots|EveryPart|ContextHeld|ContextMoves|PartWithoutLots|CaneShipmentCostByPart|OptionEffects|FreesThisOrder|ShortageRows|InboundNoEta|NoLastingStock|Receipts|ReceiptsInOrder) )'
+OWN_G='instance Contrast\.Test\.(Workspace:|OrderValue:|Board:Test(TagFollowsBody|Pages|StaleCursor|ForeignCursor|BadQuery|ScenarioNotListed|FigureMissing|NotReadyBeforeData|OrderEvidenceRoute|PartRoute) |Evidence:Test(ReadyOrder|UnknownOrder|PartWithLots|EveryPart|ContextHeld|ContextMoves|PartWithoutLots|CaneShipmentCostByPart|OptionEffects|FreesThisOrder|ShortageRows|InboundNoEta|NoLastingStock|Receipts|ReceiptsInOrder) )'
 listed_of() { rows_of "$1" | tr ';' '\n' | sed 's/^ //' | grep -vE "$OWN_G" | paste -sd';' - | sed 's/;/; /g'; }
 own_g() { rows_of "$1" | tr ';' '\n' | sed 's/^ //' | grep -E "$OWN_G" | awk '{ print $3 }' | uniq | paste -sd' ' -; }
 expect "(g) AC-16.1's rows" "$(listed_of AC-16.1)" 'test AC-16.1 F1 route tests/route/board.spec.ts "header" ready; test AC-16.1 F1 keep screenshot a-16-header.png; test AC-16.1 F1 route tests/route/header.spec.ts "header words" ready; test AC-16.1 F1+fresh route tests/route/header.spec.ts "header released row" ready; test AC-16.1 F1+fresh route tests/route/header.spec.ts "header more" ready; test AC-16.1 F1 route tests/route/header.spec.ts "header facts as one grey line" ready; test AC-16.1 F1 route tests/route/worklist-sign-in.spec.ts ready'
@@ -749,6 +749,7 @@ expect "(g) AC-20's rows" "$(listed_of AC-20)" 'test AC-20 F1 route tests/route/
 expect "(g) AC-16.1: the workspace routes' own tests on an F1 in test mode of their own, the read before data on a start stage data stopped" "$(own_g AC-16.1)" "F1+test+class F7-badload+class"
 expect "(g) AC-17: the board's reads on AC-17's F1, the plan short of a figure on F1-nofigure, the read before data on a start stage data stopped" "$(own_g AC-17)" "F1 F1-nofigure F7-badload+class"
 expect "(g) AC-19: the evidence's and the board's answers on AC-19's F1, the moved context in test mode" "$(own_g AC-19)" "F1 F1+test"
+expect "(g) AC-19: the order value's three tests on AC-19's F1" "$(rows_of AC-19 | tr ';' '\n' | grep -o 'Contrast\.Test\.OrderValue:Test[A-Za-z]* [a-z]*' | sed 's/^Contrast\.Test\.OrderValue://' | paste -sd' ' -)" "TestValueSum ready TestBoardShortValue ready TestShortageValues ready"
 expect "(g) AC-20: the server side of no lasting stock on AC-20's F1" "$(own_g AC-20)" "F1"
 # X-7: a row on F0 that passes, then one on F99, a fixture the harness does not make; X-8: only the F99 row.
 { printf 'id\tX-7\tregression\t2026-12-21\n'

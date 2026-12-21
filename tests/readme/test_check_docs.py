@@ -112,6 +112,11 @@ def test_a_preflight_line_on_the_first_screen_fails(complete_tree):
     fails_with(complete_tree, "./scripts/preflight.sh is on the first screen; it belongs to the install guide")
 
 
+def test_the_preflight_bullet_without_its_words_fails(complete_tree):
+    edit(complete_tree / "README.md", "`./scripts/preflight.sh`, which needs bash, ", "`./scripts/preflight.sh` ")
+    fails_with(complete_tree, "./scripts/preflight.sh is on the first screen; it belongs to the install guide")
+
+
 def test_what_a_start_needs_after_the_start_lines_fails(complete_tree):
     edit(complete_tree / "README.md", "Port 8080 taken?", "You need Git and Docker. Port 8080 taken?")
     fails_with(complete_tree, "what a start needs comes after the three start lines")
@@ -164,6 +169,7 @@ def test_no_install_guide_after_the_start_lines_fails(complete_tree):
     edit(complete_tree / "README.md", "[what changes](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#on-windows-on-docker-desktop-or-with-many-cpus)",
          "what changes")
     edit(complete_tree / "README.md", " ([remove everything](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#start-again-stop-update-remove))", "")
+    edit(complete_tree / "README.md", " No python3? [Run it in a container](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#on-windows-on-docker-desktop-or-with-many-cpus).", "")
     fails_with(complete_tree, "no link to the install guide (docs/INSTALL.md) follows the start block")
 
 

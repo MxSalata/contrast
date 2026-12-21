@@ -12,7 +12,7 @@
            version 1.7.3-202610011325 is a pre-release of 1.7.3 and would fail a requirement of 1.7.3 or later. -->
       <SystemRequirements Interoperability="enabled"/>
       <!-- Empty values take CONTRAST_DEMO and CONTRAST_LOAD_DATA from the instance; zpm "install contrast -Ddemo=1
-           -Dload=1" overrides both. Both reach the install as its second and third arguments. -->
+           -Dload=1" overrides both. Both reach the install: load as its second argument, demo as its third. -->
       <Default Name="demo" Value=""/>
       <Default Name="load" Value=""/>
       <!-- Compiled in the Initialize phase, before the package: the checks that refuse an instance before it changes. -->

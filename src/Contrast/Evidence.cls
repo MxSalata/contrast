@@ -1021,7 +1021,7 @@ ClassMethod LostOrders(workspaceId As %String, generation As %Integer, inbound A
 	Set planId = "", named = 0
 	Set iter = inbound.%GetIterator()
 	While iter.%GetNext(, .view) {
-		Set fact = facts.%Get("effect:"_view.shipmentId), list = ""
+		Set fact = facts.%Get("effect:"_view.shipmentId), list = "", gainedValue = "", lostValue = ""
 		If $IsObject(fact) && fact.computed {
 			If planId = "" Set planId = ..PlanId(workspaceId, generation)
 			If 'named Do ..ProductNames(.customer, .product) Set named = 1
@@ -1030,8 +1030,13 @@ ClassMethod LostOrders(workspaceId As %String, generation As %Integer, inbound A
 			Set cached = ##class(Contrast.Engine).CachedEffects(workspaceId, generation, planId, ids)
 			Set effect = $Select(cached.%Size() > 0: cached.%Get(0), 1: ##class(Contrast.Engine).Effect(workspaceId, generation, view.shipmentId))
 			If effect.computed && (effect.%GetTypeOf("lost") = "array") Set list = ..OrderList(workspaceId, planId, effect.lost, .customer, .product)
+			// The order value of the orders it makes ready and of the ready orders it makes short, from the same lists.
+			If effect.computed && (effect.%GetTypeOf("gained") = "array") Set gainedValue = ..OrdersValue(effect.gained)
+			If effect.computed && (effect.%GetTypeOf("lost") = "array") Set lostValue = ..OrdersValue(effect.lost)
 		}
 		If $IsObject(list) { Do view.whatItFrees.%Set("lostOrders", list) } Else { Do view.whatItFrees.%Set("lostOrders", "", "null") }
+		If $IsObject(gainedValue) { Do view.whatItFrees.%Set("gainedOrderValue", gainedValue) } Else { Do view.whatItFrees.%Set("gainedOrderValue", "", "null") }
+		If $IsObject(lostValue) { Do view.whatItFrees.%Set("lostOrderValue", lostValue) } Else { Do view.whatItFrees.%Set("lostOrderValue", "", "null") }
 	}
 }
 
@@ -1251,6 +1256,58 @@ ClassMethod OrderValue(orderId As %String) As %String [ Private ]
 	Set value = rs.%GetData(1)
 	If value = "" Quit ""
 	Quit $Justify(+value, 0, 2)
+}
+
+/// The order value of the orders <var>orders</var> (records that each carry an <code>orderId</code>, or the ids
+/// themselves) as the API's <code>OrderValueSum</code>: the sum of each order's whole value as the product's sales order
+/// holds it (<code>orderValue</code> and <code>orderCurrency</code>, as the product's loader maps the data's
+/// <code>OrderValue</code> and <code>ValueCurrency</code>), worked out when asked and never stored. Null for no order:
+/// an empty set carries no money. See <method>ValueSum</method> for when the sum is incomplete.
+ClassMethod OrdersValue(orders As %DynamicArray) As %DynamicObject
+{
+	If '$IsObject(orders) || (orders.%Size() = 0) Quit ""
+	Set pairs = ""
+	Set iter = orders.%GetIterator()
+	While iter.%GetNext(, .order) {
+		Set orderId = $Select($IsObject(order): order.orderId, 1: order)
+		Set rs = ..Select("SELECT orderValue, orderCurrency FROM SC_Data.SalesOrder WHERE uid = ?", orderId)
+		If rs.%Next() {
+			Set pairs = pairs_$ListBuild($ListBuild(rs.%GetData(1), rs.%GetData(2)))
+		} Else {
+			Set pairs = pairs_$ListBuild($ListBuild("", ""))
+		}
+	}
+	Quit ..ValueSum(pairs)
+}
+
+/// The API's <code>OrderValueSum</code> of the orders whose values and currencies <var>pairs</var> gives, one
+/// <code>$ListBuild(value, currency)</code> per order: each value rounded to two places, half up, and added. The sum is
+/// <code>complete</code> false, with its amount and currency null, when an order has no value or no currency, or when
+/// the orders' currencies differ, so that no figure is shown that is not the whole sum; a value of 0 is a value. Null
+/// when <var>pairs</var> holds no order.
+ClassMethod ValueSum(pairs As %List) As %DynamicObject
+{
+	If $ListLength(pairs) = 0 Quit ""
+	Set sum = 0, currency = "", complete = 1
+	For i = 1:1:$ListLength(pairs) {
+		Set pair = $ListGet(pairs, i), value = $ListGet(pair, 1), each = $ListGet(pair, 2)
+		If (value = "") || (each = "") || ((currency '= "") && (each '= currency)) {
+			Set complete = 0
+			Quit
+		}
+		Set currency = each, sum = sum + $Justify(+value, 0, 2)
+	}
+	Set out = {}
+	Do out.%Set("orders", $ListLength(pairs), "number")
+	If complete {
+		Do out.%Set("amount", $Justify(sum, 0, 2), "string")
+		Do out.%Set("currency", currency, "string")
+	} Else {
+		Do out.%Set("amount", "", "null")
+		Do out.%Set("currency", "", "null")
+	}
+	Do out.%Set("complete", complete, "boolean")
+	Quit out
 }
 
 /// A part's name: the bundle's, else the product's, else its id.

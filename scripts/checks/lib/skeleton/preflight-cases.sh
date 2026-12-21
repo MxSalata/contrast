@@ -224,7 +224,7 @@ check "(5) not a port number" 1 0 1 "preflight: CONTRAST_WEB_PORT is 80a, not a 
 check "(5) an address not of this machine" 1 0 1 "preflight: CONTRAST_BIND_ADDRESS 192.0.2.1 is not an address of this machine: set it in .env to 127.0.0.1 or 0.0.0.0" -- CONTRAST_BIND_ADDRESS=192.0.2.1
 
 # (1) and (2)
-check "(1) Docker not running" 1 0 1 "preflight: Docker is not running: start Docker Desktop or the Docker service, then run this again" -- FAKE_DOWN=1
+check "(1) Docker not running" 1 0 1 "preflight: Docker is not running: start Docker Desktop or the Docker service, then run this again; in WSL, with Docker Desktop running, switch on its WSL integration for this distribution (Settings, Resources, WSL integration)" -- FAKE_DOWN=1
 check "(1) no permission to use Docker" 1 0 1 "preflight: Docker is running but this user may not use it: add the user to the docker group (sudo usermod -aG docker \$USER), sign out and in again, then run this again" -- FAKE_DOWN=perm
 check "(2) Compose missing" 1 0 1 "preflight: Docker Compose v2 is not installed: install Docker Compose v2.24 or later (docker compose version)" -- FAKE_COMPOSE=
 check "(2) Compose 2.23.0" 1 0 1 "preflight: Docker Compose 2.23.0 is too old: install v2.24 or later" -- FAKE_COMPOSE=2.23.0

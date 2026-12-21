@@ -10,7 +10,7 @@ only. Deterministic: every iteration is over sorted keys or over lists sorted wi
 with sorted keys.
 
 Column map (verified by reading the headers):
-  salesOrders.csv        ID, CustomerId, Status, PlacedDate, RequestShipDate, CommittedShipDate
+  salesOrders.csv        ID, CustomerId, Status, PlacedDate, OrderValue, ValueCurrency, RequestShipDate, CommittedShipDate
   salesOrderLines.csv    ID (= OrderId-lineNumber), OrderId, lineNumber, ProductId, Quantity
   salesShipmentLines.csv OrderLineId (-> salesOrderLines.ID), Quantity (shipped), ShipmentId
   BOM.csv                ProductId, ItemId (component part), Quantity (per unit), Is Alternate, SubstituteFor
@@ -688,6 +688,30 @@ def effect_together(P, base, shipments, inclusive=None):
 COUNT_KEYS = ("ordersGained", "basketsGained", "ordersLost", "basketsLost", "netOrders", "netBaskets", "stateChangedOther")
 
 
+def order_value(ids):
+    """The order value of the orders ids, as Contrast sums it: each order's OrderValue in salesOrders.csv rounded to two
+    places half up, then added, with its ValueCurrency; "whole" is the sum in whole units, rounded half up, as the page
+    writes it. An order is packed whole, so this is the value of those orders. complete is False, and amount, whole and
+    currency None, when an order has no value or no currency, or two currencies meet; a value of 0 is a value. None
+    for no order."""
+    if not ids:
+        return None
+    by_id = {o["ID"]: o for o in SO}
+    total, currency, complete = Decimal("0"), None, True
+    for k in ids:
+        row = by_id.get(k, {})
+        value, each = (row.get("OrderValue") or "").strip(), (row.get("ValueCurrency") or "").strip()
+        if not value or not each or (currency is not None and each != currency):
+            complete = False
+            break
+        currency = each
+        total += Decimal(value).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    if not complete:
+        return {"orders": len(ids), "amount": None, "whole": None, "currency": None, "complete": False}
+    return {"orders": len(ids), "amount": str(total), "whole": int(total.quantize(Decimal("1"), rounding=ROUND_HALF_UP)),
+            "currency": currency, "complete": True}
+
+
 def together_canes(P, base, late_alone, inclusive):
     """The effect of today's 117 packs and the late 440 received together under one reading (inclusive as plan() takes
     it), with whether naming them in the reverse order gives the same effect and whether it makes ready and costs
@@ -930,6 +954,16 @@ def extras(resV2, board_path, board):
                 "againstFriday": compare(fri, mon_rc), "againstMondayNothingReceived": compare(mon_none, mon_rc),
                 "againstFridayEffectOfD9882c88": compare(d988, mon_rc)})
 
+    # the order value beside the counts: the short orders due now, and the orders each delivery of candy canes makes
+    # ready and the ready orders it makes short, alone and together
+    def effect_values(e):
+        return {"gained": order_value([x["orderId"] for x in e["gained"]]),
+                "lost": order_value([x["orderId"] for x in e["lost"]])}
+    order_values = {"shortDueNow": order_value([k for k in due_now if fri[k]["state"] == "short"]),
+                    "todaysCanes": effect_values(next(e for e in effs if e["shipmentId"] == TODAYS_CANES)),
+                    "lateCanes": effect_values(next(e for e in effs if e["shipmentId"] == LATE_CANES)),
+                    "bothCanes": effect_values(both)}
+
     # demonstration order
     demo = demonstration(P, fri, lots, inb_rows, d988, aft)
     raw = next(o for o in SO if o["ID"] == demo["orderId"])
@@ -1054,6 +1088,7 @@ def extras(resV2, board_path, board):
                       "primaryBlocker": "blockers giving the state first, then shortfall/needed descending, then part id",
                       "dueGroups": "overdue: committed before P; today: equal; next7Days: P+1 to P+7; later: after P+7",
                       "effect": "every line of the shipment added as one lot per part, unknown expiry, eligible for every order, picked last",
+                      "orderValues": "orderValues: the sum of each order's OrderValue, rounded to two places half up, over the short orders due now and over the orders each delivery of candy canes makes ready and makes short; incomplete (no amount) where an order has no value or no currency, or two currencies meet; null for no order",
                       "effectTogether": "todayAndLateCanesTogether: the lots of both shipments added at once, each shipment's lines one lot per part; the shipments named in both orders give the same plan",
                       "release": "afterReleaseOfDueNow reserves exactly the Friday picks of the ready orders due now and marks them released; releaseOfFirstThree does the same for queue positions 1 to 3",
                       "receipts": "fridayAfterTwoCaneReceipts: two receipt lots of PART001 only (AC-38), expiry 2028-12-31, taken first to expire like any lot",
@@ -1066,7 +1101,7 @@ def extras(resV2, board_path, board):
             "mondayNothingReceived": mnr, "mondayWithReceipt": mwr,
             "fridayStrip": fri_strip, "releaseOfFirstThree": rel3, "fridayAfterTwoCaneReceipts": canes,
             "otherReadingChanges": cx, "caneRunOut": run_out, "dueNowReleaseTakes": due_takes,
-            "todayAndLateCanesTogether": both}
+            "todayAndLateCanesTogether": both, "orderValues": order_values}
 
 
 # ---------------------------------------------------------------------------------------------

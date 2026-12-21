@@ -249,6 +249,31 @@ html.evidence-dragging * {
   width: auto;
   max-height: none;
 }
+/*
+ * The card beside the window is never taller than the room under the header (the inline max-height): on a short
+ * screen its words scroll inside it, while its buttons stay whole on the screen. A card that fits is drawn as before.
+ */
+.evidence-tour,
+.evidence-tour .kit-tour-dock,
+.evidence-tour .kit-tour-dock > .kit-tour-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.evidence-tour .kit-tour-frame {
+  min-height: 0;
+}
+.evidence-tour .kit-tour-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Room inside the scrolling box for a focus ring at its edges, given back outside, so nothing moves. */
+  padding: 4px;
+  margin: -4px;
+}
+.evidence-tour .kit-tour-buttons {
+  flex-shrink: 0;
+}
 .evidence-tour:empty {
   display: none;
 }

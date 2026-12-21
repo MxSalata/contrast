@@ -229,8 +229,9 @@ def test_the_rest_of_a_line_quoted_by_its_start_is_held_to_what_it_means(complet
          "reboot, then run this again")
     line = line_of(complete_tree, "docs/INSTALL.md", "`Docker is not running: ...`")
     fails_with(complete_tree, "docs/INSTALL.md:%d: says the line \"Docker is not running: ...\" means \"Start Docker "
-               "Desktop or the Docker service\", but scripts/preflight.sh's line does not say: start, desktop, service"
-               % line)
+               "Desktop or the Docker service; in WSL, with Docker Desktop running, switch on its WSL integration for "
+               "this distribution (Settings, Resources, WSL integration)\", but scripts/preflight.sh's line does not "
+               "say: start, service" % line)
 
 
 def test_what_a_line_means_is_held_to_the_script(complete_tree):

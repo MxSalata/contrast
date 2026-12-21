@@ -4,3 +4,5 @@ __pycache__/
 .env
 # The contest's data files, which the image build and python/contrast_dataset/fetch.py download (data/dataset/README.md).
 /data/dataset/*.csv
+# The dashboard's picture, which the page's build draws when it is there (web/vite.config.ts), made on the machine and never committed.
+/web/public/dashboard.png

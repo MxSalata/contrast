@@ -20,6 +20,11 @@ A first-run tour for any screen of the app: a welcome with a choice of routes, t
 | `dock.ts`, `TourDock.tsx` | The dock a covering panel offers; while it is mounted the card moves into it. By default the card is drawn there as a bar in the flow, where the panel renders the dock, so it lies on nothing the panel shows; `form="card"` draws the whole card fixed beside the panel. `dock.ts` imports no tour code. |
 | `TourProvider.tsx` | The provider: takes the tour, the role and the storage key as props and draws everything above. Under 48em it draws the tour's own bar at the foot of the screen and tells the page its height (`--kit-tour-bar-h`, with `data-kit-tour-bar` on the root), so the page keeps that room free. |
 | `TourMenu.tsx` | The header menu: Resume tour, Start or Restart, Choose a chapter. |
+| `TourButton.tsx` | The tour's buttons, at least 44 px high for touch (`.kit-tour-control`). |
+| `Marks.tsx`, `markSpots.ts` | The step's numbered marks: a small circle with its number beside each section the card's words number, following its section as the page scrolls, hidden from a screen reader; `markSpots.ts` works out where each stands and the press of a mark's number in the words. |
+| `place.ts` | Where a step's bubble stands beside what it names: pure geometry on measured boxes, trying the sides in order and keeping clear of the marks, the same in every browser. |
+| `context.ts` | What the tour's parts read from the provider (the tour, its store, the reader's role and the options), and `useTour`, `useTourContext`. |
+| `index.ts` | The module's exports: import from `@/kit/tour`. |
 | `tour.css` | The tour's styles on the `--kit-` tokens (accent `--kit-tour-accent`, the brand's orange), high contrast, forced colours and reduced motion. Imported by `TourProvider`. |
 | `fixtures.ts` | A small neutral tour that the tests of the moves, the storage and the provider run against. |
 
@@ -101,6 +106,8 @@ Depends on: Mantine, Tabler icons, Floating UI, zustand, `@/kit/theme` (`usePref
 - `veil.test.ts`: `tour.css` draws the veil with `veil.ts`'s figures; text and muted text stay at 4.5:1 or more under it, light and dark; no veil in high contrast or forced colours; reduced motion stops the movements.
 - `TourProvider.test.tsx`: the welcome and its routes, the snooze and Don't show again, the card before its section with focus, ring and announcement, Next, Back and Finish, Escape and Resume, role words, the chapter picker, the dock in both forms, the overlay, a missing target waiting for `targetWaitMs` then skipping (fake timers), what a card asks (the opener, "Your turn" and its forward button, the halo, a page's words, the nearer section), the Tour menu (Escape closes it alone, start again, Explore on my own, no chapter move in a tour of one chapter), the bar on a phone, and Next's press (the pointer, the press made once, the reader's own press, the caption under reduced motion, Escape making none, a press already made, a control that writes, a step that waits, and its skip once it has waited its longest).
 - `press.test.ts`: the press's timing with fake timers, its cancelling, and the controls the tour may press.
+- `Marks.test.tsx`: one mark for each section on the page, in order, none for a missing section or where it would meet the phone's bar, a mark at the foot of its box, the box that scrolls it, and bringing a section into view.
+- `place.test.ts`: `choosePlace` on the board's measured boxes: sliding past a box it keeps clear of, the next side in order, a corner when no side has room, and the bubble's width.
 
 Run: `npx vitest run src/kit/tour`.
 

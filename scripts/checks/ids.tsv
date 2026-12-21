@@ -1,5 +1,5 @@
 # Contrast: the id table of ./scripts/checks/run.sh
-# Every id of the acceptance checks, one row each. Change it only together with the list of acceptance checks.
+# Every acceptance check, one row each, followed by the rows of the tests that prove it.
 # Tab-separated. Row kinds:
 #   id     ID  tier  date|parts
 #   part   ID.n  tier  date
@@ -13,16 +13,15 @@
 # file means no row takes that evidence yet, so the id is not built.
 # When a route row's spec saves NAME-correlation-id.txt, the run writes NAME-log-line.txt beside it: the instance's log
 # lines that carry that id, as a keep row may name.
-#   stands ID  ID ID ...                     (a gate line, or S-3, and what it stands on)
+#   stands ID  ID ID ...                     (an id that passes when the ids it names pass)
 #   time   T-ACn  tier  date  hardware
 #   limit  T-ACn  name  seconds
-#   again  ID  date                          (a slice line run again on that date)
+#   again  ID  date                          (an id checked again from that date)
 # A fixture written F0~2026-12-07~F1 is F0 before that date and F1 from it.
 # A fixture may carry modifiers, each after a +: F1+test starts F1 with CONTRAST_TEST_MODE=1, as every check that calls a
 # test hook runs; F1+fresh gives the row an F1 of its own, never shared with the row before it, as every case that changes
-# state starts on a fresh fixture. F1+slice starts F1 with the switches of profile thin-slice, as a check built for the
-# thin slice's routes runs until the defaults carry it: AC-35 runs so on Tue 8 Dec, and from Thu 10 Dec on F1 under the
-# defaults, where the product's own KPI raises the issue (its fixture is written F1+slice~2026-12-10~F1).
+# state starts on a fresh fixture. F1+slice starts F1 with the switches of profile thin-slice; AC-35's fixture, written
+# F1+slice~2026-12-10~F1, is F1 under the defaults from that date, where the product's own KPI raises the issue.
 # F1+class gives the consecutive rows of one test class an F1 that only they share: a test class written to run its
 # methods in any order on one instance of its own (the packing process's, the release routes', the worker's, the
 # decision cancel's, the analysis's, the KPI definitions', the weather service's, the rules' proposal lines') has them
@@ -41,38 +40,36 @@
 #   stopped     the first-start runner has ended, whatever its result (the tests that judge the start's own records)
 # Every wait gives up after CONTRAST_CHECKS_START_TIMEOUT seconds, and a failed start passes only the wait stopped. A
 # wait written A~DATE~B is A before DATE and B from it, as a fixture is. Rows of the other kinds carry no wait.
-# Dates are the day each check is due in the list of acceptance checks; a range ("15 to 17 Dec") is its last day. The
-# parts of AC-16, AC-25, AC-32, AC-44, AC-53, AC-72 and S-4 carry their own dates; AC-32.2 is due with the KPI dashboard, on
-# 10 Dec, and AC-53.2 with the README, on 11 Dec. AC-16.1 is the header without its humidity status and AC-16.2 that status
-# (the chip, on 10 Dec, with the weather service); AC-44's three parts are its three starts (AC-44.1 on F1, AC-44.2 on
-# F1-key, AC-44.3 on F9-rules); AC-72.1 is (a), (c) and the shortage half of (b), and AC-72.2 the humidity half of (b) and
-# (d), on 11 Dec.
+# The date on an id or part row is the one the report prints beside it. A split check's parts each check one half: AC-16.1
+# the header without its humidity status and AC-16.2 that status (the chip, with the weather service); AC-32.2 the KPI
+# dashboard; AC-53.2 the README; AC-44's three parts its three starts (AC-44.1 on F1, AC-44.2 on F1-key, AC-44.3 on
+# F9-rules); AC-72.1 (a), (c) and the shortage half of (b), and AC-72.2 the humidity half of (b) and (d).
 # Every test method of every class this table names has a row (lib/skeleton/run-sh.sh checks it); a row may name a
-# method its class does not have yet, and its id then reads not built. A method that proves no line of the list on its
+# method its class does not have yet, and its id then reads not built. A method that proves no acceptance check on its
 # own runs under the id its class serves, on the fixture its class comment asks for, after that id's own rows. G-31 and
-# G-32 are gates of the harness's own, not in the list of acceptance checks, for what no line of the list covers: G-31
-# the plan refresh that publishes, on a fresh F1; G-32 our tables are as compiled, on F1. G-36 to G-38 are three more,
-# the browser checks of the page that no line of the list names: G-36 the workflow view (its list on F1, a decision
-# pressed on a fresh F1, the list on F2, then packing started there once the harness's own step has let the hand-off
-# worker F2 holds go again, two visitors on F5), G-37 the shortage's open picture on F1, and G-38 the page's layout at
-# the widths it is made for, on F1. G-35 is the list's own line for the README's table of what the entry claims, checked
-# by hand as G-29 and G-30 are: a reader verifies each claim from its links alone, and its record is in the manifest.
+# G-32 check what no acceptance check covers: G-31 the plan refresh that publishes, on a fresh F1; G-32 that our tables
+# are as compiled, on F1. G-36 to G-38 are the browser checks of the page that no acceptance check names: G-36 the
+# workflow view (its list on F1, a decision pressed on a fresh F1, the list on F2, then packing started there once the
+# harness's own step has let the hand-off worker F2 holds go again, two visitors on F5), G-37 the shortage's open picture
+# on F1, and G-38 the page's layout at the widths it is made for, on F1. G-35 checks the README's table of what the entry
+# claims, by hand as G-29 and G-30 are: a reader verifies each claim from its links alone, and its record is in the
+# manifest.
 # Three fixtures stand for a state a class comment asks for: F1-nofigure is F1 with the base workspace's stored humidity
 # figure taken away (a plan that stored fewer than its four figures); F7-badload is a first start that stage data stops
 # (its load mode is none), so no base workspace is made; and F0-bare is F1 whose base workspace was then taken away
 # with everything written for it, so its stages up to data are done and it holds no base workspace.
-# F10 is a demo start behind the public demo's edge with no tunnel, reached only from a client network, its route rows
-# run by two client containers at once; F11 is the staging host, at the address CONTRAST_CHECKS_STAGING_URL gives, where
-# a route row runs only when lib/staging-visitors.tsv counts its new visitors and they fit under ten in the hour
+# F10 is a demo start behind the public demo's edge with no tunnel, reached from a client network alone, its route rows
+# run by two client containers at once; F11 is a running copy of Contrast at the address CONTRAST_CHECKS_STAGING_URL
+# gives, where a route row runs when lib/staging-visitors.tsv counts its new visitors and they fit under ten in the hour
 # with those every tree on this machine made, kept in one ledger (lib/route.sh names it). With that address unset, a row
-# on F11 is skipped before anything starts and counts as not built, as the staging host cannot be reached without it,
-# and its id's Why in evidence/STATUS.md says so.
+# on F11 is skipped before anything starts and counts as not built, as that copy cannot be reached without it, and its
+# id's Why in evidence/STATUS.md says so.
 # F9 is F1 in test mode with the live branch on the model's stub; F9-rules and F9-budget0 the same in Rules mode and
 # with a daily budget of 0 dollars; F1-key is F1 with a placeholder key and a model, the mode at its default.
 # F1-lastday is F1 started with CONTRAST_SHELF_LIFE_LAST_DAY=counts, the other reading of the last day.
 # A test class of tests/instance/cls with no row at all is listed here with why, one line each written "no row yet:
 # CLASS: why" after the comment's mark, and run-sh.sh checks the list. One is listed:
-# no row yet: Contrast.Test.Report: the report's two views and its read-only account have no line in the list of acceptance checks yet; its methods run on F1 (the figures' tests skip themselves on a later state) and on an F1 started with docker-compose.report.yml and a report password, and skeleton/report-port.sh checks the port and the sign-in through it
+# no row yet: Contrast.Test.Report: the report's two views and its read-only account are checked outside this table; its methods run on F1 (the figures' tests skip themselves on a later state) and on an F1 started with docker-compose.report.yml and a report password, and skeleton/report-port.sh checks the port and the sign-in through it
 # Contrast.Test.Integrity:TestReferences has no row: it is the integrity test a dated run runs after the last
 # test on each fixture. A method named like a test that needs no row of its own (a helper, or a test whose row now
 # names the class it moved to) is listed here, one line each written "method with no row: CLASS:METHOD: why" after the
@@ -408,6 +405,9 @@ test	AC-19	F1	instance	Contrast.Test.Evidence:TestShortageRows	ready
 test	AC-19	F1	instance	Contrast.Test.Evidence:TestInboundNoEta	ready
 test	AC-19	F1	instance	Contrast.Test.Board:TestOrderEvidenceRoute	ready
 test	AC-19	F1	instance	Contrast.Test.Board:TestPartRoute	ready
+test	AC-19	F1	instance	Contrast.Test.OrderValue:TestValueSum	ready
+test	AC-19	F1	instance	Contrast.Test.OrderValue:TestBoardShortValue	ready
+test	AC-19	F1	instance	Contrast.Test.OrderValue:TestShortageValues	ready
 test	AC-19	F1+test	instance	Contrast.Test.Evidence:TestContextMoves	ready
 test	AC-19	F1+test	instance	Contrast.Test.Evidence:TestReceipts	ready
 test	AC-19	F1+test	instance	Contrast.Test.Evidence:TestReceiptsInOrder	ready
@@ -1367,6 +1367,7 @@ test	AC-85	F2+fresh	route	tests/route/receipt.spec.ts "seventh step"	released
 test	AC-85	F2	keep	screenshot of every order due now released	a-85-all-released.png
 test	AC-85	F1+fresh	route	tests/route/tour.spec.ts	ready
 test	AC-85	F1+fresh	route	tests/route/tour-phone.spec.ts	ready
+test	AC-85	F1+fresh	route	tests/route/tour-short-screen.spec.ts	ready
 test	AC-85	F1+fresh	route	tests/route/receipt-in-product.spec.ts	ready
 test	AC-86	F1	instance	Contrast.Test.Evidence:TestLostOrders	ready
 test	AC-86	F1	instance	Contrast.Test.Evidence:TestOrderListLimit	ready
@@ -1506,6 +1507,7 @@ test	J-1	F5	route	tests/route/first-visit.spec.ts	ready
 test	J-1	F11	route	tests/route/first-visit.spec.ts	ready
 test	J-1	F5	keep	screenshots
 test	J-1	F1	route	tests/route/first-frame.spec.ts	ready
+test	J-1	F1	route	tests/route/no-script.spec.ts	ready
 # The address that opens on the comparison, #/shortages: a fresh visitor lands on the first shortage with the table of
 # its two deliveries in view, the frame standing while the list is read, and on the board when none is listed.
 test	J-1	F1+fresh	route	tests/route/shortages-address.spec.ts	ready

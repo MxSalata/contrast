@@ -147,6 +147,6 @@ kill "$LISTENER" 2>/dev/null; wait "$LISTENER" 2>/dev/null; LISTENER=""
 expect "(d) no Docker daemon: exit code" "$rc" 1
 expect "(d) no Docker daemon: lines on stdout and stderr" "$nout $nerr" "0 1"
 expect "(d) no Docker daemon: the line" "$line" \
-  "preflight: Docker is not running: start Docker Desktop or the Docker service, then run this again"
+  "preflight: Docker is not running: start Docker Desktop or the Docker service, then run this again; in WSL, with Docker Desktop running, switch on its WSL integration for this distribution (Settings, Resources, WSL integration)"
 
 finish

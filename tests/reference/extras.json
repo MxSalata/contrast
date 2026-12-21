@@ -18823,6 +18823,7 @@
    "dueGroups": "overdue: committed before P; today: equal; next7Days: P+1 to P+7; later: after P+7",
    "effect": "every line of the shipment added as one lot per part, unknown expiry, eligible for every order, picked last",
    "effectTogether": "todayAndLateCanesTogether: the lots of both shipments added at once, each shipment's lines one lot per part; the shipments named in both orders give the same plan",
+   "orderValues": "orderValues: the sum of each order's OrderValue, rounded to two places half up, over the short orders due now and over the orders each delivery of candy canes makes ready and makes short; incomplete (no amount) where an order has no value or no currency, or two currencies meet; null for no order",
    "primaryBlocker": "blockers giving the state first, then shortfall/needed descending, then part id",
    "receipts": "fridayAfterTwoCaneReceipts: two receipt lots of PART001 only (AC-38), expiry 2028-12-31, taken first to expire like any lot",
    "release": "afterReleaseOfDueNow reserves exactly the Friday picks of the ready orders due now and marks them released; releaseOfFirstThree does the same for queue positions 1 to 3",
@@ -22009,6 +22010,57 @@
     "percentVsRequested": "82.8",
     "secondNumerator": 994
    }
+  }
+ },
+ "orderValues": {
+  "bothCanes": {
+   "gained": {
+    "amount": "11987.65",
+    "complete": true,
+    "currency": "USD",
+    "orders": 104,
+    "whole": 11988
+   },
+   "lost": {
+    "amount": "804.85",
+    "complete": true,
+    "currency": "USD",
+    "orders": 9,
+    "whole": 805
+   }
+  },
+  "lateCanes": {
+   "gained": {
+    "amount": "11987.65",
+    "complete": true,
+    "currency": "USD",
+    "orders": 104,
+    "whole": 11988
+   },
+   "lost": {
+    "amount": "804.85",
+    "complete": true,
+    "currency": "USD",
+    "orders": 9,
+    "whole": 805
+   }
+  },
+  "shortDueNow": {
+   "amount": "399.92",
+   "complete": true,
+   "currency": "USD",
+   "orders": 3,
+   "whole": 400
+  },
+  "todaysCanes": {
+   "gained": {
+    "amount": "6363.69",
+    "complete": true,
+    "currency": "USD",
+    "orders": 56,
+    "whole": 6364
+   },
+   "lost": null
   }
  },
  "otherReadingChanges": {

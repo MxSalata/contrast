@@ -1,6 +1,6 @@
 /// Instance tests of what an installation says it was built from: <method>Contrast.Health.Build</method> on files as
 /// the image's build writes them, and the <code>build</code> field of both health answers. Runs on any instance of our
-/// image; the commit itself is checked where the image is built (<code>scripts/checks/lib/skeleton/built-from.sh</code>),
+/// image; the commit itself is read where the image is built (<code>scripts/first-start.sh --built-from</code>, run by the Dockerfile),
 /// since only the build knows which commit it was given.
 Class Contrast.Test.BuiltFrom Extends %UnitTest.TestCase
 {

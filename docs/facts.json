@@ -1432,8 +1432,8 @@
     "arm64_sentence": {
       "about": "What is proved on arm64",
       "tie": "stated",
-      "stated": "A whole start of the instance and the web gateway has run to ready on the arm64 builds of their images, under emulation on an x86-64 Linux machine; the weather container and the data download have not been run on arm64, and nothing has been run on Apple hardware or in Docker Desktop on a Mac.",
-      "why": "On 1 Dec 2026 the README's start ran with the arm64 builds of the product image and the web gateway image under emulation on an x86-64 Linux machine: every stage done, ready after 934.6 seconds, both containers aarch64. That tree had no weather container and no data download. No start has been run on Apple hardware"
+      "stated": "A whole start of the instance and the web gateway ran to ready on the arm64 builds of their images on 1 December 2026, under emulation on an x86-64 Linux machine, from a tree that had no weather container and no data download. On 21 December 2026 the README's start, with all three containers and the data download, ran to ready on an arm64 Linux machine emulated in software, on the arm64 builds of all three images, after one recreate, and `./scripts/verify.sh` passed; that first start ran past the time limits of that day's build, which are longer now. Nothing has been run on Apple hardware or in Docker Desktop on a Mac.",
+      "why": "On 1 Dec 2026 the README's start ran with the arm64 builds of the product image and the web gateway image under emulation on an x86-64 Linux machine: every stage done, ready after 934.6 seconds, both containers aarch64; that tree had no weather container and no data download. On 21 Dec 2026 the README's start from the public repository ran on Ubuntu 24.04 for arm64 in a machine emulated in software (no handler for other architectures): the three images arm64, aarch64 in each container; docker compose up -d --wait exited 1 after 48 min 12 s when the instance's 30-minute health check ran out with stage data running; the stages then all passed (about 2,300 s), and the start stopped before ready when the contest data check took over 5 s; a minute later health/ready answered ok, the page and the API answered, and verify.sh timed out on a call after 30 s. No start has been run on Apple hardware After the stop line's docker compose up -d --force-recreate --wait (started 02:12) the recreate ended exit 0 after 688 s with all three containers Healthy, each stage skipped as already done and checked, and contrast ready; verify.sh then passed, exit 0, all 11 lines PASS, in 84 s. That build's limits were the 30-minute health check, a 60 s wait for the readiness checks and 30 s for each verify call; they are now 90 minutes, 300 s and 120 s"
     },
     "contest_tasks": {
       "about": "The contest's tasks",
@@ -2042,8 +2042,20 @@
     "arm64_test_row": {
       "about": "The tested table's row for the emulated arm64 start",
       "tie": "stated",
-      "stated": "| arm64 builds of the product and gateway images, under emulation on x86-64 Linux | A whole start of the instance and the gateway | Ready |",
-      "why": "The same start as the arm64 sentence"
+      "stated": "| arm64 builds of the product and gateway images, under emulation on x86-64 Linux, from a tree with no weather container and no data download | A whole start of the instance and the gateway | Run on 1 December 2026. Ready |",
+      "why": "The start of 1 Dec 2026 under emulation, as in the arm64 sentence"
+    },
+    "arm64_cold_row": {
+      "about": "The tested table's row for the README's start on an emulated arm64 machine",
+      "tie": "stated",
+      "stated": "| Ubuntu 24.04 arm64 in a fully emulated virtual machine (6 CPUs, 8 GB), Docker 29.10.2 with Compose 5.8.1, no image or build cache | The README's three lines with the check first, all three images built on arm64 bases, the data download and its checksums, the weather container, the page, the API and `./scripts/verify.sh` | Run on 21 December 2026, at the time limits of that day's build. Ready after one recreate: under emulation the first start's stages ran 38 minutes, so `docker compose up -d --wait` ended `unhealthy` at that build's 30-minute limit and the start then stopped on a readiness check that took over 5 seconds; `docker compose up -d --force-recreate --wait` then ended Healthy in 11 minutes and `./scripts/verify.sh` passed. No amd64 image was used. Not Apple hardware or Docker Desktop |",
+      "why": "The start of 21 Dec 2026 on Ubuntu 24.04 for arm64 under full software emulation (6 vCPUs, 8 GB, Docker 29.10.2, Compose 5.8.1): preflight passed with its aarch64 warning; images contrast, contrast-gateway and contrast-weather arm64, uname -m aarch64 in each; all 17 data files OK against SHA256SUMS; up -d --wait exited 1 after 2,892 s with stages instance, ipm and code done and data running; then data 436 s, workspace 231 s, product_loop 418 s, about 2,300 s for the six stages against 106 s on x86-64; contrast not ready: the contest data: took longer than 5 seconds to answer; at 02:06 health/ready ok, the page HTTP 200, the board and next-lot calls answered; verify.sh FAIL after a call timed out at 30 s After the stop line's docker compose up -d --force-recreate --wait (started 02:12) the recreate ended exit 0 after 688 s with all three containers Healthy, each stage skipped as already done and checked, and contrast ready; verify.sh then passed, exit 0, all 11 lines PASS, in 84 s. That build's limits were the 30-minute health check, a 60 s wait for the readiness checks and 30 s for each verify call; they are now 90 minutes, 300 s and 120 s"
+    },
+    "cold_install_run": {
+      "about": "The day of the install runs on a Linux virtual machine: the update, stops and interruptions, memory caps, time zone and language, the ZIP and a second copy",
+      "tie": "stated",
+      "stated": "2026-12-21",
+      "why": "Runs of 21 Dec 2026 from fresh clones of the public repository on an Ubuntu 24.04 virtual machine with Docker 29.1.3 and Compose 2.40.3, its build cache already holding the product's images"
     },
     "weather_interval": {
       "about": "Minutes between two reads of the weather feed",
@@ -2133,7 +2145,49 @@
       "about": "The Windows shell version in the install test table",
       "tie": "stated",
       "stated": "5.1",
-      "why": "docs/INSTALL.md lists Windows PowerShell 5.1 as not tested."
+      "why": "The start of 21 Dec 2026 on a Windows PC: Windows PowerShell 5.1.26100 (Desktop edition), $PSVersionTable on the PC"
+    },
+    "windows_release": {
+      "about": "The Windows release of the PC the Windows start ran on",
+      "tie": "stated",
+      "stated": 11,
+      "why": "The start of 21 Dec 2026 on a Windows PC: Windows 11 Pro 10.0.26300"
+    },
+    "windows_docker_desktop": {
+      "about": "The Docker Desktop version of the Windows start",
+      "tie": "stated",
+      "stated": "4.100.0",
+      "why": "The start of 21 Dec 2026 on a Windows PC: docker version, server Docker Desktop 4.100.0 (246961), engine 29.9.3 on WSL 2"
+    },
+    "windows_compose": {
+      "about": "The Compose version of the Windows start",
+      "tie": "stated",
+      "stated": "5.7.1",
+      "why": "The start of 21 Dec 2026 on a Windows PC: docker compose version, v5.7.1"
+    },
+    "windows_run": {
+      "about": "The day the start was run on Windows",
+      "tie": "stated",
+      "stated": "2026-12-21",
+      "why": "The start of 21 Dec 2026 on a Windows PC, in Windows PowerShell with no image or build cache, then in cmd and Git Bash"
+    },
+    "windows_ipm_port": {
+      "about": "The host port the package manager's short way used on Windows, where Windows kept the product's port",
+      "tie": "stated",
+      "stated": 9773,
+      "why": "The start of 21 Dec 2026 on a Windows PC: docker run -p 127.0.0.1:9773:52773 ran, healthy, and the install, Verify and the page on 9773 answered; on 52773 the bind was refused"
+    },
+    "windows_reserved": {
+      "about": "The port range Windows kept for Hyper-V on the PC of the Windows start, which holds the product's port",
+      "tie": "stated",
+      "stated": "52770 to 52869",
+      "why": "The start of 21 Dec 2026 on a Windows PC: netsh interface ipv4 show excludedportrange protocol=tcp listed 52770 52869 among its blocks"
+    },
+    "windows_ready": {
+      "about": "The time from docker compose up to ready in the Windows start with no image or build cache",
+      "tie": "stated",
+      "stated": "2 minutes 50 seconds",
+      "why": "The start of 21 Dec 2026 on a Windows PC: docker compose up -d --wait from 00:20:29 to its exit at 00:23:19 (1 min 51 s of download and build, 49 s of first start)"
     },
     "lines_before_check": {
       "about": "Start commands before the preflight check",
@@ -3764,7 +3818,7 @@
       "in": [
         "README.md"
       ],
-      "say": "Contrast is a one-screen board for a warehouse manager, built on InterSystems Supply Chain Orchestrator.",
+      "say": "Contrast is a one-screen board for Sam, the warehouse manager, built on InterSystems Supply Chain Orchestrator.",
       "id": "first_what"
     },
     {
@@ -4509,6 +4563,18 @@
     },
     {
       "in": [
+        "docs/INSTALL.md"
+      ],
+      "say": "{arm64_cold_row}"
+    },
+    {
+      "in": [
+        "docs/INSTALL.md"
+      ],
+      "say": "Run on {cold_install_run:%-d %B %Y}."
+    },
+    {
+      "in": [
         "README.md",
         "docs/JUDGES.md",
         "docs/ARCHITECTURE.md"
@@ -4611,7 +4677,37 @@
       "in": [
         "docs/INSTALL.md"
       ],
-      "say": "| Windows PowerShell {windows_powershell} | Not tested yet | |"
+      "say": "| Windows PowerShell {windows_powershell} on Windows {windows_release} Pro, Docker Desktop {windows_docker_desktop} with Compose {windows_compose}, no image or build cache |"
+    },
+    {
+      "in": [
+        "docs/INSTALL.md"
+      ],
+      "say": "Run on {windows_run:%-d %B %Y}. Ready {windows_ready} after `docker compose up -d --wait`"
+    },
+    {
+      "in": [
+        "docs/INSTALL.md"
+      ],
+      "say": "Docker refused host port {product_api_port}; on {windows_ipm_port}, ready"
+    },
+    {
+      "in": [
+        "docs/INSTALL.md"
+      ],
+      "say": "On Windows the port can lie in a range that Windows keeps for Hyper-V ({windows_reserved} on the PC where it was run)."
+    },
+    {
+      "in": [
+        "docs/INSTALL.md"
+      ],
+      "say": "start it on host port {windows_ipm_port} instead, and open `http://localhost:{windows_ipm_port}/contrast/index.html` once Contrast is installed"
+    },
+    {
+      "in": [
+        "docs/INSTALL.md"
+      ],
+      "say": "docker run -d --name sco -p {bind_address}:{windows_ipm_port}:{product_api_port} {product_image}"
     },
     {
       "in": [
@@ -5070,21 +5166,35 @@
       "in": [
         "README.md"
       ],
-      "say": "On the contest's data for {planning:%A %-d %B}, with nothing on hold, {ready_due} of the {due_now} orders due now are ready and {short_due} are short of candy canes. Of the late {late_qty} packs of candy canes, the first {packs_last_safe} cost no ready order; all {late_qty} packs make {gained} orders ready and leave {lost} orders that are ready on today's shelf short of gingerbread cookies. The {early_qty} packs of candy canes expected today make {early_gained} orders ready, all {early_today} orders due now among them, and leave {early_lost:no} ready order short."
+      "say": "on the contest's data for {planning:%A %-d %B}, with nothing on hold:"
     },
     {
-      "id": "first_both",
+      "id": "first_today",
       "in": [
         "README.md"
       ],
-      "say": "**And if both arrive?** The same {both_lost} ready orders become short."
+      "say": "**Today:** {ready_due} of the {due_now} orders due now are ready to pack; {short_due} are short of candy canes."
     },
     {
-      "id": "first_run",
+      "id": "first_do",
       "in": [
         "README.md"
       ],
-      "say": "each delivery received in a snapshot of its own and nowhere else, Contrast's rule run there: the same {run_late_lost} orders left short by the late {late_qty} packs. The run decides nothing."
+      "say": "**Do now:** ask the dock about the {early_qty} packs of candy canes expected today. They make {early_gained} orders ready, all {early_today} orders due now among them, and leave {early_lost:no} ready order short."
+    },
+    {
+      "id": "first_cost",
+      "in": [
+        "README.md"
+      ],
+      "say": "**The cost:** the late {late_qty} packs make {gained} orders ready, but leave {lost} orders that are ready on today's shelf short of gingerbread cookies. The first {packs_last_safe} cost no ready order; the {packs_first_loss}th of the late {late_qty} packs costs {packs_loss_orders:w}."
+    },
+    {
+      "id": "first_checked",
+      "in": [
+        "README.md"
+      ],
+      "say": "**Checked in the product:** Supply Chain Orchestrator's own Scenario Analysis runs Contrast's rule on each delivery alone, in a snapshot of its own, and stores the same {run_late_lost} orders short for the late {late_qty} packs."
     },
     {
       "in": [
@@ -5103,21 +5213,21 @@
       "in": [
         "README.md"
       ],
-      "say": "Before anyone decides, it counts a late delivery one pack at a time: the {packs_first_loss}th of the late {late_qty} packs costs an order ready on today's shelf."
+      "say": "On a December morning it shows which orders to pack, what to ask the dock, and what a late delivery would cost, counted one pack at a time, before anyone decides."
     },
     {
       "id": "first_gap",
       "in": [
         "README.md"
       ],
-      "say": "{packs_gap_first} and {packs_gap_last} of the late {late_qty} packs cost no ready order; from the {packs_loss_every}th to the last, at least one ready order is always left short."
+      "say": "**Compare {packs_last_safe} and {packs_first_loss} packs**: {packs_first_loss} packs cost {packs_loss_orders:w} ready order; {packs_gap_first} and {packs_gap_last} cost none; every count from {packs_loss_every} costs some."
     },
     {
       "id": "first_terms",
       "in": [
         "README.md"
       ],
-      "say": "The {lost} orders are due later in December: orders earlier in the queue, made ready by the late {late_qty} packs, take their gingerbread cookies."
+      "say": "An order is **ready** when, at its turn in the queue, it can take every ingredient it needs from lots that may still ship, and **short** when an ingredient runs out before its turn. The {lost} orders are due later in December; if both deliveries arrive, the same {both_lost} become short."
     },
     {
       "id": "first_minute",
@@ -5136,12 +5246,6 @@
       "in": [
         "README.md"
       ],
-      "say": "**Compare {packs_last_safe} and {packs_first_loss} packs**: {packs_last_safe} of the late {late_qty} packs cost no order ready on today's shelf; the {packs_first_loss}th costs {packs_loss_orders:w}."
-    },
-    {
-      "in": [
-        "README.md"
-      ],
       "say": "**Why this order?**, under the {lost}, opens one of them: ready now, short with all {late_qty} received."
     },
     {
@@ -5149,24 +5253,6 @@
         "README.md"
       ],
       "say": "Run `ssh -L {web_port}:localhost:{web_port} <host>`"
-    },
-    {
-      "in": [
-        "README.md"
-      ],
-      "say": "The first run builds {built_images:w} images and prints a long build log before its `Waiting` lines."
-    },
-    {
-      "in": [
-        "README.md"
-      ],
-      "say": "prints it and the {contest_tasks:w} contest tasks' answers"
-    },
-    {
-      "in": [
-        "README.md"
-      ],
-      "say": "and `docker compose down -v --rmi all` the {built_images:w} images too"
     },
     {
       "in": [
@@ -5713,6 +5799,10 @@
   "notFigures": {
     "README.md": [
       {
+        "pattern": "No python3\\?",
+        "why": "the name of a command"
+      },
+      {
         "pattern": "\\| [1-7] \\| (?=The board|What Lakeview|The shortage|Record the|Choose |\\*\\*)",
         "why": "the route's step numbers"
       },
@@ -5913,6 +6003,10 @@
         "why": "the film's running time, in its link"
       },
       {
+        "pattern": "\\]\\(https://youtu\\.be/[A-Za-z0-9_-]+\\)",
+        "why": "the film's address, whose letters and digits are no figure"
+      },
+      {
         "pattern": "One minute, in the browser",
         "why": "the name of the quickest route, not a measured time"
       },
@@ -5921,7 +6015,15 @@
         "why": "the film's published title in the table of claims"
       },
       {
-        "pattern": "open port 8090",
+        "pattern": "\\| Video \\| \\[[^\\]]*\\]\\([^)]*\\): \\d+:\\d\\d",
+        "why": "the film's running time, after its title in the table of claims"
+      },
+      {
+        "pattern": "is at \\d+:\\d\\d",
+        "why": "a moment in the film, given as minutes and seconds"
+      },
+      {
+        "pattern": "open 8090",
         "why": "an example port"
       },
       {
@@ -6219,6 +6321,10 @@
       {
         "pattern": "a91f55ee|9c2e279b",
         "why": "the ids of today's shipment and its purchase order, as the product's records hold them"
+      },
+      {
+        "pattern": "#the-four-contest-tasks-one-check-each",
+        "why": "a section's anchor in the judges' guide"
       }
     ],
     "docs/INSTALL.md": [
@@ -6235,7 +6341,7 @@
         "why": "the numbers of the IPM steps"
       },
       {
-        "pattern": "\\bsteps 4 and 6\\b",
+        "pattern": "\\bsteps 3 and 6\\b",
         "why": "the judges' guide's step numbers"
       },
       {
@@ -6345,6 +6451,58 @@
       {
         "pattern": "exposing port TCP 127\\.0\\.0\\.1:8080",
         "why": "Docker's own error text on Windows, with the default port"
+      },
+      {
+        "pattern": "without python3|bash and python3|has no python3|the `python3` it offers",
+        "why": "the name of a command"
+      },
+      {
+        "pattern": "UTF-16",
+        "why": "the name of a text encoding"
+      },
+      {
+        "pattern": "Fedora 45(?: \\(kernel 7\\.2\\))?|Podman 6\\.1\\.3|podman-compose 1\\.6\\.0|Ubuntu 24\\.04(?: \\(kernel 6\\.8\\)|'s kernel 6\\.8)|Debian 12(?: \\(kernel 6\\.1\\)|'s kernel 6\\.1)?|Docker 29\\.10\\.2|Compose 5\\.8\\.1|dhcpv6",
+        "why": "the systems and versions of a run in the table of what was tested, and a firewall service's name"
+      },
+      {
+        "pattern": "[Rr]eady in (?:197|121|219) s",
+        "why": "a machine's own timing in the table of what was tested"
+      },
+      {
+        "pattern": "ERROR #5001: Error executing /usr/irissys/bin/iris update IRIS datadir=/durable/iris/: Error:1:",
+        "why": "the product's own error text, quoted"
+      },
+      {
+        "pattern": "on port 8090",
+        "why": "an example port"
+      },
+      {
+        "pattern": "-p contrast2",
+        "why": "an example project name"
+      },
+      {
+        "pattern": "code done 19s the build changed",
+        "why": "the start's own line, quoted, with a machine's own timing"
+      },
+      {
+        "pattern": "[Rr]eady in (?:56|14|145|92|82|88) s|[Rr]eady in 23 to 38 s|[Rr]eady 5 s after|in 92 s|in 14 s after",
+        "why": "a machine's own timing in the table of what was tested"
+      },
+      {
+        "pattern": "Docker 29\\.1\\.3 with Compose 2\\.40\\.3 on an Ubuntu 24\\.04 virtual machine",
+        "why": "the system and versions of a run in the table of what was tested"
+      },
+      {
+        "pattern": "about 4 GB in all, then about 2\\.4 GB|the machine's 9\\.7 GiB",
+        "why": "the memory caps and the machine's memory in a run of the table of what was tested"
+      },
+      {
+        "pattern": "UTF-8|UTC-11 to UTC\\+14|four time zones",
+        "why": "the name of a text encoding, and the time zones a run of the table of what was tested used"
+      },
+      {
+        "pattern": "the two scripts answered",
+        "why": "the two scripts the paragraph above names"
       }
     ],
     "docs/ARCHITECTURE.md": [

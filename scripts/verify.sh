@@ -53,7 +53,7 @@ class Unread(Exception):
     """The installation did not give an answer the figures can be read from."""
 
 
-def get(path, timeout=30):
+def get(path, timeout=120):
     try:
         with urllib.request.urlopen(API + path, timeout=timeout) as response:
             return json.load(response)

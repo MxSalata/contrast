@@ -1,6 +1,0 @@
-// Stub of stage code's body: the module load, as the real script runs it (without its -D parameters).
-Set sc = $SYSTEM.Status.Error(5001, "the module load did not run")
-Set sc = ##class(%IPM.Main).Shell("load /opt/contrast/app/")
-If 'sc Write !, "contrast-detail: ", $SYSTEM.Status.GetErrorText(sc), ! Do $SYSTEM.Process.Terminate($JOB, 1)
-Write !, "contrast-detail: stub code loaded the module", !
-Halt

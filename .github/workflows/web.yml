@@ -21,7 +21,7 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Record the committed web/dist
         run: find dist -type f -exec sha256sum {} + | sort -k 2 > /tmp/dist-committed.sha256
       # The page's development mock and its tests read the contest's data files, which the repository does not carry.

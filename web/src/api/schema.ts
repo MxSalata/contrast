@@ -178,7 +178,7 @@ export type paths = {
         };
         /**
          * What if this order went first: who would be ready and who would pay, recording nothing.
-         * @description Puts one order ahead of every other order in the queue, overdue ones included, works the plan out again and compares it with the current plan order by order. It comes back with the order as it is and as it would be, the orders that would become ready and the ready orders that would become short (who pays), with gained, lost and net together, and the ready orders of both plans.
+         * @description Puts one order ahead of every other order in the queue, overdue ones included, works the plan out again and compares it with the current plan order by order. It comes back with the order as it is and as it would be, the orders that would become ready and the ready orders that would become short (who pays), with the net beside them, and the ready orders of both plans.
          *
          *     Rules: orderId is the orderId of a row of GET /board. The order keeps its ship date, so its shelf-life boundary is the plan's; only the order in which orders take stock changes. An order short only because earlier orders took an ingredient is ready first (helps true); one whose stock does not last long enough for its ship date, or that has too little free stock, is not (helps false), and the page shows no button for it. Nothing is recorded: no plan is published, no audit row is written, and the queue's rule stays as it is. An id that is not an open order of the current plan, or names an order already released, answers 404 not_found. When the plan changes while the look is worked out it answers 409 plan_changed with details.currentPlanId; ask again. On Friday's data a look takes well under a second.
          */
@@ -1383,6 +1383,8 @@ export type components = {
             orders: number;
             /** @description The baskets those orders still have to ship. */
             baskets: number;
+            /** @description The order value of the short orders due now: each order's whole value, since an order is packed whole. Null when none is short. */
+            shortOrderValue?: components["schemas"]["OrderValueSum"] | null;
         };
         /** @description The board's counts of the whole plan. */
         BoardSummary: {
@@ -1603,6 +1605,17 @@ export type components = {
             /** @description The lot GET /lots/next names first for one unit of the workspace's example ingredient (links.lotApiExample) on the planning date, under the reading in force, as the plan stored it; lotId and expiry null where no lot of it may ship; null where the data does not hold that ingredient or the plan was stored before it was kept. */
             nextLot: components["schemas"]["BoardNextLot"] | null;
         };
+        /** @description The order value of a set of orders: the sum of each order's whole value as the product's sales order holds it (orderValue and orderCurrency, from the data's OrderValue and ValueCurrency), each rounded to two places, worked out with the answer and never stored. An order is packed whole, so this is the value of the orders, not of the stock they lack. Where an order of the set has no value or no currency, or the currencies differ, complete is false and amount and currency are null, so no partial sum is shown; a value of 0 is a value. */
+        OrderValueSum: {
+            /** @description The orders summed. */
+            orders: number;
+            /** @description The sum, a decimal with two places, as a string so that no amount is rounded in transit. Null when complete is false. */
+            amount: string | null;
+            /** @description The orders' one currency, as the data writes it (USD in the contest's data). Null when complete is false. */
+            currency: string | null;
+            /** @description True when every order of the set has a value and all share one currency. */
+            complete: boolean;
+        };
         /** @description What a checked receipt of one shipment would change in the plan. It is given for every shipment on its way. When one answer holds more than 12 shipments, 12 are calculated (the overdue ones first, then by promised date, then by id); the others have computed false and their counts null, and the page says "not calculated: more than 12 shipments". On a shortage's answer, an effect still being calculated after a receipt has calculating true instead. */
         ConditionalEffect: {
             /** @description True when the effect was calculated; false when it was not, and the counts are then null. */
@@ -1632,6 +1645,10 @@ export type components = {
             lostOrders?: components["schemas"]["OrderList"] | null;
             /** @description Given on the order's answer only, for every shipment there: true when a verified receipt of the shipment would make this order ready, false when it would not, read from the effect calculated for it (its orders gained). Null when the effect was not calculated. */
             freesThisOrder?: boolean | null;
+            /** @description Given on the shortage's answer, for every shipment there, and on its options' effects: the order value of the orders that would become ready, each order's whole value. Null when the effect was not calculated or makes no order ready. */
+            gainedOrderValue?: components["schemas"]["OrderValueSum"] | null;
+            /** @description Given where gainedOrderValue is: the order value of the ready orders that would become short, each order's whole value, since an order is packed whole; it is the value of those orders, not of the stock they lack. Null when the effect was not calculated or makes no ready order short. */
+            lostOrderValue?: components["schemas"]["OrderValueSum"] | null;
             /** @description Given on the shortage's answer only, for every shipment there. True while the effect is not calculated yet because a receipt's effects are still being computed (computed false, the counts, lostByPart and lostOrders null); a read a moment later gives it. False when the effect is calculated, or not calculated for good (more than 12 shipments). */
             calculating?: boolean;
         };
@@ -3357,7 +3374,7 @@ export type components = {
             lossAtEveryQuantityFrom: number | null;
             eachAlone: components["schemas"]["PacksEachAlone"];
         };
-        /** @description A run of quantities, from from to to, that make the same orders ready and short in number: gained, lost and net, never one without the others. */
+        /** @description A run of quantities, from `from` to `to`, that make the same orders ready and short in number: the orders made ready, the ready orders made short and the net, never one without the others. */
         PacksStep: {
             /** @description The first quantity of the run. */
             from: number;
@@ -3404,7 +3421,7 @@ export type components = {
             /** @description The smallest quantity from which every larger quantity keeps it ready; null when the full quantity does not make it ready. It is later than fewest when a few more units make it short again before it stays ready. */
             readyFrom: number | null;
         };
-        /** @description What one quantity would change, with the orders: gained, lost and net. */
+        /** @description What one quantity would change, with the orders: the orders made ready, the ready orders made short and the net. */
         PacksAt: {
             /** @description The quantity worked out. */
             quantity: number;
@@ -4202,7 +4219,7 @@ export type components = {
                 orders: number;
             }[];
         };
-        /** @description What putting one order first in the queue would change against the current plan: gained, lost and net, never one without the others. Nothing is recorded. */
+        /** @description What putting one order first in the queue would change against the current plan: the orders made ready, the ready orders made short and the net, never one without the others. Nothing is recorded. */
         OrderFirst: {
             context: components["schemas"]["Context"];
             /** @description The rules the look used: the queue's rule (the order put first goes ahead of it), the shelf-life days, the planning date and the reading of the shelf life's last day. */
@@ -5595,6 +5612,12 @@ export interface operations {
                      *           "released": {
                      *             "orders": 0,
                      *             "baskets": 0
+                     *           },
+                     *           "shortOrderValue": {
+                     *             "orders": 3,
+                     *             "amount": "399.92",
+                     *             "currency": "USD",
+                     *             "complete": true
                      *           }
                      *         },
                      *         "todaysRelease": {

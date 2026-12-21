@@ -795,6 +795,15 @@ ClassMethod Summary(workspaceId As %String, planId As %String, ByRef episode, Ou
 		Do byState.%Set(state, ..Counts(all(state)))
 		Do dueNowCounts.%Set(state, ..Counts(now(state)))
 	}
+	// The order value of the short orders due now, from the same plan's rows: null when none is short.
+	Set shortNow = []
+	If $List(now("short"), 1) > 0 {
+		Set rs = ..Rows("SELECT orderId FROM Contrast_Data.PlanLine WHERE workspaceId = ? AND planId = ? AND state = 'short' AND dueGroup IN ('overdue', 'today')", workspaceId, planId)
+		While rs.%Next() { Do shortNow.%Push(rs.orderId, "string") }
+		Do ..Ended(rs)
+	}
+	Set shortValue = ##class(Contrast.Evidence).OrdersValue(shortNow)
+	If $IsObject(shortValue) { Do dueNowCounts.%Set("shortOrderValue", shortValue) } Else { Do dueNowCounts.%Set("shortOrderValue", "", "null") }
 	Set short = [], part = ""
 	For {
 		Set part = $Order(episode(part))

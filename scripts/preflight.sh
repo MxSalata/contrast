@@ -83,7 +83,7 @@ if [ -z "$docker_version" ]; then
       fail "Docker is running but this user may not use it: add the user to the docker group (sudo usermod -aG docker \$USER), sign out and in again, then run this again"
       ;;
   esac
-  fail "Docker is not running: start Docker Desktop or the Docker service, then run this again"
+  fail "Docker is not running: start Docker Desktop or the Docker service, then run this again; in WSL, with Docker Desktop running, switch on its WSL integration for this distribution (Settings, Resources, WSL integration)"
 fi
 
 # 2. Docker Compose v2.24 or later.
@@ -102,14 +102,16 @@ address=$(setting CONTRAST_BIND_ADDRESS 127.0.0.1)
   fail "CONTRAST_WEB_PORT is $port, not a port number: set it in .env to a free port such as 8080"
 probe=$address
 case $probe in 0.0.0.0 | "" | "*") probe=127.0.0.1 ;; "::" | "[::]") probe=::1 ;; esac
-# A connection that is accepted means the port is taken, and one that is refused means it is free. It is given two
+# A connection that is accepted means the port is taken, and one that is refused means it is free. It is given five
 # seconds where `timeout` exists, so an address that does not answer cannot hold the check for the system's connect
-# timeout; an address of this machine always answers, so no answer at all means the address is not one. GNU timeout
+# timeout; an address of this machine always answers, so no answer at all means the address is not one. Windows takes
+# about two seconds to refuse a connection to a closed port of its own, so a shorter limit there reads a free port as
+# an address that is not this machine's. GNU timeout
 # reports that as 124 and BusyBox's as 143 (its command ended by a signal); the braces keep the shell's own notice of
 # that signal off the screen.
 in_use() {
   if command -v timeout >/dev/null 2>&1; then
-    { timeout 2 bash -c 'exec 3<>"/dev/tcp/$1/$2"' _ "$1" "$2"; } 2>/dev/null
+    { timeout 5 bash -c 'exec 3<>"/dev/tcp/$1/$2"' _ "$1" "$2"; } 2>/dev/null
   else
     (exec 3<>"/dev/tcp/$1/$2") 2>/dev/null
   fi

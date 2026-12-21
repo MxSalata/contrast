@@ -129,12 +129,12 @@ def test_the_guide_and_the_readme_say_what_the_start_command_ends_on():
     assert "a line for each container that keeps running (`contrast-init`, which prepares the volumes and stops, reads `Exited`)" in docker
     assert "the last line of the start names the address" not in GUIDE
     ends = README.index("docker compose up -d --wait\n# once it ends on Healthy lines, open http://localhost:8080/contrast/\n```")
-    logs = README.index("```\n\nThe first run builds three images and prints a long build log before its `Waiting` lines. "
-                        "After its last `Waiting` line the command may print nothing for a minute or more; that is normal. "
-                        "The start prints no address by itself: `docker compose logs --no-log-prefix contrast | grep \"^contrast \"` "
-                        "prints it and the four contest tasks' answers.")
-    opened = README.index("\n\nOpen <http://localhost:8080/contrast/> in a browser; ")
-    assert ends < logs < opened
+    opened = README.index("```\n\nOpen <http://localhost:8080/contrast/> in a browser.\n")
+    quiet = README.index("\n- **A long build log, then quiet after the last `Waiting` line?** A minute or more with nothing new is normal. ")
+    assert ends < opened < quiet
+    # The README leaves the build's log and the line that prints the address to this guide.
+    assert "it prints several hundred lines of the images' build, most of them starting `#`" in docker
+    assert 'docker compose logs --follow --no-log-prefix contrast | grep "^contrast "' in docker
     windows = GUIDE[GUIDE.index("\n### On Windows, on Docker Desktop, or with many CPUs\n"):GUIDE.index("\n### The six stages of the first start\n")]
     for said in ("`$env:CONTRAST_WEB_PORT=8090; docker compose up -d --wait`", "`findstr /B /C:\"contrast \"` in place of `grep \"^contrast \"`",
                  "On Docker Desktop the start takes a few minutes.", "`COMPOSE_FILE=docker-compose.yml:docker-compose.cores.yml` in `.env`"):
@@ -220,3 +220,26 @@ def test_the_install_by_name_says_it_needs_no_copy_and_where_its_folder_is():
     remove = ROUTE[ROUTE.index("**To remove it**"):]
     remove = remove[:remove.index("\n\n")]
     assert "After an install by name, the package's own folder stays as well, with the data files in it: " + FOLDER + "." in remove
+
+
+def test_the_start_section_says_what_a_later_start_keeps_and_what_it_needs():
+    """What a returning reader meets: the port typed before the start line lasts for that command, a second copy takes
+    over the first unless it has a project name of its own, a ZIP starts as the clone does, a later start without
+    internet needs a start that builds nothing, and the check after an update asks for Reset."""
+    starts = GUIDE[GUIDE.index("\n### Start again, stop, update, remove\n"):GUIDE.index("\n## With IPM, into an existing instance\n")]
+    fails = GUIDE[GUIDE.index("\n## If it does not start\n"):GUIDE.index("\n## Supported platforms\n")]
+    platforms = GUIDE[GUIDE.index("\n## Supported platforms\n"):]
+    assert "holds the port for that command alone" in fails
+    assert "A line in `.env` keeps the port for every later start." in fails
+    assert "`header key \"x-docker-expose-session-sharedkey\" contains value with non-printable ASCII characters`" in fails
+    assert "Clone into a folder with a plain name" in fails
+    assert "needs no internet access" not in GUIDE
+    for said in ("`docker compose up -d --wait --no-build`", "`docker compose start`", "`failed to resolve source metadata`"):
+        assert said in platforms, said
+    assert "takes over the first copy's containers and data" in starts
+    assert "CONTRAST_WEB_PORT=8090 docker compose -p contrast2 up -d --wait" in starts
+    assert "give the same `-p` to every later command for that copy" in starts
+    for said in ("`contrast-main`", "`bash scripts/preflight.sh`", "`bash scripts/verify.sh`", "`Permission denied`"):
+        assert said in starts, said
+    assert "`contrast stage code done 19s the build changed: application loaded again, data kept`" in starts
+    assert "press **Reset this workspace**, then run it again" in starts

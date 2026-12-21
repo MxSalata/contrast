@@ -32,7 +32,7 @@ What the three lines do:
 2. `cd contrast` moves into the folder the clone made.
 3. `docker compose up -d --wait` builds three images the first time (Contrast on top of the contest's product image, the web gateway, and weather, the recorded humidity on nginx), starts them, and returns when Contrast answers that it is ready, or with an error within seconds if the start stopped. After its last `Waiting` line it may print nothing for a minute or more; that is normal. A short-lived container, `contrast-init`, prepares the two volumes first and then exits; that is expected. The first start prepares the instance in six stages, below. On later starts each finished stage is checked and skipped, and its line reads `contrast stage <name> skipped <n>s already done, checked`; when the build has changed, the start loads the code again.
 
-Then open <http://localhost:8080/contrast/>, with your port if you changed it. If the command ends with an error instead, see [If it does not start](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#if-it-does-not-start).
+Then open <http://localhost:8080/contrast/>, with your port if you changed it. If the command ends with an error instead, see [If it does not start](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#if-it-does-not-start). A terminal's `curl` needs `-L` and shows nothing but the loading screen, since the browser draws the page; with no desktop, check the start with `./scripts/verify.sh` ([Run it yourself](https://github.com/MxSalata/contrast#run-it-yourself)).
 
 **Docker on a server or a virtual machine?** From another computer the page does not answer: the port is published on `127.0.0.1`. From your own computer, open a tunnel to it, keep it open, and open the same address in your own browser:
 
@@ -48,8 +48,31 @@ If the tunnel prints `administratively prohibited` and the page does not open, t
 
 - In PowerShell, to start on another port: `$env:CONTRAST_WEB_PORT=8090; docker compose up -d --wait`, then open the page on that port.
 - In PowerShell, to read the start's own lines: `findstr /B /C:"contrast "` in place of `grep "^contrast "`.
+- In Windows PowerShell, `curl` is another command: type `curl.exe` in its place, as in `curl.exe -L` for the page.
+- In Windows PowerShell, write `.env` with `Set-Content`, as in `Set-Content .env 'CONTRAST_WEB_PORT=8090'`. `echo CONTRAST_WEB_PORT=8090 > .env` writes the file as UTF-16, and every Compose command then stops on it.
+- The package manager's way below gives a host port for Windows, where its port can be reserved, and the Git Bash form of its `chown` line.
 - On Docker Desktop the start takes a few minutes.
 - More than 20 CPUs in Docker? The Community Edition's licence allows 20: put `COMPOSE_FILE=docker-compose.yml:docker-compose.cores.yml` in `.env` before the start (on Windows, `;` in place of `:`).
+
+**The check without python3.** `./scripts/verify.sh` needs bash and python3, and Windows has no python3 until you install Python (the `python3` it offers opens the Microsoft Store). This line runs the same check inside Contrast's own image, which holds both, against the running start, from the clone's folder; it ends on PASS as the script does, whatever port the page is on. In PowerShell:
+
+```powershell
+docker compose run --rm --no-deps -v "${PWD}:/repo" --entrypoint bash contrast /repo/scripts/verify.sh http://gateway
+```
+
+In cmd:
+
+```bat
+docker compose run --rm --no-deps -v "%cd%:/repo" --entrypoint bash contrast /repo/scripts/verify.sh http://gateway
+```
+
+In Git Bash, which would otherwise rewrite the path `/repo/...`:
+
+```shell
+MSYS_NO_PATHCONV=1 docker compose run --rm --no-deps -v "$(pwd -W):/repo" --entrypoint bash contrast /repo/scripts/verify.sh http://gateway
+```
+
+Or check by eye: the page opens, and the start's own lines end on `contrast ready` and the task lines after it.
 
 ### The six stages of the first start
 
@@ -111,7 +134,7 @@ In Git Bash on Windows, which rewrites paths that start with `/`, use this inste
 MSYS_NO_PATHCONV=1 docker compose exec contrast cat /durable/contrast/admin-password.txt
 ```
 
-You need it for the instance's Management Portal, which the gateway also serves, at <http://localhost:8080/csp/sys/UtilHome.csp> (sign in as `SuperUser`); the product's worklist, which the judges' guide opens in steps 4 and 6, is a page of that portal, and needs only the user `contrast_worklist`, whose password the page shows beside the worklist's link on a local install. Signed in as that user, press **Logout** at the top of the worklist before you open the portal's other pages as `SuperUser`. The board itself needs no sign-in.
+You need it for the instance's Management Portal, which the gateway also serves, at <http://localhost:8080/csp/sys/UtilHome.csp> (sign in as `SuperUser`); the product's worklist, which the judges' guide opens in steps 3 and 6, is a page of that portal, and needs only the user `contrast_worklist`, whose password the page shows beside the worklist's link on a local install. Signed in as that user, press **Logout** at the top of the worklist before you open the portal's other pages as `SuperUser`. The board itself needs no sign-in.
 
 To choose the password yourself, set `CONTRAST_ADMIN_PASSWORD` in `.env` before the first start. Then no file is kept: the password is the value in `.env`. Changing the value after the first start does not change the password, because the next start checks the finished stage and skips it. To use a new password, begin again from clean (below).
 
@@ -176,14 +199,24 @@ docker compose down
 docker compose up -d --force-recreate --wait
 ```
 
-**Update.** After git pull, the same start line runs the new code: the start sees that the build changed, loads the code again in about 15 seconds and keeps your data. Its line for stage code then ends `the build changed: application loaded again, data kept`. Every start builds the images first, from cached layers in seconds:
+**Update.** After git pull, the same start line runs the new code: the start sees that the build changed, loads the code again in about 15 seconds and keeps your data. Its line for stage code then ends `the build changed: application loaded again, data kept`, as in `contrast stage code done 19s the build changed: application loaded again, data kept`. Every start builds the images first, from cached layers in seconds:
 
 ```shell
 git pull
 docker compose up -d --wait
 ```
 
-**A copy without Git,** such as a downloaded archive, does not know its commit: "How this was calculated" then says "Built from a copy that names no commit or tag." To name it, add `CONTRAST_BUILD_COMMIT=<the commit's id>` and, for a release, `CONTRAST_BUILD_TAG=<the tag>` to `.env`, then start again with `docker compose up -d --wait`.
+Plans and decisions made before the update are kept too. `./scripts/verify.sh` holds the start to a workspace without decisions, so after a release it fails and says `press Reset this workspace on the page, then run this again`: press **Reset this workspace**, then run it again.
+
+**Download ZIP.** GitHub's **Download ZIP** works as the clone does: unpack it, then run the same lines from the folder it makes, `contrast-main`. Where an unzip tool drops the scripts' executable marks, `./scripts/preflight.sh` and `./scripts/verify.sh` answer `Permission denied`: run them as `bash scripts/preflight.sh` and `bash scripts/verify.sh`.
+
+**A copy without Git,** such as a downloaded archive, does not know its commit: "How this was calculated" then says "Built from a copy that names no commit or tag." To name it, add `CONTRAST_BUILD_COMMIT=<the commit's id>` and, for a release, `CONTRAST_BUILD_TAG=<the tag>` to `.env` (the check before the start then warns that these names are not in `.env.example`; that warning needs nothing), then start again with `docker compose up -d --wait`.
+
+**A second copy on the same machine.** Every copy is the Compose project `contrast`, whatever its folder, so a start in a second copy's folder takes over the first copy's containers and data, with no warning. To run a second copy, give it a project name of its own and a free port, and give the same `-p` to every later command for that copy, `down` and `logs` included:
+
+```shell
+CONTRAST_WEB_PORT=8090 docker compose -p contrast2 up -d --wait
+```
 
 **Begin again from clean.** This deletes Contrast's data, its plans and decisions, and the generated passwords. Remove the containers and Contrast's volumes, then start: it is a first start again, with all six stages and a new password:
 
@@ -198,18 +231,20 @@ docker compose up -d --wait
 docker compose down -v --rmi all
 ```
 
+If you started a container of the product's image yourself, as the package manager's short way below does, remove that container and its image next, before the build cache, which keeps the image's layers while the image is there:
+
+```shell
+docker rm -f sco
+docker image rm containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3
+```
+
 The first build also kept the layers it downloaded and built, the two product images it was built on among them, in Docker's build cache (about 6.5 GB), not as images of their own. This frees them, and the unused build cache of every other project on this machine too:
 
 ```shell
 docker builder prune -f
 ```
 
-`docker system df` then shows what Docker still keeps. If you started a container of the product's image yourself, as the package manager's short way below does, remove that container and its image as well:
-
-```shell
-docker rm -f sco
-docker image rm containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3
-```
+`docker system df` then shows what Docker still keeps.
 
 A start that stops: [If it does not start](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#if-it-does-not-start).
 
@@ -234,6 +269,12 @@ docker run -d --name sco -p 127.0.0.1:52773:52773 containers.intersystems.com/in
 
 It is ready for the next line when `docker ps` shows `(healthy)` in its status.
 
+On Windows the port can lie in a range that Windows keeps for Hyper-V (52770 to 52869 on the PC where it was run). The line then stops with `bind: An attempt was made to access a socket in a way forbidden by its access permissions.` and leaves `sco` in the state Created: remove it with `docker rm -f sco`, start it on host port 9773 instead, and open `http://localhost:9773/contrast/index.html` once Contrast is installed:
+
+```shell
+docker run -d --name sco -p 127.0.0.1:9773:52773 containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3
+```
+
 On your machine, with the container's name in place of `<container>`, put a copy of the repository into the container:
 
 ```shell
@@ -246,6 +287,8 @@ Or, from the folder that holds your clone, `contrast`, copy the clone in and giv
 docker cp contrast <container>:/home/irisowner/contrast-main
 docker exec -u root <container> chown -R irisowner /home/irisowner/contrast-main
 ```
+
+In Git Bash, put `MSYS_NO_PATHCONV=1 ` in front of the `chown` line, which Git Bash would otherwise rewrite to a Windows path.
 
 Check the package manager's installer in that copy; it prints `zpm-0.10.10.xml: OK`:
 
@@ -302,6 +345,8 @@ Either way the copy is `/home/irisowner/contrast-main/` and belongs to the insta
 docker cp contrast <container>:/home/irisowner/contrast-main
 docker exec -u root <container> chown -R irisowner /home/irisowner/contrast-main
 ```
+
+In Git Bash, put `MSYS_NO_PATHCONV=1 ` in front of the `chown` line, which Git Bash would otherwise rewrite to a Windows path.
 
 Keep the copy in place while Contrast is installed: the allocation engine's Python code is read from it.
 
@@ -517,7 +562,7 @@ Run the check first, `./scripts/preflight.sh` (see [Before the first start](http
 | `Contrast's gateway holds port <port> on <address>, but its instance keeps restarting: ...` | Read why with `docker compose logs contrast`, then start again with `docker compose up -d --wait` |
 | `Contrast's gateway holds port <port> on <address>, but its instance has stopped: ...` | Read why with `docker compose logs contrast`, then start again with `docker compose up -d --wait` |
 | `Docker is not installed: ...` | Install Docker Desktop or Docker Engine |
-| `Docker is not running: ...` | Start Docker Desktop or the Docker service |
+| `Docker is not running: ...` | Start Docker Desktop or the Docker service; in WSL, with Docker Desktop running, switch on its WSL integration for this distribution (Settings, Resources, WSL integration) |
 | `Docker is running but this user may not use it: ...` | Add your user to the `docker` group, then sign out and in again |
 | `Docker Compose v2 is not installed: ...` | Install Docker Compose v2.24 or later |
 | `Docker Compose <version> is too old: install v2.24 or later` | Update Docker Compose |
@@ -560,6 +605,12 @@ docker compose up -d --force-recreate --wait
 
 The start then replaces the instance that had begun to start, which takes two to three minutes with nothing in the terminal but `Waiting`. Open the page at the new port.
 
+Typed in front of the start line, as in the README, `CONTRAST_WEB_PORT=8090 docker compose up -d --wait` holds the port for that command alone: the next plain `docker compose up -d --wait` goes back to the default port and stops on the same error. A line in `.env` keeps the port for every later start.
+
+**A folder name outside plain ASCII.** If the start stops within seconds, before anything is built, with `failed to dial gRPC` and `header key "x-docker-expose-session-sharedkey" contains value with non-printable ASCII characters`, the folder of the copy has a letter outside plain ASCII in its own name, such as `contrást`, which Docker's build cannot use. Clone into a folder with a plain name, such as `contrast`; the folders above it may have such letters, and spaces are fine.
+
+**`.env` cannot be read.** If every Compose command stops with `failed to read` the `.env` file and `unexpected character "�" in variable name`, the file was written as UTF-16, as `echo NAME=value > .env` does in Windows PowerShell: write it again with `Set-Content .env 'NAME=value'`.
+
 **A container is unhealthy.** If the check passes and the start still stops, `docker compose up -d --wait` returns with an error within seconds of the stop, and the instance stays up. When Docker's error says a container `is unhealthy`, it names the container. For weather, see **A humidity read fails** below. For the instance, the start stopped at a stage, and the stage lines show which stage stopped and what to do:
 
 ```shell
@@ -567,6 +618,8 @@ docker compose logs --follow --no-log-prefix contrast | grep "^contrast "
 ```
 
 On Windows, use the [PowerShell form above](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#the-six-stages-of-the-first-start).
+
+When no stage line says `failed` and the last line is a stage still running, the start is slow, not stopped: wait for `contrast ready`, then run `docker compose up -d --wait` again.
 
 While `docker compose up -d --wait` is still waiting, you can run this from a second terminal: a failed stage shows at once.
 
@@ -595,7 +648,7 @@ Fix what the line names, then:
 docker compose up -d --force-recreate --wait
 ```
 
-The start carries on from the stage that failed; the stages before it are checked, not run again. When a start from clean is the stage's only remedy, the last line says so instead: `contrast stopped at stage <stage>: start again from clean as the line above says: run docker compose down -v (this removes Contrast's data), then docker compose up -d --wait`. If the start ends some other way before its last line, the last line is `contrast stopped at stage <stage>: the start ended before its last line; docker compose logs contrast shows why, then run docker compose up -d --force-recreate --wait`, or, once the stages are done, `contrast stopped after the stages: the start ended before its last line; docker compose logs contrast shows why, then run docker compose up -d --force-recreate --wait`.
+The start carries on from the stage that failed; the stages before it are checked, not run again. When nothing but a start from clean puts the stage right, the last line says so instead: `contrast stopped at stage <stage>: start again from clean as the line above says: run docker compose down -v, which removes the data, then docker compose up -d --wait`. If the start ends some other way before its last line, the last line is `contrast stopped at stage <stage>: the start ended before its last line; docker compose logs contrast shows why, then run docker compose up -d --force-recreate --wait`, or, once the stages are done, `contrast stopped after the stages: the start ended before its last line; docker compose logs contrast shows why, then run docker compose up -d --force-recreate --wait`.
 
 **The stages are done, but it is not ready.** The last line `contrast ready` comes only once every readiness check passes. When the first check after the stages fails, the start says it waits, `contrast waiting for the readiness checks to pass, up to about <seconds>s`. A check that still fails then gets a line of its own, and the start ends:
 
@@ -628,6 +681,8 @@ docker compose logs --tail=100 contrast
 docker compose up -d --force-recreate --wait
 ```
 
+**Rootless Docker on Debian 12.** If that log shows `Error while moving data directories ERROR #5001: Error executing /usr/irissys/bin/iris update IRIS datadir=/durable/iris/: Error:1:` at every restart, Docker runs rootless and its overlay storage refuses a write the product makes at its first start (seen on Debian 12's kernel 6.1; Ubuntu 24.04's kernel 6.8 is not affected). Install `fuse-overlayfs` (`sudo apt install fuse-overlayfs`), then from the folder of the copy run `docker compose down -v`, put `{"storage-driver": "fuse-overlayfs"}` in `~/.config/docker/daemon.json`, run `systemctl --user restart docker`, and start again with `docker compose up -d --wait`. The images download and build again, because Docker keeps them apart for each storage driver.
+
 Contrast's readiness answer names every check and the stage that failed, at <http://localhost:8080/contrast/api/v1/health/ready>.
 
 ## Supported platforms
@@ -635,13 +690,14 @@ Contrast's readiness answer names every check and the stage that failed, at <htt
 **What you need**
 
 - Docker Desktop, or Docker Engine, with Docker Compose v2.24 or later.
+- Podman is not supported. With podman-compose the web gateway does not start and the command does not return; with Docker Compose on Podman's socket, Podman gives the gateway's password volume back to root and the instance stops at stage instance. Use Docker Engine or Docker Desktop.
 - Memory: 4 GB available to Docker. The instance uses about 1.6 GB when idle and up to about 2.1 GB on the judges' route.
 - Disk: 12 GB free where Docker keeps its images and volumes. The two images Contrast builds on take about 6.2 GB.
-- Network: at the first build, to download the images from their registries and the data files from GitHub (`raw.githubusercontent.com`). After that Contrast needs no internet access, unless you switch on live weather or a language model.
+- Network: at the first build, to download the images from their registries and the data files from GitHub (`raw.githubusercontent.com`). After that Contrast runs without internet access, unless you switch on live weather or a language model. The start line itself builds first and asks the image registry about the product's base images, so without internet it stops within seconds with `failed to resolve source metadata`. Offline, start with `docker compose up -d --wait --no-build`, which uses the images already built, or, after `docker compose stop`, with `docker compose start`.
 - No key, no account and no registry sign-in. The images are the ones the contest names, `containers.intersystems.com/intersystems/supplychainorchestrator-community:2026.1-1.7.3` and `containers.intersystems.com/intersystems/webgateway:2026.1`, and they download without signing in. `docker-compose.yml` names both by tag. The weather container uses `nginx:1.30.8` from Docker Hub, pinned by digest.
 - Starts are tested natively on x86-64 (Intel or AMD).
 
-A whole start of the instance and the web gateway has run to ready on the arm64 builds of their images, under emulation on an x86-64 Linux machine; the weather container and the data download have not been run on arm64, and nothing has been run on Apple hardware or in Docker Desktop on a Mac.
+A whole start of the instance and the web gateway ran to ready on the arm64 builds of their images on 1 December 2026, under emulation on an x86-64 Linux machine, from a tree that had no weather container and no data download. On 21 December 2026 the README's start, with all three containers and the data download, ran to ready on an arm64 Linux machine emulated in software, on the arm64 builds of all three images, after one recreate, and `./scripts/verify.sh` passed; that first start ran past the time limits of that day's build, which are longer now. Nothing has been run on Apple hardware or in Docker Desktop on a Mac.
 
 On a host where Docker has more than 20 CPUs, the most the Community Edition's licence allows, the instance shuts down as it starts, with `Too many Cores (<n>) for InterSystems IRIS License.` in its log. The check refuses such a start unless `COMPOSE_FILE` names `docker-compose.cores.yml` beside `docker-compose.yml`, which holds the instance to as many CPUs as the licence allows; held that way, the same start ran to ready.
 
@@ -651,9 +707,24 @@ On a host where Docker has more than 20 CPUs, the most the Community Edition's l
 |---|---|---|
 | Docker 29.1.3 with Compose 2.40.3, a fresh volume, default settings | The first start | The stage lines in this guide came from it |
 | Docker 29.1.3 with Compose 5.0.0 and no image or build cache, in Docker on a Linux virtual machine, with the virtual machine as the other computer | The start of the README from a copy of the repository; the page from the other computer by the tunnel and with `CONTRAST_BIND_ADDRESS=0.0.0.0`; **Remove everything** with the build cache; the package manager's short way from its `docker run` line, then its removal | Ready, and the page answered both ways (on the default address it did not answer from the other computer); after the removal `docker system df` showed nothing kept |
-| Windows PowerShell 5.1 | Not tested yet | |
+| Docker 29.1.3 with Compose 2.40.3 on an Ubuntu 24.04 virtual machine, the product's images already in its build cache, over a start of the previous public build | A release, then `git pull` and `docker compose up -d --wait` without `-v` | Run on 21 December 2026. Ready in 56 s; the line for stage code ended `the build changed: application loaded again, data kept`, the release was kept and the new page served. `./scripts/verify.sh` failed and asked for **Reset this workspace**; after it, the check passed |
+| The same machine | `docker compose stop` then `docker compose start`; `docker compose down` then `docker compose up -d --wait`; a first start stopped during stage data, and another killed during stage product_loop, each started again with `docker compose up -d --wait` | Run on 21 December 2026. Ready 5 s after `start`, and in 14 s after `down`; after each interruption, ready in 23 to 38 s with nothing loaded twice. The check passed each time |
+| The same machine, a memory cap on each container: about 4 GB in all, then about 2.4 GB | The README's start and the check | Run on 21 December 2026. Ready in 145 s and in 92 s, the check passed, and no container was stopped for memory. The instance sized its memory from the machine's 9.7 GiB, not from the cap, and the check before the start saw the machine's memory, not the caps |
+| The same machine, a shell set to Asia/Tokyo and German (`de_DE.UTF-8`) | The README's start and the check; the page in a browser set to German, in four time zones from UTC-11 to UTC+14 | Run on 21 December 2026. Ready in 82 s and the check passed; the page was the same in every zone, its dates and words in English |
+| The same machine, GitHub's Download ZIP in place of `git clone`, then the same with every executable mark removed | The check, the start and `./scripts/verify.sh` from `contrast-main` | Run on 21 December 2026. Ready in 92 s, the page said `Built from a copy that names no commit or tag.`, and the check passed. Without the marks the start was ready as well; the two scripts answered `Permission denied`, and ran with `bash` in front |
+| The same machine, a second clone in another folder beside a running first copy | The start as the README gives it, on port 8090; then, with the first copy stopped, the same with `-p contrast2` | Run on 21 December 2026. The plain start took over the first copy's containers and data. With `-p contrast2`, a first start on volumes of its own, ready in 88 s, and the check passed on port 8090 |
+| Windows PowerShell 5.1 on Windows 11 Pro, Docker Desktop 4.100.0 with Compose 5.7.1, no image or build cache | The README's start lines; the start's own lines with `findstr`; the page with `curl.exe -L` and in Edge; the next-lot call with `curl.exe` | Run on 21 December 2026. Ready 2 minutes 50 seconds after `docker compose up -d --wait`, with the stage lines this guide lists; the page answered, and Edge drew the whole board. `curl` without `.exe` failed |
+| The same PC, in cmd, in Git Bash, and in PowerShell from a folder whose path has a space | The README's start lines and the start's own lines; in Git Bash, the check before the start | Ready each time. The check refused a free port until it waited longer for the port's answer, as it now does |
+| The same PC, in PowerShell | `docker compose down`, then the start again without `-v`; another port with `$env:CONTRAST_WEB_PORT`; the check without python3 by the lines above, in PowerShell, cmd and Git Bash | The data was kept; the page answered on the other port; the check ended on PASS in each shell |
+| The same PC, the package manager's short way in PowerShell and in Git Bash | The install and `Verify`, the page and the next-lot call | Docker refused host port 52773; on 9773, ready |
+| A WSL Ubuntu shell on the same PC | Not tested: Docker Desktop's WSL integration was off for it | |
+| Fedora 45 (kernel 7.2) with SELinux enforcing and firewalld on, Docker 29.10.2 with Compose 5.8.1 from Docker's repository, no image or build cache | The check, the README's start, the page with `curl`, `./scripts/verify.sh`, the logs line; a start over it with `CONTRAST_BIND_ADDRESS=0.0.0.0`; a first start again with Docker's SELinux labels on (`"selinux-enabled": true`); **Remove everything** with the build cache | Ready in 197 s and the check passed; no SELinux denial either time; the page answered from outside the machine with `0.0.0.0`, although firewalld's zone allowed no more than ssh, mdns and dhcpv6-client |
+| Ubuntu 24.04 (kernel 6.8), Docker 29.10.2 rootless for a plain user, set up with `dockerd-rootless-setuptool.sh install` | The check, the README's start, the page, `./scripts/verify.sh`, **Remove everything** | Ready in 121 s and the check passed |
+| Debian 12 (kernel 6.1), Docker 29.10.2 rootless for a plain user, set up with `dockerd-rootless-setuptool.sh install` | The check, the README's start; then the same with `fuse-overlayfs` as Docker's storage driver | With Docker's default storage the start stopped: `is unhealthy`, the instance logging `Error while moving data directories` at every restart. With `fuse-overlayfs`, ready in 219 s and the check passed |
+| Fedora 45, Podman 6.1.3 rootless, with podman-compose 1.6.0, then with Docker Compose 5.8.1 on Podman's socket | The README's start with `podman compose` | Not ready. With podman-compose the gateway did not start and the command did not return. On Podman's socket the weather image did not build (`config/weather/weather.conf` not in the build context), and with that file let in, the instance could not write the gateway's password. Not supported |
 | The lowest Docker Compose with which `--wait` passes | A first start in a fresh Docker on each version | Ready on 2.24.0; on 2.23.3 Docker refused the start as too old for its API |
-| arm64 builds of the product and gateway images, under emulation on x86-64 Linux | A whole start of the instance and the gateway | Ready |
+| arm64 builds of the product and gateway images, under emulation on x86-64 Linux, from a tree with no weather container and no data download | A whole start of the instance and the gateway | Run on 1 December 2026. Ready |
+| Ubuntu 24.04 arm64 in a fully emulated virtual machine (6 CPUs, 8 GB), Docker 29.10.2 with Compose 5.8.1, no image or build cache | The README's three lines with the check first, all three images built on arm64 bases, the data download and its checksums, the weather container, the page, the API and `./scripts/verify.sh` | Run on 21 December 2026, at the time limits of that day's build. Ready after one recreate: under emulation the first start's stages ran 38 minutes, so `docker compose up -d --wait` ended `unhealthy` at that build's 30-minute limit and the start then stopped on a readiness check that took over 5 seconds; `docker compose up -d --force-recreate --wait` then ended Healthy in 11 minutes and `./scripts/verify.sh` passed. No amd64 image was used. Not Apple hardware or Docker Desktop |
 | Apple hardware or Docker Desktop on a Mac | Not tested | |
 | The form of `docker-compose.cores.yml`, holding the instance to fewer CPUs than its host had | A first start | Ready; the instance counted only the CPUs it was held to |
 | A Linux virtual machine where Docker has 24 CPUs, more than the Community Edition's licence allows | The check, then a first start as it is, then a start over it with `docker-compose.cores.yml` in `COMPOSE_FILE` and `--force-recreate` | Run on 12 December 2026. The check refused the first start. The first start stopped: the instance logged `Too many Cores (<n>) for InterSystems IRIS License.` and shut down at every restart. The second was ready, and the instance saw only the 20 CPUs it was held to. Run again then over the first start's containers, with `COMPOSE_FILE` in `.env`, the check said `Contrast is already running on <address>:<port>`. It has changed since: over an instance that keeps restarting it names the CPUs, or, with `COMPOSE_FILE` naming the override, says that the instance keeps restarting and to read its log. Its own test of its branches shows both lines; no host with more than 20 CPUs has run it since |

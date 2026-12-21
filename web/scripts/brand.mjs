@@ -120,6 +120,23 @@ html[data-kit-contrast='high'][data-mantine-color-scheme='dark'] .boot {
   background: #000;
   color: #fff;
 }
+/* Before the colour scheme script has run (or with JavaScript off), the screen follows the system's scheme. */
+@media (prefers-color-scheme: dark) {
+  html:not([data-mantine-color-scheme]) .boot {
+    background: ${d[8]};
+    color: ${d[1]};
+  }
+}
+/* With JavaScript off the loading screen would wait for ever: the line that says so stands in its place. */
+@media (scripting: none) {
+  .boot[role='status'] {
+    display: none;
+  }
+}
+.boot-noscript {
+  padding: 0 24px;
+  text-align: center;
+}
 @keyframes boot-pulse {
   50% {
     transform: scale(0.92);

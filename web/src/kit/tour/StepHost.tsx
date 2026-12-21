@@ -7,7 +7,7 @@ import { tourCard, tourTarget, useTourDockElement, useTourDockWords } from './do
 import { Marks } from './Marks';
 import { showMark } from './markSpots';
 import { useStepMotion } from './motion';
-import { boxOf, choosePlace, type Side } from './place';
+import { boxOf, choosePlace, PLACE_MARGIN_PX, type Side } from './place';
 import { canPress, pressAsTour, schedulePress, tourIsPressing, type PressPhase } from './press';
 import { PressPointer, type ScreenPoint } from './PressPointer';
 import {
@@ -41,6 +41,10 @@ const NEAR_WAIT_MS = 1500;
 const PRESS_LOOK_MS = 200;
 /** How often a bubble's place is measured again besides on a scroll or a resize: late parts of the page move it. */
 const PLACE_LOOK_MS = 250;
+/** The least height a bubble is held to on a short screen: its buttons and a few lines of words. */
+const BUBBLE_FLOOR_PX = 160;
+/** The room a card in the flow keeps above it (it lands 16 px under the header) and below it, on a short screen. */
+const FLOW_ROOM_PX = 16;
 /** The edge of the bubble its arrow stands on, for each side of what it names. */
 const ARROW_EDGE: Record<Side, Side> = { right: 'left', left: 'right', bottom: 'top', top: 'bottom' };
 /** A section that asks a bubble to keep clear of it (the page's own action box), unless it is what the bubble names. */
@@ -93,7 +97,8 @@ export interface OpenedByPress {
 
 /** Where a bubble stands and its arrow, or a docked card's arrow alone (no place). */
 interface Placed {
-  place: { x: number; y: number; side: string } | null;
+  /** `room`: the most height the bubble may take, the free area of the screen less its margins (tour.css). */
+  place: { x: number; y: number; side: string; room: number } | null;
   arrow: { side: Side; at: number } | null;
 }
 
@@ -500,6 +505,25 @@ export function StepHost({
     anchor.setAttribute('data-kit-tour-beside', 'true');
     return () => anchor.removeAttribute('data-kit-tour-beside');
   }, [host, bubble, anchor]);
+  // A card in the flow, or pinned to the foot of the screen, is never taller than the screen under the header less the
+  // room kept above and below it (tour.css), so its buttons are on the screen with it; measured again as the header
+  // wraps or the window changes size.
+  useLayoutEffect(() => {
+    if (!host) return;
+    const set = () => {
+      const room = Math.max(BUBBLE_FLOOR_PX, Math.floor(freeBottom() - freeTop(host) - 2 * FLOW_ROOM_PX));
+      if (host.style.getPropertyValue('--kit-tour-room') !== `${room}px`)
+        host.style.setProperty('--kit-tour-room', `${room}px`);
+    };
+    set();
+    const timer = window.setInterval(set, PLACE_LOOK_MS);
+    window.addEventListener('resize', set);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('resize', set);
+      host.style.removeProperty('--kit-tour-room');
+    };
+  }, [host]);
   // The bubble's place, measured again as the page scrolls (its boxes too), the window changes size, or the page moves
   // under it. A docked card in the form of a whole card (a window's) points at the window's first mark.
   const marksKey = pos.step.marks?.join('\n') ?? '';
@@ -513,6 +537,7 @@ export function StepHost({
       a.place?.x === b.place?.x &&
       a.place?.y === b.place?.y &&
       a.place?.side === b.place?.side &&
+      a.place?.room === b.place?.room &&
       a.arrow?.side === b.arrow?.side &&
       Math.abs((a.arrow?.at ?? 0) - (b.arrow?.at ?? 0)) < 1;
     const show = (next: Placed) => setSpot((was) => (same(was, next) ? was : next));
@@ -536,8 +561,11 @@ export function StepHost({
         .filter((el) => !el.contains(anchor) && !anchor.contains(el) && !(target && el.contains(target)))
         .map(boxOf);
       const place = choosePlace(boxOf(anchor), { w: card.offsetWidth, h: card.offsetHeight }, view, avoid);
+      // A bubble taller than the free area of the screen is held to it, and its words scroll inside it (tour.css), so
+      // its buttons never leave the screen; a floor keeps a few lines of words on a screen with almost no room.
+      const room = Math.max(BUBBLE_FLOOR_PX, Math.floor(view.h - 2 * PLACE_MARGIN_PX));
       show({
-        place: { x: Math.round(place.x), y: Math.round(place.y), side: place.side },
+        place: { x: Math.round(place.x), y: Math.round(place.y), side: place.side, room },
         arrow:
           place.side === 'over' || place.arrow === null
             ? null
@@ -653,7 +681,12 @@ export function StepHost({
                 <div
                   className="kit-tour-at"
                   data-side={at?.side}
-                  style={{ left: at?.x ?? 0, top: at?.y ?? 0, opacity: at ? undefined : 0 }}
+                  style={{
+                    left: at?.x ?? 0,
+                    top: at?.y ?? 0,
+                    opacity: at ? undefined : 0,
+                    ['--kit-tour-room' as string]: at ? `${at.room}px` : undefined,
+                  }}
                 >
                   {card}
                 </div>,

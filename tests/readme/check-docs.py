@@ -50,8 +50,10 @@ Two checks, standard library only:
      since a shell that runs the block passes over it;
    - after that block, still on the first screen, the address to open (`http://localhost:8080/contrast/`) and a link
      to the install guide (`docs/INSTALL.md`), where a start that stops is answered;
-   - `./scripts/preflight.sh` is not on the first screen: the check, the port's setting and the limits it refuses
-     under are the install guide's, so the first screen keeps to what is needed, the three lines and where to look;
+   - `./scripts/preflight.sh` is on the first screen once, on the start bullet after the three lines that opens
+     `- **Before the start:** `./scripts/preflight.sh`, which needs bash, `, and nowhere else there: the port's setting
+     and the limits it refuses under are the install guide's, so the first screen keeps to the three lines, where to
+     look and one line naming the check;
    - what a start needs ("You need ...") is said before the three lines, not after them; the platform a start was
      or was not tested on (a Mac, arm64) is said once, on the line right after the address, with a link to the
      install guide's supported platforms, and nowhere else on the first screen is a platform named: a reader learns
@@ -538,6 +540,7 @@ def check_modules(modules_dir, repo_root, problems, repo=None):
 
 START_LINES = ("git clone https://github.com/{repo}.git", "cd {name}", "docker compose up -d --wait")
 PREFLIGHT = "./scripts/preflight.sh"
+PREFLIGHT_BULLET = "- **Before the start:** `./scripts/preflight.sh`, which needs bash, "
 OPEN_ADDRESS = "http://localhost:8080/contrast/"
 INSTALL_GUIDE = "docs/INSTALL.md"
 NEEDS = "You need "
@@ -596,7 +599,7 @@ def wide_table_pieces(text):
 
 def check_contrast_readme(path, problems, repo, steps, total_words=2750, table_piece=40):
     """Check 8: the two markers, the judges' route table above the fold, and on the first screen the three start lines,
-    then the address and the install guide, with no preflight."""
+    then the address and the install guide, with the preflight on its one start bullet alone."""
     with open(path, encoding="utf-8") as handle:
         text = handle.read()
     lines = text.splitlines()
@@ -672,8 +675,10 @@ def check_contrast_readme(path, problems, repo, steps, total_words=2750, table_p
     if not any(INSTALL_GUIDE in line for line in after):
         problems.append("%s: no link to the install guide (%s) follows the start block on the first screen"
                         % (path, INSTALL_GUIDE))
+    bullet = next((index for index in range(closing + 1, len(screen)) if screen[index].startswith(PREFLIGHT_BULLET)
+                   and screen[index].count(PREFLIGHT) == 1), None)
     for index, line in enumerate(screen):
-        if PREFLIGHT in line:
+        if PREFLIGHT in line and index != bullet:
             problems.append("%s:%d: %s is on the first screen; it belongs to the install guide"
                             % (path, index + 1, PREFLIGHT))
         if NEEDS in line and index > opening:

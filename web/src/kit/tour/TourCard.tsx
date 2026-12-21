@@ -399,75 +399,78 @@ export function TourCard({
           {buttons}
         </div>
       ) : (
-        <Stack gap="xs">
-          <Group justify="space-between" wrap="nowrap" gap="xs">
-            <Group gap="xs" wrap="wrap">
-              <Text className="kit-tour-overline">{overline}</Text>
-              {yourTurn}
+        <Stack gap="xs" className="kit-tour-frame">
+          {/* The words: on a short screen they scroll inside the bubble, and the buttons under them stay in view. */}
+          <Stack gap="xs" className="kit-tour-body">
+            <Group justify="space-between" wrap="nowrap" gap="xs">
+              <Group gap="xs" wrap="wrap">
+                <Text className="kit-tour-overline">{overline}</Text>
+                {yourTurn}
+              </Group>
+              <Group gap="xs" wrap="nowrap">
+                {counted ? null : (
+                  <Text size="sm" fw={600} style={{ whiteSpace: 'nowrap' }}>
+                    Step {pos.n} of {pos.m}
+                  </Text>
+                )}
+                <ActionIcon variant="subtle" color="gray" size="lg" aria-label="Exit tour" onClick={onExit}>
+                  <IconX size={18} aria-hidden />
+                </ActionIcon>
+              </Group>
             </Group>
-            <Group gap="xs" wrap="nowrap">
-              {counted ? null : (
-                <Text size="sm" fw={600} style={{ whiteSpace: 'nowrap' }}>
-                  Step {pos.n} of {pos.m}
-                </Text>
-              )}
-              <ActionIcon variant="subtle" color="gray" size="lg" aria-label="Exit tour" onClick={onExit}>
-                <IconX size={18} aria-hidden />
-              </ActionIcon>
-            </Group>
-          </Group>
-          <div className="kit-tour-progress" aria-hidden>
-            <div style={{ width: `${(pos.n / pos.m) * 100}%` }} />
-          </div>
-          {cameLine}
-          <Title order={2} fz="1rem" fw={600} tabIndex={-1} ref={titleRef} className="kit-tour-title">
-            {step.title}
-          </Title>
-          {/* The words at the size of the page's table text (0.9rem), so the card reads as the rows beside it do. */}
-          <Text fz="0.9rem" className="kit-tour-say">
-            {withMarks(step.say, marks, onMark)}
-          </Text>
-          {step.aside ? <step.aside /> : null}
-          {step.next ? (
-            <Text fz="0.9rem" className="kit-tour-next" data-testid="kit-tour-next">
-              {step.next}
-            </Text>
-          ) : null}
-          <Hood step={step} />
-          {offer}
-          {step.tryIt && present.tryIt ? (
-            <div>
-              <Button
-                color="brand"
-                variant="light"
-                className="kit-tour-control"
-                leftSection={<IconArrowRight size={16} aria-hidden />}
-                onClick={() => pressers.get(step.tryIt!.action)?.()}
-              >
-                {step.tryIt.text}
-              </Button>
+            <div className="kit-tour-progress" aria-hidden>
+              <div style={{ width: `${(pos.n / pos.m) * 100}%` }} />
             </div>
-          ) : null}
-          {step.chip && present.chip ? (
-            <div>
-              <Button
-                variant="subtle"
-                color="brand"
-                size="compact-sm"
-                onClick={() => {
-                  const el = tryControl(step.chip!.action);
-                  if (el) bringToHand(el, reduced);
-                }}
-              >
-                {step.chip.text}
-              </Button>
-            </div>
-          ) : null}
-          {step.detail ? (
-            <Text size="sm" className="muted">
-              {step.detail}
+            {cameLine}
+            <Title order={2} fz="1rem" fw={600} tabIndex={-1} ref={titleRef} className="kit-tour-title">
+              {step.title}
+            </Title>
+            {/* The words at the size of the page's table text (0.9rem), so the card reads as the rows beside it do. */}
+            <Text fz="0.9rem" className="kit-tour-say">
+              {withMarks(step.say, marks, onMark)}
             </Text>
-          ) : null}
+            {step.aside ? <step.aside /> : null}
+            {step.next ? (
+              <Text fz="0.9rem" className="kit-tour-next" data-testid="kit-tour-next">
+                {step.next}
+              </Text>
+            ) : null}
+            <Hood step={step} />
+            {offer}
+            {step.tryIt && present.tryIt ? (
+              <div>
+                <Button
+                  color="brand"
+                  variant="light"
+                  className="kit-tour-control"
+                  leftSection={<IconArrowRight size={16} aria-hidden />}
+                  onClick={() => pressers.get(step.tryIt!.action)?.()}
+                >
+                  {step.tryIt.text}
+                </Button>
+              </div>
+            ) : null}
+            {step.chip && present.chip ? (
+              <div>
+                <Button
+                  variant="subtle"
+                  color="brand"
+                  size="compact-sm"
+                  onClick={() => {
+                    const el = tryControl(step.chip!.action);
+                    if (el) bringToHand(el, reduced);
+                  }}
+                >
+                  {step.chip.text}
+                </Button>
+              </div>
+            ) : null}
+            {step.detail ? (
+              <Text size="sm" className="muted">
+                {step.detail}
+              </Text>
+            ) : null}
+          </Stack>
           {buttons}
         </Stack>
       )}

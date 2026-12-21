@@ -50,7 +50,7 @@ BUILD_DIGEST=/opt/contrast/build-digest
 NS=SC
 WAIT=60
 # The longest the start waits after its last step for every readiness check to pass, in seconds.
-READY_WAIT=60
+READY_WAIT=300
 # The marks of a start's end: each holds the start time of the container's process 1, so it names this start of the
 # container only, and a container started again waits for its own start's end.
 READY_MARK=/tmp/contrast-start-ready
