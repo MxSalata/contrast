@@ -1,162 +1,218 @@
-<h1 align="center"><img src="https://raw.githubusercontent.com/MxSalata/contrast/main/docs/images/contrast-mark-light.png#gh-light-mode-only" width="40" height="40" align="top" alt="Contrast&#x27;s mark, an iris diaphragm of six orange blades"><img src="https://raw.githubusercontent.com/MxSalata/contrast/main/docs/images/contrast-mark-dark.png#gh-dark-mode-only" hidden width="40" height="40" align="top" alt="Contrast&#x27;s mark, an iris diaphragm of six orange blades"> Contrast</h1>
+<h1 align="center"><img src="https://raw.githubusercontent.com/MxSalata/contrast/main/docs/images/contrast-mark-light.png#gh-light-mode-only" width="40" height="40" align="top" alt="Contrast's mark: six orange blades forming an iris diaphragm."><img src="https://raw.githubusercontent.com/MxSalata/contrast/main/docs/images/contrast-mark-dark.png#gh-dark-mode-only" hidden width="40" height="40" align="top" alt="Contrast's mark: six orange blades forming an iris diaphragm."> Contrast</h1>
 
-<p align="center"><strong>Which orders can we pack today, and will a delivery stop us packing others?</strong></p>
+**TL;DR:** Sam asks the dock first: **"Have today's 117 packs of candy canes arrived?"** Either delivery would clear today's shortage. **The larger one would leave 9 ready orders short.**
 
-**Contrast is a one-screen board for Sam, the warehouse manager, built on InterSystems Supply Chain Orchestrator.**\
-On a December morning it shows which orders to pack, what to ask the dock, and what a late delivery would cost, counted one pack at a time, before anyone decides.
+Those 9 are due later in December. On one screen, Contrast shows the warehouse manager what can be packed now and what each delivery would change. It runs on InterSystems Supply Chain Orchestrator (SCO).
 
-[**Try it in the browser (no sign-in)**](https://contrast.mxsalata.com/contrast/) · [Watch the film (4:15)](https://youtu.be/N21g0hR8QCM) · [For judges: the route](https://github.com/MxSalata/contrast/blob/main/docs/JUDGES.md) · [Run it yourself](https://github.com/MxSalata/contrast#run-it-yourself) · [Bonus Table](https://github.com/MxSalata/contrast#bonus-table)
+[**Try it in the browser (no sign-in)**](https://contrast.mxsalata.com/contrast/) · [Watch the film (4:15, narrated by the author)](https://youtu.be/N21g0hR8QCM) · [For judges: the route](https://github.com/MxSalata/contrast/blob/main/docs/JUDGES.md) · [Run it yourself](https://github.com/MxSalata/contrast#run-it-yourself) · [Bonus Table](https://github.com/MxSalata/contrast#bonus-table)
 
-**TL;DR:** on the contest's data for Friday 11 December, with nothing on hold:
+**Install:** [three commands with Docker](https://github.com/MxSalata/contrast#run-it-yourself), or [`zpm "install contrast -Dload=1"` with IPM](https://github.com/MxSalata/contrast#install-with-ipm) in an existing SCO instance. The instance serves an [interactive page for all 49 API calls](https://contrast.mxsalata.com/contrast/api/v1/docs/).
 
-- **Today:** 94 of the 97 orders due now are ready to pack; 3 are short of candy canes.
-- **Do now:** ask the dock about the 117 packs of candy canes expected today. They make 56 orders ready, all 3 orders due now among them, and leave no ready order short.
-- **The cost:** the late 440 packs make 104 orders ready, but leave 9 orders that are ready on today's shelf short of gingerbread cookies. The first 119 cost no ready order; the 120th of the late 440 packs costs one.
-- **Checked in the product:** Supply Chain Orchestrator's own Scenario Analysis runs Contrast's rule on each delivery alone, in a snapshot of its own, and stores the same 9 orders short for the late 440 packs.
+### Which delivery should Sam check first?
+
+On the contest's data for Friday 11 December 2026, with nothing on hold, **94 of the 97 orders due now are ready to pack. Sam can release them without waiting for either delivery.** The other 3 need candy canes.
+
+Across all ship dates, including those 3:
+
+- **117 packs expected today:** 56 more orders become ready. Every ready order stays ready.
+- **440 packs already late:** 104 more orders become ready, but 9 ready orders become short of gingerbread cookies.
 
 <p>
-  <img src="https://raw.githubusercontent.com/MxSalata/contrast/main/docs/images/two-shipments-light.png#gh-light-mode-only" alt="Two shipments of candy canes, each received alone, for the 3 orders due today that are short: the 117 packs expected today would make 56 more orders ready and no ready order would become short, while the 440 packs that are 2 days late would make 104 more ready and 9 ready orders would become short of gingerbread cookies. Contrast shows both the orders a fix frees and the ready orders it costs.">
-  <img src="https://raw.githubusercontent.com/MxSalata/contrast/main/docs/images/two-shipments-dark.png#gh-dark-mode-only" hidden alt="Two shipments of candy canes, each received alone, for the 3 orders due today that are short: the 117 packs expected today would make 56 more orders ready and no ready order would become short, while the 440 packs that are 2 days late would make 104 more ready and 9 ready orders would become short of gingerbread cookies. Contrast shows both the orders a fix frees and the ready orders it costs.">
+  <img src="https://raw.githubusercontent.com/MxSalata/contrast/main/docs/images/two-shipments-light.png#gh-light-mode-only" alt="Each delivery of candy canes received alone: today's 117 packs make 56 orders ready and leave no ready order short. The 440 packs that are 2 days late make 104 orders ready but leave 9 ready orders short of gingerbread cookies.">
+  <img src="https://raw.githubusercontent.com/MxSalata/contrast/main/docs/images/two-shipments-dark.png#gh-dark-mode-only" hidden alt="Each delivery of candy canes received alone: today's 117 packs make 56 orders ready and leave no ready order short. The 440 packs that are 2 days late make 104 orders ready but leave 9 ready orders short of gingerbread cookies.">
 </p>
 
-An order is **ready** when, at its turn in the queue, it can take every ingredient it needs from lots that may still ship, and **short** when an ingredient runs out before its turn. The 9 orders are due later in December; if both deliveries arrive, the same 9 become short.
+**Why would more candy canes leave orders short of gingerbread?** More orders ahead of them in the queue can now take their ingredients. By the time those 9 orders come up, there aren't enough gingerbread cookies that keep long enough to ship.
 
-**One minute, in the browser:** on the demo, press **See the shortage**, **Why this order?**, **All 9**, **Compare 119 and 120 packs** and **Try both deliveries in Supply Chain Orchestrator**. Or press **Take the tour**: it walks the seven steps on the page, says under the hood what runs each, and makes three presses, showing each first; at three steps the press is yours.
+**One minute in [the demo](https://contrast.mxsalata.com/contrast/):**
 
-<img src="https://raw.githubusercontent.com/MxSalata/contrast/main/docs/images/see-the-shortage-light.gif#gh-light-mode-only" width="896" alt="The candy canes&#x27; shortage on Contrast&#x27;s page. The board&#x27;s headline reads &quot;Due now: 94 of 97 orders ready to pack, 3 short.&quot;; under it, &quot;Ask the dock about today&#x27;s 117 packs of candy canes. They clear all 3 orders due now.&quot;, the action in bold, and &quot;Today&#x27;s 117 packs free 56 orders, none lost. The late 440 free 104, but lose 9 ready orders.&quot;; the pointer presses See the shortage. The view opens on &quot;Candy canes: short. 3 orders due now blocked.&quot; and the question &quot;Ask the dock first: have Prairie Crunch Snacks&#x27; 117 packs of candy canes, expected today, arrived?&quot;, then the table &quot;Each delivery received alone: what it would change&quot;. For today&#x27;s packs: due now 94 → 97, +56 become ready, none become short, net +56. For the late packs from Cocoa Ridge Chocolatiers: 94 → 97, +104 ready, 9 become short, net +95, with Why this order? and All 9 under the 9. The pointer presses Why this order?, which opens a ready order the late shipment would make short, and then Compare 119 and 120 packs. The page scrolls to &quot;How many packs are enough?&quot;, which rests at 119 of 440 packs: &quot;At 119 packs 58 orders become ready and none short; at 120, 59 become ready and one short. The total has not changed. Which orders you can pack has.&quot; Enter moves it to 120, marked &quot;First to make a ready order short&quot;, where Become short reads 1. Under the control, the panel Would Supply Chain Orchestrator agree? and the closed headings: &quot;Stock on hand and incoming deliveries&quot;, &quot;Every undelivered shipment of candy canes (10)&quot;, &quot;The shortage in figures&quot; and &quot;How the options were ranked&quot;. Nothing is decided and no receipt is recorded."><img src="https://raw.githubusercontent.com/MxSalata/contrast/main/docs/images/see-the-shortage-dark.gif#gh-dark-mode-only" hidden width="896" alt="The candy canes&#x27; shortage on Contrast&#x27;s page. The board&#x27;s headline reads &quot;Due now: 94 of 97 orders ready to pack, 3 short.&quot;; under it, &quot;Ask the dock about today&#x27;s 117 packs of candy canes. They clear all 3 orders due now.&quot;, the action in bold, and &quot;Today&#x27;s 117 packs free 56 orders, none lost. The late 440 free 104, but lose 9 ready orders.&quot;; the pointer presses See the shortage. The view opens on &quot;Candy canes: short. 3 orders due now blocked.&quot; and the question &quot;Ask the dock first: have Prairie Crunch Snacks&#x27; 117 packs of candy canes, expected today, arrived?&quot;, then the table &quot;Each delivery received alone: what it would change&quot;. For today&#x27;s packs: due now 94 → 97, +56 become ready, none become short, net +56. For the late packs from Cocoa Ridge Chocolatiers: 94 → 97, +104 ready, 9 become short, net +95, with Why this order? and All 9 under the 9. The pointer presses Why this order?, which opens a ready order the late shipment would make short, and then Compare 119 and 120 packs. The page scrolls to &quot;How many packs are enough?&quot;, which rests at 119 of 440 packs: &quot;At 119 packs 58 orders become ready and none short; at 120, 59 become ready and one short. The total has not changed. Which orders you can pack has.&quot; Enter moves it to 120, marked &quot;First to make a ready order short&quot;, where Become short reads 1. Under the control, the panel Would Supply Chain Orchestrator agree? and the closed headings: &quot;Stock on hand and incoming deliveries&quot;, &quot;Every undelivered shipment of candy canes (10)&quot;, &quot;The shortage in figures&quot; and &quot;How the options were ranked&quot;. Nothing is decided and no receipt is recorded.">
+1. Press **See the shortage**, then **Why this order?** and **All 9** to see the stores and ship dates.
+2. Press **Compare 119 and 120 packs** to try the late delivery one pack at a time. The first 119 leave no ready order short. **The 120th leaves one short.**
+3. Press **Try both deliveries in Supply Chain Orchestrator**. **This runs SCO's own Scenario Analysis on the demo too.** SCO runs Contrast's rule, tries each delivery in its own snapshot and stores the same 9 orders as short. **Inspect the run** shows the run name.
 
-**Kept in Supply Chain Orchestrator:** its Business KPIs, the shortage's issue and analysis, the decision and packing tasks, and the stock a release reserves on its lots. **Kept in Contrast's own tables:** the plan, releases and receipts. [Check each in the product's own pages](https://github.com/MxSalata/contrast/blob/main/docs/JUDGES.md#check-it-in-the-products-own-pages). On the demo a release reserves nothing in the product and receipts stay in Contrast ([what differs there](https://github.com/MxSalata/contrast/blob/main/docs/JUDGES.md)).
+Or press **Take the tour**. It makes three presses for you, showing each one first. You make every press that records a change.
 
-**More:** [Install guide](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md) · Articles: [the round trip in the product](https://community.intersystems.com/post/issues-analysis-and-workflow-tasks-supply-chain-orchestrator-round-trip-and-traps-it), [the 120th of the late 440 packs](https://community.intersystems.com/post/120th-pack-where-late-delivery-starts-cost-orders-already-ready)
+<img src="https://raw.githubusercontent.com/MxSalata/contrast/main/docs/images/see-the-shortage-light.gif#gh-light-mode-only" width="896" alt="The board opens on 94 of 97 orders due now ready to pack and 3 short, then compares the two deliveries. Moving from 119 to 120 packs of the late delivery changes Become short from 0 to 1, without recording a decision or receipt."><img src="https://raw.githubusercontent.com/MxSalata/contrast/main/docs/images/see-the-shortage-dark.gif#gh-dark-mode-only" hidden width="896" alt="The board opens on 94 of 97 orders due now ready to pack and 3 short, then compares the two deliveries. Moving from 119 to 120 packs of the late delivery changes Become short from 0 to 1, without recording a decision or receipt.">
 
-<a name="run-it-yourself"></a>**Run it yourself.** You need Git and Docker with Compose 2.24+; 4 GB of memory and 12 GB of disk are recommended. First run: a 1.8 GB download (3 minutes at 100 Mbit/s), then about two minutes to start on Linux:
+**On the demo**, the shortage is analysed in SCO as your practice workspace opens. A release reserves nothing in SCO and receipts stay in Contrast. [What differs on the demo](https://github.com/MxSalata/contrast/blob/main/docs/JUDGES.md).
+
+**On your own installation**, a Business KPI raises the shortage as an issue. SCO's analysis framework runs Contrast's process, **Decide** completes the Workflow task and a release reserves stock on SCO's lots. [Check each step in SCO's own pages](https://github.com/MxSalata/contrast/blob/main/docs/JUDGES.md#check-it-in-the-products-own-pages).
+
+<a name="run-it-yourself"></a>**Run it yourself.** You need Git and Docker with Compose 2.24+. I recommend 4 GB of memory and 12 GB of disk space. The first run downloads 1.8 GB (3 minutes at 100 Mbit/s), then takes about two minutes to start on Linux.
 
 ```shell
 git clone https://github.com/MxSalata/contrast.git
 cd contrast
 docker compose up -d --wait
-# once it ends on Healthy lines, open http://localhost:8080/contrast/
 ```
 
-Open <http://localhost:8080/contrast/> in a browser.
+When Compose finishes on `Healthy` lines, open <http://localhost:8080/contrast/>. No key or account needed.
 
-Tested on x86-64; not yet run on a Mac ([supported platforms](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#supported-platforms)). No key or account.
+Tested on x86-64 Linux (Ubuntu, Fedora with SELinux enforcing, and rootless Docker on Ubuntu) and Windows 11 with Docker Desktop (PowerShell, cmd and Git Bash). On arm64 Linux under emulation, the instance was ready after one recreate. Not tested on Apple hardware. [Supported platforms](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#supported-platforms).
 
-- **Before the start:** `./scripts/preflight.sh`, which needs bash, checks Docker, Compose, memory, disk, the port and the CPUs.
-- **Check it:** `./scripts/verify.sh`, which needs python3 and no browser, holds the running start to the reference and ends on PASS. No python3? [Run it in a container](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#on-windows-on-docker-desktop-or-with-many-cpus).
-- **A long build log, then quiet after the last `Waiting` line?** A minute or more with nothing new is normal. A start that fails: [the install guide](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#the-six-stages-of-the-first-start).
-- **Port 8080 taken?** `CONTRAST_WEB_PORT=8090 docker compose up -d --wait`, open 8090, check `./scripts/verify.sh http://localhost:8090`; keep the port in `.env`.
-- **Docker on another machine?** Run `ssh -L 8080:localhost:8080 <host>` and open the same address.
-- **Stop:** `docker compose down`; with `-v` it also removes the data ([remove everything](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#start-again-stop-update-remove)).
-- **Windows PowerShell, Docker Desktop, or more than 20 CPUs in Docker:** [what changes](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#on-windows-on-docker-desktop-or-with-many-cpus).
-
-<p><a href="https://github.com/MxSalata/contrast/actions/workflows/instance.yml"><img src="https://github.com/MxSalata/contrast/actions/workflows/instance.yml/badge.svg?branch=main" alt="Install and checks"></a> <a href="https://github.com/MxSalata/contrast/actions/workflows/pins.yml"><img src="https://github.com/MxSalata/contrast/actions/workflows/pins.yml/badge.svg?branch=main" alt="pins"></a> <a href="https://github.com/MxSalata/contrast/actions/workflows/reference.yml"><img src="https://github.com/MxSalata/contrast/actions/workflows/reference.yml/badge.svg?branch=main" alt="reference"></a> <a href="https://github.com/MxSalata/contrast/actions/workflows/secrets.yml"><img src="https://github.com/MxSalata/contrast/actions/workflows/secrets.yml/badge.svg?branch=main" alt="secrets"></a> <a href="https://github.com/MxSalata/contrast/actions/workflows/web.yml"><img src="https://github.com/MxSalata/contrast/actions/workflows/web.yml/badge.svg?branch=main" alt="web"></a></p>
-
-What each badge checks: `pins`, settings and versions agree; `reference`, the supplied data recalculated gives the figures' answer sheet; `secrets`, no secret in the tree, an image or a start's logs; `web`, the page is built from the source; `Install and checks`, where shown, a clean machine starts by the three lines and passes its checks.
+- **Before you start:** `./scripts/preflight.sh` checks Docker, Compose, memory, disk space, the port and the CPUs. Requires Bash.
+- **Check your installation:** `./scripts/verify.sh` compares the running instance with the reference and ends on `PASS`. Requires Python 3, no browser. [Run the same check in a container](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#on-windows-on-docker-desktop-or-with-many-cpus) if you don't have Python 3.
 
 <!-- readme:first-screen-end -->
 
-## What Contrast does
+- **Still at `Waiting`?** A minute or more of silence is normal. [Start-up stages and troubleshooting](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#the-six-stages-of-the-first-start).
+- **Port 8080 taken?** Run `CONTRAST_WEB_PORT=8090 docker compose up -d --wait` and check with `./scripts/verify.sh http://localhost:8090`. For a permanent change, put `CONTRAST_WEB_PORT=8090` in `.env`.
+- **Remote Docker:** `ssh -L 8080:localhost:8080 <host>`.
+- **Stop:** `docker compose down`. Add `-v` to [remove the data too](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#start-again-stop-update-remove).
+- [Windows PowerShell, Docker Desktop or more than 20 CPUs in Docker](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#on-windows-on-docker-desktop-or-with-many-cpus).
 
-- **Compare 119 and 120 packs**: 120 packs cost one ready order; 122 and 123 cost none; every count from 124 costs some.
-- **Try both deliveries in Supply Chain Orchestrator** runs the product's Scenario Analysis: the same 9 orders left short.
-- On your own start, **Decide** completes the product's Workflow task, and **Show the product's record** shows the shortage's issue and its analysis.
-- **In Supply Chain Orchestrator now** reads the product's KPIs, issues, tasks and lots live and marks what agrees with this page.
-- **See the shortage** compares both deliveries before either is recorded: orders made ready, and ready orders left short.
-- **Why this order?**, under the 9, opens one of them: ready now, short with all 440 received.
-- **All 9**, beside **Why this order?**, lists them by store and ship date and says when the cost bites.
-- **Why not?** shows each ingredient at an order's turn in the queue, and what moving it to the front would cost.
-- **See what this changes** tries a receipt before it is recorded; on your own start the receipt becomes the product's lot.
-- **See Monday** shows what waiting a working day costs, with nothing received and nothing recorded.
-- **Take the tour** walks the route on the page; you make every press that writes.
-- No sign-in on the demo: a practice workspace of your own, and every page of the route fits a phone.
+[Install guide](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md) · [Why I built it this way](https://github.com/MxSalata/contrast#why-i-built-it-this-way) · Articles: [Issues, analysis and workflow tasks in SCO](https://community.intersystems.com/post/issues-analysis-and-workflow-tasks-supply-chain-orchestrator-round-trip-and-traps-it) · [The 120th pack](https://community.intersystems.com/post/120th-pack-where-late-delivery-starts-cost-orders-already-ready)
 
 ## For judges: the route
 
-Seven steps on the board. The route as a table: [docs/JUDGES.md](https://github.com/MxSalata/contrast/blob/main/docs/JUDGES.md). Each step in full: [docs/JUDGES-STEPS.md](https://github.com/MxSalata/contrast/blob/main/docs/JUDGES-STEPS.md).
+Start with the default settings and an empty Released tab.
 
-| Step | At this step | What you will see |
+[The route in brief](https://github.com/MxSalata/contrast/blob/main/docs/JUDGES.md) · [Each step in full](https://github.com/MxSalata/contrast/blob/main/docs/JUDGES-STEPS.md)
+
+| Step | What to do | What to look for |
 |---|---|---|
-| 1 | The board | Open <http://localhost:8080/contrast/> or [the demo](https://contrast.mxsalata.com/contrast/): "Due now: 94 of 97 orders ready to pack, 3 short." "Start here" on Lakeview Supermarket's order opens its Why not? |
-| 2 | What Lakeview Supermarket's order needs | **Why not?** on its row: "Needs 4 packs of candy canes, and none are left at position 93: earlier orders took all 70 usable packs by position 89." |
-| 3 | The shortage and its options | **See the shortage**: "Ask the dock first" about the 117 packs expected today; then one table of both deliveries, with **Why this order?** and **Compare 119 and 120 packs** ([held by a test](https://github.com/MxSalata/contrast/blob/main/python/tests/test_packs_stops.py)) |
-| 4 | Choose **Ask the dock**, then **Decide** | "Decided", the warehouse time (EST), then "ask the dock about Prairie Crunch Snacks' 117 packs of candy canes, promised Sun 13 Dec, expected Fri 11 Dec.": the supplier's date, then the data's estimate. A decision stands until **Reset this workspace**. The Released tab stays at 0 |
-| 5 | **Review today's release (94 orders)** | four tiles: 94 orders, 116 baskets, 813 units to reserve, 23 lots, under "NOTHING IS RESERVED YET" |
-| 6 | **Release these 94 orders** | "Due now: 94 of 97 orders released, 3 short." **Packing list** opens the list to print or to scan from |
-| 7 | Record the 117 packs and release the last 3 | **See the shortage**, then **Record receipt** on the 117 packs' row, an expiry date, **See what this changes**: "Every order that is ready now stays ready."; **Record receipt**, **Back to the board**, **Review today's release (3 orders)**, **Release these 3 orders**: "Due now: 97 of 97 orders released. Today's release is done; 1 decision for later dates stays open." |
+| 1 | Open [the demo](https://contrast.mxsalata.com/contrast/) or <http://localhost:8080/contrast/> | "Due now: 94 of 97 orders ready to pack, 3 short." Find **Start here** on Lakeview Supermarket's order. |
+| 2 | Press **Why not?** on Lakeview's row | "Needs 4 packs of candy canes, and none are left at position 93: earlier orders took all 70 usable packs by position 89." |
+| 3 | Press **See the shortage** | "Ask the dock first" about the 117 packs expected today. Compare both deliveries. [Test for the 119th and 120th packs](https://github.com/MxSalata/contrast/blob/main/python/tests/test_packs_stops.py). |
+| 4 | Choose **Ask the dock**, then **Decide** | "Decided", the warehouse time (EST), then "ask the dock about Prairie Crunch Snacks' 117 packs of candy canes, promised Sun 13 Dec, expected Fri 11 Dec." The first date is the supplier's promise; the second is the estimate in the data. The decision stands until **Reset this workspace**. Released stays at 0. |
+| 5 | Press **Review today's release (94 orders)** | "NOTHING IS RESERVED YET". Four tiles show 94 orders, 116 baskets, 813 units to reserve and 23 lots. |
+| 6 | Press **Release these 94 orders** | "Due now: 94 of 97 orders released, 3 short." Open **Packing list** to print it or scan from it. |
+| 7 | Record the 117 packs and release the last 3 orders | **See the shortage** → **Record receipt** on the 117 packs' row → enter an expiry date → **See what this changes**. Check "Every order that is ready now stays ready." Then **Record receipt** → **Back to the board** → **Review today's release (3 orders)** → **Release these 3 orders**. The board reads "Due now: 97 of 97 orders released. Today's release is done; 1 decision for later dates stays open." |
 
 <!-- readme:fold -->
 
+## Why I built it this way
+
+I once had to resend two bed transfers to correct a patient's history. The receiving system applies messages in the order they arrive, whatever date they carry.
+
+The first transfer displaced the patient already recorded in that bed.
+
+I built the board around one question: **which orders can we pack today?** The bed transfers gave me a second: **if we fix this order, what happens to the others?**
+
+I kept the decision separate from the release. Asking the dock about a delivery doesn't put stock on the shelf. A release needs its own approval and reserves stock once.
+
+## What else can Sam check?
+
+- **What if both deliveries arrive?** The same 9 orders become short.
+- **Does each extra pack leave more orders short?** No. At 122 and 123 packs, no ready orders become short. At every count from 124, some do.
+- **What if this order went first?** **Why not?** shows what's available at its turn and what moving it to the front would cost.
+- **What would a receipt change?** **See what this changes** previews it. On your own installation, recording it creates the lot in SCO.
+- **What if we wait?** **See Monday** shows the cost of one working day with nothing received or recorded.
+- **Does SCO agree?** **In Supply Chain Orchestrator now** compares the board with SCO's live KPIs, issues, tasks and lots. On your own installation, **Show the product's record** opens the shortage's issue and analysis.
+
 ## The four contest tasks
 
-Each task is one row of "Contest tasks" on the board.
+On the board, **Contest tasks** has one row for each task. Here's where to look and what runs behind it.
 
-| Task, and the features the contest names | Press | What you see |
+| Contest task and required features | On the board | What to check |
 |---|---|---|
-| **1. Supplier Performance KPI**<br>Analytics Cube, Business KPI | **Late deliveries by supplier** | "40.4% of deliveries arrived after the supplier's promised date. Most often late: North Pole Confections, 44.4% after the date it promised, 5.6% after the date we asked for." Two Business KPIs on the product's supply shipment cube count on-time deliveries against two dates |
-| **2. Next-Expiring Lot API**<br>SCO inventory data, IRIS REST API | **Next lot to use** | The lot that expires next and may still ship, and why each other lot was passed over; the API gives the same answer (below). A lot with exactly 21 days left is too soon by default and one setting accepts it; the page and API show both: 7c6c1fec, or d205327a under that setting ([how this was read](https://github.com/MxSalata/contrast/blob/main/docs/JUDGES.md#how-the-shelf-life-rule-was-read)). |
-| **3. Humidity Alerts**<br>Data Integration, Business KPI, Issue Management | **Humidity alerts** | "Replay of recorded humidity (13 to 15 Nov 2026), shown as 9 to 11 Dec": a business service of IRIS interoperability, the layer the product's Data Integration is built on, reads the recording from the `weather` container every 10 minutes ([how this was read](https://github.com/MxSalata/contrast/blob/main/docs/JUDGES.md#how-data-integration-was-read)), integration code written by hand, as [the organisers allow](https://community.intersystems.com/post/doubt-sco-workbench#comment-289008). Three hours in a row at 80% humidity or more is a damp spell; the Business KPI `ContrastDampSpell` raises one issue for each, with an inspection decision in the product's Issue Management, read-only on the demo. |
-| **4. Warehouse Dashboard**<br>Analytics Cube, Business KPI, Dashboard | **Dashboard** | On the board, four tiles in a strip under the table. **Dashboard**, on your own start, opens the IRIS BI dashboard `Contrast/Warehouse.dashboard`, with five pivots over the cubes, in a new tab under `/contrast/bi/` |
+| **1. Supplier Performance KPI**<br>Analytics Cube, Business KPI | **Late deliveries by supplier** | Two Business KPIs on SCO's supply shipment cube measure on-time delivery against promised and requested dates. Overall, 40.4% arrived after the promised date. North Pole Confections was late most often: 44.4% against its promise, 5.6% against the requested date. |
+| **2. Next-Expiring Lot API**<br>SCO inventory data, IRIS REST API | **Next lot to use** | See which eligible lot expires next and why others were passed over. The board and API return `7c6c1fec` by default. Include lots with exactly 21 days left and both return `d205327a`. [How I read the shelf-life rule](https://github.com/MxSalata/contrast/blob/main/docs/JUDGES.md#how-the-shelf-life-rule-was-read). |
+| **3. Humidity Alerts**<br>Data Integration, Business KPI, Issue Management | **Humidity alerts** | Recorded humidity from 13 to 15 November 2026 is replayed as 9 to 11 December. An IRIS interoperability business service reads the recording from the `weather` container every 10 minutes. Three consecutive hours at 80% humidity or more constitute a damp spell. The Business KPI `ContrastDampSpell` raises one issue per spell, with an inspection decision in SCO's Issue Management. Read-only on the demo. [How I read Data Integration](https://github.com/MxSalata/contrast/blob/main/docs/JUDGES.md#how-data-integration-was-read). |
+| **4. Warehouse Dashboard**<br>Analytics Cube, Business KPI, Dashboard | **Dashboard** | Four tiles sit below the orders. On your own installation, **Dashboard** opens `Contrast/Warehouse.dashboard` in IRIS BI under `/contrast/bi/`, with five pivots over the cubes. |
 
-**For developers.** The instance serves the API's description, OpenAPI 3.1, 49 calls, at <http://localhost:8080/contrast/api/v1/openapi.json>, and a page that lists and sends them at <http://localhost:8080/contrast/api/v1/docs/>. The next-lot call for gingerbread cookies (`PART004`), whole:
+For the humidity feed, I wrote the integration code by hand, as [the organisers allow](https://community.intersystems.com/post/doubt-sco-workbench#comment-289008). It uses IRIS interoperability, the layer on which SCO's Data Integration is built.
+
+### Try the next-lot API
+
+For gingerbread cookies (`PART004`):
 
 ```shell
 curl "http://localhost:8080/contrast/api/v1/lots/next?part=PART004"
 ```
 
-In Windows PowerShell, `curl` is another command: type `curl.exe` in its place.
+In Windows PowerShell, use `curl.exe` instead of `curl`.
+
+All 49 calls: [Try them in the browser](http://localhost:8080/contrast/api/v1/docs/) · [OpenAPI 3.1 definition](http://localhost:8080/contrast/api/v1/openapi.json)
 
 <p>
-  <img src="https://raw.githubusercontent.com/MxSalata/contrast/main/docs/images/board-light.png#gh-light-mode-only" alt="Contrast&#x27;s board on the snapshot of Fri 11 Dec 2026. Nothing is pressed. In the header, the snapshot, the priority, the shelf life (&quot;Shelf life: 21 days, last day does not count&quot;) and the ranking (&quot;Ranked by rules, no language model&quot;) as a quiet grey line, each fact with a small grey mark, the Workflow button with its count of open tasks, the humidity alert on an amber tint, Take the tour and Hide. Under the header: &quot;Demonstration on sample data. Nothing you press reaches a real warehouse. Reset puts it all back.&quot;, after the menu button, with Limits, Light and Dark, Reset this workspace, How this was calculated and API. The first card opens on the headline &quot;Due now: 94 of 97 orders ready to pack, 3 short.&quot;, with &quot;Ask the dock about today&#x27;s 117 packs of candy canes. They clear all 3 orders due now.&quot;, the action first and in bold, and See the shortage beside it, the screen&#x27;s solid orange button; under it, &quot;Today&#x27;s 117 packs free 56 orders, none lost. The late 440 free 104, but lose 9 ready orders.&quot;, with its cost in bold, in the colour of Short. Under Orders, when the plan was calculated and &quot;All dates: 504 open orders: 173 ready, 139 short, 192 whose stock expires too soon, 0 released.&quot; The due boxes follow side by side, from today or overdue to later, each with its ready orders out of its open ones, the count it is out of in a lighter weight, a bar of the states&#x27; shares and a line of the other states and the baskets: green for ready, a red vermilion for short, and in the later box amber for orders whose stock expires too soon. Beside the tabs, a search box for a store and a filter by state. In the table, &quot;Positions 1 to 89: 89 ready orders&quot; with Show them, and, on a band of the colour of Short, &quot;Candy canes run out at position 89&quot; in an outline, then &quot;the 70 usable packs are taken. Later orders that need them are short.&quot; Among the rows, Lakeview Supermarket&#x27;s row at position 93, marked Start here in a blue outline and Short, blocked by Candy Canes (12 ct), taken by earlier orders, highlighted, with Why not? beside its state, drawn as on the other short rows. On the right, the Release box with Review today&#x27;s release (94 orders); Contest tasks, a row each for Late deliveries by supplier, Next lot to use (the gingerbread cookies&#x27; lot and its expiry date, with See a scan refuse a later lot), Humidity alerts and Dashboard, with &quot;IRIS BI dashboards · sign in as contrast_viewer&quot; and the sign-in itself folded behind Show the sign-in; In Supply Chain Orchestrator now; See Monday; and, under a Guide label on a quiet blue tint, &quot;Press Why not? on an order that is not ready, or a store&#x27;s name, to see why it can or cannot be packed today.&quot;">
-  <img src="https://raw.githubusercontent.com/MxSalata/contrast/main/docs/images/board-dark.png#gh-dark-mode-only" hidden alt="Contrast&#x27;s board on the snapshot of Fri 11 Dec 2026. Nothing is pressed. In the header, the snapshot, the priority, the shelf life (&quot;Shelf life: 21 days, last day does not count&quot;) and the ranking (&quot;Ranked by rules, no language model&quot;) as a quiet grey line, each fact with a small grey mark, the Workflow button with its count of open tasks, the humidity alert on an amber tint, Take the tour and Hide. Under the header: &quot;Demonstration on sample data. Nothing you press reaches a real warehouse. Reset puts it all back.&quot;, after the menu button, with Limits, Light and Dark, Reset this workspace, How this was calculated and API. The first card opens on the headline &quot;Due now: 94 of 97 orders ready to pack, 3 short.&quot;, with &quot;Ask the dock about today&#x27;s 117 packs of candy canes. They clear all 3 orders due now.&quot;, the action first and in bold, and See the shortage beside it, the screen&#x27;s solid orange button; under it, &quot;Today&#x27;s 117 packs free 56 orders, none lost. The late 440 free 104, but lose 9 ready orders.&quot;, with its cost in bold, in the colour of Short. Under Orders, when the plan was calculated and &quot;All dates: 504 open orders: 173 ready, 139 short, 192 whose stock expires too soon, 0 released.&quot; The due boxes follow side by side, from today or overdue to later, each with its ready orders out of its open ones, the count it is out of in a lighter weight, a bar of the states&#x27; shares and a line of the other states and the baskets: green for ready, a red vermilion for short, and in the later box amber for orders whose stock expires too soon. Beside the tabs, a search box for a store and a filter by state. In the table, &quot;Positions 1 to 89: 89 ready orders&quot; with Show them, and, on a band of the colour of Short, &quot;Candy canes run out at position 89&quot; in an outline, then &quot;the 70 usable packs are taken. Later orders that need them are short.&quot; Among the rows, Lakeview Supermarket&#x27;s row at position 93, marked Start here in a blue outline and Short, blocked by Candy Canes (12 ct), taken by earlier orders, highlighted, with Why not? beside its state, drawn as on the other short rows. On the right, the Release box with Review today&#x27;s release (94 orders); Contest tasks, a row each for Late deliveries by supplier, Next lot to use (the gingerbread cookies&#x27; lot and its expiry date, with See a scan refuse a later lot), Humidity alerts and Dashboard, with &quot;IRIS BI dashboards · sign in as contrast_viewer&quot; and the sign-in itself folded behind Show the sign-in; In Supply Chain Orchestrator now; See Monday; and, under a Guide label on a quiet blue tint, &quot;Press Why not? on an order that is not ready, or a store&#x27;s name, to see why it can or cannot be packed today.&quot;">
+  <img src="https://raw.githubusercontent.com/MxSalata/contrast/main/docs/images/board-light.png#gh-light-mode-only" alt="On Friday 11 December 2026, the board shows 94 of 97 orders due now ready to pack, 3 short, and an instruction to ask the dock about the 117 packs expected today. Candy canes run out at position 89 in the queue; alongside the orders are the release controls, four contest tasks, In Supply Chain Orchestrator now and See Monday.">
+  <img src="https://raw.githubusercontent.com/MxSalata/contrast/main/docs/images/board-dark.png#gh-dark-mode-only" hidden alt="On Friday 11 December 2026, the board shows 94 of 97 orders due now ready to pack, 3 short, and an instruction to ask the dock about the 117 packs expected today. Candy canes run out at position 89 in the queue; alongside the orders are the release controls, four contest tasks, In Supply Chain Orchestrator now and See Monday.">
 </p>
 
 ## How it uses Supply Chain Orchestrator
 
-Uses InterSystems Supply Chain Orchestrator's Issue Management, analysis framework, Workflow, Business KPI, Analytics Cube and data model.
+Contrast runs as a package in the same IRIS instance as SCO. It adds two custom fields, its Business KPI definitions and its own items to SCO's production. It changes no SCO class.
+
+**Follow the candy cane shortage through SCO's Visual Trace:**
+
+1. SCO's **Queue Issue Analysis** sends a request to **Run Issue Analysis**.
+2. **Run Issue Analysis** calls `Contrast.BP.ShortageAnalysis`.
+3. Contrast's process sends a Workflow task request to `ContrastDecisions`.
+4. When Sam decides, the task's response returns to Contrast's process.
+
+<img src="https://raw.githubusercontent.com/MxSalata/contrast/main/docs/images/native-trace.png" width="700" alt="SCO's Visual Trace of the candy cane shortage: Queue Issue Analysis calls Run Issue Analysis, which calls Contrast.BP.ShortageAnalysis. The process sends a Workflow task to ContrastDecisions and receives the response when Sam decides.">
+
+### Where the data lives
+
+Contrast reads SCO's tables by SQL. Its `Contrast.Product` classes make the calls to SCO's REST API. SCO holds the Business KPIs, issues, analyses, Workflow tasks and lot reservations. Contrast's own tables hold the plan, releases and receipts.
 
 <p>
-  <img src="https://raw.githubusercontent.com/MxSalata/contrast/main/docs/images/architecture-light.png#gh-light-mode-only" alt="Where the parts sit. The board, React in the browser, reaches the web gateway, the only published port of a default start (8080 by default). Sam decides on the board. Docker keeps three containers running: the web gateway, the IRIS container and the weather container. The IRIS container is built on the Supply Chain Orchestrator community image, and the image build downloads the contest's 17 files into it. Inside it, Contrast's own band holds the REST API at /contrast/api/v1/, the board files, the ObjectScript classes (the only code that calls the product), the allocation engine (Embedded Python, no model) and Contrast's tables. The product's own band, used as shipped plus Contrast's cubes and 2 fields, holds issues and workflow (Business KPI, Issue, Workflow task, analysis framework), the data model (17 tables) and IRIS BI (5 cubes, 1 dashboard). The classes call the product's REST API and read its rows by SQL. Instead of the IRIS container, Contrast can install as an IPM package into an existing instance. The weather container serves the recorded humidity, which the IRIS container reads over HTTP. An optional language model, only with a key, is asked for a ranking.">
-  <img src="https://raw.githubusercontent.com/MxSalata/contrast/main/docs/images/architecture-dark.png#gh-dark-mode-only" hidden alt="Where the parts sit. The board, React in the browser, reaches the web gateway, the only published port of a default start (8080 by default). Sam decides on the board. Docker keeps three containers running: the web gateway, the IRIS container and the weather container. The IRIS container is built on the Supply Chain Orchestrator community image, and the image build downloads the contest's 17 files into it. Inside it, Contrast's own band holds the REST API at /contrast/api/v1/, the board files, the ObjectScript classes (the only code that calls the product), the allocation engine (Embedded Python, no model) and Contrast's tables. The product's own band, used as shipped plus Contrast's cubes and 2 fields, holds issues and workflow (Business KPI, Issue, Workflow task, analysis framework), the data model (17 tables) and IRIS BI (5 cubes, 1 dashboard). The classes call the product's REST API and read its rows by SQL. Instead of the IRIS container, Contrast can install as an IPM package into an existing instance. The weather container serves the recorded humidity, which the IRIS container reads over HTTP. An optional language model, only with a key, is asked for a ranking.">
+  <img src="https://raw.githubusercontent.com/MxSalata/contrast/main/docs/images/architecture-light.png#gh-light-mode-only" alt="The browser reaches IRIS through a web gateway; inside the SCO community image, Contrast's REST API, ObjectScript classes, Embedded Python allocation engine and tables sit alongside SCO's issues, Workflow and 17 data tables, with 5 cubes and 1 dashboard in IRIS BI. Contrast uses SCO's REST API and SQL, reads recorded humidity from the weather container and can also be installed by IPM in an existing instance.">
+  <img src="https://raw.githubusercontent.com/MxSalata/contrast/main/docs/images/architecture-dark.png#gh-dark-mode-only" hidden alt="The browser reaches IRIS through a web gateway; inside the SCO community image, Contrast's REST API, ObjectScript classes, Embedded Python allocation engine and tables sit alongside SCO's issues, Workflow and 17 data tables, with 5 cubes and 1 dashboard in IRIS BI. Contrast uses SCO's REST API and SQL, reads recorded humidity from the weather container and can also be installed by IPM in an existing instance.">
 </p>
 
-> **For InterSystems engineers: a three-minute code read.** One request, from the route to the reserved lot:
->
-> - [`module.xml`](https://github.com/MxSalata/contrast/blob/main/module.xml): the package, its install hooks and the unit tests [`zpm "test contrast -only"`](https://github.com/MxSalata/contrast/blob/main/docs/DEVELOPING.md#the-core-suite-by-the-package-manager) runs
-> - [`Contrast.API.Dispatch`](https://github.com/MxSalata/contrast/blob/main/src/Contrast/API/Dispatch.cls): the REST route table; [`Contrast.REST.ApiPage`](https://github.com/MxSalata/contrast/blob/main/src/Contrast/REST/ApiPage.cls) serves the API page
-> - [`Contrast.Engine`](https://github.com/MxSalata/contrast/blob/main/src/Contrast/Engine.cls): Embedded Python, its self-test in XData held to a checksum
-> - [`allocate.py`](https://github.com/MxSalata/contrast/blob/main/python/contrast_engine/allocate.py): the allocation, in queue order
-> - [`Contrast.BP.ShortageAnalysis`](https://github.com/MxSalata/contrast/blob/main/src/Contrast/BP/ShortageAnalysis.cls): the process the product's issue analysis calls
-> - [`Contrast.Release`](https://github.com/MxSalata/contrast/blob/main/src/Contrast/Release.cls): a release and its reservations, in one transaction
->
-> Then `./scripts/verify.sh` ([Run it yourself](https://github.com/MxSalata/contrast#run-it-yourself)) holds a running start to the reference.
+### For InterSystems engineers: a three-minute code read
 
-Contrast is a package in the same IRIS instance as Supply Chain Orchestrator, and no class of the product is changed: Contrast adds two custom fields, its KPI definitions and its own items to the product's production. It reads the product's tables by SQL; only its `Contrast.Product` classes call the product's REST API.
+- **Installation:** [`module.xml`](https://github.com/MxSalata/contrast/blob/main/module.xml) defines the package, install hooks and tests. [Start an instance](https://github.com/MxSalata/contrast#run-it-yourself) and run [`zpm "test contrast -only"`](https://github.com/MxSalata/contrast/blob/main/docs/DEVELOPING.md#the-core-suite-by-the-package-manager).
+- **REST:** [`Contrast.API.Dispatch`](https://github.com/MxSalata/contrast/blob/main/src/Contrast/API/Dispatch.cls) maps the routes. [`Contrast.REST.ApiPage`](https://github.com/MxSalata/contrast/blob/main/src/Contrast/REST/ApiPage.cls) serves the API page.
+- **Embedded Python:** [`Contrast.Engine`](https://github.com/MxSalata/contrast/blob/main/src/Contrast/Engine.cls) runs the allocation engine and holds its checksum-verified self-test in XData.
+- **Allocation:** [`allocate.py`](https://github.com/MxSalata/contrast/blob/main/python/contrast_engine/allocate.py) assigns ingredients in queue order.
+- **Issue Management:** SCO calls [`Contrast.BP.ShortageAnalysis`](https://github.com/MxSalata/contrast/blob/main/src/Contrast/BP/ShortageAnalysis.cls) to analyse the shortage.
+- **Release:** [`Contrast.Release`](https://github.com/MxSalata/contrast/blob/main/src/Contrast/Release.cls) records the release and reservations in one transaction.
 
-<img src="https://raw.githubusercontent.com/MxSalata/contrast/main/docs/images/native-trace.png" width="700" alt="Supply Chain Orchestrator&#x27;s own Visual Trace of the message session in which the candy canes&#x27; shortage was analysed. Its columns are the product&#x27;s service Queue Issue Analysis, the product&#x27;s process Run Issue Analysis, Contrast&#x27;s process Contrast.BP.ShortageAnalysis and the workflow operation ContrastDecisions. Queue Issue Analysis sends a RunIssueAnalysisRequest to Run Issue Analysis, which sends an IssueAnalysisRequest to Contrast.BP.ShortageAnalysis, which sends a workflow task request to ContrastDecisions; the task&#x27;s response comes back to Contrast&#x27;s process when the manager decides.">
+### Checks
+
+<p><a href="https://github.com/MxSalata/contrast/actions/workflows/instance.yml"><img src="https://github.com/MxSalata/contrast/actions/workflows/instance.yml/badge.svg?branch=main" alt="Install and checks"></a> <a href="https://github.com/MxSalata/contrast/actions/workflows/pins.yml"><img src="https://github.com/MxSalata/contrast/actions/workflows/pins.yml/badge.svg?branch=main" alt="pins"></a> <a href="https://github.com/MxSalata/contrast/actions/workflows/reference.yml"><img src="https://github.com/MxSalata/contrast/actions/workflows/reference.yml/badge.svg?branch=main" alt="reference"></a> <a href="https://github.com/MxSalata/contrast/actions/workflows/secrets.yml"><img src="https://github.com/MxSalata/contrast/actions/workflows/secrets.yml/badge.svg?branch=main" alt="secrets"></a> <a href="https://github.com/MxSalata/contrast/actions/workflows/web.yml"><img src="https://github.com/MxSalata/contrast/actions/workflows/web.yml/badge.svg?branch=main" alt="web"></a></p>
+
+| Check | What it tests |
+|---|---|
+| Install and checks | Three-command installation and checks on a clean machine. |
+| pins | Settings and versions agree. |
+| reference | Recalculation reproduces the reference figures. |
+| secrets | No secrets in the repository, images or start-up logs. |
+| web | The page builds from source. |
 
 ## Install with IPM
 
-Contrast also installs as an IPM package into an existing Supply Chain Orchestrator instance. With IPM and a copy of this repository its user can write to ([the install guide](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#with-ipm-into-an-existing-instance)), in namespace `SC`:
+If you already have a Supply Chain Orchestrator instance with IPM, work in namespace `SC`.
+
+**From the community package registry:**
+
+```text
+zpm "install contrast -Dload=1"
+```
+
+**From a local copy of this repository** that the instance's user can write to:
 
 ```text
 zpm "load /path/to/contrast/ -Dload=1"
 ```
 
+**Check the installation:**
+
+```text
+do ##class(Contrast.Setup).Verify()
+```
+
+The last line starts with `Contrast is installed and ready`.
+
+[Installation instructions for an existing instance](https://github.com/MxSalata/contrast/blob/main/docs/INSTALL.md#with-ipm-into-an-existing-instance).
+
 ## Limits
 
-- Ready means the order can take every ingredient it needs, at its turn in the queue, from lots that may still ship. It is not a capacity or delivery promise.
-- The board uses the supplied snapshot for Friday 11 December 2026, whatever today's date is. The organisers confirmed that Friday as "today" for the contest's data, under [the contest's announcement](https://community.intersystems.com/post/intersystems-programming-contest-holiday-rush-supply-chain). Set `CONTRAST_PLANNING_DATE` before the first start to plan another day.
-- Priority is committed ship date, then date placed. The start can set it to requested ship date, then date placed, instead ([settings](https://github.com/MxSalata/contrast/blob/main/docs/SETTINGS.md)). The tour and the judges' route are written for the default rule; under the requested ship date the order they follow, Lakeview Supermarket's, is ready, and the board's date column still shows the committed ship date.
-- A shipment counts as stock only once it is received.
-- Contrast releases whole orders only. Packing completion and stock use are not recorded.
-- One inspection task is recorded per damp spell; findings and follow-up are not.
-- By default the rules rank a shortage's options, and no language model is called. A language model can propose their order instead, with your own key for a provider and a model Contrast lists ([settings](https://github.com/MxSalata/contrast/blob/main/docs/SETTINGS.md#the-language-model)).
-- What is and is not verified, and how: [the judges' guide](https://github.com/MxSalata/contrast/blob/main/docs/JUDGES.md#what-is-and-is-not-verified).
+- **Ready to pack:** at its turn, an order can take all its ingredients from lots that may still ship. This says nothing about packing capacity or delivery.
+- **Planning date:** Friday 11 December 2026, the contest's "today", as the organisers confirmed under [the contest announcement](https://community.intersystems.com/post/intersystems-programming-contest-holiday-rush-supply-chain). To change it, set `CONTRAST_PLANNING_DATE` before the first start.
+- **Order priority:** committed ship date, then date placed. The tour and judges' route use this default. [Switch to requested ship date](https://github.com/MxSalata/contrast/blob/main/docs/SETTINGS.md), still breaking ties by date placed, and Lakeview Supermarket's order is ready. The board still displays committed ship dates.
+- **Incoming stock:** a shipment counts as stock once it is received.
+- **Releases:** Contrast releases whole orders. It does not record packing completion or stock use.
+- **Humidity:** Contrast records one inspection task per damp spell, not the findings or follow-up.
+- **Ranking options:** the default rules rank the options without calling a language model. With your own key for a supported provider and model, a language model can propose their order instead. [Language model settings](https://github.com/MxSalata/contrast/blob/main/docs/SETTINGS.md#the-language-model).
+- **Verification:** [what the checks cover and what they don't](https://github.com/MxSalata/contrast/blob/main/docs/JUDGES.md#what-is-and-is-not-verified).
 
 ## Bonus Table
 
-Each row in full: [the judges' guide](https://github.com/MxSalata/contrast/blob/main/docs/JUDGES.md#the-technologies-used-with-their-proof-in-full).
+[Full evidence and verification instructions for each row](https://github.com/MxSalata/contrast/blob/main/docs/JUDGES.md#the-technologies-used-with-their-proof-in-full).
 
 | Bonus Title | Proof | Added |
 |---|---|---|
@@ -173,16 +229,6 @@ Each row in full: [the judges' guide](https://github.com/MxSalata/contrast/blob/
 | First Article on Developer Community | [Issues, analysis and workflow tasks in Supply Chain Orchestrator: the round trip, and the traps in it](https://community.intersystems.com/post/issues-analysis-and-workflow-tasks-supply-chain-orchestrator-round-trip-and-traps-it) | + |
 | Second Article on Developer Community | [The 120th pack: where a late delivery starts to cost the orders already ready](https://community.intersystems.com/post/120th-pack-where-late-delivery-starts-cost-orders-already-ready) | + |
 | Video | [Contrast: what can we pack today? (InterSystems Supply Chain Orchestrator)](https://youtu.be/N21g0hR8QCM): 4:15, narrated by the author on camera: Sam's morning on the contest's data, from the board through both deliveries, the Scenario Analysis run, the decision, release, packing and the receipt; Scenario Analysis is at 1:22 and the decision is at 2:24<br>**Check:** it plays signed out | + |
-
-## Why I built it this way
-
-In my day-to-day I solve problems and try to make users' lives easier, so I looked for the problem the four tasks were asking me to solve. I found that the four tasks shared a purpose, a question: "which orders can we pack today?" That gave me a way to decide what belonged on the board and what needed an explanation.
-
-A fix can be right for the record you are looking at and still cost another one. In my integration work, correcting one patient's history once meant resending two bed transfers, and the first transfer kicked out the patient who was already in that bed, because the receiving system applies messages in the order they arrive, whatever date they carry. The contest's Friday has a fix with the same shape.
-
-I kept the Friday snapshot as it is: only 3 of the 97 orders due or overdue are blocked. Receiving the 440 packs of candy canes in the late shipment would unblock those three, but the allocation would also leave 9 other orders short of gingerbread. I wanted the board to show that cost alongside the orders it makes ready.
-
-I kept choosing a shortage option separate from approving a release because choosing what to try does not make stock available. A release needs its own approval and reserves stock once.
 
 ## Development
 
