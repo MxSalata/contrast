@@ -10,6 +10,8 @@
 | Applicability | Sam's question on the contest's own data, which orders can be packed today and what a delivery would cost, then the contest's tasks below, each with its check; [before using it in a real warehouse](ARCHITECTURE.md#before-using-this-in-a-real-warehouse) says what it does not do yet. **On the route:** step 3, the gain and the cost of each delivery; then step 6, the packing list |
 | Usability | The route below, or **Take the tour** on the page; the demo with no sign-in; light and dark, the keyboard, and a phone. **On the route:** step 2, **Why not?** in plain words |
 
+**Since 28 December 2026** the online demo is a copy of Contrast that runs in your browser on recorded answers, with no Supply Chain Orchestrator behind it. Where this guide says the demo does something in the product, the copy replays what the live demo recorded and says so on the page; an installation does each of them in the product.
+
 **Without an install**, [the online demo](https://contrast.mxsalata.com/contrast/) runs this route on the board, with no sign-in: each visitor gets a practice workspace of their own. On the demo, your practice workspace's shortage is analysed in Supply Chain Orchestrator as it opens: the first card usually reads "Checking." for a few seconds, then names the action. The checks in the product's own pages, and the IRIS BI dashboard, need your own start.
 
 **The demo's limits.** A practice workspace ranks the options by the rules alone; its releases reserve nothing in Supply Chain Orchestrator, and its receipts stay in Contrast.
